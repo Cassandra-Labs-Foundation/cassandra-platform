@@ -3528,7 +3528,7 @@
   },
   "retention": {
    "file": "core/supabase/functions/api/retention.ts",
-   "lines": 638,
+   "lines": 679,
    "about": "Record retention (BSA-21) and its lifecycle mechanics (SC-02). BSA-21's trigger is account.closed, which the core already emits, so the clock starts from a real event. What is genuinely new is the register itself — the controls reference record.retention_class / retention_anchor / retention_expires_at / legal_hold_flag and no such table existed. THE ONE IRREVERSIBLE ACTION IN THE SYSTEM. Everything else here can be compensated: a wrong SAR decision can be superseded, a wrong hold released, a wrong transfer reversed. A destroyed record is gone. So the three SC-02 conditions are CHECK constraint",
    "exports": [
     "expiresAt",
@@ -3911,7 +3911,7 @@
   },
   "transfers": {
    "file": "core/supabase/functions/api/transfers.ts",
-   "lines": 1145,
+   "lines": 1160,
    "about": "",
    "exports": [
     "runGate",
@@ -10374,7 +10374,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 5039,
-   "handlerLine": 409,
+   "handlerLine": 450,
    "flows": [
     "retention"
    ]
@@ -10417,7 +10417,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 5069,
-   "handlerLine": 301,
+   "handlerLine": 342,
    "flows": [
     "bsa",
     "retention"
@@ -10439,7 +10439,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 5084,
-   "handlerLine": 467,
+   "handlerLine": 508,
    "flows": [
     "bsa",
     "records_admin",
@@ -11199,7 +11199,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 5666,
-   "handlerLine": 772,
+   "handlerLine": 783,
    "flows": [
     "accounts",
     "aggregator",
@@ -11230,7 +11230,7 @@
    "route": "hand",
    "ui": true,
    "specLine": 5666,
-   "handlerLine": 1066,
+   "handlerLine": 1081,
    "flows": [
     "accounts",
     "aggregator",
@@ -11260,8 +11260,8 @@
    "actors": [],
    "route": "hand",
    "ui": true,
-   "specLine": 5754,
-   "handlerLine": 1127,
+   "specLine": 5822,
+   "handlerLine": 1142,
    "flows": [
     "onboard_transfer_large_txn",
     "transfers"
@@ -11279,7 +11279,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5785,
+   "specLine": 5853,
    "handlerLine": 866,
    "flows": [
     "reads"
@@ -11297,7 +11297,7 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 5818,
+   "specLine": 5886,
    "handlerLine": 928,
    "flows": [
     "wires"
@@ -34327,7 +34327,7 @@
     "disabled",
     "archived"
    ],
-   "specLine": 23321,
+   "specLine": 23389,
    "tables": [
     "core.entity"
    ]
@@ -34338,7 +34338,7 @@
     "frozen",
     "closed"
    ],
-   "specLine": 23326,
+   "specLine": 23394,
    "tables": [
     "core.account"
    ]
@@ -34349,7 +34349,7 @@
     "disabled",
     "canceled"
    ],
-   "specLine": 23330,
+   "specLine": 23398,
    "tables": [
     "core.account_number"
    ]
@@ -34360,7 +34360,7 @@
     "approved",
     "denied"
    ],
-   "specLine": 23334,
+   "specLine": 23402,
    "tables": [
     "core.verification",
     "sim.verification"
@@ -34375,7 +34375,7 @@
     "rejected",
     "canceled"
    ],
-   "specLine": 23338,
+   "specLine": 23406,
    "tables": [
     "core.ach_transfer"
    ]
@@ -34390,7 +34390,7 @@
     "rejected",
     "canceled"
    ],
-   "specLine": 23345,
+   "specLine": 23413,
    "tables": [
     "core.wire_transfer"
    ]
@@ -34401,7 +34401,7 @@
     "in_review",
     "closed"
    ],
-   "specLine": 23353,
+   "specLine": 23421,
    "tables": [
     "core.case",
     "sim.case"
@@ -34416,7 +34416,7 @@
     "amended",
     "nil_determined"
    ],
-   "specLine": 23357,
+   "specLine": 23425,
    "tables": [
     "core.filing"
    ]
@@ -34428,7 +34428,7 @@
     "completed",
     "overdue"
    ],
-   "specLine": 23364,
+   "specLine": 23432,
    "tables": [
     "core.task"
    ]
@@ -34441,7 +34441,7 @@
     "postmortem",
     "closed"
    ],
-   "specLine": 23369,
+   "specLine": 23437,
    "tables": [
     "core.incident",
     "sim.incident"
@@ -34454,7 +34454,7 @@
     "counteroffer",
     "final_action"
    ],
-   "specLine": 23375,
+   "specLine": 23443,
    "tables": [
     "core.loan_application",
     "sim.loan_application"
@@ -34466,7 +34466,7 @@
     "booked",
     "funded"
    ],
-   "specLine": 23380,
+   "specLine": 23448,
    "tables": [
     "core.loan"
    ]
@@ -34478,7 +34478,7 @@
     "risk_accepted",
     "closed"
    ],
-   "specLine": 23384,
+   "specLine": 23452,
    "tables": [
     "core.finding",
     "sim.finding"
@@ -34491,7 +34491,7 @@
     "resolved",
     "closed"
    ],
-   "specLine": 23385,
+   "specLine": 23453,
    "tables": [
     "core.complaint",
     "sim.complaint"
@@ -34504,7 +34504,7 @@
     "resolved",
     "closed"
    ],
-   "specLine": 23386,
+   "specLine": 23454,
    "tables": [
     "core.dispute",
     "sim.dispute"
@@ -34517,7 +34517,7 @@
     "deployed",
     "closed"
    ],
-   "specLine": 23387,
+   "specLine": 23455,
    "tables": [
     "core.change"
    ]
@@ -34529,7 +34529,7 @@
     "settled",
     "blocked"
    ],
-   "specLine": 23388,
+   "specLine": 23456,
    "tables": [
     "core.trade",
     "sim.trade"
@@ -34541,7 +34541,7 @@
     "under_review",
     "determined"
    ],
-   "specLine": 23389,
+   "specLine": 23457,
    "tables": [
     "core.coi"
    ]
@@ -34552,7 +34552,7 @@
     "provisioned",
     "completed"
    ],
-   "specLine": 23390,
+   "specLine": 23458,
    "tables": [
     "core.handover"
    ]
@@ -34564,7 +34564,7 @@
     "determined",
     "paid"
    ],
-   "specLine": 23391,
+   "specLine": 23459,
    "tables": [
     "core.indemnification"
    ]
@@ -34576,7 +34576,7 @@
     "monitored",
     "closed"
    ],
-   "specLine": 23392,
+   "specLine": 23460,
    "tables": [
     "core.risk"
    ]
@@ -34588,7 +34588,7 @@
     "completed",
     "lapsed"
    ],
-   "specLine": 23393,
+   "specLine": 23461,
    "tables": [
     "core.training"
    ]
@@ -34600,7 +34600,7 @@
     "complete",
     "failed"
    ],
-   "specLine": 23394,
+   "specLine": 23462,
    "tables": [
     "core.records_package",
     "sim.records_package"
@@ -34613,7 +34613,7 @@
     "approved",
     "denied"
    ],
-   "specLine": 23395,
+   "specLine": 23463,
    "tables": [
     "core.insider",
     "sim.insider"
@@ -34627,7 +34627,7 @@
     "restored",
     "closed"
    ],
-   "specLine": 23396,
+   "specLine": 23464,
    "tables": [
     "core.incident",
     "sim.incident"

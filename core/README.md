@@ -10,7 +10,7 @@ Imported from `Cassandra-Labs-Foundation/cassandra-core` @ `af1c062` on 2026-07-
 
 ## architecture-decisions.md is the reason this directory exists
 
-The tree cites these decisions **650 times across 72 files** (`python3
+The tree cites these decisions **651 times across 72 files** (`python3
 scripts/check_decision_refs.py` is the count of record) — `-- per D4`, `(D23)`, `D25` —
 and until this import none of those citations resolved, because the log lived in
 another repo. Code compensated by re-narrating decisions inline, which is how a decision
@@ -69,3 +69,16 @@ are things drill already covers. Re-derive rather than inherit.
 `archive/` (33 MB of POCs: tiger-beetle-core, blnk-core, stablecoin-core, core-ui) and
 `archive/research-legacy/` (283 files) stay in `cassandra-core`, which remains the archive
 of record.
+
+## Open QA findings
+
+The 2026-11-10 gstack QA run on transfers and retention holds found three
+defects. All three are fixed and deployed to the demo core (not yet committed
+as of 2026-11-10): POST /transfers now scopes both accounts to the caller's
+partner, a legal hold re-placed after release is a new active hold, and the
+POST /transfers spec matches the handler. Each has a live flow in
+`core/verifier/flows/` (transfers.test.ts sections 6 and 7, and the re-hold
+flow in retention.test.ts). Still open: whether hold release should require a
+cco/counsel role rather than a free-text `approved_by` (SC-02), and the
+aggregator flow's SAR-lookback step, which found 4 of 32 structuring-flagged
+entities with no SAR candidate. Details are in [discussion-log.md](discussion-log.md).

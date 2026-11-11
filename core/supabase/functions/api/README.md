@@ -61,7 +61,10 @@ A partner reading or mutating another partner's row gets **404, not 403** — a
 403 would confirm the id exists and hand out an enumeration oracle. This
 applies to money movement too: settling, capturing or confirming another
 partner's payment is not possible, and no ledger call is made before the row
-is found.
+is found. Accounts named in a request **body** get the same treatment: `POST
+/transfers` looks both legs up under the caller's `partner_id`, so another
+partner's account is refused exactly like a missing one (422
+`account_not_found`) before the gate or the ledger runs.
 
 `cu_admin` and `pynthia_ops` are **not** confined, per D23's access matrix —
 confining them would break the cross-fintech visibility those roles exist for.

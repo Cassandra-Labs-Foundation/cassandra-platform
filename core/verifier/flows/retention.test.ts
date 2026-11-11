@@ -451,3 +451,73 @@ flow("retention: a permanent record is never destroyed — the retention endpoin
     assertEq((await recordRow(rec))?.disposed_at, null, "and it is not disposed");
   });
 });
+
+flow("retention: a matter re-holds a subject after release → the hold is live again and the record is protected", async (t) => {
+  // QA 2026-11-10 (ISSUE-002): the hold id is derived from matter + subject, and
+  // placement skipped any existing row, so re-placing a RELEASED hold answered
+  // 201 "active" while the row stayed released and the record stayed
+  // disposal-eligible. (ISSUE-004: a duplicate placement also answered with a
+  // placed_at that was never stored.)
+  let staff = "";
+  let rec = "";
+  let firstHold = "";
+  let secondHold = "";
+  const subject = `subj_flow_${uid()}`;
+  const matter = `matR_${uid()}`;
+  const place = () =>
+    api("POST", "/retention/holds", { matter_id: matter, scope_subject_ref: subject, reason: "litigation" }, { key: staff });
+  const dispose = () =>
+    api("POST", `/retention/records/${rec}/dispose`, { approved_by: "records-mgmt", certificate: `cert-${uid()}` },
+      { key: staff });
+
+  await t.step("fixtures: an expired record, held then released under one matter", async () => {
+    staff = await actor("cu_admin", ["bsa_compliance"]);
+    [rec] = await expiredRecords(staff, subject, 1);
+    const p = await place();
+    assertEq(p.status, 201, `first hold (${JSON.stringify(p.body).slice(0, 200)})`);
+    firstHold = String(p.body.id);
+    const r = await api("POST", `/retention/holds/${firstHold}/release`, { approved_by: "general-counsel" }, { key: staff });
+    assertEq(r.status, 200, "release");
+    assertEq((await recordRow(rec)).legal_hold_flag, false, "released: unheld");
+  });
+
+  await t.step("re-placing the hold answers active AND the stored hold is active", async () => {
+    const p = await place();
+    assertEq(p.status, 201, `re-hold (${JSON.stringify(p.body).slice(0, 200)})`);
+    assertEq(p.body.status, "active", "answers active");
+    secondHold = String(p.body.id);
+    const row = await holdRow(secondHold);
+    assert(row, `the hold the response names (${secondHold}) exists`);
+    assertEq(row.status, "active", "stored active");
+    assertEq(row.released_at, null, "not released");
+    const first = await holdRow(firstHold);
+    assertEq(first.status, "released", "the first hold's release stays on the record");
+    assert(first.released_at, "with its release date");
+  });
+
+  await t.step("the record is held again: flag set, live membership, disposal refused", async () => {
+    assertEq((await recordRow(rec)).legal_hold_flag, true, "held");
+    const live = (await memberships(rec)).filter((m) => m.released_at === null);
+    assertEq(JSON.stringify(live.map((m) => m.hold_id)), JSON.stringify([secondHold]), "one live membership, the new hold");
+    const d = await dispose();
+    assertEq(d.status, 409, "disposal refused");
+    assertEq(d.body.type, "legal_hold_in_force", "because of the re-placed hold");
+  });
+
+  await t.step("placing it again while active is a replay that reports the stored placement", async () => {
+    const row = await holdRow(secondHold);
+    const p = await place();
+    assert(p.status === 200 || p.status === 201, `duplicate placement (${p.status})`);
+    assertEq(p.body.id, secondHold, "same hold");
+    const stored = await core().from("legal_hold").select("placed_at").eq("id", secondHold).single();
+    assertEq(new Date(p.body.placed_at).getTime(), new Date(stored.data!.placed_at).getTime(),
+      "placed_at is the stored one, not this request's clock");
+    assertEq((await holdRow(secondHold)).status, row.status, "unchanged");
+  });
+
+  await t.step("cleanup: release the re-placed hold", async () => {
+    const r = await api("POST", `/retention/holds/${secondHold}/release`, { approved_by: "general-counsel" }, { key: staff });
+    assertEq(r.status, 200, "release");
+    assertEq((await recordRow(rec)).legal_hold_flag, false, "unheld");
+  });
+});

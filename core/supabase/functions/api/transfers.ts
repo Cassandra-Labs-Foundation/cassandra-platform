@@ -669,14 +669,25 @@ export async function attachControlResults<
   return rows;
 }
 
+/**
+ * Both legs of a book transfer must belong to the caller. A partner-confined
+ * caller sees another partner's account exactly as it sees a missing one
+ * (422 account_not_found), so the refusal is not an existence oracle. This
+ * used to look the account up by id alone, and one partner's token debited
+ * another partner's member (QA 2026-11-10, ISSUE-001). Internal actors are
+ * not confined and still move money between any accounts on the instance.
+ */
 async function validateAccount(
   db: SupabaseClient,
   accountId: string,
+  ctx: PartnerContext,
 ): Promise<{ ok: true; account: AccountRow } | { ok: false; body: Record<string, unknown> }> {
-  const { data, error } = await db.schema("core").from("account")
-    .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
-    .eq("id", accountId)
-    .maybeSingle();
+  const { data, error } = await scopeToPartner(
+    db.schema("core").from("account")
+      .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+      .eq("id", accountId),
+    ctx,
+  ).maybeSingle();
 
   if (error) throw new Error(`account fetch: ${error.message}`);
 
@@ -855,14 +866,14 @@ export async function postTransfer(
 
   const transferId = claim.kind === "resume" ? claim.transferId : freshTransferId;
 
-  const sourceCheck = await validateAccount(db, sourceId);
+  const sourceCheck = await validateAccount(db, sourceId, ctx);
   if (!sourceCheck.ok) {
     const stored = { ...sourceCheck.body, request_id: requestId };
     await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 422, stored);
     return errorResponse(422, requestId, sourceCheck.body);
   }
 
-  const destCheck = await validateAccount(db, destId);
+  const destCheck = await validateAccount(db, destId, ctx);
   if (!destCheck.ok) {
     const stored = { ...destCheck.body, request_id: requestId };
     await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 422, stored);
@@ -1012,6 +1023,10 @@ export async function postTransfer(
     amount_cents: amount,
     source_account_id: sourceId,
     destination_account_id: destId,
+    // The stored parties, so a 201 carries everything GET /transfers/{id}
+    // returns for the same row (QA 2026-11-10, ISSUE-003).
+    originator: transferRow.originator,
+    beneficiary: transferRow.beneficiary,
     blnk_transaction_id: transferRow.blnk_transaction_id,
     control_results: controlResults,
     created_at: createdAt,

@@ -11,6 +11,7 @@
 // Velocity (CG-VEL-01, $25k/day) and structuring are per-account daily
 // aggregates, so every scenario gets fresh accounts; nothing here depends on
 // what an earlier flow (or an earlier run) moved today.
+import { parse as parseYaml } from "jsr:@std/yaml@1";
 import { actor, type Any, api, assert, assertEq, core, flow, personaName } from "./helpers.ts";
 
 const $ = (dollars: number) => Math.round(dollars * 100);
@@ -539,6 +540,150 @@ flow("transfers: statement — operations sees partner transfers; bad filters ar
       const inj = await api("GET", `/transfers?account_id=${encodeURIComponent(bad)}`, undefined, { key: partner });
       assertEq(inj.status, 400, `account_id ${JSON.stringify(bad)} cannot smuggle a second filter term`);
       assertEq(inj.body.errors?.[0]?.field, "account_id", "names the field");
+    }
+  });
+});
+
+// ===========================================================================
+// 6. Ownership on the WRITE path: a partner moves only its own members' money
+// ===========================================================================
+//
+// QA 2026-11-10 (ISSUE-001): POST /transfers looked both accounts up by id
+// alone, so a token for one partner debited another partner's member and the
+// transfer settled. A second ACTIVE partner on inst_local would make every
+// operations write ownerless (D18), so the foreign owner here is a run-unique
+// partner that is already offboarded: the account it owns is still not the
+// caller's, and nothing about the instance's active-partner set changes.
+
+flow("transfers: a partner cannot debit or credit an account another partner owns", async (t) => {
+  let partner = "";
+  let mine = "";
+  let theirs = "";
+  let theirOwner = "";
+  const foreign = `ptnr_flow_foreign_${crypto.randomUUID().slice(0, 8)}`;
+
+  await t.step("fixtures: two funded members; one is re-owned by another (offboarded) partner", async () => {
+    partner = await actor("partner");
+    mine = (await member(partner, $(500))).account;
+    theirs = (await member(partner, $(500))).account;
+    const acct = await core().from("account").select("partner_id").eq("id", theirs).single();
+    assert(!acct.error, `account read: ${acct.error?.message}`);
+    theirOwner = String(acct.data!.partner_id);
+    const owner = await core().from("partner").select("instance_id").eq("id", theirOwner).single();
+    assert(!owner.error, `partner read: ${owner.error?.message}`);
+    const p = await core().from("partner").insert({
+      id: foreign, name: "flow: foreign partner (offboarded)", instance_id: owner.data!.instance_id, status: "offboarded",
+    });
+    assert(!p.error, `foreign partner insert: ${p.error?.message}`);
+    const u = await core().from("account").update({ partner_id: foreign }).eq("id", theirs);
+    assert(!u.error, `re-own: ${u.error?.message}`);
+  });
+
+  try {
+    await t.step("debiting the other partner's member is refused as if the account did not exist", async () => {
+      const r = await transfer(partner, theirs, mine, 7, "flow: cross-partner debit");
+      assertEq(r.status, 422, `refused (${JSON.stringify(r.body).slice(0, 300)})`);
+      assertEq(r.body.type, "account_not_found", "no existence oracle for another partner's account");
+      const rows = await core().from("transfer").select("id").eq("originator->>account_id", theirs);
+      assert(!rows.error, `transfer read: ${rows.error?.message}`);
+      assertEq((rows.data ?? []).length, 0, "no transfer row was written");
+      assertEq((await ledger(theirs)).balance, $(500), "the ledger balance is untouched");
+    });
+
+    await t.step("crediting it is refused too, and the caller's money stays put", async () => {
+      const r = await transfer(partner, mine, theirs, 7, "flow: cross-partner credit");
+      assertEq(r.status, 422, `refused (${JSON.stringify(r.body).slice(0, 300)})`);
+      assertEq(r.body.type, "account_not_found", "same answer on the credit leg");
+      assertEq((await ledger(mine)).balance, $(500), "nothing left the caller's member");
+    });
+
+    await t.step("operations (not partner-confined) still moves money between the same accounts", async () => {
+      const r = await transfer(Deno.env.get("DEMO_API_KEY") ?? "", mine, theirs, 7, "flow: ops book transfer");
+      assertEq(r.status, 201, `ops transfer (${JSON.stringify(r.body).slice(0, 300)})`);
+    });
+  } finally {
+    await core().from("account").update({ partner_id: theirOwner }).eq("id", theirs);
+  }
+});
+
+// ===========================================================================
+// 7. The spec describes POST /transfers as the deployed core behaves
+// ===========================================================================
+//
+// QA 2026-11-10 (ISSUE-003): core-api.yaml declared a body of
+// {amount, beneficiary, counterparty, originator} and a 422 for validation,
+// while the core requires source/destination/amount_cents and answers 400.
+// Partners integrate from the spec, so it is checked against live answers.
+
+
+// deno-lint-ignore no-explicit-any
+type Op = any;
+let specOp: { post: Op; get: Op; schemas: Op } | null = null;
+function spec() {
+  if (!specOp) {
+    const doc = parseYaml(Deno.readTextFileSync(new URL("../../core-api.yaml", import.meta.url))) as Op;
+    specOp = { post: doc.paths["/transfers"].post, get: doc.paths["/transfers"].get, schemas: doc.components.schemas };
+  }
+  return specOp;
+}
+function deref(s: Op): Op {
+  if (s?.$ref) return deref(spec().schemas[String(s.$ref).split("/").pop()!]);
+  if (s?.allOf) {
+    const parts = (s.allOf as Op[]).map(deref);
+    return {
+      properties: Object.assign({}, ...parts.map((p) => p.properties ?? {}), s.properties ?? {}),
+      required: [...parts.flatMap((p) => p.required ?? []), ...(s.required ?? [])],
+    };
+  }
+  return s;
+}
+const declared = (code: number) => spec().post.responses[String(code)];
+
+flow("transfers: core-api.yaml describes POST /transfers as the deployed core behaves", async (t) => {
+  let partner = "";
+  let a = "";
+  let b = "";
+
+  await t.step("fixtures", async () => {
+    partner = await actor("partner");
+    a = (await member(partner, $(500))).account;
+    b = (await member(partner, 0)).account;
+  });
+
+  await t.step("the request body the spec declares is the one the core requires", async () => {
+    const body = deref(spec().post.requestBody.content["application/json"].schema);
+    const required = [...(body.required ?? [])].sort();
+    const r = await api("POST", "/transfers", {}, { key: partner });
+    const named = ((r.body?.errors ?? []) as { field: string }[]).map((e) => e.field).sort();
+    assertEq(JSON.stringify(required), JSON.stringify(named), "spec.required == the fields the core says are missing");
+    for (const f of named) assert(f in (body.properties ?? {}), `spec declares ${f}`);
+  });
+
+  await t.step("every status the core answered is declared, with the right envelope", async () => {
+    const bad = await api("POST", "/transfers", { source_account_id: a, destination_account_id: b, amount_cents: -1 },
+      { key: partner });
+    assert(declared(bad.status), `spec declares ${bad.status} (validation)`);
+    assertEq(String(declared(bad.status).content["application/json"].schema.$ref).split("/").pop(), "ValidationError",
+      "validation answers use the ValidationError envelope");
+    const missing = await transfer(partner, "acct_does_not_exist", b, 1);
+    assert(declared(missing.status), `spec declares ${missing.status} (unknown account)`);
+  });
+
+  await t.step("a 201 carries every property the spec declares, and the same shape GET returns", async () => {
+    const r = await transfer(partner, a, b, 3, "flow: spec shape");
+    assertEq(r.status, 201, `transfer (${JSON.stringify(r.body).slice(0, 300)})`);
+    const schema = deref(declared(201).content["application/json"].schema);
+    for (const k of schema.required ?? []) assert(k in r.body, `201 has required ${k}`);
+    for (const k of Object.keys(r.body)) assert(k in (schema.properties ?? {}), `201 field ${k} is declared`);
+    const g = await api("GET", `/transfers/${r.body.id}`, undefined, { key: partner });
+    assertEq(g.status, 200, "read back");
+    for (const k of Object.keys(g.body)) {
+      if (k === "request_id") continue;
+      assert(k in r.body, `POST carries GET's ${k}`);
+      // Timestamps are RFC 3339 on both; the database spells the same instant
+      // "+00:00" where the handler spells it "Z", so compare instants.
+      const norm = (v: unknown) => k.endsWith("_at") && typeof v === "string" ? new Date(v).getTime() : JSON.stringify(v);
+      assertEq(norm(r.body[k]), norm(g.body[k]), `${k} agrees between POST and GET`);
     }
   });
 });
