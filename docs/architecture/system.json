@@ -34637,7 +34637,7 @@
  "pages": {
   "accounting.jsx": {
    "file": "ui/src/pages/accounting.jsx",
-   "lines": 651,
+   "lines": 689,
    "about": "src/pages/accounting.jsx The credit union's financial statements — the pro-forma's four blocks, LIVE: Statement of Financial Condition, Income Statement, Key Ratios, and Growth & Productivity. Every cell the live core can source is a real number that moves as transactions settle; every cell it cannot is shown as its regulatory TARGET or a plain \"—\", never faked and never dropped. Pure actuals — no projection overlay, no bounce to the Call Report. What the deposit ledger actually sources (and therefore what is live): - the whole liability/deposit side: member shares by product, totals; - the po",
    "ops": [
     "GET /accounts/{id}"
@@ -34645,7 +34645,7 @@
   },
   "accounts/[id].jsx": {
    "file": "ui/src/pages/accounts/[id].jsx",
-   "lines": 221,
+   "lines": 223,
    "about": "src/pages/accounts/[id].jsx One account: holder, standing, balance, and every transfer it touched. This page exists because most journal rows have nowhere else to go. The Member column links to a member profile when the account names a holder — but 1,794 of this instance's 1,829 accounts carry entity_id null, so for them the account itself is the deepest thing the core can show. Clicking an account id lands here rather than nowhere. Read-only, like everything the browser reaches; see pages/api/core/.",
    "ops": [
     "GET /accounts",
@@ -34654,7 +34654,7 @@
   },
   "administrator.jsx": {
    "file": "ui/src/pages/administrator.jsx",
-   "lines": 253,
+   "lines": 302,
    "about": "src/pages/administrator.jsx The operator's view of the system itself: is the core reachable, endpoint by endpoint; how much data it is holding; how fresh the control evidence is; and who this session is signed in as. What this page deliberately is NOT is user management. The core exposes no employee or user directory — that is a standing decision, not a gap (an access-control system granting rights to fabricated identities would be worse than none). The session identity shown here is local to this browser, and the page says so instead of dressing it up as an account.",
    "ops": []
   },
@@ -34666,7 +34666,7 @@
   },
   "call-report.jsx": {
    "file": "ui/src/pages/call-report.jsx",
-   "lines": 705,
+   "lines": 741,
    "about": "src/pages/call-report.jsx The full NCUA 5300, as a working filing surface — all 11 subsections (the two financial statements plus Schedules A–I), every line item transcribed from the official form (lib/ncua5300Shell), rendered as real form pages you navigate between. Three honesty rules, one per level, all intact: · Value level — a cell the core can source shows a live figure, read-only; every other cell is a blank a person keys. Nothing invented. · Schedule level — a schedule with no source stays present and says what it needs; H and I say \"not required\" (under $500M), which is a different th",
    "ops": []
   },
@@ -34700,7 +34700,7 @@
   },
   "member-services.jsx": {
    "file": "ui/src/pages/member-services.jsx",
-   "lines": 431,
+   "lines": 434,
    "about": "src/pages/member-services.jsx The MSR workspace: find a member, see everything about them, act on it. Shaped around what Katya described on 31 July. Her account of what a teller or MSR actually works from was specific: a full-screen view with the name, address and ID so you can confirm the person in front of you matches the record, every account in one place, and the ability to click an account into its history and a transaction into its detail — without losing your place, because losing your place is why people export to Excel. So this page keeps you on one screen. Search resolves inline, the",
    "ops": [
     "GET /accounts/{id}"
@@ -34708,7 +34708,7 @@
   },
   "members/[id].jsx": {
    "file": "ui/src/pages/members/[id].jsx",
-   "lines": 348,
+   "lines": 350,
    "about": "src/pages/members/[id].jsx One member, everything the core will say about them. This is the page the app had nowhere to click to. The teller panel could find a member and then dead-ended: \"View Full Profile\" rendered as a button and did nothing, because no route existed behind it. Read-only, like everything else the browser reaches. The proxy in pages/api/core/ forwards GETs against an allowlist and nothing else, so there is no edit affordance here — an \"Edit Member\" control with no PATCH behind it is the thing this page was written to stop repeating.",
    "ops": [
     "GET /accounts/{id}",
