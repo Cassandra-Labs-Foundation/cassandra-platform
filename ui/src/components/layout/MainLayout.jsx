@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
+  Briefcase, Umbrella,
   Search,
   Bell,
   Settings,
@@ -124,6 +125,7 @@ const navFor = (t) => [
     items: [
       { href: '/teller', label: 'Teller', Icon: Banknote },
       { href: '/member-services', label: t.customerServices, Icon: Users, match: (p) => p === '/member-services' || p.startsWith('/members') || p.startsWith('/accounts') },
+      { href: '/business', label: 'Business banking', Icon: Briefcase },
       { href: '/accounting', label: 'Accounting', Icon: BarChart2 },
     ],
   },
@@ -132,6 +134,7 @@ const navFor = (t) => [
     items: [
       { href: '/compliance/dashboard', label: 'Monitoring', Icon: Activity, match: (p) => p.startsWith('/compliance/dashboard') },
       { href: '/approvals', label: 'Approvals', Icon: CheckSquare },
+      { href: '/coverage', label: t.insurance.Kind, Icon: Umbrella },
       { href: '/compliance', label: 'Obligations', Icon: CalendarClock, match: (p) => p === '/compliance' },
     ],
   },

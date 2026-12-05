@@ -8,7 +8,7 @@
   "events": 804,
   "flows": 42,
   "tables": 433,
-  "pages": 13,
+  "pages": 15,
   "machines": 25,
   "files": 32,
   "steps": 19,
@@ -72,7 +72,7 @@
    "id": "ui",
    "title": "Staff console",
    "kind": "Next.js on Vercel",
-   "about": "13 pages · reads 18 UI-surface operations through a read-only proxy",
+   "about": "15 pages · reads 18 UI-surface operations through a read-only proxy",
    "href": "#/container/ui"
   },
   {
@@ -34664,10 +34664,21 @@
    "about": "src/pages/approvals.jsx The compliance review queue — everything two of the dashboard's controls actually acted on, in one place you can work from. Three lists, kept apart on purpose: Held for dual control  — payments EPS-06 held for a second pair of eyes. Flagged by the gate    — the money-movement gate's non-pass decisions (OFAC / velocity / NSF / structuring / CTR), each traceable to the member or account it hit AND to the control on the compliance dashboard. Never assessed         — payments no threshold ever tested. NOT held and NOT found exempt: a policy gap, kept visible so it cannot be",
    "ops": []
   },
+  "business.jsx": {
+   "file": "ui/src/pages/business.jsx",
+   "lines": 214,
+   "about": "src/pages/business.jsx Business banking: every entity that is not one person. Businesses, trusts and joint owners, with who owns them, what they hold, and where their deposit insurance stands. What is live: the entities and their type (GET /entities), their owners and ownership percentages (the entity's `owners`), and their accounts (GET /accounts). What is not: who may act for the entity — signers, authorized users, the controlling person, trustees. The core has no record of that yet; GET /entities/{id}/roles is declared under x-proposed-paths in core/core-api.yaml, and this page says so in t",
+   "ops": [
+    "GET /accounts",
+    "GET /entities",
+    "GET /entities/{id}",
+    "POST /entities"
+   ]
+  },
   "call-report.jsx": {
    "file": "ui/src/pages/call-report.jsx",
-   "lines": 741,
-   "about": "src/pages/call-report.jsx The full NCUA 5300, as a working filing surface — all 11 subsections (the two financial statements plus Schedules A–I), every line item transcribed from the official form (lib/ncua5300Shell), rendered as real form pages you navigate between. Three honesty rules, one per level, all intact: · Value level — a cell the core can source shows a live figure, read-only; every other cell is a blank a person keys. Nothing invented. · Schedule level — a schedule with no source stays present and says what it needs; H and I say \"not required\" (under $500M), which is a different th",
+   "lines": 756,
+   "about": "src/pages/call-report.jsx The quarterly Call Report as a working filing surface. The charter picks the form: a credit union files the NCUA 5300 (all 11 subsections, from lib/ncua5300Shell), a bank the FFIEC 051 (all 18 schedules, from lib/ffiec051Shell). Both are rendered as real form pages you navigate between, from one workspace driven by the form's descriptor (FORM_5300, FORM_051). Three honesty rules, one per level, all intact: · Value level — a cell the core can source shows a live figure, read-only; every other cell is a blank a person keys. Nothing invented. · Schedule level — a schedul",
    "ops": []
   },
   "compliance/dashboard/[policy].jsx": {
@@ -34692,6 +34703,12 @@
     "GET /governance/obligations"
    ]
   },
+  "coverage.jsx": {
+   "file": "ui/src/pages/coverage.jsx",
+   "lines": 204,
+   "about": "src/pages/coverage.jsx Deposit insurance (a bank, FDIC) or share insurance (a credit union, NCUSIF), per depositor, for the whole book. Computed here from every entity and every account (lib/coverage.js) until the core serves GET /deposit-insurance/coverage, which core/core-api.yaml declares under x-proposed-paths. The page is the shape that endpoint has to fill: one row per depositor, money kept in three piles that never mix — insured, uninsured, and not yet determined. A pile of \"not determined\" is the honest answer for a business with no independent-activity review or a trust with no benefi",
+   "ops": []
+  },
   "index.jsx": {
    "file": "ui/src/pages/index.jsx",
    "lines": 4,
@@ -34708,11 +34725,13 @@
   },
   "members/[id].jsx": {
    "file": "ui/src/pages/members/[id].jsx",
-   "lines": 350,
+   "lines": 442,
    "about": "src/pages/members/[id].jsx One member, everything the core will say about them. This is the page the app had nowhere to click to. The teller panel could find a member and then dead-ended: \"View Full Profile\" rendered as a button and did nothing, because no route existed behind it. Read-only, like everything else the browser reaches. The proxy in pages/api/core/ forwards GETs against an allowlist and nothing else, so there is no edit affordance here — an \"Edit Member\" control with no PATCH behind it is the thing this page was written to stop repeating.",
    "ops": [
     "GET /accounts/{id}",
-    "GET /entities"
+    "GET /entities",
+    "GET /entities/{id}",
+    "POST /entities"
    ]
   },
   "reports.jsx": {

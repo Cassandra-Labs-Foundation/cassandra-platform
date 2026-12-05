@@ -959,3 +959,52 @@ export async function fetch5300Inputs() {
     chartOfAccountsNote: report?.chartOfAccountsNote ?? null,
   };
 }
+
+/**
+ * The deposit book: every entity and every account, read whole, for the
+ * coverage and business-banking pages. Coverage is per depositor across all
+ * of its accounts, so a first page is not enough: a depositor whose second
+ * account sits on page 30 would look insured when it is not. The cap is set
+ * above the instance's size, and `truncated` says if it was hit anyway.
+ */
+// One read shared by the pages that need the whole book, kept for a minute:
+// it is ~60 sequential pages, and moving between Business banking and the
+// coverage page should not repeat them.
+let depositBookCache = null;
+const DEPOSIT_BOOK_TTL_MS = 60_000;
+
+export function fetchDepositBook({ fresh = false } = {}) {
+  if (!fresh && depositBookCache && Date.now() - depositBookCache.at < DEPOSIT_BOOK_TTL_MS) {
+    return depositBookCache.promise;
+  }
+  const promise = readDepositBook();
+  depositBookCache = { at: Date.now(), promise };
+  promise.catch(() => { depositBookCache = null; });
+  return promise;
+}
+
+async function readDepositBook() {
+  const [entities, accounts] = await Promise.all([
+    getAll("entities", {}, { cap: 50000 }),
+    getAll("accounts", {}, { cap: 50000 }),
+  ]);
+  return {
+    entities,
+    accounts,
+    truncated: Boolean(entities.hitCap || accounts.hitCap),
+    readAt: new Date().toISOString(),
+  };
+}
+
+/** Names for a handful of entity ids (owners), one GET each. Missing ids stay missing. */
+export async function fetchEntityNames(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const pairs = await Promise.all(
+    unique.map((id) =>
+      get(`entities/${id}`)
+        .then((e) => [id, { name: e.name, type: e.type, status: e.status }])
+        .catch(() => [id, null]),
+    ),
+  );
+  return Object.fromEntries(pairs);
+}

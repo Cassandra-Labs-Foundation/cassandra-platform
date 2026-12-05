@@ -10,12 +10,14 @@
 // pages/api/core/ forwards GETs against an allowlist and nothing else, so
 // there is no edit affordance here — an "Edit Member" control with no PATCH
 // behind it is the thing this page was written to stop repeating.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { ArrowLeft, Mail, MapPin, ShieldCheck, User, Users } from 'lucide-react';
+import { ArrowLeft, KeyRound, Mail, MapPin, ShieldCheck, User, Users } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
-import { fetchMemberProfile, formatWhen } from '../../lib/api';
+import { fetchEntityNames, fetchMemberProfile, formatWhen } from '../../lib/api';
+import { coverageForEntity, summarizeDepositor } from '../../lib/coverage';
+import { CoverageCard } from '../../components/coverage/CoverageParts';
 import { useCharter } from '../../lib/context/CharterContext';
 
 const STATUS_STYLE = {
@@ -94,6 +96,64 @@ function formatAddress(address) {
   return all.length ? all.join(' · ') : null;
 }
 
+/**
+ * Who may act for a business, trust or joint entity. The core records owners
+ * (above) but not this, so the roster renders empty with the fields the
+ * proposed GET /entities/{id}/roles will fill (core/core-api.yaml,
+ * x-proposed-paths). The headers are the contract, not sample data.
+ */
+const ROLE_KINDS = [
+  ['Signer', 'May sign and move money, within any limit set on the role'],
+  ['Authorized user', 'May see and use the accounts named, not change who can act'],
+  ['Controlling person', 'The one individual with significant control (CDD rule)'],
+  ['Trustee', 'Acts for a trust'],
+  ['Beneficiary', 'Named in a trust; sets its insurance limit'],
+];
+
+function RolesCard({ entityType }) {
+  const kinds = ROLE_KINDS.filter(([k]) =>
+    entityType === 'trust' ? k !== 'Controlling person' : !['Trustee', 'Beneficiary'].includes(k));
+  return (
+    <div className="bg-white rounded-lg border border-slate-200">
+      <div className="p-6 pb-3">
+        <h2 className="text-lg font-semibold flex items-center">
+          <KeyRound size={18} className="mr-2 text-slate-400" />
+          Who can act
+        </h2>
+        <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+          Not recorded in the core yet. Proposed as{' '}
+          <span className="font-mono">GET/POST /entities/{'{id}'}/roles</span>: each role links a
+          person to this entity, optionally to one account, with the document that grants it.
+        </p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left text-slate-500">
+            <tr>
+              <th className="px-6 py-2 font-medium">Person</th>
+              <th className="px-6 py-2 font-medium">Role</th>
+              <th className="px-6 py-2 font-medium">Title</th>
+              <th className="px-6 py-2 font-medium">Accounts</th>
+              <th className="px-6 py-2 font-medium text-right">Limit</th>
+              <th className="px-6 py-2 font-medium">Granted by</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colSpan={6} className="px-6 py-4 text-sm text-slate-400 italic">No roles on record.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul className="grid grid-cols-1 gap-x-6 gap-y-1 px-6 py-4 text-xs text-slate-500 md:grid-cols-2 border-t border-slate-100">
+        {kinds.map(([k, d]) => (
+          <li key={k}><span className="font-medium text-slate-700">{k}</span> — {d}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** A labelled value that renders absence as absence rather than as blank. */
 function Field({ label, value, hint }) {
   return (
@@ -145,6 +205,26 @@ export default function MemberProfile() {
   const entity = profile?.entity;
   const address = formatAddress(entity?.address);
   const owners = Array.isArray(entity?.owners) ? entity.owners : [];
+  const [ownerNames, setOwnerNames] = useState({});
+
+  // Owners arrive as ids and percentages; the names are one GET each.
+  useEffect(() => {
+    if (!owners.length) return;
+    let cancelled = false;
+    fetchEntityNames(owners.map((o) => o.entity_id)).then((m) => {
+      if (!cancelled) setOwnerNames(m);
+    });
+    return () => { cancelled = true; };
+  }, [entity?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Coverage from the profile's own accounts: every account this entity
+  // holds, so the per-depositor cap is applied across all of them.
+  const coverage = useMemo(() => {
+    if (!entity || !profile) return null;
+    const raw = profile.accounts.map((a) => ({ id: a.id, balance: a.balanceCents, account_type: a.type }));
+    return summarizeDepositor(entity, coverageForEntity(entity, raw));
+  }, [entity, profile]);
+  const isPerson = entity?.type === 'person';
 
   return (
     <MainLayout
@@ -152,11 +232,11 @@ export default function MemberProfile() {
       subtitle={id ? `${terms.Customer} ID ${id}` : `Loading ${terms.customer}`}
     >
       <Link
-        href="/teller"
+        href={entity && !isPerson ? '/business' : '/member-services'}
         className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800 mb-6"
       >
         <ArrowLeft size={16} className="mr-1" />
-        Back to Teller
+        {entity && !isPerson ? 'Back to Business banking' : `Back to ${terms.customerServices}`}
       </Link>
 
       {error && (
@@ -212,7 +292,7 @@ export default function MemberProfile() {
           </div>
 
           {/* Beneficial owners — only meaningful for joint/trust/business */}
-          {owners.length > 0 && (
+          {(owners.length > 0 || !isPerson) && (
             <div className="bg-white rounded-lg p-6 border border-slate-200">
               <h2 className="text-lg font-semibold mb-4 flex items-center">
                 <Users size={18} className="mr-2 text-slate-400" />
@@ -221,6 +301,11 @@ export default function MemberProfile() {
                   {owners.length}
                 </span>
               </h2>
+              {owners.length === 0 && (
+                <p className="text-sm text-slate-500">
+                  No owners on file.{entity.type === 'business' && ' A business account needs its beneficial owners (25% or more) certified at opening.'}
+                </p>
+              )}
               <ul className="space-y-2">
                 {owners.map((o, i) => (
                   <li key={o.entity_id ?? i} className="text-sm text-slate-700">
@@ -229,19 +314,26 @@ export default function MemberProfile() {
                         href={`/members/${o.entity_id}`}
                         className="text-blue-600 hover:text-blue-800"
                       >
-                        {o.name || o.entity_id}
+                        {ownerNames[o.entity_id]?.name || o.name || o.entity_id}
                       </Link>
                     ) : (
                       o.name || '—'
                     )}
-                    {o.percentage != null && (
-                      <span className="text-slate-500"> · {o.percentage}%</span>
+                    {(o.percent ?? o.percentage) != null && (
+                      <span className="text-slate-500"> · {o.percent ?? o.percentage}% ownership</span>
+                    )}
+                    {o.entity_id && ownerNames[o.entity_id] === null && (
+                      <span className="text-rose-700"> · not found in the core</span>
                     )}
                   </li>
                 ))}
               </ul>
             </div>
           )}
+
+          {!isPerson && <RolesCard entityType={entity.type} />}
+
+          <CoverageCard summary={coverage} entityType={entity.type} />
 
           {/* Accounts */}
           <div className="bg-white rounded-lg border border-slate-200">

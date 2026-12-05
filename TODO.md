@@ -540,10 +540,16 @@ because no core endpoint exists for it.
       pages exist (the 5300 for a credit union; an FFIEC Call Report for a
       bank, not built). Generally applicable to any institution running the
       core; no institution-specific branding or data lives here.
-      Still open after the skeleton: the charter belongs to the institution's
-      parameters server-side (see §3, the 5300 map item), not a UI setting;
-      business-banking views (entities, beneficial owners, signers and their
-      roles) need new `x-ui-surface` operations in the spec first.
+      Done in the console since (2026-12-05): the FFIEC 051 Call Report for a
+      bank, a business-banking view (entities, owners, accounts) and deposit
+      insurance per depositor, computed in the browser.
+      Still open: the charter belongs to the institution's parameters
+      server-side (see §3, the 5300 map item), not a UI setting. The core
+      needs the two operations the console now waits on, both declared under
+      `x-proposed-paths`: `GET/POST /entities/{id}/roles` (+ revoke), who may
+      act for an entity, and `GET /deposit-insurance/coverage`, which also
+      needs an independent-activity review for businesses and trust
+      beneficiaries on record before it can determine those rows.
 
 ## 10. Compliance corpus & pipeline hygiene
 

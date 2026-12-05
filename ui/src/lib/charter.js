@@ -41,6 +41,14 @@ export const CHARTERS = {
       ira: 'IRA',
       keogh: 'Keogh',
     },
+    // Share insurance: the NCUSIF, run by the NCUA. Same $250,000 standard
+    // maximum and the same ownership categories as the FDIC.
+    insurance: {
+      insurer: 'NCUSIF',
+      kind: 'share insurance',
+      Kind: 'Share insurance',
+      fund: 'National Credit Union Share Insurance Fund',
+    },
     callReport: {
       label: 'Call Report (5300)',
       form: 'NCUA 5300',
@@ -70,11 +78,19 @@ export const CHARTERS = {
       ira: 'IRA',
       keogh: 'Keogh',
     },
+    insurance: {
+      insurer: 'FDIC',
+      kind: 'deposit insurance',
+      Kind: 'Deposit insurance',
+      fund: 'Deposit Insurance Fund',
+    },
+    // FFIEC 051: domestic offices only, under $5 billion in total assets. A
+    // larger bank files the 041, one with foreign offices the 031.
     callReport: {
-      label: 'Call Report (FFIEC)',
-      form: 'FFIEC 031/041',
-      regulator: 'the bank’s federal regulator',
-      built: false,
+      label: 'Call Report (FFIEC 051)',
+      form: 'FFIEC 051',
+      regulator: 'the FFIEC Central Data Repository',
+      built: true,
     },
   },
 };

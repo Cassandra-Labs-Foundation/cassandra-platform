@@ -3010,7 +3010,7 @@ paths:
           description: The created Incident.
           content:
             application/json:
-              schema: &id032
+              schema: &id033
                 $ref: '#/components/schemas/Incident'
         '409':
           description: Idempotency-Key reused with different args (D6).
@@ -3038,18 +3038,18 @@ paths:
               properties:
                 bsa_referral_id:
                   type: string
-                  x-bound-controls: &id035
+                  x-bound-controls: &id036
                   - PR-09
                   - TPR-08
                 cco_signoff:
                   type: string
                 checklist_first_hour:
                   type: string
-                  x-bound-controls: &id036
+                  x-bound-controls: &id037
                   - BCP-06
                 comms_plan:
                   type: object
-                  x-bound-controls: &id037
+                  x-bound-controls: &id038
                   - BCP-05
                   - BCP-06
                   - EC-10
@@ -3057,15 +3057,15 @@ paths:
                   type: string
                 containment_timer:
                   type: string
-                  x-bound-controls: &id038
+                  x-bound-controls: &id039
                   - BCP-10
                 criminal_suspected:
                   type: string
-                  x-bound-controls: &id039
+                  x-bound-controls: &id040
                   - PR-09
                 data_scope:
                   type: string
-                  x-bound-controls: &id040
+                  x-bound-controls: &id041
                   - BCP-10
                   - CL-08
                   - EC-10
@@ -3073,7 +3073,7 @@ paths:
                   - TPR-08
                 description:
                   type: string
-                  x-bound-controls: &id041
+                  x-bound-controls: &id042
                   - LC-08
                   - MEM-04
                   example: Unauthorized access to member PII detected
@@ -3081,7 +3081,7 @@ paths:
                   type: object
                 detection_source:
                   type: string
-                  x-bound-controls: &id042
+                  x-bound-controls: &id043
                   - BCP-05
                   - BCP-10
                   - CL-08
@@ -3097,19 +3097,19 @@ paths:
                   type: string
                 impact_summary:
                   type: object
-                  x-bound-controls: &id043
+                  x-bound-controls: &id044
                   - BCP-06
                   - PR-10
                 legal_review:
                   type: string
-                  x-bound-controls: &id044
+                  x-bound-controls: &id045
                   - BCP-10
                   - EC-10
                 member_notice_required:
                   type: boolean
                 member_notice_template:
                   type: string
-                  x-bound-controls: &id045
+                  x-bound-controls: &id046
                   - BCP-10
                   - CL-08
                   - EC-10
@@ -3119,7 +3119,7 @@ paths:
                   type: string
                 misuse_likelihood:
                   type: string
-                  x-bound-controls: &id046
+                  x-bound-controls: &id047
                   - BCP-10
                   - CL-08
                   - EC-10
@@ -3127,7 +3127,7 @@ paths:
                   - TPR-08
                 notice_content:
                   type: string
-                  x-bound-controls: &id047
+                  x-bound-controls: &id048
                   - CL-08
                   - EC-10
                   - PR-09
@@ -3141,11 +3141,11 @@ paths:
                   type: string
                 reportability_assessment:
                   type: string
-                  x-bound-controls: &id048
+                  x-bound-controls: &id049
                   - BCP-10
                 reportability_determination:
                   type: string
-                  x-bound-controls: &id049
+                  x-bound-controls: &id050
                   - CL-08
                   - EC-10
                   - FL-13
@@ -3153,32 +3153,32 @@ paths:
                   - PR-09
                 reportability_rationale:
                   type: string
-                  x-bound-controls: &id050
+                  x-bound-controls: &id051
                   - TPR-08
                 reportable_determined:
                   type: string
                 root_cause:
                   type: string
-                  x-bound-controls: &id051
+                  x-bound-controls: &id052
                   - BCP-13
                 sar_referred:
                   type: string
-                  x-bound-controls: &id052
+                  x-bound-controls: &id053
                   - PR-09
                 scope:
                   type: string
-                  x-bound-controls: &id053
+                  x-bound-controls: &id054
                   - LC-08
                   - PR-09
                 scope_initial:
                   type: string
-                  x-bound-controls: &id054
+                  x-bound-controls: &id055
                   - BCP-06
                   - EC-10
                   - IS-09
                 severity:
                   type: string
-                  x-bound-controls: &id055
+                  x-bound-controls: &id056
                   - BCP-05
                   - BCP-06
                   - CL-08
@@ -3191,7 +3191,7 @@ paths:
                   type: string
                 timeline:
                   type: string
-                  x-bound-controls: &id056
+                  x-bound-controls: &id057
                   - BCP-06
                   - BCP-13
                 triaged:
@@ -5797,7 +5797,7 @@ paths:
                 properties:
                   data:
                     type: array
-                    items: &id090
+                    items: &id091
                       $ref: '#/components/schemas/WireTransfer'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -6990,7 +6990,7 @@ components:
           description: Evidences control BSA-11.
         type:
           type: string
-          enum: &id031
+          enum: &id032
           - ctr
           - doep
           - sar
@@ -7556,7 +7556,7 @@ components:
           description: Evidences control CO-03.
         booking_block_state:
           type: string
-          enum: &id086
+          enum: &id087
           - open
           - cleared
           - blocked
@@ -7670,7 +7670,7 @@ components:
           description: Evidences control CO-09.
         funding_block_state:
           type: string
-          enum: &id087
+          enum: &id088
           - open
           - cleared
           - blocked
@@ -7954,7 +7954,7 @@ components:
           description: Evidences controls FL-02, LP-03.
         counteroffer_status:
           type: string
-          enum: &id059
+          enum: &id060
           - none
           - issued
           - accepted
@@ -7979,13 +7979,13 @@ components:
           $ref: '#/components/schemas/Decision'
         decision_block_state:
           type: string
-          enum: &id060
+          enum: &id061
           - open
           - cleared
           - blocked
         doc_block_state:
           type: string
-          enum: &id061
+          enum: &id062
           - open
           - cleared
           - blocked
@@ -8059,7 +8059,7 @@ components:
           description: Evidences controls FL-05, LP-07.
         parties:
           type: array
-          items: &id062
+          items: &id063
             $ref: '#/components/schemas/LoanParty'
         prequal:
           $ref: '#/components/schemas/Prequal'
@@ -64825,6 +64825,101 @@ x-proposed-paths:
       tags:
       - Control Results
       summary: Get control result
+  /deposit-insurance/coverage:
+    get:
+      operationId: list_deposit_insurance_coverage
+      x-operation-id: list_deposit_insurance_coverage
+      summary: Insured and uninsured deposits per depositor and ownership category
+      description: 'Deposit insurance (FDIC for a bank, NCUSIF for a credit union) attaches to the depositor, never to an
+        account: every account of one depositor in one ownership category adds up against one standard maximum amount, and
+        coverage never pools across depositors. One row per depositor per ownership category. A business that has not passed
+        the independent-activity review, or a trust whose beneficiaries are not on file, reports its status rather than a
+        guessed amount. Feeds the Call Report''s estimated uninsured deposits (FFIEC 051 RC-O Memorandum item 2, RCON5597)
+        and the console''s coverage view.'
+      responses:
+        '200':
+          description: A page of coverage rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        entity_id:
+                          type: string
+                          description: The depositor.
+                        ownership_category:
+                          type: string
+                          enum:
+                          - single
+                          - joint
+                          - corporation_partnership_association
+                          - revocable_trust
+                          - irrevocable_trust
+                          - retirement
+                          - government
+                        account_ids:
+                          type: array
+                          items:
+                            type: string
+                        balance_cents:
+                          type: integer
+                          description: Sum of the depositor's balances in this category.
+                        limit_cents:
+                          type: integer
+                          description: The standard maximum for this depositor and category (for example 25000000, or that
+                            times the eligible beneficiaries for a trust, up to five).
+                        insured_cents:
+                          type: integer
+                        uninsured_cents:
+                          type: integer
+                        status:
+                          type: string
+                          enum:
+                          - determined
+                          - needs_independent_activity_review
+                          - needs_beneficiaries
+                          - not_eligible
+                          description: 'determined: insured_cents is final. Any other value: insured_cents is null and the
+                            reason says what is missing.'
+                        reason:
+                          type: string
+                        as_of:
+                          type: string
+                          format: date-time
+                      required:
+                      - entity_id
+                      - ownership_category
+                      - balance_cents
+                      - status
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '400':
+          description: Invalid request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: entity_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Only this depositor's rows.
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      tags:
+      - Deposit Insurance
   /disputes:
     get:
       operationId: get_disputes
@@ -65209,6 +65304,214 @@ x-proposed-paths:
               - legal_name
       tags:
       - Entities
+  /entities/{id}/roles:
+    get:
+      operationId: list_entity_role
+      x-operation-id: list_entity_role
+      summary: List the people who hold a role on a business, trust or joint entity
+      description: 'Who may act for an entity, beside who owns it (owners, on the entity itself). A role links a person entity
+        to the entity, optionally to one account: signer, authorized user, controlling person (the one person the CDD rule
+        requires), trustee, or beneficiary.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: account_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Only roles on this account, plus roles that cover every account.
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      responses:
+        '200':
+          description: A page of EntityRole objects.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: &id030
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        entity_id:
+                          type: string
+                          description: The business, trust or joint entity.
+                        person_entity_id:
+                          type: string
+                          description: The person who holds the role.
+                        role:
+                          type: string
+                          enum:
+                          - signer
+                          - authorized_user
+                          - controlling_person
+                          - trustee
+                          - beneficiary
+                        account_id:
+                          type: string
+                          nullable: true
+                          description: Null when the role covers every account of the entity.
+                        title:
+                          type: string
+                          description: The person's title at the entity, as the documents state it.
+                        limit_cents:
+                          type: integer
+                          nullable: true
+                          description: A per-transaction limit for a signer or authorized user; null for none.
+                        evidence_document_id:
+                          type: string
+                          description: The resolution, trust certificate or account agreement that grants the role.
+                        status:
+                          type: string
+                          enum:
+                          - active
+                          - revoked
+                        granted_at:
+                          type: string
+                          format: date-time
+                        revoked_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                      required:
+                      - id
+                      - entity_id
+                      - person_entity_id
+                      - role
+                      - status
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '404':
+          description: No such entity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Entities
+    post:
+      operationId: create_entity_role
+      x-operation-id: create_entity_role
+      summary: Grant a person a role on an entity
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                person_entity_id:
+                  type: string
+                role:
+                  type: string
+                  enum:
+                  - signer
+                  - authorized_user
+                  - controlling_person
+                  - trustee
+                  - beneficiary
+                account_id:
+                  type: string
+                title:
+                  type: string
+                limit_cents:
+                  type: integer
+                evidence_document_id:
+                  type: string
+              required:
+              - person_entity_id
+              - role
+              - evidence_document_id
+      responses:
+        '201':
+          description: The granted role.
+          content:
+            application/json:
+              schema: *id030
+        '409':
+          description: Idempotency-Key reused with different args (D6), or a second controlling person.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed (the person is not a person entity, or the account belongs to another entity).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      tags:
+      - Entities
+  /entities/{id}/roles/{role_id}/revoke:
+    post:
+      operationId: revoke_entity_role
+      x-operation-id: revoke_entity_role
+      summary: Revoke a person's role on an entity
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: role_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                evidence_document_id:
+                  type: string
+              required:
+              - reason
+      responses:
+        '200':
+          description: The revoked role.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                    - revoked
+                  revoked_at:
+                    type: string
+                    format: date-time
+        '404':
+          description: No such entity or role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Entities
   /events:
     get:
       operationId: get_events
@@ -65317,7 +65620,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id030
+                    items: &id031
                       $ref: '#/components/schemas/Filing'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -65341,7 +65644,7 @@ x-proposed-paths:
           description: The created Filing.
           content:
             application/json:
-              schema: *id030
+              schema: *id031
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -65386,7 +65689,7 @@ x-proposed-paths:
                   $ref: '#/components/schemas/SarData'
                 type:
                   type: string
-                  enum: *id031
+                  enum: *id032
                   example: ctr
               required:
               - type
@@ -65866,7 +66169,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: *id032
+                    items: *id033
                   pagination:
                     $ref: '#/components/schemas/Pagination'
         '400':
@@ -65890,7 +66193,7 @@ x-proposed-paths:
           description: The requested Incident.
           content:
             application/json:
-              schema: &id033
+              schema: &id034
                 $ref: '#/components/schemas/Incident'
         '404':
           description: Incident not found.
@@ -65899,7 +66202,7 @@ x-proposed-paths:
               schema:
                 $ref: '#/components/schemas/Error'
       parameters:
-      - &id034
+      - &id035
         name: id
         in: path
         required: true
@@ -65916,7 +66219,7 @@ x-proposed-paths:
           description: The updated Incident.
           content:
             application/json:
-              schema: *id033
+              schema: *id034
         '404':
           description: Incident not found.
           content:
@@ -65930,7 +66233,7 @@ x-proposed-paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
       parameters:
-      - *id034
+      - *id035
       tags:
       - Incidents
       summary: Update
@@ -65943,35 +66246,35 @@ x-proposed-paths:
               properties:
                 bsa_referral_id:
                   type: string
-                  x-bound-controls: *id035
+                  x-bound-controls: *id036
                 cco_signoff:
                   type: string
                 checklist_first_hour:
                   type: string
-                  x-bound-controls: *id036
+                  x-bound-controls: *id037
                 comms_plan:
                   type: object
-                  x-bound-controls: *id037
+                  x-bound-controls: *id038
                 contained:
                   type: string
                 containment_timer:
                   type: string
-                  x-bound-controls: *id038
+                  x-bound-controls: *id039
                 criminal_suspected:
                   type: string
-                  x-bound-controls: *id039
+                  x-bound-controls: *id040
                 data_scope:
                   type: string
-                  x-bound-controls: *id040
+                  x-bound-controls: *id041
                 description:
                   type: string
-                  x-bound-controls: *id041
+                  x-bound-controls: *id042
                   example: Unauthorized access to member PII detected
                 detail:
                   type: object
                 detection_source:
                   type: string
-                  x-bound-controls: *id042
+                  x-bound-controls: *id043
                 discovery_notes:
                   type: string
                 facts:
@@ -65980,23 +66283,23 @@ x-proposed-paths:
                   type: string
                 impact_summary:
                   type: object
-                  x-bound-controls: *id043
+                  x-bound-controls: *id044
                 legal_review:
                   type: string
-                  x-bound-controls: *id044
+                  x-bound-controls: *id045
                 member_notice_required:
                   type: boolean
                 member_notice_template:
                   type: string
-                  x-bound-controls: *id045
+                  x-bound-controls: *id046
                 misuse_determined:
                   type: string
                 misuse_likelihood:
                   type: string
-                  x-bound-controls: *id046
+                  x-bound-controls: *id047
                 notice_content:
                   type: string
-                  x-bound-controls: *id047
+                  x-bound-controls: *id048
                 notice_template_id:
                   type: string
                 notification_determined:
@@ -66007,36 +66310,36 @@ x-proposed-paths:
                   type: string
                 reportability_assessment:
                   type: string
-                  x-bound-controls: *id048
+                  x-bound-controls: *id049
                 reportability_determination:
                   type: string
-                  x-bound-controls: *id049
+                  x-bound-controls: *id050
                 reportability_rationale:
                   type: string
-                  x-bound-controls: *id050
+                  x-bound-controls: *id051
                 reportable_determined:
                   type: string
                 root_cause:
                   type: string
-                  x-bound-controls: *id051
+                  x-bound-controls: *id052
                 sar_referred:
                   type: string
-                  x-bound-controls: *id052
+                  x-bound-controls: *id053
                 scope:
                   type: string
-                  x-bound-controls: *id053
+                  x-bound-controls: *id054
                 scope_initial:
                   type: string
-                  x-bound-controls: *id054
+                  x-bound-controls: *id055
                 severity:
                   type: string
-                  x-bound-controls: *id055
+                  x-bound-controls: *id056
                   example: high
                 summary_id:
                   type: string
                 timeline:
                   type: string
-                  x-bound-controls: *id056
+                  x-bound-controls: *id057
                 triaged:
                   type: string
               required:
@@ -66365,7 +66668,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id057
+                    items: &id058
                       $ref: '#/components/schemas/LegalHold'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -66389,7 +66692,7 @@ x-proposed-paths:
           description: The created LegalHold.
           content:
             application/json:
-              schema: *id057
+              schema: *id058
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -66499,7 +66802,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id058
+                    items: &id059
                       $ref: '#/components/schemas/LoanApplication'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -66523,7 +66826,7 @@ x-proposed-paths:
           description: The created LoanApplication.
           content:
             application/json:
-              schema: *id058
+              schema: *id059
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -66550,7 +66853,7 @@ x-proposed-paths:
               properties:
                 action_basis:
                   type: object
-                  x-bound-controls: &id065
+                  x-bound-controls: &id066
                   - FL-05
                   - LD-03
                   - LD-07
@@ -66559,77 +66862,77 @@ x-proposed-paths:
                   example: 25000
                 applicant:
                   $ref: '#/components/schemas/Applicant'
-                  x-bound-controls: &id066
+                  x-bound-controls: &id067
                   - LD-07
                 atr_qm_result:
                   type: string
-                  x-bound-controls: &id067
+                  x-bound-controls: &id068
                   - FL-04
                   - LD-05
                 channel:
                   type: string
-                  x-bound-controls: &id068
+                  x-bound-controls: &id069
                   - LD-13
                   example: online
                 counteroffer_status:
                   type: string
-                  enum: *id059
-                  x-bound-controls: &id069
+                  enum: *id060
+                  x-bound-controls: &id070
                   - FL-05
                   - LD-07
                 counteroffer_terms:
                   type: object
-                  x-bound-controls: &id070
+                  x-bound-controls: &id071
                   - FL-05
                   - LD-07
                 credit_structure:
                   type: object
-                  x-bound-controls: &id071
+                  x-bound-controls: &id072
                   - LD-03
                   - LD-04
                 data:
                   type: object
-                  x-bound-controls: &id072
+                  x-bound-controls: &id073
                   - FL-01
                   - LD-03
                 decision:
                   $ref: '#/components/schemas/Decision'
                 decision_block_state:
                   type: string
-                  enum: *id060
+                  enum: *id061
                 doc_block_state:
                   type: string
-                  enum: *id061
-                  x-bound-controls: &id073
+                  enum: *id062
+                  x-bound-controls: &id074
                   - LD-05
                   - LD-09
                   - LD-10
                 dti:
                   type: number
-                  x-bound-controls: &id074
+                  x-bound-controls: &id075
                   - LD-03
                   - LD-05
                 employment:
                   type: object
-                  x-bound-controls: &id075
+                  x-bound-controls: &id076
                   - LD-05
                 final_action:
                   type: string
-                  x-bound-controls: &id076
+                  x-bound-controls: &id077
                   - FL-06
                 geography:
                   type: string
-                  x-bound-controls: &id077
+                  x-bound-controls: &id078
                   - LD-13
                 gmi:
                   type: object
-                  x-bound-controls: &id078
+                  x-bound-controls: &id079
                   - FL-06
                   - LD-07
                   - LD-13
                 income_assets:
                   type: object
-                  x-bound-controls: &id079
+                  x-bound-controls: &id080
                   - LD-03
                   - LD-04
                   - LD-05
@@ -66637,26 +66940,26 @@ x-proposed-paths:
                   type: boolean
                 option_shortfall_reason:
                   type: string
-                  x-bound-controls: &id080
+                  x-bound-controls: &id081
                   - FL-08
                 oral_adverse_decision:
                   type: boolean
                 oral_statement:
                   type: string
-                  x-bound-controls: &id081
+                  x-bound-controls: &id082
                   - FL-05
                 parties:
                   type: array
-                  items: *id062
+                  items: *id063
                 prequal:
                   $ref: '#/components/schemas/Prequal'
                 product_code:
                   type: string
-                  x-bound-controls: &id082
+                  x-bound-controls: &id083
                   - LD-02
                 product_type:
                   type: string
-                  x-bound-controls: &id083
+                  x-bound-controls: &id084
                   - FL-02
                   - FL-13
                   - LD-02
@@ -66664,7 +66967,7 @@ x-proposed-paths:
                   example: auto
                 requested_terms:
                   type: object
-                  x-bound-controls: &id084
+                  x-bound-controls: &id085
                   - FL-08
               required:
               - amount
@@ -66678,7 +66981,7 @@ x-proposed-paths:
           description: The requested LoanApplication.
           content:
             application/json:
-              schema: &id063
+              schema: &id064
                 $ref: '#/components/schemas/LoanApplication'
         '404':
           description: LoanApplication not found.
@@ -66687,7 +66990,7 @@ x-proposed-paths:
               schema:
                 $ref: '#/components/schemas/Error'
       parameters:
-      - &id064
+      - &id065
         name: id
         in: path
         required: true
@@ -66704,7 +67007,7 @@ x-proposed-paths:
           description: The updated LoanApplication.
           content:
             application/json:
-              schema: *id063
+              schema: *id064
         '404':
           description: LoanApplication not found.
           content:
@@ -66718,7 +67021,7 @@ x-proposed-paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
       parameters:
-      - *id064
+      - *id065
       tags:
       - Loan Applications
       summary: Update
@@ -66731,85 +67034,85 @@ x-proposed-paths:
               properties:
                 action_basis:
                   type: object
-                  x-bound-controls: *id065
+                  x-bound-controls: *id066
                 amount:
                   type: integer
                   example: 25000
                 applicant:
                   $ref: '#/components/schemas/Applicant'
-                  x-bound-controls: *id066
+                  x-bound-controls: *id067
                 atr_qm_result:
                   type: string
-                  x-bound-controls: *id067
+                  x-bound-controls: *id068
                 channel:
                   type: string
-                  x-bound-controls: *id068
+                  x-bound-controls: *id069
                   example: online
                 counteroffer_status:
                   type: string
-                  enum: *id059
-                  x-bound-controls: *id069
+                  enum: *id060
+                  x-bound-controls: *id070
                 counteroffer_terms:
                   type: object
-                  x-bound-controls: *id070
+                  x-bound-controls: *id071
                 credit_structure:
                   type: object
-                  x-bound-controls: *id071
+                  x-bound-controls: *id072
                 data:
                   type: object
-                  x-bound-controls: *id072
+                  x-bound-controls: *id073
                 decision:
                   $ref: '#/components/schemas/Decision'
                 decision_block_state:
                   type: string
-                  enum: *id060
+                  enum: *id061
                 doc_block_state:
                   type: string
-                  enum: *id061
-                  x-bound-controls: *id073
+                  enum: *id062
+                  x-bound-controls: *id074
                 dti:
                   type: number
-                  x-bound-controls: *id074
+                  x-bound-controls: *id075
                 employment:
                   type: object
-                  x-bound-controls: *id075
+                  x-bound-controls: *id076
                 final_action:
                   type: string
-                  x-bound-controls: *id076
+                  x-bound-controls: *id077
                 geography:
                   type: string
-                  x-bound-controls: *id077
+                  x-bound-controls: *id078
                 gmi:
                   type: object
-                  x-bound-controls: *id078
+                  x-bound-controls: *id079
                 income_assets:
                   type: object
-                  x-bound-controls: *id079
+                  x-bound-controls: *id080
                 incomplete_aged:
                   type: boolean
                 option_shortfall_reason:
                   type: string
-                  x-bound-controls: *id080
+                  x-bound-controls: *id081
                 oral_adverse_decision:
                   type: boolean
                 oral_statement:
                   type: string
-                  x-bound-controls: *id081
+                  x-bound-controls: *id082
                 parties:
                   type: array
-                  items: *id062
+                  items: *id063
                 prequal:
                   $ref: '#/components/schemas/Prequal'
                 product_code:
                   type: string
-                  x-bound-controls: *id082
+                  x-bound-controls: *id083
                 product_type:
                   type: string
-                  x-bound-controls: *id083
+                  x-bound-controls: *id084
                   example: auto
                 requested_terms:
                   type: object
-                  x-bound-controls: *id084
+                  x-bound-controls: *id085
               required:
               - amount
               - product_type
@@ -66973,7 +67276,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id085
+                    items: &id086
                       $ref: '#/components/schemas/Loan'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -66998,7 +67301,7 @@ x-proposed-paths:
           description: The created Loan.
           content:
             application/json:
-              schema: *id085
+              schema: *id086
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -67040,7 +67343,7 @@ x-proposed-paths:
                   - CL-03
                 booking_block_state:
                   type: string
-                  enum: *id086
+                  enum: *id087
                 charged_off:
                   type: string
                 chargeoff_due_closed_end:
@@ -67105,7 +67408,7 @@ x-proposed-paths:
                   - CL-09
                 funding_block_state:
                   type: string
-                  enum: *id087
+                  enum: *id088
                 grace_period_days:
                   type: string
                   x-bound-controls:
@@ -68098,7 +68401,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id088
+                    items: &id089
                       $ref: '#/components/schemas/Task'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -68123,7 +68426,7 @@ x-proposed-paths:
           description: The created Task.
           content:
             application/json:
-              schema: *id088
+              schema: *id089
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -68559,7 +68862,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id089
+                    items: &id090
                       $ref: '#/components/schemas/Verification'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -68583,7 +68886,7 @@ x-proposed-paths:
           description: The created Verification.
           content:
             application/json:
-              schema: *id089
+              schema: *id090
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -68733,7 +69036,7 @@ x-proposed-paths:
           description: The created WireTransfer.
           content:
             application/json:
-              schema: *id090
+              schema: *id091
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:

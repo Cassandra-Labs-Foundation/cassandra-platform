@@ -1,9 +1,11 @@
 // src/pages/call-report.jsx
 //
-// The full NCUA 5300, as a working filing surface — all 11 subsections (the two
-// financial statements plus Schedules A–I), every line item transcribed from the
-// official form (lib/ncua5300Shell), rendered as real form pages you navigate
-// between.
+// The quarterly Call Report as a working filing surface. The charter picks the
+// form: a credit union files the NCUA 5300 (all 11 subsections, from
+// lib/ncua5300Shell), a bank the FFIEC 051 (all 18 schedules, from
+// lib/ffiec051Shell). Both are rendered as real form pages you navigate
+// between, from one workspace driven by the form's descriptor (FORM_5300,
+// FORM_051).
 //
 // Three honesty rules, one per level, all intact:
 //   · Value level — a cell the core can source shows a live figure, read-only;
@@ -11,7 +13,8 @@
 //   · Schedule level — a schedule with no source stays present and says what it
 //                      needs; H and I say "not required" (under $500M), which is
 //                      a different thing from missing.
-//   · Filing level — this is a DRAFT working copy. NCUA filing is CUOnline only.
+//   · Filing level — this is a DRAFT working copy. NCUA filing is CUOnline only;
+//                    the FFIEC's is the Central Data Repository.
 //
 // Keyed figures persist locally per quarter (lib/useFormValues); the live core
 // reading always wins over a keyed value, so each number has exactly one source.
@@ -26,12 +29,10 @@ import { fetch5300Inputs, formatCents, formatWhen } from '../lib/api';
 import { LiveBadge, LiveValue } from '../components/live/Live';
 import { useLiveCore } from '../lib/useLiveCore';
 import { filingPeriod } from '../lib/ncua5300';
-import {
-  SCHEDULES, SCHEDULE_GROUPS, STATE_META,
-  sectionsFor, computeSourced, subsectionStatus, formReadiness, keyedCents,
-} from '../lib/ncua5300Form';
+import { FORM_5300 } from '../lib/ncua5300Form';
+import { FORM_051 } from '../lib/ffiec051Form';
 import { useFormValues } from '../lib/useFormValues';
-import { downloadFilingPdf } from '../lib/ncua5300Pdf';
+import { downloadFilingPdf, isTextCode } from '../lib/ncua5300Pdf';
 
 const PREFS_KEY = 'callReport.myView.v1';
 
@@ -47,21 +48,27 @@ const GROUP_ICON = {
   'Loan Information': Landmark,
   'Cash & Investments': Coins,
   'Other Schedules': Layers,
+  'Report of Income': FileSpreadsheet,
+  'Report of Condition': Landmark,
+  'Insurance & Capital': Coins,
 };
+
+// The form each charter files. A charter missing here gets the "not built" panel.
+const FORMS = { credit_union: FORM_5300, bank: FORM_051 };
 
 const TILES = [
   { id: 'fbo', label: 'FBO position (live)' },
-  { id: 'shares', label: 'Total shares by type' },
+  { id: 'shares', label: 'Deposits by type' },
   { id: 'settled', label: 'Settled volume (daily)' },
   { id: 'alerts', label: 'CTR & structuring alerts' },
   { id: 'accounts', label: 'Account counts' },
 ];
 const DEFAULT_PREFS = { fbo: true, shares: true, settled: true, alerts: true, accounts: false };
 
-// The 5300 is a credit-union filing. Under a bank charter the page says the
-// bank's report (FFIEC 031/041) is not built, rather than showing NCUA lines.
+// The charter decides the form. If a charter's form is not built, the page says
+// so rather than showing another charter's lines.
 export default function CallReport() {
-  const { charter, resolved } = useCharter();
+  const { charter, charterId, resolved } = useCharter();
   if (!resolved) {
     return (
       <MainLayout title="Call Report" subtitle="Loading…">
@@ -71,7 +78,8 @@ export default function CallReport() {
       </MainLayout>
     );
   }
-  if (charter.callReport.built) return <CreditUnionCallReport />;
+  const form = FORMS[charterId];
+  if (charter.callReport.built && form) return <CallReportWorkspace key={form.id} form={form} />;
   return (
     <MainLayout title={charter.callReport.label} subtitle="Not built for this charter">
       <div className="bg-white rounded-lg border border-slate-200 p-6 max-w-2xl">
@@ -80,20 +88,16 @@ export default function CallReport() {
         </h2>
         <p className="text-sm text-slate-600 mb-2">
           This console is set to the {charter.name.toLowerCase()} charter. A {charter.institutionKind} files
-          the FFIEC Call Report with {charter.callReport.regulator}, not the NCUA 5300 this page
-          was built for, so no draft is shown here.
-        </p>
-        <p className="text-sm text-slate-600">
-          The ledger figures the 5300 draws on are the same ones the FFIEC schedules
-          would need; mapping them to FFIEC line items is open work.
+          the {charter.callReport.form} with {charter.callReport.regulator}, and that form has not been
+          transcribed yet, so no draft is shown here.
         </p>
       </div>
     </MainLayout>
   );
 }
 
-function CreditUnionCallReport() {
-  const { institution } = useCharter();
+function CallReportWorkspace({ form }) {
+  const { institution, t } = useCharter();
   const [tab, setTab] = useState('filing');
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -147,8 +151,8 @@ function CreditUnionCallReport() {
   );
 
   const sourcedByCode = useMemo(
-    () => (merged ? computeSourced({ accounts: merged.accounts }) : {}),
-    [merged],
+    () => (merged ? form.computeSourced({ accounts: merged.accounts }) : {}),
+    [merged, form],
   );
   const period = useMemo(() => filingPeriod(new Date()), []);
 
@@ -160,6 +164,7 @@ function CreditUnionCallReport() {
     setPdfError('');
     try {
       await downloadFilingPdf({
+        form,
         period,
         instanceId: merged?.instanceId,
         institution: institution.name,
@@ -173,11 +178,11 @@ function CreditUnionCallReport() {
     } finally {
       setPdfBusy(false);
     }
-  }, [period, merged, sourcedByCode, institution.name]);
+  }, [form, period, merged, sourcedByCode, institution.name]);
 
   return (
     <MainLayout
-      title="Call Report (5300)"
+      title={form.pageTitle}
       subtitle={subtitle}
       actions={
         <div className="flex items-center space-x-3">
@@ -220,6 +225,8 @@ function CreditUnionCallReport() {
         </div>
       ) : !merged ? null : tab === 'filing' ? (
         <FilingWorkspace
+          form={form}
+          terms={t}
           data={merged}
           period={period}
           sourcedByCode={sourcedByCode}
@@ -228,7 +235,7 @@ function CreditUnionCallReport() {
           pdfError={pdfError}
         />
       ) : (
-        <MyViewTab data={merged} sourcedByCode={sourcedByCode} prefs={prefs} toggle={toggle} />
+        <MyViewTab form={form} data={merged} sourcedByCode={sourcedByCode} prefs={prefs} toggle={toggle} />
       )}
     </MainLayout>
   );
@@ -236,8 +243,8 @@ function CreditUnionCallReport() {
 
 // ─────────────────────────────────────────────────────────── shared UI atoms
 
-function StatusChip({ state, className = '' }) {
-  const meta = STATE_META[state] ?? STATE_META.empty;
+function StatusChip({ form, state, className = '' }) {
+  const meta = form.stateMeta[state] ?? form.stateMeta.empty;
   const tone = {
     good: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     info: 'bg-indigo-50 text-indigo-700 border-indigo-200',
@@ -269,16 +276,16 @@ function HeroStat({ value, label, tone = 'default' }) {
 
 // ───────────────────────────────────────────────────── the filing workspace
 
-function FilingWorkspace({ data, period, sourcedByCode, onDownloadPdf, pdfBusy, pdfError }) {
-  const [selectedId, setSelectedId] = useState('sofc');
-  const selected = SCHEDULES.find((s) => s.id === selectedId) ?? SCHEDULES[0];
+function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadPdf, pdfBusy, pdfError }) {
+  const [selectedId, setSelectedId] = useState(form.firstSchedule);
+  const selected = form.schedules.find((s) => s.id === selectedId) ?? form.schedules[0];
 
-  const namespace = `${data.instanceId || 'inst'}.${period.quarter}`;
+  // Each form keeps its own working draft; the 5300's keeps its original key.
+  const namespace = [form.storagePrefix, data.instanceId || 'inst', period.quarter].filter(Boolean).join('.');
   const { values: keyed, setValue, clearAll, keyedCount } = useFormValues(namespace);
 
-  const sharesSourcedCents = sourcedByCode['013'] ?? 0;
-  const ctx = { sourcedByCode, keyed, sharesSourcedCents };
-  const readiness = formReadiness(ctx);
+  const ctx = { sourcedByCode, keyed };
+  const readiness = form.formReadiness(ctx);
 
   return (
     <div className="space-y-5">
@@ -287,13 +294,13 @@ function FilingWorkspace({ data, period, sourcedByCode, onDownloadPdf, pdfBusy, 
           <div>
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-indigo-600">
               <FileText size={14} />
-              NCUA Form 5300 · Call Report
+              {form.heading}
             </div>
             <h2 className="mt-2 text-xl font-semibold text-slate-900">
               {period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} Call Report
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Quarterly financial statement + 9 schedules · 537 lines · closes {formatDay(period.asOf)} · due {formatDay(period.dueAt)}
+              {form.summary} · closes {formatDay(period.asOf)} · due {formatDay(period.dueAt)}
               {data.instanceId && <span className="ml-2 font-mono text-xs text-slate-400">{data.instanceId}</span>}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -323,7 +330,7 @@ function FilingWorkspace({ data, period, sourcedByCode, onDownloadPdf, pdfBusy, 
         </div>
 
         <div className="grid grid-cols-2 divide-x divide-slate-100 border-t border-slate-100 bg-slate-50/60 sm:grid-cols-4">
-          <HeroStat value={readiness.total} label="Subsections" />
+          <HeroStat value={readiness.total} label={form.scheduleNoun} />
           <HeroStat value={readiness.applicable} label="Apply to us" />
           <HeroStat value={readiness.withData} label="Have data" tone="good" />
           <HeroStat value={readiness.notRequired} label="Not required" tone="muted" />
@@ -331,10 +338,12 @@ function FilingWorkspace({ data, period, sourcedByCode, onDownloadPdf, pdfBusy, 
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[264px_minmax(0,1fr)]">
-        <ScheduleRail ctx={ctx} selectedId={selectedId} onSelect={setSelectedId} />
+        <ScheduleRail form={form} ctx={ctx} selectedId={selectedId} onSelect={setSelectedId} />
         <div className="min-w-0">
           <SchedulePane
             key={selected.id}
+            form={form}
+            terms={terms}
             selected={selected}
             data={data}
             sourcedByCode={sourcedByCode}
@@ -348,11 +357,11 @@ function FilingWorkspace({ data, period, sourcedByCode, onDownloadPdf, pdfBusy, 
   );
 }
 
-function ScheduleRail({ ctx, selectedId, onSelect }) {
+function ScheduleRail({ form, ctx, selectedId, onSelect }) {
   return (
     <nav className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm lg:sticky lg:top-4 lg:self-start">
-      {SCHEDULE_GROUPS.map((group) => {
-        const items = SCHEDULES.filter((s) => s.group === group);
+      {form.groups.map((group) => {
+        const items = form.schedules.filter((s) => s.group === group);
         if (items.length === 0) return null;
         const Icon = GROUP_ICON[group] ?? Layers;
         return (
@@ -361,16 +370,17 @@ function ScheduleRail({ ctx, selectedId, onSelect }) {
               <Icon size={12} /> {group}
             </div>
             {items.map((s) => {
-              const st = subsectionStatus(s, ctx);
+              const st = form.subsectionStatus(s, ctx);
               const active = s.id === selectedId;
+              const badge = form.badge(s);
               return (
                 <button
                   key={s.id}
                   onClick={() => onSelect(s.id)}
                   className={`group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50'}`}
                 >
-                  {s.letter ? (
-                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[11px] font-semibold ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>{s.letter}</span>
+                  {badge ? (
+                    <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 text-[11px] font-semibold ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>{badge}</span>
                   ) : (
                     <span className="h-5 w-5 shrink-0" />
                   )}
@@ -388,9 +398,10 @@ function ScheduleRail({ ctx, selectedId, onSelect }) {
 
 // ───────────────────────────────────────────────────────────── pane
 
-function SchedulePane({ selected, data, sourcedByCode, keyed, setValue, ctx }) {
-  const st = subsectionStatus(selected, ctx);
-  const sections = sectionsFor(selected.id);
+function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setValue, ctx }) {
+  const st = form.subsectionStatus(selected, ctx);
+  const sections = form.sectionsFor(selected.id);
+  const badge = form.badge(selected);
 
   return (
     <div className="space-y-4">
@@ -398,18 +409,18 @@ function SchedulePane({ selected, data, sourcedByCode, keyed, setValue, ctx }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              {selected.letter && (
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-xs font-semibold text-white">{selected.letter}</span>
+              {badge && (
+                <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-indigo-600 px-1.5 text-xs font-semibold text-white">{badge}</span>
               )}
               <h2 className="text-lg font-semibold text-slate-900">
-                {selected.letter ? `Schedule ${selected.letter} — ` : ''}{selected.title}
+                {form.scheduleLabel(selected)}
               </h2>
             </div>
             <p className="mt-1.5 text-sm text-slate-500">
               <span className="font-medium text-slate-600">When:</span> {selected.when}
             </p>
           </div>
-          <StatusChip state={st.state} />
+          <StatusChip form={form} state={st.state} />
         </div>
         {selected.needs && st.state !== 'na' && st.sourced === 0 && (
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
@@ -418,12 +429,14 @@ function SchedulePane({ selected, data, sourcedByCode, keyed, setValue, ctx }) {
           </div>
         )}
         {st.total > 0 && (
-          <div className="mt-3 text-xs text-slate-400">{st.detail} · blank cells are keyable and saved locally</div>
+          <div className="mt-3 text-xs text-slate-400">
+            {st.detail} · blank cells are keyable and saved locally{form.amountsNote ? ` · ${form.amountsNote}` : ''}
+          </div>
         )}
       </div>
 
-      {selected.kind === 'sofc' && (
-        <SofcTiles sourcedByCode={sourcedByCode} keyed={keyed} data={data} />
+      {selected.id === form.balance.scheduleId && (
+        <BalanceTiles form={form} terms={terms} sourcedByCode={sourcedByCode} keyed={keyed} data={data} />
       )}
 
       {selected.kind === 'threshold' && (
@@ -441,17 +454,18 @@ function SchedulePane({ selected, data, sourcedByCode, keyed, setValue, ctx }) {
 
       <div className={selected.kind === 'threshold' ? 'opacity-60' : ''}>
         {sections.map((sec, i) => (
-          <SectionTable key={i} sec={sec} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
+          <SectionTable key={i} form={form} sec={sec} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
         ))}
       </div>
     </div>
   );
 }
 
-function SofcTiles({ sourcedByCode, keyed, data }) {
-  const val = (code) => (code in sourcedByCode ? sourcedByCode[code] : keyedCents(keyed[code]));
-  const assets = val('010');
-  const liabEq = val('014');
+function BalanceTiles({ form, terms, sourcedByCode, keyed, data }) {
+  const val = (code) => (code in sourcedByCode ? sourcedByCode[code] : form.keyedCents(keyed[code]));
+  const { assets: assetsLine, liabEq: liabEqLine, check } = form.balance;
+  const assets = val(assetsLine.code);
+  const liabEq = val(liabEqLine.code);
   const balances = assets != null && liabEq != null ? assets === liabEq : null;
   const fboPos = data.fboPositionCents;
   const memberShare = data.memberShareCents;
@@ -471,10 +485,10 @@ function SofcTiles({ sourcedByCode, keyed, data }) {
   return (
     <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Tile label="Total assets" code="010" cents={assets} />
-        <Tile label="Total liabilities, shares & equity" code="014" cents={liabEq} />
+        <Tile label={assetsLine.label} code={assetsLine.code} cents={assets} />
+        <Tile label={liabEqLine.label} code={liabEqLine.code} cents={liabEq} />
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <div className="text-xs font-medium text-slate-500">Balance check <span className="font-mono text-[11px] text-slate-400">(010 = 014)</span></div>
+          <div className="text-xs font-medium text-slate-500">Balance check <span className="font-mono text-[11px] text-slate-400">({check})</span></div>
           <div className={`mt-1.5 text-2xl font-semibold ${balances === null ? 'text-slate-400' : balances ? 'text-emerald-700' : 'text-rose-700'}`}>
             {balances === null ? <span className="text-lg">Cannot tell</span> : balances ? <span className="inline-flex items-center gap-1.5"><Check size={20} /> Balances</span> : 'Out of balance'}
           </div>
@@ -488,7 +502,7 @@ function SofcTiles({ sourcedByCode, keyed, data }) {
               <span className="font-medium text-slate-700">FBO reconciliation</span>
               <span className="text-slate-500"> — a control total, not a filed line. </span>
               <span className="text-slate-600">
-                Position {formatCents(fbo.fboPos)} vs {formatCents(fbo.memberShare)} of member shares
+                Position {formatCents(fbo.fboPos)} vs {formatCents(fbo.memberShare)} of {terms.customer} {terms.depositsShort}
                 {fbo.ties ? ' — ties exactly.' : `, a gap of ${formatCents(Math.abs(fbo.diff))}.`}
               </span>
               {!fbo.ties && <span className="text-slate-500"> Expected until an inbound funding rail emits.</span>}
@@ -502,7 +516,7 @@ function SofcTiles({ sourcedByCode, keyed, data }) {
 
 // ───────────────────────────────────────────────── one section as a table
 
-function SectionTable({ sec, sourcedByCode, keyed, setValue }) {
+function SectionTable({ form, sec, sourcedByCode, keyed, setValue }) {
   const columns = sec.columns && sec.columns.length ? sec.columns : ['Amount'];
   const multi = columns.length > 1;
 
@@ -533,8 +547,8 @@ function SectionTable({ sec, sourcedByCode, keyed, setValue }) {
           <tbody>
             {sec.lines.map((ln, i) => (
               multi
-                ? <MultiRow key={i} ln={ln} columns={columns} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
-                : <SingleRow key={i} ln={ln} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
+                ? <MultiRow key={i} form={form} ln={ln} columns={columns} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
+                : <SingleRow key={i} form={form} ln={ln} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
             ))}
           </tbody>
         </table>
@@ -544,28 +558,32 @@ function SectionTable({ sec, sourcedByCode, keyed, setValue }) {
 }
 
 function AmountInput({ code, keyed, setValue }) {
+  const text = isTextCode(code);
   return (
     <input
       type="text"
-      inputMode="decimal"
+      inputMode={text ? 'text' : 'decimal'}
+      aria-label={code}
       defaultValue={keyed[code] ?? ''}
       onBlur={(e) => setValue(code, e.target.value)}
-      placeholder="—"
+      placeholder={text ? 'text' : '—'}
       className="w-28 rounded-md border border-transparent bg-transparent px-2 py-1 text-right text-sm tabular-nums text-slate-900 placeholder:text-slate-300 hover:border-slate-200 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-200"
     />
   );
 }
 
-function SourcedValue({ cents }) {
+function SourcedValue({ cents, count = false }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="live from core" />
-      <LiveValue value={cents}><span className="tabular-nums font-medium text-slate-900">{formatCents(cents)}</span></LiveValue>
+      <LiveValue value={cents}>
+        <span className="tabular-nums font-medium text-slate-900">{count ? cents.toLocaleString() : formatCents(cents)}</span>
+      </LiveValue>
     </span>
   );
 }
 
-function SingleRow({ ln, sourcedByCode, keyed, setValue }) {
+function SingleRow({ form, ln, sourcedByCode, keyed, setValue }) {
   const isTotal = !!ln.total;
   const code = (ln.codes || [])[0] || null;
   const isHeader = !code; // grouping / sub-header row with no box
@@ -580,13 +598,13 @@ function SingleRow({ ln, sourcedByCode, keyed, setValue }) {
         <span className={`${isTotal ? 'font-semibold text-slate-800' : isHeader ? 'font-medium text-slate-600' : 'text-slate-700'}`}>{ln.label}</span>
       </td>
       <td className="w-44 py-2 pr-5 text-right align-top">
-        {isHeader ? null : sourced ? <SourcedValue cents={sourcedByCode[code]} /> : <AmountInput code={code} keyed={keyed} setValue={setValue} />}
+        {isHeader ? null : sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput code={code} keyed={keyed} setValue={setValue} />}
       </td>
     </tr>
   );
 }
 
-function MultiRow({ ln, columns, sourcedByCode, keyed, setValue }) {
+function MultiRow({ form, ln, columns, sourcedByCode, keyed, setValue }) {
   const isTotal = !!ln.total;
   const codes = ln.codes || [];
   const isHeader = codes.every((c) => !c);
@@ -604,7 +622,7 @@ function MultiRow({ ln, columns, sourcedByCode, keyed, setValue }) {
             {!code ? <span className="text-slate-200">·</span> : (
               <div className="flex flex-col items-end">
                 <span className="font-mono text-[9px] leading-none text-slate-300">{code}</span>
-                {sourced ? <SourcedValue cents={sourcedByCode[code]} /> : <AmountInput code={code} keyed={keyed} setValue={setValue} />}
+                {sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput code={code} keyed={keyed} setValue={setValue} />}
               </div>
             )}
           </td>
@@ -616,12 +634,9 @@ function MultiRow({ ln, columns, sourcedByCode, keyed, setValue }) {
 
 // ──────────────────────────────────────────────────────────── my view tab
 
-function MyViewTab({ data, sourcedByCode, prefs, toggle }) {
+function MyViewTab({ form, data, sourcedByCode, prefs, toggle }) {
   const rows = data.history ?? [];
-  const shareCodes = [
-    ['902', 'Share Drafts'], ['657', 'Regular Shares'], ['911', 'Money Market Shares'],
-    ['908C', 'Share Certificates'], ['906C', 'IRA/KEOGH'], ['630', 'All Other Shares'],
-  ].filter(([c]) => (sourcedByCode[c] ?? 0) > 0);
+  const shareCodes = form.deposits.breakdown.filter(([c]) => (sourcedByCode[c] ?? 0) > 0);
   const open = data.accounts.filter((a) => a.status === 'open').length;
 
   return (
@@ -637,8 +652,8 @@ function MyViewTab({ data, sourcedByCode, prefs, toggle }) {
           ))}
         </div>
         <p className="mt-3 text-xs text-slate-500">
-          Loan growth, delinquency and the deposit/CD split aren&rsquo;t offered here because the core holds no loan
-          balances or budget. They become tiles the day those exist — see the Filing tab&rsquo;s Schedule A for the specifics.
+          Loan growth and delinquency aren&rsquo;t offered here because the core holds no loan balances or budget.
+          They become tiles the day those exist — the Filing tab&rsquo;s loan schedules name what is missing.
         </p>
       </div>
 
@@ -667,16 +682,16 @@ function MyViewTab({ data, sourcedByCode, prefs, toggle }) {
         )}
         {prefs.shares && (
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-            <div className="text-sm font-medium text-slate-500">Total shares (013)</div>
-            <div className="mt-1.5 text-2xl font-semibold tabular-nums">{formatCents(sourcedByCode['013'])}</div>
-            <div className="mt-1.5 text-xs text-slate-500">{shareCodes.map(([c]) => c).join(', ') || 'no share balances'}</div>
+            <div className="text-sm font-medium text-slate-500">{form.deposits.total.label}</div>
+            <div className="mt-1.5 text-2xl font-semibold tabular-nums">{formatCents(sourcedByCode[form.deposits.total.code])}</div>
+            <div className="mt-1.5 text-xs text-slate-500">{shareCodes.map(([c]) => c).join(', ') || 'no balances'}</div>
           </div>
         )}
       </div>
 
       {prefs.shares && shareCodes.length > 0 && (
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-          <div className="border-b border-slate-100 px-5 py-3"><h3 className="text-sm font-semibold text-slate-800">Shares by type</h3></div>
+          <div className="border-b border-slate-100 px-5 py-3"><h3 className="text-sm font-semibold text-slate-800">Deposits by type</h3></div>
           <table className="w-full">
             <tbody>
               {shareCodes.map(([c, label]) => (

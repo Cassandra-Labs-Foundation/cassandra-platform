@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Generate ui/src/lib/ffiec051Shell.js from the official FFIEC 051 form.
+
+The FFIEC publishes the Call Report form for banks with domestic offices only
+and under $5 billion in assets (FFIEC 051) as a PDF. This script reads the
+`pdftotext -layout` rendering of that PDF and transcribes every line item:
+its item number, label, indent level, and the MDRM code in each column
+(prefix + four characters, e.g. RCON2170 = total assets).
+
+It is a layout parser, not an OCR: the PDF is born-digital, and pdftotext keeps
+each code under its column header, so a code's column is the header it sits
+nearest to. Run it against the form vintage named in FORM below; when the FFIEC
+publishes a new quarter's form, download it, re-run, and diff the output.
+
+    pdftotext -layout FFIEC051_202609_f.pdf ffiec051.txt
+    python3 -I ui/scripts/gen_ffiec051_shell.py ffiec051.txt > ui/src/lib/ffiec051Shell.js
+
+Source: https://www.ffiec.gov/resources/reporting-forms/ffiec051
+"""
+import json
+import re
+import sys
+
+FORM = {
+    "name": "FFIEC 051",
+    "vintage": "September 30, 2026 (form revised 09/2026, approval expires January 31, 2027)",
+    "file": "FFIEC051_202609_f.pdf",
+    "sha256": "5e0f19d9347d5ca2386a958616c4f88efc4d746f8b5130ff622156c28fa1e3bd",
+}
+
+# Schedule id -> (title, group). The order is the form's own.
+SCHEDULES = {
+    "RI": "Income Statement",
+    "RI-A": "Changes in Bank Equity Capital",
+    "RI-B": "Charge-offs and Recoveries on Loans and Leases and Changes in Allowances for Credit Losses",
+    "RI-C": "Disaggregated Data on the Allowances for Credit Losses",
+    "RI-E": "Explanations",
+    "RC": "Balance Sheet",
+    "RC-B": "Securities",
+    "RC-C": "Loans and Lease Financing Receivables",
+    "RC-E": "Deposit Liabilities",
+    "RC-F": "Other Assets",
+    "RC-G": "Other Liabilities",
+    "RC-K": "Quarterly Averages",
+    "RC-L": "Off-Balance-Sheet Items",
+    "RC-M": "Memoranda",
+    "RC-N": "Past Due and Nonaccrual Loans, Leases, and Other Assets",
+    "RC-O": "Other Data for Deposit Insurance Assessments",
+    "RC-R": "Regulatory Capital",
+    "RC-T": "Fiduciary and Related Services",
+}
+
+PREFIXES = ("RCON", "RIAD", "RCOA", "RCOW", "RCFD", "TEXT")
+SCHED_RE = re.compile(r"^Schedule (R[CI](?:-[A-Z])?)—(.*)$")
+PART_RE = re.compile(r"^Part (I{1,3}|IV)\.\s+(.*)$")
+PAGE_RE = re.compile(r"Page \d+ of \d+")
+# The item reference printed at the right edge: 12. / 4.a. / 1.a.(1)(a) / M.8.a.
+REF_RE = re.compile(r"\s((?:M\.)?\d+\.(?:[a-z]\.)?(?:\(\d+\))?(?:\([a-z]\))?(?:\(\d+\))?)\s*$")
+MARK_RE = re.compile(r"^\s*(\d+\.|[a-z]\.|\(\d+\)|\([a-z]\))\s+\S")
+CODE_RE = re.compile(r"(?<![\w(=])([A-Z0-9]{4})(?![\w)])")
+LEADER_RE = re.compile(r"(?:\.{2,}|(?:\. ){2,}\.?)")
+
+
+def is_code(tok):
+    return any(ch.isdigit() for ch in tok) and not re.fullmatch(r"(19|20)\d\d", tok)
+
+
+def ref_level(ref):
+    r = ref[2:] if ref.startswith("M.") else ref
+    depth = 1 + len(re.findall(r"\.[a-z]\.", "." + r)) + len(re.findall(r"\(", r))
+    return min(depth, 4)
+
+
+def clean_label(text):
+    text = LEADER_RE.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    # Footnote markers glued to the label end ("balances2", "agencies2").
+    text = re.sub(r"(?<=[a-z\)])\d(?:, \d)*$", "", text).strip()
+    while True:
+        nxt = re.sub(r"^(\d+\.|[a-z]\.|\(\d+\)|\([a-z]\))\s+", "", text)
+        if nxt == text:
+            break
+        text = nxt
+    return text.rstrip(" .:")
+
+
+def parse(lines):
+    out = {}  # schedule -> list of sections
+    sched = None
+    part = None
+    memo = False
+    cols = []  # [(pos, prefix)] of the current header row
+    pending = []  # label lines since the last emitted item
+    section = None
+    letters = []  # [(center, "A")] from a "(Column A) (Column B)" heading row
+    staged = []  # [(pos, "RCONB868")] codes printed on a line of their own
+
+    def align(items):
+        """Codes, left to right, onto the column headings, left to right: the
+        order-preserving match with the least total distance. A code is never
+        put left of one printed before it, so two codes never share a column."""
+        items = sorted(items)
+        heads = sorted(letters)
+        n, m = len(items), len(heads)
+        if n > m:
+            items = items[:m]
+            n = m
+        inf = float("inf")
+        best = [[inf] * (m + 1) for _ in range(n + 1)]
+        best[0] = [0] * (m + 1)
+        for i in range(1, n + 1):
+            for j in range(i, m + 1):
+                best[i][j] = min(best[i][j - 1], best[i - 1][j - 1] + abs(items[i - 1][0] - heads[j - 1][0]))
+        out, i, j = {}, n, m
+        while i > 0:
+            if best[i][j] == best[i][j - 1] and j > i:
+                j -= 1
+            else:
+                out[heads[j - 1][1]] = items[i - 1][1]
+                i, j = i - 1, j - 1
+        return out
+
+    def new_section(title):
+        nonlocal section
+        nonlocal letters, staged
+        section = {"title": title, "columns": [], "lines": []}
+        letters, staged = [], []
+        out.setdefault(sched, []).append(section)
+
+    def flush_header():
+        # A marked line with no code ("1. Cash and balances due from ...:") is a
+        # grouping row on the form; keep it as a header line with no box.
+        if pending and MARK_RE.match(pending[0]) and section is not None and " ".join(pending).rstrip().endswith(":"):
+            label = clean_label(" ".join(pending))
+            if label and not label.lower().startswith("not applicable"):
+                m = re.match(r"^\s*(\d+\.|[a-z]\.|\(\d+\)|\([a-z]\))", pending[0])
+                section["lines"].append({"item": None, "label": label, "level": _mark_level(m.group(1)), "codes": []})
+
+    started = False
+    letters_at = -99
+    for idx, raw in enumerate(lines):
+        line = raw.rstrip("\n")
+        # A reference that wrapped mid-way ("M.1. f.") is one reference.
+        line = re.sub(r"((?:M\.)?\d+\.)\s([a-z]\.(?:\(\w+\))*)\s*$", r"\1\2", line)
+        stripped = line.strip()
+        if line.startswith("Schedule RI—Income Statement") and not started:
+            # The table of contents also names schedules; the form starts here.
+            if "...." in line:
+                continue
+            started = True
+        if not started:
+            continue
+        m = SCHED_RE.match(line)
+        if m:
+            sid = m.group(1)
+            if "Continued" in m.group(2):
+                pending = []
+                continue
+            if sid in SCHEDULES:
+                sched, part, memo, cols, pending = sid, None, False, [], []
+                new_section(SCHEDULES[sid])
+            continue
+        if sched is None:
+            continue
+        if line.startswith("Schedule SU") or line.startswith("Optional Narrative"):
+            sched = None
+            continue
+        if PAGE_RE.search(line) or re.fullmatch(r"\d\d/\d{4}", stripped) or stripped == "FFIEC 051":
+            pending = []
+            continue
+        pm = PART_RE.match(stripped)
+        if pm and not REF_RE.search(line):
+            part, memo = pm.group(1), False
+            new_section(f"Part {pm.group(1)}. {pm.group(2).rstrip('.')}")
+            pending = []
+            continue
+        if re.match(r"^Memoranda(\s{3,}|$)", stripped):
+            memo = True
+            new_section("Memoranda" if not part else f"Part {part} — Memoranda")
+            pending, cols = [], []
+            continue
+        # "(Column A)   (Column B) ..." — the grid layouts name their columns.
+        col_heads = [(mm.start() + 5, mm.group(1)) for mm in re.finditer(r"\(Column ([A-Z])\)", line)]
+        if len(col_heads) >= 2 and not REF_RE.search(line):
+            letters, letters_at = col_heads, idx
+            continue
+        # Grid layouts print "RCON B868   RCON B869 ..." on a line of their own,
+        # above the item they belong to.
+        inline = [(mm.start(), mm.group(1) + mm.group(2)) for mm in re.finditer(r"\b(RCON|RIAD|RCOA|RCOW) ([A-Z0-9]{4})\b", line)]
+        if inline and letters and not REF_RE.search(line):
+            staged = inline
+            rest = re.sub(r"\b(RCON|RIAD|RCOA|RCOW) [A-Z0-9]{4}\b", " ", line)
+            if rest.strip() and MARK_RE.match(rest) is None and pending:
+                pending.append(rest)
+            elif rest.strip() and MARK_RE.match(rest):
+                flush_header()
+                pending = [rest]
+            continue
+        # Header row: where each column's prefix sits.
+        heads = [(mm.start(), mm.group(1)) for mm in re.finditer(r"\b(" + "|".join(PREFIXES) + r")\b", line)]
+        if heads and not REF_RE.search(line):
+            label_part = line[: heads[0][0]].strip()
+            if not label_part or "Dollar Amounts" in label_part or len(label_part) < 60:
+                cols = heads
+                if len(heads) == 1 and idx - letters_at > 6:
+                    letters = []  # back to a single amount column
+                if section is not None and len(heads) > len(section["columns"]):
+                    section["columns"] = [f"Column {chr(65 + i)}" for i in range(len(heads))] if len(heads) > 1 else ["Amount"]
+                continue
+        if "Not applicable" in line and not REF_RE.search(line):
+            pending = []
+            continue
+        rm = REF_RE.search(line)
+        if rm and MARK_RE.match(line):
+            flush_header()
+            pending = []
+        if not rm:
+            if not stripped:
+                continue
+            if re.match(r"^\d+\.\s", stripped) and len(line) - len(line.lstrip()) == 0 and pending == [] and False:
+                continue
+            if MARK_RE.match(line):
+                flush_header()
+                pending = [line]
+            elif pending:
+                pending.append(line)
+            continue
+        ref = rm.group(1)
+        body = line[: rm.start()]
+        # Codes: whatever follows the last dot leader, else the right part of the line.
+        leaders = list(LEADER_RE.finditer(body))
+        start = leaders[-1].end() if leaders else (min(p for p, _ in cols) - 30 if cols else len(body) // 2)
+        codes = [(mm.start(), mm.group(1)) for mm in CODE_RE.finditer(body) if mm.start() >= start and is_code(mm.group(1))]
+        label_text = " ".join(pending + [body[: start if leaders else (codes[0][0] if codes else len(body))]])
+        if not MARK_RE.match(pending[0] if pending else body):
+            pass
+        pending = []
+        label = clean_label(label_text)
+        if re.fullmatch(r"\(?[a-z0-9]{1,2}\)?|[A-Z0-9]{4}|", label) or re.fullmatch(r"[a-z]\.?\s*[A-Z0-9]{4}", label):
+            # An itemization line: the form prints only a description box
+            # (TEXT code) and an amount, for the preparer to fill.
+            label = "Other (describe in the text box)"
+        if letters and (codes or staged):
+            default = cols[0][1] if cols else ("RIAD" if sched.startswith("RI") else "RCON")
+            cells = align(list(staged) + [(pos, default + tok) for pos, tok in codes])
+            staged = []
+            item = ("" if not memo or ref.startswith("M.") else "M.") + ref
+            same = next((l for l in section["lines"] if l["item"] == item and "cells" in l), None)
+            if same:  # the grid continues on the next page (columns K onward)
+                same["cells"].update(cells)
+            else:
+                section["lines"].append({"item": item, "label": label, "level": ref_level(ref), "cells": cells})
+            continue
+        if not codes:
+            continue
+        if section is None:
+            new_section(SCHEDULES[sched])
+        width = max(1, len(cols))
+        if len(codes) > width:
+            # More boxes than the last header row named: the row's own codes,
+            # in order, define the columns.
+            cols = [(pos, cols[0][1] if cols else ("RIAD" if sched.startswith("RI") else "RCON")) for pos, _ in codes]
+            width = len(cols)
+            section["columns"] = [f"Column {chr(65 + i)}" for i in range(width)]
+        slot = [None] * width
+        for pos, tok in codes:
+            if width == 1:
+                i = 0
+            else:
+                i = min(range(width), key=lambda k: abs(cols[k][0] - pos))
+                while i < width and slot[i] is not None:
+                    i += 1
+                if i >= width:
+                    continue
+            prefix = cols[i][1] if cols else ("RIAD" if sched.startswith("RI") else "RCON")
+            if prefix == "TEXT":
+                prefix = "TEXT"
+            slot[i] = prefix + tok
+        if not section["columns"]:
+            section["columns"] = ["Amount"] if width == 1 else [f"Column {chr(65 + i)}" for i in range(width)]
+        item = ("" if not memo or ref.startswith("M.") else "M.") + ref
+        section["lines"].append({"item": item, "label": label, "level": ref_level(ref), "codes": slot})
+    return out
+
+
+def _mark_level(mark):
+    if re.fullmatch(r"\d+\.", mark):
+        return 1
+    if re.fullmatch(r"[a-z]\.", mark):
+        return 2
+    if re.fullmatch(r"\(\d+\)", mark):
+        return 3
+    return 4
+
+
+def main(path):
+    with open(path, encoding="utf-8") as fh:
+        shell = parse(fh.readlines())
+    # Grid sections: turn {letter: code} cells into column arrays.
+    for v in shell.values():
+        for sec in v:
+            if any("cells" in l for l in sec["lines"]):
+                lets = sorted({k for l in sec["lines"] for k in l.get("cells", {})})
+                sec["columns"] = [f"Column {k}" for k in lets]
+                for l in sec["lines"]:
+                    if "cells" in l:
+                        cells = l.pop("cells")
+                        l["codes"] = [cells.get(k) for k in lets]
+                    elif l["codes"]:
+                        # a line parsed before the grid headings began: its
+                        # boxes are already in column order
+                        l["codes"] = (l["codes"] + [None] * len(lets))[: len(lets)]
+    # A grouping row repeated at the top of a continuation page is one row.
+    for v in shell.values():
+        for sec in v:
+            seen, keep = set(), []
+            for l in sec["lines"]:
+                if not l.get("item"):
+                    if l["label"] in seen:
+                        continue
+                    seen.add(l["label"])
+                keep.append(l)
+            # and a grouping row left with nothing under it goes too
+            sec["lines"] = [l for i, l in enumerate(keep) if l.get("item") or (i + 1 < len(keep) and keep[i + 1].get("item") and keep[i + 1]["level"] > l["level"])]
+    # Every line of a section has one entry per column.
+    for v in shell.values():
+        for sec in v:
+            w = max([len(sec["columns"])] + [len(l["codes"]) for l in sec["lines"]])
+            if w > 1 and len(sec["columns"]) < w:
+                sec["columns"] = [f"Column {chr(65 + i)}" for i in range(w)]
+            for l in sec["lines"]:
+                if l["codes"]:
+                    l["codes"] = (l["codes"] + [None] * w)[:w]
+    # Drop sections that ended up with no line items (title-only pages).
+    shell = {k: [s for s in v if any(l["codes"] for l in s["lines"])] for k, v in shell.items()}
+    # Repeated text boxes (website URLs in RC-M item 8) are distinct items on
+    # the form, numbered TE01, TE02, ... in the MDRM; name them that way.
+    for v in shell.values():
+        seen = {}
+        for sec in v:
+            for l in sec["lines"]:
+                for i, c in enumerate(l["codes"]):
+                    if c and c.startswith("TEXT"):
+                        seen.setdefault(c, []).append((l, i))
+        for c, uses in seen.items():
+            if len(uses) > 1:
+                for n, (l, i) in enumerate(uses, 1):
+                    l["codes"][i] = f"TE{n:02d}{c[4:]}"
+                    if l["label"].startswith("Other (describe"):
+                        l["label"] = f"Entry {n} (text)"
+    n_lines = sum(1 for v in shell.values() for s in v for l in s["lines"] if l["codes"])
+    n_codes = len({c for v in shell.values() for s in v for l in s["lines"] for c in l["codes"] if c})
+    print("// GENERATED by ui/scripts/gen_ffiec051_shell.py — do not hand-edit.")
+    print(f"// The FFIEC 051 Call Report line-item shell, transcribed from the official")
+    print(f"// form PDF ({FORM['file']}, sha256 {FORM['sha256'][:12]}…), vintage")
+    print(f"// {FORM['vintage']}.")
+    print("// Each schedule carries its sections; each line its item number, label, indent")
+    print("// level, and the MDRM code in each column (null where the form has no box).")
+    print(f"// Coverage: {n_lines} line items, {n_codes} MDRM codes across {len(shell)} schedules.")
+    print()
+    print(f"export const SHELL_FORM = {json.dumps(FORM, indent=2)};")
+    print()
+    print(f"export const SHELL_COUNTS = {json.dumps({'lines': n_lines, 'codes': n_codes, 'schedules': len(shell)})};")
+    print()
+    print(f"export const SHELL_SECTIONS = {json.dumps(shell, indent=2, ensure_ascii=False)};")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

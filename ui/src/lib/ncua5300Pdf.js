@@ -1,6 +1,7 @@
-// NCUA Form 5300 — the full form, as a downloadable PDF.
+// The Call Report — the full form, as a downloadable PDF.
 //
-// Renders every subsection from the transcribed shell (lib/ncua5300Shell) with
+// Draws whichever form it is given: the NCUA 5300 (FORM_5300, the default) or
+// the FFIEC 051 (FORM_051). Renders every subsection from its transcribed shell with
 // the same value rule the screen uses: a cell the core sources shows a live
 // figure, a cell the user keyed shows that, and everything else is blank — never
 // a fabricated zero. Single-amount sections render as Code · Account · Amount;
@@ -10,11 +11,14 @@
 //
 // This is NOT the government's fillable form (that PDF has no form fields at
 // all) — it is our own faithful rendering, and it is a DRAFT working copy: NCUA
-// accepts 5300s only through CUOnline. pdf-lib is imported on demand.
-import {
-  SCHEDULES, sectionsFor, subsectionStatus, STATE_META, FORM_EDITION,
-  formReadiness, keyedCents,
-} from './ncua5300Form';
+// accepts 5300s only through CUOnline, and the FFIEC takes Call Reports through
+// its Central Data Repository. pdf-lib is imported on demand.
+import { FORM_5300 } from './ncua5300Form';
+
+/** An FFIEC text box (TEXTnnnn, or a numbered one, TE01nnnn), not an amount. */
+export function isTextCode(code) {
+  return /^(TEXT|TE\d\d)/.test(code ?? '');
+}
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
 function money(cents) { return typeof cents === 'number' ? USD.format(cents / 100) : ''; }
@@ -43,15 +47,19 @@ function ascii(s) {
  * outside a headless browser — the layout is where bugs hide.
  */
 export async function buildFilingPdfBytes({
+  form = FORM_5300,
   period, instanceId, institution = 'Pynthia Banking',
   sourcedByCode = {}, keyed = {}, generatedAt = new Date(),
 } = {}) {
+  const { schedules, sectionsFor, subsectionStatus, stateMeta, formReadiness, keyedCents } = form;
+  const amount = (code, cents) => (form.countCodes.has(code) ? String(cents) : money(cents));
+  const shown = (code, v) => (v.text != null ? v.text : amount(code, v.cents));
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
 
   const doc = await PDFDocument.create();
-  doc.setTitle(`NCUA 5300 — ${quarterLabel(period?.quarter)} — ${institution}`);
+  doc.setTitle(`${form.pdf.title} — ${quarterLabel(period?.quarter)} — ${institution}`);
   doc.setAuthor(institution);
-  doc.setSubject('NCUA Form 5300 — full form (draft, partial)');
+  doc.setSubject(form.pdf.subject);
   doc.setCreator('Pynthia Banking · Call Report');
 
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -100,18 +108,18 @@ export async function buildFilingPdfBytes({
   const valueFor = (code) => {
     if (!code) return null;
     if (code in sourcedByCode) return { cents: sourcedByCode[code], live: true };
+    if (isTextCode(code)) return keyed[code] ? { text: String(keyed[code]), live: false } : null;
     const c = keyedCents(keyed[code]);
     return typeof c === 'number' ? { cents: c, live: false } : null;
   };
 
-  const sharesSourcedCents = sourcedByCode['013'] ?? 0;
-  const ctx = { sourcedByCode, keyed, sharesSourcedCents };
+  const ctx = { sourcedByCode, keyed };
 
   // ── header ──────────────────────────────────────────────────────────────
   rect(0, H - 6, W, 6, accent);
   draw(institution, ML, 17, bold, ink);
   down(20);
-  draw('NCUA Form 5300  ·  Call Report', ML, 10.5, font, muted);
+  draw(form.heading.replace(' · ', '  ·  '), ML, 10.5, font, muted);
 
   let my = H - MT;
   const metaRight = (labelStr, valStr, color = ink) => {
@@ -135,14 +143,14 @@ export async function buildFilingPdfBytes({
   down(15);
 
   const fr = formReadiness(ctx);
-  draw(
-    `${FORM_EDITION}. ${fr.total} subsections · ${fr.applicable} apply to this credit union · `
-    + `${fr.withData} with data · ${fr.notRequired} not required.`,
-    ML, 9, font, muted,
-  );
-  down(12);
   for (const ln of wrap(
-    'A cell the core sources shows a live figure; a cell the preparer keyed shows that; every other cell is blank — unknown, not zero.',
+    `${form.edition}. ${fr.total} ${form.scheduleNoun.toLowerCase()} · ${fr.applicable} ${form.appliesTo} · `
+    + `${fr.withData} with data · ${fr.notRequired} not required.`,
+    font, 9, RIGHT - ML,
+  )) { draw(ln, ML, 9, font, muted); down(12); }
+  for (const ln of wrap(
+    'A cell the core sources shows a live figure; a cell the preparer keyed shows that; every other cell is blank — unknown, not zero.'
+    + (form.amountsNote ? ` ${form.amountsNote}` : ''),
     font, 8.5, RIGHT - ML,
   )) { draw(ln, ML, 8.5, font, faint); down(11); }
   down(8);
@@ -154,9 +162,9 @@ export async function buildFilingPdfBytes({
   const subsectionHeader = (sched, first) => {
     const st = subsectionStatus(sched, ctx);
     if (!first) { newPageIfNeeded(70); down(6); } else { newPageIfNeeded(70); }
-    const titleStr = (sched.letter ? `Schedule ${sched.letter} — ` : '') + sched.title;
+    const titleStr = form.scheduleLabel(sched);
     draw(titleStr, ML, 13, bold, ink);
-    const meta = STATE_META[st.state] ?? STATE_META.empty;
+    const meta = stateMeta[st.state] ?? stateMeta.empty;
     right(meta.label, RIGHT, 9, bold, toneColor[meta.tone] ?? muted);
     down(15);
     for (const ln of wrap(`When: ${sched.when}`, font, 8.5, RIGHT - ML)) { draw(ln, ML, 8.5, font, muted); down(11); }
@@ -170,7 +178,7 @@ export async function buildFilingPdfBytes({
     const v = valueFor(code);
     newPageIfNeeded(isTotal ? 22 : 16);
     if (isTotal) { down(2); line(ML, RIGHT, y + 11, hair, 0.6); }
-    if (code) draw(code, CODE_X, 8, mono, isTotal ? ink : faint);
+    if (code) draw(code, CODE_X, code.length > 6 ? 6.5 : 8, mono, isTotal ? ink : faint);
     const indent = LABEL_X + (ln.level || 0) * 12;
     const labelFont = isTotal ? bold : font;
     let label = ln.label;
@@ -181,7 +189,7 @@ export async function buildFilingPdfBytes({
     }
     draw(label, indent, 9.5, labelFont, isTotal ? ink : (code ? ink : muted));
     if (code) {
-      if (v) right(money(v.cents), AMT_X, 9.5, isTotal ? bold : font, v.live ? green : ink);
+      if (v) right(shown(code, v), AMT_X, 9.5, isTotal ? bold : font, v.live ? green : ink);
       else right('—', AMT_X, 9.5, font, faint);
     }
     down(isTotal ? 16 : 14);
@@ -199,7 +207,7 @@ export async function buildFilingPdfBytes({
       if (!code) return;
       const v = valueFor(code);
       const col = columns[i] ? `${columns[i]}:` : '';
-      tokens.push(v ? `${col}${code}=${money(v.cents)}` : `${col}${code}`);
+      tokens.push(v ? `${col}${code}=${shown(code, v)}` : `${col}${code}`);
     });
     if (tokens.length) {
       const tokenStr = tokens.join('   ');
@@ -212,7 +220,7 @@ export async function buildFilingPdfBytes({
     down(3);
   };
 
-  SCHEDULES.forEach((sched, si) => {
+  schedules.forEach((sched, si) => {
     subsectionHeader(sched, si === 0);
     const sections = sectionsFor(sched.id);
     for (const sec of sections) {
@@ -242,7 +250,7 @@ export async function buildFilingPdfBytes({
   const stampedAt = generatedAt.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   pages.forEach((p, i) => {
     p.drawLine({ start: { x: ML, y: MB - 8 }, end: { x: RIGHT, y: MB - 8 }, thickness: 0.75, color: hair });
-    p.drawText(ascii(`${institution} · Call Report · Generated ${stampedAt} · Draft — not for NCUA submission`), { x: ML, y: MB - 20, size: 7.5, font, color: faint });
+    p.drawText(ascii(`${institution} · Call Report · Generated ${stampedAt} · ${form.pdf.footer}`), { x: ML, y: MB - 20, size: 7.5, font, color: faint });
     const pageStr = `Page ${i + 1} of ${pages.length}`;
     p.drawText(ascii(pageStr), { x: RIGHT - font.widthOfTextAtSize(pageStr, 7.5), y: MB - 20, size: 7.5, font, color: faint });
   });
@@ -253,12 +261,12 @@ export async function buildFilingPdfBytes({
 /** Build the PDF and hand the browser a download. */
 export async function downloadFilingPdf(opts = {}) {
   const bytes = await buildFilingPdfBytes(opts);
-  const { period, institution = 'Pynthia Banking' } = opts;
+  const { period, institution = 'Pynthia Banking', form = FORM_5300 } = opts;
   const blob = new Blob([bytes], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `NCUA-5300-${period?.quarter ?? 'draft'}-${institution.replace(/\s+/g, '-')}-draft.pdf`;
+  a.download = `${form.pdf.filePrefix}-${period?.quarter ?? 'draft'}-${institution.replace(/\s+/g, '-')}-draft.pdf`;
   document.body.appendChild(a);
   a.click();
   a.remove();

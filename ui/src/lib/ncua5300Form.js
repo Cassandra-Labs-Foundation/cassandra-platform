@@ -162,3 +162,49 @@ export function formReadiness(ctx) {
   const notRequired = states.filter((s) => s === 'na').length;
   return { total: SCHEDULES.length, withData, notRequired, applicable: SCHEDULES.length - notRequired };
 }
+
+/** Everything the Call Report page and its PDF need to know about this form. */
+export const FORM_5300 = {
+  id: 'ncua5300',
+  name: 'NCUA 5300',
+  heading: 'NCUA Form 5300 · Call Report',
+  pageTitle: 'Call Report (5300)',
+  edition: FORM_EDITION,
+  summary: 'Quarterly financial statement + 9 schedules · 537 lines',
+  appliesTo: 'apply to this credit union',
+  scheduleNoun: 'Subsections',
+  firstSchedule: 'sofc',
+  groups: SCHEDULE_GROUPS,
+  schedules: SCHEDULES,
+  stateMeta: STATE_META,
+  sectionsFor,
+  computeSourced,
+  subsectionStatus: (sched, ctx) => subsectionStatus(sched, { ...ctx, sharesSourcedCents: ctx?.sourcedByCode?.['013'] ?? 0 }),
+  formReadiness: (ctx) => formReadiness({ ...ctx, sharesSourcedCents: ctx?.sourcedByCode?.['013'] ?? 0 }),
+  keyedCents,
+  countCodes: new Set(),
+  scheduleLabel: (s) => (s.letter ? `Schedule ${s.letter} — ` : '') + s.title,
+  badge: (s) => s.letter ?? null,
+  balance: {
+    scheduleId: 'sofc',
+    assets: { code: '010', label: 'Total assets' },
+    liabEq: { code: '014', label: 'Total liabilities, shares & equity' },
+    check: '010 = 014',
+  },
+  deposits: {
+    total: { code: '013', label: 'Total shares (013)' },
+    breakdown: [
+      ['902', 'Share Drafts'], ['657', 'Regular Shares'], ['911', 'Money Market Shares'],
+      ['908C', 'Share Certificates'], ['906C', 'IRA/KEOGH'], ['630', 'All Other Shares'],
+    ],
+  },
+  amountsNote: null,
+  submission: 'NCUA accepts the 5300 only through CUOnline.',
+  pdf: {
+    title: 'NCUA 5300',
+    subject: 'NCUA Form 5300 — full form (draft, partial)',
+    filePrefix: 'NCUA-5300',
+    footer: 'Draft — not for NCUA submission',
+  },
+  storagePrefix: null,
+};
