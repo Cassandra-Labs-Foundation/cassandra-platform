@@ -133,7 +133,7 @@ export default function MemberQuickEdit() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold">{member.name}</h3>
-                  <div className="text-sm text-blue-100">Member ID: {member.id} • Since {new Date(member.joinDate).toLocaleDateString()}</div>
+                  <div className="text-sm text-blue-100">{t.Customer} ID: {member.id} • Since {new Date(member.joinDate).toLocaleDateString()}</div>
                 </div>
               </div>
               <button 
@@ -235,7 +235,7 @@ export default function MemberQuickEdit() {
                         {memberAccounts.length === 0 && (
                           <tr>
                             <td colSpan={5} className="py-3 px-3 text-sm text-slate-500 text-center">
-                              No accounts for this member.
+                              No accounts for this {t.customer}.
                             </td>
                           </tr>
                         )}
@@ -397,7 +397,7 @@ export default function MemberQuickEdit() {
                         {history !== null && history.length === 0 && (
                           <tr>
                             <td colSpan={4} className="py-3 px-3 text-sm text-slate-500 text-center">
-                              No transfers recorded against this member&rsquo;s accounts.
+                              No transfers recorded against this {t.customer}&rsquo;s accounts.
                             </td>
                           </tr>
                         )}

@@ -115,6 +115,39 @@ function Ratio({ label, actual, target, needs, good, onClick }) {
   );
 }
 
+// The tables below are written in credit-union terms (shares, members,
+// dividends, undivided earnings). Under a bank charter these entries replace
+// the ones whose words differ; everything else is the same for both.
+const BANK_RATIO_DEFS = {
+  nw: { needs: 'equity / retained earnings', formula: '(retained earnings + reserves) ÷ total assets' },
+  cof: { needs: 'interest expense', formula: 'interest expense ÷ average deposits & borrowings' },
+  avg: { label: 'Avg. deposits / customer', formula: 'total customer deposits ÷ customers', needs: 'deposit book ÷ customers' },
+};
+const BANK_SOURCING = {
+  nonmember: {
+    title: 'Non-customer deposits', sourced: true, formula: 'deposits held for anyone who is not a customer',
+    inputs: [{ label: 'Non-customer deposit accounts', have: true, detail: 'none — every deposit here belongs to a customer, so this line is $0.' }],
+  },
+  equity: {
+    title: 'Equity & retained earnings',
+    inputs: [
+      { label: 'Equity / reserve GL accounts', have: false, detail: 'the core has no equity accounts at all.' },
+      { label: 'Retained-earnings roll', have: false, detail: 'net income closed to retained earnings each period — needs an income statement first.' },
+    ],
+  },
+  feeinc: { formula: 'customer fees + BaaS program fees' },
+  divexp: { title: 'Interest expense (cost of funds)', inputs: [{ label: 'Deposit interest rates', have: false, detail: 'an interest rate per deposit product, accrued and posted each period — the pro-forma’s Assumptions tab.' }] },
+  netinc: { formula: 'gross income − expenses − interest expense − PLLL', inputs: [{ label: 'Gross income', have: false }, { label: 'Operating & interest expense, PLLL', have: false }] },
+  nw: { formula: '(retained earnings + reserves) ÷ total assets', inputs: [{ label: 'Equity / retained earnings', have: false, detail: 'no equity accounts in the core.' }, { label: 'Total assets', have: false, detail: 'loans + investments + fixed, none booked.' }] },
+  cof: { formula: 'interest expense ÷ average funding', inputs: [{ label: 'Interest expense on deposits', have: false }, { label: 'Interest expense on borrowings', have: false }] },
+  avg: { title: 'Average deposits per customer', formula: 'total customer deposits ÷ customers', inputs: [{ label: 'Total customer deposits', have: true }, { label: 'Customer headcount', have: true }] },
+};
+const isCreditUnion = (terms) => terms.id === 'credit_union';
+const sourcingFor = (key, terms) =>
+  isCreditUnion(terms) ? SOURCING[key] : { ...SOURCING[key], ...(BANK_SOURCING[key] ?? {}) };
+const ratioDefsFor = (terms) =>
+  isCreditUnion(terms) ? RATIO_DEFS : RATIO_DEFS.map((r) => ({ ...r, ...(BANK_RATIO_DEFS[r.key] ?? {}) }));
+
 // Ratio metadata — shared by the cards and the drill-down. `sourced` ones carry
 // a live actual (computed at render); the rest carry a target and the input the
 // core would need to book first.
@@ -264,10 +297,8 @@ function Drawer({ drill, ctx, onClose }) {
       </>
     );
   } else if (drill.kind === 'sourcing') {
-    const s = SOURCING[drill.key];
-    // Sourcing notes are written in credit-union terms; retitle the one whose
-    // entry label the charter changes.
-    title = drill.key === 'divexp' && terms.payout !== 'dividends' ? 'Interest expense (cost of funds)' : s.title;
+    const s = sourcingFor(drill.key, terms);
+    title = s.title;
     const haveCount = s.inputs.filter((i) => i.have).length;
     body = (
       <div className="space-y-4 text-sm">
@@ -484,7 +515,7 @@ export default function Accounting() {
                 <LiveValue value={depositBook}>{depositBook != null ? formatCents(depositBook) : '—'}</LiveValue>
                 <DeltaChip cents={bookDelta} format={formatCents} />
               </div>
-              <div className="text-xs text-slate-500 mt-1">{ledger ? `${ledger.accountCount.toLocaleString()}${ledger.truncated ? '+' : ''} share accounts, all programs` : ' '}</div>
+              <div className="text-xs text-slate-500 mt-1">{ledger ? `${ledger.accountCount.toLocaleString()}${ledger.truncated ? '+' : ''} ${terms.depositsShort === 'shares' ? 'share' : 'deposit'} accounts, all programs` : ' '}</div>
             </div>
             <div className="text-right">
               {fbo != null && memberShare != null && (
@@ -537,7 +568,7 @@ export default function Accounting() {
             ))}
             {products.length === 0 && <div className="text-sm text-slate-400 py-2">walking the account book…</div>}
             <Line label={`Non-${terms.customer} deposits`} value={0} indent onClick={() => setDrill({ kind: 'sourcing', key: 'nonmember', actual: formatCents(0) })} />
-            <Line label="Reserves & undivided earnings" value={null} note="no equity accounts in the core" indent onClick={() => setDrill({ kind: 'sourcing', key: 'equity' })} />
+            <Line label={isCreditUnion(terms) ? 'Reserves & undivided earnings' : 'Equity & retained earnings'} value={null} note="no equity accounts in the core" indent onClick={() => setDrill({ kind: 'sourcing', key: 'equity' })} />
             <Line label="Total liabilities & equity" value={depositBook} total onClick={() => setDrill({ kind: 'accounts', label: terms.depositsShort === 'shares' ? 'All share accounts' : 'All deposit accounts' })} />
           </div>
           {bookVsScope != null && Math.abs(bookVsScope) > 0 && (
@@ -576,7 +607,7 @@ export default function Accounting() {
           <p className="text-[11px] text-slate-500 mt-0.5">Live actuals where the core sources them; the regulatory target otherwise.</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y divide-slate-100">
-          {RATIO_DEFS.map((r) => {
+          {ratioDefsFor(terms).map((r) => {
             const actual = r.key === 'cash' ? cashToAssets : r.key === 'avg' ? (avgPerMember != null ? formatCents(Math.round(avgPerMember)) : null) : null;
             return (
               <Ratio key={r.key} label={r.label} actual={actual} target={r.target} needs={r.needs} good={r.sourced} onClick={() => setDrill({ kind: 'sourcing', key: r.key, actual })} />
