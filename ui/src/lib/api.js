@@ -196,7 +196,13 @@ function toKycSummary(rows) {
 
 export async function fetchMemberProfile(memberId) {
   const entity = await get(`entities/${memberId}`);
-  const accounts = await getAll("accounts", { entity_id: memberId }).catch(() => []);
+  // A failed read is kept apart from an empty one: the insurance card must not
+  // say "nothing to insure" when it could not see the accounts.
+  let accountsError = null;
+  const accounts = await getAll("accounts", { entity_id: memberId }, { cap: 50000 }).catch((err) => {
+    accountsError = err.message || "could not read accounts";
+    return [];
+  });
   // Not getAll: the endpoint returns the full history in one body (no
   // pagination envelope), newest first.
   const verifications = await get(`entities/${memberId}/verifications`)
@@ -240,6 +246,8 @@ export async function fetchMemberProfile(memberId) {
     transactions,
     transactionsByAccount,
     kyc: toKycSummary(verifications),
+    accountsError,
+    accountsTruncated: Boolean(accounts.hitCap),
   };
 }
 
@@ -940,7 +948,10 @@ export async function flagEvent(payload) {
  */
 export async function fetch5300Inputs() {
   const [accounts, report] = await Promise.all([
-    getAll("accounts"),
+    // Above the instance's size: the default 5,000 cap silently filed a
+    // subset once the demo book passed 6,000 accounts. `truncated` still
+    // reports a hit, and the page then sources nothing rather than a part.
+    getAll("accounts", {}, { cap: 50000 }),
     fetchReport5300().catch(() => null),
   ]);
 

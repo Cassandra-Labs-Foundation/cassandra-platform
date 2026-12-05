@@ -128,7 +128,7 @@ export async function buildFilingPdfBytes({
     drawAt(labelStr, RIGHT - vW - gap - widthOf(labelStr, font, size), my, size, font, faint);
     my -= 13;
   };
-  metaRight('Reporting period', `${quarterLabel(period?.quarter)} · in progress`);
+  metaRight('Reporting period', `${quarterLabel(period?.quarter)} · ${period?.closed ? 'closed' : 'in progress'}`);
   metaRight('Period ends', longDate(period?.asOf));
   metaRight('Filing due', longDate(period?.dueAt));
   if (instanceId) metaRight('Instance', String(instanceId), muted);
@@ -145,7 +145,8 @@ export async function buildFilingPdfBytes({
   const fr = formReadiness(ctx);
   for (const ln of wrap(
     `${form.edition}. ${fr.total} ${form.scheduleNoun.toLowerCase()} · ${fr.applicable} ${form.appliesTo} · `
-    + `${fr.withData} with data · ${fr.notRequired} not required.`,
+    + `${fr.withData} with data · `
+    + (fr.conditional ? `${fr.conditional} depend on the bank.` : `${fr.notRequired} not required.`),
     font, 9, RIGHT - ML,
   )) { draw(ln, ML, 9, font, muted); down(12); }
   for (const ln of wrap(
@@ -163,10 +164,12 @@ export async function buildFilingPdfBytes({
     const st = subsectionStatus(sched, ctx);
     if (!first) { newPageIfNeeded(70); down(6); } else { newPageIfNeeded(70); }
     const titleStr = form.scheduleLabel(sched);
-    draw(titleStr, ML, 13, bold, ink);
     const meta = stateMeta[st.state] ?? stateMeta.empty;
+    // The title wraps short of the status label, so a long schedule name
+    // never runs under it.
     right(meta.label, RIGHT, 9, bold, toneColor[meta.tone] ?? muted);
-    down(15);
+    const titleW = RIGHT - ML - widthOf(meta.label, bold, 9) - 16;
+    for (const ln of wrap(titleStr, bold, 13, titleW)) { draw(ln, ML, 13, bold, ink); down(15); }
     for (const ln of wrap(`When: ${sched.when}`, font, 8.5, RIGHT - ML)) { draw(ln, ML, 8.5, font, muted); down(11); }
     line(ML, RIGHT, y + 2, hair, 0.75);
     down(12);

@@ -221,6 +221,12 @@ export default function MemberProfile() {
   // holds, so the per-depositor cap is applied across all of them.
   const coverage = useMemo(() => {
     if (!entity || !profile) return null;
+    if (profile.accountsError || profile.accountsTruncated) {
+      return {
+        status: 'accounts_unreadable', rows: [], uninsuredCents: 0,
+        error: profile.accountsError || 'The account list was cut short.',
+      };
+    }
     const raw = profile.accounts.map((a) => ({ id: a.id, balance: a.balanceCents, account_type: a.type }));
     return summarizeDepositor(entity, coverageForEntity(entity, raw));
   }, [entity, profile]);
@@ -347,7 +353,11 @@ export default function MemberProfile() {
               </h2>
             </div>
 
-            {profile.accounts.length === 0 ? (
+            {profile.accountsError ? (
+              <p className="px-6 pb-6 text-sm text-rose-700">
+                Could not read the accounts: {profile.accountsError}
+              </p>
+            ) : profile.accounts.length === 0 ? (
               <p className="px-6 pb-6 text-sm text-slate-500">
                 No account in the core names this {terms.customer} as its holder.
               </p>

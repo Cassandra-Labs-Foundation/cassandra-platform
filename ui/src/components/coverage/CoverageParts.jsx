@@ -78,7 +78,12 @@ export function CoverageCard({ summary, entityType }) {
         {summary && <StatusChip status={summary.status} overLimit={summary.uninsuredCents > 0} />}
       </div>
 
-      {!summary || summary.rows.length === 0 ? (
+      {summary?.error ? (
+        <p className="px-6 pb-6 text-sm text-rose-700">
+          Could not read this {entityType === 'person' ? 'person' : 'entity'}&rsquo;s accounts ({summary.error}), so
+          coverage is unknown. It is not zero.
+        </p>
+      ) : !summary || summary.rows.length === 0 ? (
         <p className="px-6 pb-6 text-sm text-slate-500">No accounts, so nothing to insure.</p>
       ) : (
         <div className="overflow-x-auto">
@@ -130,6 +135,43 @@ export function CoverageCard({ summary, entityType }) {
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * A row of tabs with the keyboard behaviour tabs promise: one tab stop, arrow
+ * keys (and Home/End) move and select.
+ */
+export function TabRow({ label, tabs, value, onChange }) {
+  const refs = React.useRef({});
+  const move = (e) => {
+    const i = tabs.findIndex((t) => t.id === value);
+    let n = null;
+    if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = tabs.length - 1;
+    if (n == null) return;
+    e.preventDefault();
+    onChange(tabs[n].id);
+    refs.current[tabs[n].id]?.focus();
+  };
+  return (
+    <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label={label} onKeyDown={move}>
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          ref={(el) => { refs.current[t.id] = el; }}
+          role="tab"
+          aria-selected={value === t.id}
+          tabIndex={value === t.id ? 0 : -1}
+          onClick={() => onChange(t.id)}
+          className={`rounded-md px-3 py-1.5 text-sm font-medium ${value === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+        >
+          {t.label} <span className="tabular-nums text-slate-400">{t.count}</span>
+        </button>
+      ))}
     </div>
   );
 }

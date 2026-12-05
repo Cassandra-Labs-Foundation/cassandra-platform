@@ -38,7 +38,7 @@ export const SCHEDULES = [
   { id: 'RI-B', group: 'Report of Income', title: 'Charge-offs, Recoveries and Changes in Allowances for Credit Losses', short: 'Charge-offs & ACL',
     when: 'All banks, every quarter.',
     needs: 'loan balances, charge-off history and a CECL allowance — the core holds none.' },
-  { id: 'RI-C', group: 'Report of Income', title: 'Disaggregated Data on the Allowances for Credit Losses', short: 'ACL Detail',
+  { id: 'RI-C', conditional: true, group: 'Report of Income', title: 'Disaggregated Data on the Allowances for Credit Losses', short: 'ACL Detail',
     when: 'June and December, only banks with $1 billion or more in total assets.',
     needs: 'a CECL allowance by loan category.' },
   { id: 'RI-E', group: 'Report of Income', title: 'Explanations', short: 'Explanations',
@@ -46,10 +46,10 @@ export const SCHEDULES = [
     needs: 'itemized income and expense detail.' },
   { id: 'RC', group: 'Report of Condition', title: 'Balance Sheet', short: 'Balance Sheet', kind: 'balance',
     when: 'All banks, every quarter.' },
-  { id: 'RC-B', group: 'Report of Condition', title: 'Securities', short: 'Securities',
+  { id: 'RC-B', conditional: true, group: 'Report of Condition', title: 'Securities', short: 'Securities',
     when: 'Banks holding held-to-maturity or available-for-sale securities.',
     needs: 'an investment portfolio posted to a ledger — core.position and core.security hold caller-supplied values.' },
-  { id: 'RC-C', group: 'Report of Condition', title: 'Loans and Lease Financing Receivables', short: 'Loans & Leases',
+  { id: 'RC-C', conditional: true, group: 'Report of Condition', title: 'Loans and Lease Financing Receivables', short: 'Loans & Leases',
     when: 'Banks with any loans or leases. Part II in June and December only.',
     needs: 'loan balances — core.loan carries no balance or principal.' },
   { id: 'RC-E', group: 'Report of Condition', title: 'Deposit Liabilities', short: 'Deposits',
@@ -70,16 +70,16 @@ export const SCHEDULES = [
   { id: 'RC-M', group: 'Report of Condition', title: 'Memoranda', short: 'Memoranda',
     when: 'All banks, every quarter.',
     needs: 'insider-lending, intangible, borrowing and website reference data.' },
-  { id: 'RC-N', group: 'Report of Condition', title: 'Past Due and Nonaccrual Loans, Leases, and Other Assets', short: 'Past Due',
+  { id: 'RC-N', conditional: true, group: 'Report of Condition', title: 'Past Due and Nonaccrual Loans, Leases, and Other Assets', short: 'Past Due',
     when: 'Banks with any loans or leases.',
     needs: 'loan payment history — the core records no delinquency.' },
   { id: 'RC-O', group: 'Insurance & Capital', title: 'Other Data for Deposit Insurance Assessments', short: 'Deposit Insurance',
     when: 'All FDIC-insured banks, every quarter.',
-    needs: 'assessment-base exclusions and averages — the per-account size buckets are sourced live.' },
+    needs: 'accrued unpaid interest per account and the allowable exclusions. Memorandum item 1 sizes accounts by deposit liability including accrued interest, which the core does not hold, so its amounts and counts are keyed (balances per depositor are on the insurance page).' },
   { id: 'RC-R', group: 'Insurance & Capital', title: 'Regulatory Capital', short: 'Regulatory Capital',
     when: 'All banks. Part II only if the bank has not elected the community bank leverage ratio (Part I, item 31.a).',
     needs: 'equity and risk-weighted asset figures — the core has no capital accounts.' },
-  { id: 'RC-T', group: 'Insurance & Capital', title: 'Fiduciary and Related Services', short: 'Fiduciary',
+  { id: 'RC-T', conditional: true, group: 'Insurance & Capital', title: 'Fiduciary and Related Services', short: 'Fiduciary',
     when: 'Only banks with fiduciary powers (item 1). Frequency depends on fiduciary assets and income.',
     needs: 'a trust and custody book — the core has none.' },
 ];
@@ -89,6 +89,7 @@ export const STATE_META = {
   partial: { label: 'Partial', tone: 'info' },
   empty: { label: 'No source', tone: 'muted' },
   na: { label: 'Not required', tone: 'muted' },
+  conditional: { label: 'Depends on the bank', tone: 'muted' },
 };
 
 // Column headings for the multi-column sections, from the form. The generator
@@ -157,7 +158,6 @@ export function computeSourced({ accounts = [] } = {}) {
   let trans = 0; let nontrans = 0;
   let mmda = 0; let savings = 0; let retirement = 0; let other = 0;
   const time = { under100: 0, to250: 0, over250: 0 };
-  const insured = { small: 0, smallN: 0, large: 0, largeN: 0, rSmall: 0, rSmallN: 0, rLarge: 0, rLargeN: 0 };
 
   for (const a of accounts) {
     if (a.status === 'closed') continue;
@@ -172,10 +172,6 @@ export function computeSourced({ accounts = [] } = {}) {
     } else if (RETIREMENT.has(type)) retirement += bal;
     else if (!TRANSACTION.has(type)) other += bal;
 
-    // RC-O Memorandum item 1: deposit accounts by size, retirement apart.
-    if (RETIREMENT.has(type)) {
-      if (bal <= D250K) { insured.rSmall += bal; insured.rSmallN += 1; } else { insured.rLarge += bal; insured.rLargeN += 1; }
-    } else if (bal <= D250K) { insured.small += bal; insured.smallN += 1; } else { insured.large += bal; insured.largeN += 1; }
   }
 
   const map = {
@@ -186,11 +182,10 @@ export function computeSourced({ accounts = [] } = {}) {
     RCONB550: nontrans, RCON2385: nontrans,
     // Memorandum 1.a — IRAs and Keogh plan accounts.
     RCON6835: retirement,
-    // Schedule RC-O, Memorandum item 1 — accounts by size (amount and number).
-    RCONF049: insured.small, RCONF050: insured.smallN,
-    RCONF051: insured.large, RCONF052: insured.largeN,
-    RCONF045: insured.rSmall, RCONF046: insured.rSmallN,
-    RCONF047: insured.rLarge, RCONF048: insured.rLargeN,
+    // Schedule RC-O, Memorandum item 1 (accounts by size) is not sourced: it
+    // measures each account's deposit liability including accrued unpaid
+    // interest, less allowable exclusions, and the core holds neither. Raw
+    // balances would be filed as if they were that figure.
   };
   // RC-E items 2-6 (government, banks, foreign) are zero by the decision above.
   for (const c of ['RCON2202', 'RCON2520', 'RCON2203', 'RCON2530', 'RCONB551', 'RCONB552', 'RCON2213', 'RCON2236', 'RCON2216', 'RCON2377']) map[c] = 0;
@@ -210,7 +205,10 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {})
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
   const keyedN = uniq.filter((c) => !(c in sourcedByCode) && keyed[c] != null && keyed[c] !== '').length;
   const filled = sourced + keyedN;
-  const state = filled === 0 ? 'empty' : filled >= uniq.length ? 'complete' : 'partial';
+  // A schedule only some banks file (RI-C, RC-B, RC-C, RC-N, RC-T) is not
+  // claimed as applying: the core cannot tell whether this bank files it.
+  const state = filled === 0 ? (sched.conditional ? 'conditional' : 'empty')
+    : filled >= uniq.length ? 'complete' : 'partial';
   const detail = filled === 0
     ? `${uniq.length} items · no source`
     : `${filled} of ${uniq.length} filled${sourced ? ` · ${sourced} live` : ''}`;
@@ -221,7 +219,11 @@ export function formReadiness(ctx) {
   const states = SCHEDULES.map((s) => subsectionStatus(s, ctx).state);
   const withData = states.filter((s) => s === 'partial' || s === 'complete').length;
   const notRequired = states.filter((s) => s === 'na').length;
-  return { total: SCHEDULES.length, withData, notRequired, applicable: SCHEDULES.length - notRequired };
+  const conditional = SCHEDULES.filter((s) => s.conditional).length;
+  return {
+    total: SCHEDULES.length, withData, notRequired, conditional,
+    applicable: SCHEDULES.length - notRequired - conditional,
+  };
 }
 
 /** Everything the Call Report page and its PDF need to know about this form. */
@@ -253,6 +255,8 @@ export const FORM_051 = {
     check: '2170 = 3300',
   },
   deposits: {
+    prefLabel: 'Deposits by type',
+    heading: 'Deposits by type',
     total: { code: 'RCON2200', label: 'Total deposits (RC 13.a)' },
     breakdown: [
       ['RCON2215', 'Transaction accounts'], ['RCON6810', 'Money market deposit accounts'],

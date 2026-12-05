@@ -333,6 +333,29 @@ def main(path):
                     l["codes"] = (l["codes"] + [None] * w)[:w]
     # Drop sections that ended up with no line items (title-only pages).
     shell = {k: [s for s in v if any(l["codes"] for l in s["lines"])] for k, v in shell.items()}
+    # Schedule RI-E: every box is a RIAD dollar amount. An itemized line also
+    # has a TEXT description box carrying the same four characters (TEXT4461
+    # describes RIAD4461). The layout parse can mistake the RIAD column for
+    # TEXT, so the schedule is normalized here from the form's own rule.
+    for sec in shell.get("RI-E", []):
+        for l in sec["lines"]:
+            toks = [c[-4:] for c in l["codes"] if c]
+            if not toks:
+                continue
+            if l["item"] == "7.":
+                # A Yes/No (RIAD4769) and the 750-character explanation
+                # (TEXT4769). The console keys the text; Yes is having any.
+                l["codes"] = ["TEXT4769", None]
+                l["label"] = "Other explanations (optional, 750 characters; Comments? RIAD4769 is Yes when this has text)"
+                continue
+            if len(toks) >= 2 and len(set(toks)) == 1:
+                l["codes"] = [f"TEXT{toks[0]}", f"RIAD{toks[0]}"]
+                if l["label"].startswith(("Entry ", "Other (describe")):
+                    l["label"] = "Other (describe in the text box)"
+            else:
+                l["codes"] = [None, f"RIAD{toks[-1]}"]
+        if sec["lines"] and any(l["codes"] for l in sec["lines"]):
+            sec["columns"] = ["Description", "Amount (year-to-date)"]
     # Repeated text boxes (website URLs in RC-M item 8) are distinct items on
     # the form, numbered TE01, TE02, ... in the MDRM; name them that way.
     for v in shell.values():

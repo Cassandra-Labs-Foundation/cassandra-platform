@@ -1144,8 +1144,8 @@ export const SHELL_SECTIONS = {
     {
       "title": "Explanations",
       "columns": [
-        "Column A",
-        "Column B"
+        "Description",
+        "Amount (year-to-date)"
       ],
       "lines": [
         {
@@ -1159,8 +1159,8 @@ export const SHELL_SECTIONS = {
           "label": "Income and fees from the printing and sale of checks",
           "level": 2,
           "codes": [
-            "RIADC013",
-            null
+            null,
+            "RIADC013"
           ]
         },
         {
@@ -1168,8 +1168,8 @@ export const SHELL_SECTIONS = {
           "label": "Earnings on/increase in value of cash surrender value of life insurance",
           "level": 2,
           "codes": [
-            "RIADC014",
-            null
+            null,
+            "RIADC014"
           ]
         },
         {
@@ -1177,8 +1177,8 @@ export const SHELL_SECTIONS = {
           "label": "Income and fees from automated teller machines (ATMs)",
           "level": 2,
           "codes": [
-            "RIADC016",
-            null
+            null,
+            "RIADC016"
           ]
         },
         {
@@ -1186,8 +1186,8 @@ export const SHELL_SECTIONS = {
           "label": "Rent and other income from other real estate owned",
           "level": 2,
           "codes": [
-            "RIAD4042",
-            null
+            null,
+            "RIAD4042"
           ]
         },
         {
@@ -1195,8 +1195,8 @@ export const SHELL_SECTIONS = {
           "label": "Safe deposit box rent",
           "level": 2,
           "codes": [
-            "RIADC015",
-            null
+            null,
+            "RIADC015"
           ]
         },
         {
@@ -1204,8 +1204,8 @@ export const SHELL_SECTIONS = {
           "label": "Bank card and credit card interchange fees",
           "level": 2,
           "codes": [
-            "RIADF555",
-            null
+            null,
+            "RIADF555"
           ]
         },
         {
@@ -1213,35 +1213,35 @@ export const SHELL_SECTIONS = {
           "label": "Income and fees from wire transfers not reportable as service charges on deposit accounts",
           "level": 2,
           "codes": [
-            "RIADT047",
-            null
+            null,
+            "RIADT047"
           ]
         },
         {
           "item": "1.h.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014461",
-            "TE024461"
+            "TEXT4461",
+            "RIAD4461"
           ]
         },
         {
           "item": "1.i.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014462",
-            "TE024462"
+            "TEXT4462",
+            "RIAD4462"
           ]
         },
         {
           "item": "1.j.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014463",
-            "TE024463"
+            "TEXT4463",
+            "RIAD4463"
           ]
         },
         {
@@ -1256,7 +1256,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTC017"
+            "RIADC017"
           ]
         },
         {
@@ -1265,7 +1265,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXT0497"
+            "RIAD0497"
           ]
         },
         {
@@ -1274,7 +1274,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXT4136"
+            "RIAD4136"
           ]
         },
         {
@@ -1283,7 +1283,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTC018"
+            "RIADC018"
           ]
         },
         {
@@ -1292,7 +1292,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXT8403"
+            "RIAD8403"
           ]
         },
         {
@@ -1301,7 +1301,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXT4141"
+            "RIAD4141"
           ]
         },
         {
@@ -1310,7 +1310,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXT4146"
+            "RIAD4146"
           ]
         },
         {
@@ -1319,7 +1319,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTF556"
+            "RIADF556"
           ]
         },
         {
@@ -1328,7 +1328,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTF557"
+            "RIADF557"
           ]
         },
         {
@@ -1337,7 +1337,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTF558"
+            "RIADF558"
           ]
         },
         {
@@ -1346,7 +1346,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTF559"
+            "RIADF559"
           ]
         },
         {
@@ -1355,7 +1355,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTY923"
+            "RIADY923"
           ]
         },
         {
@@ -1364,34 +1364,34 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTY924"
+            "RIADY924"
           ]
         },
         {
           "item": "2.n.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014464",
-            "TE024464"
+            "TEXT4464",
+            "RIAD4464"
           ]
         },
         {
           "item": "2.o.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014467",
-            "TE024467"
+            "TEXT4467",
+            "RIAD4467"
           ]
         },
         {
           "item": "2.p.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014468",
-            "TE024468"
+            "TEXT4468",
+            "RIAD4468"
           ]
         },
         {
@@ -1402,11 +1402,11 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "3.a.(1)",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 3,
           "codes": [
-            "TE01FT29",
-            "TE02FT29"
+            "TEXTFT29",
+            "RIADFT29"
           ]
         },
         {
@@ -1415,16 +1415,16 @@ export const SHELL_SECTIONS = {
           "level": 3,
           "codes": [
             null,
-            "TEXTFT30"
+            "RIADFT30"
           ]
         },
         {
           "item": "3.b.(1)",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 3,
           "codes": [
-            "TE01FT31",
-            "TE02FT31"
+            "TEXTFT31",
+            "RIADFT31"
           ]
         },
         {
@@ -1433,7 +1433,7 @@ export const SHELL_SECTIONS = {
           "level": 3,
           "codes": [
             null,
-            "TEXTFT32"
+            "RIADFT32"
           ]
         },
         {
@@ -1444,20 +1444,20 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "4.a.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE01B526",
-            "TE02B526"
+            "TEXTB526",
+            "RIADB526"
           ]
         },
         {
           "item": "4.b.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE01B527",
-            "TE02B527"
+            "TEXTB527",
+            "RIADB527"
           ]
         },
         {
@@ -1468,20 +1468,20 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "5.a.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014498",
-            "TE024498"
+            "TEXT4498",
+            "RIAD4498"
           ]
         },
         {
           "item": "5.b.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014499",
-            "TE024499"
+            "TEXT4499",
+            "RIAD4499"
           ]
         },
         {
@@ -1496,33 +1496,33 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTJJ27"
+            "RIADJJ27"
           ]
         },
         {
           "item": "6.b.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014521",
-            "TE024521"
+            "TEXT4521",
+            "RIAD4521"
           ]
         },
         {
           "item": "6.c.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE014522",
-            "TE024522"
+            "TEXT4522",
+            "RIAD4522"
           ]
         },
         {
           "item": "7.",
-          "label": "Other explanations (the space below is provided for the bank to briefly describe, at its option, any Comments?",
+          "label": "Other explanations (optional, 750 characters; Comments? RIAD4769 is Yes when this has text)",
           "level": 1,
           "codes": [
-            "RIAD4769",
+            "TEXT4769",
             null
           ]
         }

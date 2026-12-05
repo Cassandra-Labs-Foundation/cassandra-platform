@@ -20,8 +20,10 @@
 //       trust     $250,000 per eligible beneficiary, up to five. The core
 //                 holds no beneficiaries.
 //       joint     $250,000 per co-owner, across every joint account that
-//                 co-owner holds here. Determined only when the co-owners are
-//                 on file.
+//                 co-owner holds here, in any joint entity. Settling it needs
+//                 each co-owner's interests added up across entities, which
+//                 is the core endpoint's job; here it stays undetermined and
+//                 shows only the most it could be.
 //
 // Every row is either determined (insured and uninsured are final) or carries
 // a status and a reason; an undetermined row never shows an insured figure,
@@ -46,10 +48,12 @@ export const CATEGORY_LABEL = {
 
 export const STATUS = {
   determined: { label: 'Determined', tone: 'ok' },
-  needs_review: { label: 'Needs independent-activity review', tone: 'warn' },
+  needs_independent_activity_review: { label: 'Needs independent-activity review', tone: 'warn' },
   needs_beneficiaries: { label: 'Beneficiaries not on file', tone: 'warn' },
   needs_co_owners: { label: 'Co-owners not on file', tone: 'warn' },
-  unknown_type: { label: 'Entity type not on file', tone: 'muted' },
+  needs_co_owner_aggregation: { label: 'Needs co-owner totals', tone: 'warn' },
+  accounts_unreadable: { label: 'Accounts could not be read', tone: 'bad' },
+  unknown_category: { label: 'Entity type not on file', tone: 'muted' },
   no_depositor: { label: 'No depositor on file', tone: 'bad' },
 };
 
@@ -109,8 +113,9 @@ export function coverageForEntity(entity, accounts) {
     }
     case 'joint': {
       if (owners.length >= 2) {
-        return [determined('joint', accounts, STANDARD_MAX_CENTS * owners.length,
-          `${owners.length} co-owners on file, $250,000 each. Assumes equal shares and no other joint accounts with these co-owners here.`)];
+        return [pending('joint', accounts, 'needs_co_owner_aggregation',
+          `${owners.length} co-owners on file. Each is insured to $250,000 across all their joint accounts here, in any joint entity; that sum is not computed yet.`,
+          STANDARD_MAX_CENTS * owners.length)];
       }
       return [pending('joint', accounts, 'needs_co_owners',
         'Each co-owner is insured to $250,000 across all their joint accounts here. The core holds no co-owners for this entity.',
@@ -121,11 +126,11 @@ export function coverageForEntity(entity, accounts) {
         'A trust is insured to $250,000 per eligible beneficiary, up to five. The core holds no beneficiaries.',
         STANDARD_MAX_CENTS * TRUST_BENEFICIARY_CAP)];
     case 'business':
-      return [pending('business', accounts, 'needs_review',
+      return [pending('business', accounts, 'needs_independent_activity_review',
         'Insured as its own depositor only if it is engaged in an independent activity. Until that is reviewed, it adds no coverage of its own.',
         STANDARD_MAX_CENTS)];
     default:
-      return [pending('unknown', accounts, 'unknown_type',
+      return [pending('unknown', accounts, 'unknown_category',
         'The entity has no type, so its ownership category is unknown.', null)];
   }
 }

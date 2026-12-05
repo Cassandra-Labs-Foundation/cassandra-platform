@@ -63,6 +63,7 @@ const TILES = [
   { id: 'alerts', label: 'CTR & structuring alerts' },
   { id: 'accounts', label: 'Account counts' },
 ];
+const NO_SOURCE = Object.freeze({});
 const DEFAULT_PREFS = { fbo: true, shares: true, settled: true, alerts: true, accounts: false };
 
 // The charter decides the form. If a charter's form is not built, the page says
@@ -150,14 +151,32 @@ function CallReportWorkspace({ form }) {
     [data, live],
   );
 
-  const sourcedByCode = useMemo(
-    () => (merged ? form.computeSourced({ accounts: merged.accounts }) : {}),
+  // Live figures only from a complete read: a capped account list would file
+  // a subset as if it were the whole book.
+  const liveSourced = useMemo(
+    () => (merged && !merged.truncated ? form.computeSourced({ accounts: merged.accounts }) : {}),
     [merged, form],
   );
-  const period = useMemo(() => filingPeriod(new Date()), []);
 
-  const subtitle =
-    `${period.quarter} in progress · figures live · period closes ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)}`;
+  // The open quarter, and the one before it, which is still inside its filing
+  // window for the first month of the next quarter. The core keeps no balance
+  // history, so a closed quarter's figures are keyed: today's balances are not
+  // its quarter-end balances.
+  const periods = useMemo(() => {
+    const now = new Date();
+    const current = filingPeriod(now);
+    const q = Math.floor(now.getUTCMonth() / 3);
+    const previous = filingPeriod(new Date(Date.UTC(now.getUTCFullYear(), q * 3 - 2, 15)));
+    return { current, previous };
+  }, []);
+  const [periodKey, setPeriodKey] = useState('current');
+  const period = periodKey === 'current' ? periods.current : { ...periods.previous, closed: true };
+  const isOpenPeriod = periodKey === 'current';
+  const sourcedByCode = isOpenPeriod ? liveSourced : NO_SOURCE;
+
+  const subtitle = isOpenPeriod
+    ? `${period.quarter} in progress · figures live · period closes ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)}`
+    : `${period.quarter} closed ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)} · keyed figures only`;
 
   const handleDownloadPdf = useCallback(async (keyed) => {
     setPdfBusy(true);
@@ -186,6 +205,17 @@ function CallReportWorkspace({ form }) {
       subtitle={subtitle}
       actions={
         <div className="flex items-center space-x-3">
+          <label className="flex items-center gap-1.5 text-sm text-slate-500">
+            Quarter
+            <select
+              value={periodKey}
+              onChange={(e) => setPeriodKey(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700"
+            >
+              <option value="current">{periods.current.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} (open)</option>
+              <option value="previous">{periods.previous.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} (closed)</option>
+            </select>
+          </label>
           <LiveBadge live={live} polledAt={polledAt} lastAdvanceAt={lastAdvanceAt} error={liveError} />
           <button
             onClick={() => load(true)}
@@ -203,6 +233,7 @@ function CallReportWorkspace({ form }) {
           <button
             key={id}
             onClick={() => setTab(id)}
+            aria-pressed={tab === id}
             className={`relative pb-3 text-sm font-medium transition-colors ${tab === id ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-800'}`}
           >
             {label}
@@ -218,6 +249,23 @@ function CallReportWorkspace({ form }) {
         </div>
       )}
 
+      {merged?.truncated && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
+          <h3 className="font-medium text-red-800">The account read was cut short</h3>
+          <p className="text-sm text-red-600 mt-0.5">
+            The core returned more accounts than this page reads, so no figure is filled from it: a part of the book would
+            file as if it were all of it. Every line is keyable.
+          </p>
+        </div>
+      )}
+
+      {!isOpenPeriod && merged && !merged.truncated && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-sm text-amber-900">
+          {period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} has closed. The core keeps no balance history, so its
+          quarter-end figures cannot be read today; every line of this draft is keyed. Live figures fill only the open quarter.
+        </div>
+      )}
+
       {isLoading ? (
         <div className="p-8 text-center bg-white rounded-2xl border border-slate-200">
           <div className="animate-spin inline-block w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full mb-2" />
@@ -225,6 +273,7 @@ function CallReportWorkspace({ form }) {
         </div>
       ) : !merged ? null : tab === 'filing' ? (
         <FilingWorkspace
+          key={period.quarter}
           form={form}
           terms={t}
           data={merged}
@@ -235,7 +284,7 @@ function CallReportWorkspace({ form }) {
           pdfError={pdfError}
         />
       ) : (
-        <MyViewTab form={form} data={merged} sourcedByCode={sourcedByCode} prefs={prefs} toggle={toggle} />
+        <MyViewTab form={form} data={merged} sourcedByCode={liveSourced} prefs={prefs} toggle={toggle} />
       )}
     </MainLayout>
   );
@@ -260,6 +309,7 @@ function StatusChip({ form, state, className = '' }) {
 function StatusDot({ state }) {
   const cls = {
     complete: 'bg-emerald-500', partial: 'bg-indigo-500', empty: 'bg-slate-300', na: 'bg-slate-200 ring-1 ring-slate-300',
+    conditional: 'bg-white ring-1 ring-slate-300',
   }[state] ?? 'bg-slate-300';
   return <span className={`h-2 w-2 shrink-0 rounded-full ${cls}`} />;
 }
@@ -333,7 +383,11 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
           <HeroStat value={readiness.total} label={form.scheduleNoun} />
           <HeroStat value={readiness.applicable} label="Apply to us" />
           <HeroStat value={readiness.withData} label="Have data" tone="good" />
-          <HeroStat value={readiness.notRequired} label="Not required" tone="muted" />
+          {readiness.conditional ? (
+            <HeroStat value={readiness.conditional} label="Depend on the bank" tone="muted" />
+          ) : (
+            <HeroStat value={readiness.notRequired} label="Not required" tone="muted" />
+          )}
         </div>
       </div>
 
@@ -377,6 +431,7 @@ function ScheduleRail({ form, ctx, selectedId, onSelect }) {
                 <button
                   key={s.id}
                   onClick={() => onSelect(s.id)}
+                  aria-current={active ? 'page' : undefined}
                   className={`group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50'}`}
                 >
                   {badge ? (
@@ -645,9 +700,9 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle }) {
         <div className="mb-2 text-sm font-medium text-slate-700">Show</div>
         <div className="flex flex-wrap gap-2">
           {TILES.map((t) => (
-            <button key={t.id} onClick={() => toggle(t.id)}
+            <button key={t.id} onClick={() => toggle(t.id)} aria-pressed={Boolean(prefs[t.id])}
               className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${prefs[t.id] ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'}`}>
-              {t.label}
+              {t.id === 'shares' ? form.deposits.prefLabel : t.label}
             </button>
           ))}
         </div>
@@ -691,7 +746,7 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle }) {
 
       {prefs.shares && shareCodes.length > 0 && (
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-          <div className="border-b border-slate-100 px-5 py-3"><h3 className="text-sm font-semibold text-slate-800">Deposits by type</h3></div>
+          <div className="border-b border-slate-100 px-5 py-3"><h3 className="text-sm font-semibold text-slate-800">{form.deposits.heading}</h3></div>
           <table className="w-full">
             <tbody>
               {shareCodes.map(([c, label]) => (

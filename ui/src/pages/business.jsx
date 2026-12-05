@@ -14,7 +14,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Briefcase, Info, KeyRound, Search } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
-import { EntityLink, StatusChip, TypeChip } from '../components/coverage/CoverageParts';
+import { EntityLink, StatusChip, TabRow, TypeChip } from '../components/coverage/CoverageParts';
 import { fetchDepositBook, formatCents } from '../lib/api';
 import { coverageForEntity, summarizeDepositor } from '../lib/coverage';
 import { useCharter } from '../lib/context/CharterContext';
@@ -120,19 +120,12 @@ export default function BusinessBanking() {
 
           <div className="rounded-lg border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-              <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Entity type">
-                {TYPES.map((ty) => (
-                  <button
-                    key={ty.id}
-                    role="tab"
-                    aria-selected={type === ty.id}
-                    onClick={() => setType(ty.id)}
-                    className={`rounded-md px-3 py-1.5 text-sm font-medium ${type === ty.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-                  >
-                    {ty.label} <span className="tabular-nums text-slate-400">{counts[ty.id] ?? 0}</span>
-                  </button>
-                ))}
-              </div>
+              <TabRow
+                label="Entity type"
+                tabs={TYPES.map((ty) => ({ id: ty.id, label: ty.label, count: counts[ty.id] ?? 0 }))}
+                value={type}
+                onChange={setType}
+              />
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" checked={withAccounts} onChange={(e) => setWithAccounts(e.target.checked)} />
                 With accounts only

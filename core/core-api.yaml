@@ -64862,6 +64862,7 @@ x-proposed-paths:
                           - irrevocable_trust
                           - retirement
                           - government
+                          - unknown
                         account_ids:
                           type: array
                           items:
@@ -64871,12 +64872,22 @@ x-proposed-paths:
                           description: Sum of the depositor's balances in this category.
                         limit_cents:
                           type: integer
+                          nullable: true
                           description: The standard maximum for this depositor and category (for example 25000000, or that
                             times the eligible beneficiaries for a trust, up to five).
                         insured_cents:
                           type: integer
+                          nullable: true
+                          description: Null unless status is determined.
                         uninsured_cents:
                           type: integer
+                          nullable: true
+                          description: Null unless status is determined.
+                        up_to_cents:
+                          type: integer
+                          nullable: true
+                          description: The most this row could be insured for while undetermined; null when not even that
+                            is known.
                         status:
                           type: string
                           enum:

@@ -192,6 +192,8 @@ export const FORM_5300 = {
     check: '010 = 014',
   },
   deposits: {
+    prefLabel: 'Total shares by type',
+    heading: 'Shares by type',
     total: { code: '013', label: 'Total shares (013)' },
     breakdown: [
       ['902', 'Share Drafts'], ['657', 'Regular Shares'], ['911', 'Money Market Shares'],

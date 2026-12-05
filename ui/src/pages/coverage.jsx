@@ -14,7 +14,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Info, Search } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
-import { EntityLink, StatusChip, TypeChip } from '../components/coverage/CoverageParts';
+import { EntityLink, StatusChip, TabRow, TypeChip } from '../components/coverage/CoverageParts';
 import { fetchDepositBook, formatCents, formatWhen } from '../lib/api';
 import { coverageBook, STANDARD_MAX_CENTS, STATUS } from '../lib/coverage';
 import { useCharter } from '../lib/context/CharterContext';
@@ -125,19 +125,12 @@ export default function Coverage() {
 
           <div className="rounded-lg border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-              <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Which depositors">
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.id}
-                    role="tab"
-                    aria-selected={filter === f.id}
-                    onClick={() => setFilter(f.id)}
-                    className={`rounded-md px-3 py-1.5 text-sm font-medium ${filter === f.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-                  >
-                    {f.label} <span className="tabular-nums text-slate-400">{(counts[f.id] ?? 0).toLocaleString()}</span>
-                  </button>
-                ))}
-              </div>
+              <TabRow
+                label="Which depositors"
+                tabs={FILTERS.map((f) => ({ id: f.id, label: f.label, count: (counts[f.id] ?? 0).toLocaleString() }))}
+                value={filter}
+                onChange={setFilter}
+              />
               <label className="relative ml-auto">
                 <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
