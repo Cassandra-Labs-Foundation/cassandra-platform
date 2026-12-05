@@ -61,7 +61,16 @@ const DEFAULT_PREFS = { fbo: true, shares: true, settled: true, alerts: true, ac
 // The 5300 is a credit-union filing. Under a bank charter the page says the
 // bank's report (FFIEC 031/041) is not built, rather than showing NCUA lines.
 export default function CallReport() {
-  const { charter } = useCharter();
+  const { charter, resolved } = useCharter();
+  if (!resolved) {
+    return (
+      <MainLayout title="Call Report" subtitle="Loading…">
+        <div className="p-8 text-center bg-white rounded-2xl border border-slate-200">
+          <div className="animate-spin inline-block w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full mb-2" />
+        </div>
+      </MainLayout>
+    );
+  }
   if (charter.callReport.built) return <CreditUnionCallReport />;
   return (
     <MainLayout title={charter.callReport.label} subtitle="Not built for this charter">

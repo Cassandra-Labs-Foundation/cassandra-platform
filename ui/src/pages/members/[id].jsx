@@ -130,7 +130,7 @@ export default function MemberProfile() {
         if (!cancelled) setProfile(result);
       })
       .catch((err) => {
-        console.error(`Error loading ${terms.customer} profile:`, err);
+        console.error("Error loading profile:", err);
         if (!cancelled) setError(err.message);
       })
       .finally(() => {

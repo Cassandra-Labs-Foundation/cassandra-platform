@@ -41,12 +41,22 @@ function CharterCard() {
           </p>
         </div>
         <div role="radiogroup" aria-label="Charter" className="inline-flex rounded-md border border-slate-300 overflow-hidden">
-          {CHARTER_IDS.map((id) => (
+          {CHARTER_IDS.map((id, i) => (
             <button
               key={id}
               role="radio"
               aria-checked={charterId === id}
+              tabIndex={charterId === id ? 0 : -1}
               onClick={() => chooseCharter(id)}
+              onKeyDown={(e) => {
+                const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (!step) return;
+                e.preventDefault();
+                const next = CHARTER_IDS[(i + step + CHARTER_IDS.length) % CHARTER_IDS.length];
+                chooseCharter(next);
+                e.currentTarget.parentElement?.querySelector(`[data-charter="${next}"]`)?.focus();
+              }}
+              data-charter={id}
               className={`px-3 py-1.5 text-sm ${charterId === id ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
             >
               {CHARTERS[id].name}

@@ -199,6 +199,7 @@ const SOURCING = {
 // clicked — the accounts behind a balance-sheet line, the position tie-out, the
 // membership growth, or a ratio's formula and inputs.
 function Drawer({ drill, ctx, onClose }) {
+  const { t: terms } = useCharter();
   if (!drill) return null;
   const { rawAccounts, report, members, fbo, memberShare, fboDiff, depositBook, avgPerMember } = ctx;
 
@@ -234,11 +235,11 @@ function Drawer({ drill, ctx, onClose }) {
     body = (
       <div className="space-y-3 text-sm">
         <Row label="Deposit book (all programs)" value={depositBook} />
-        <Row label="Member shares (this instance)" value={memberShare} />
+        <Row label={`${terms.Customer} ${terms.depositsShort} (this instance)`} value={memberShare} />
         <Row label="FBO position (Payment Hub)" value={fbo} />
         <Row label="Reconciliation difference" value={fboDiff} tone={fboDiff === 0 ? 'ok' : 'warn'} />
         <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">
-          A program&rsquo;s FBO balance is money the credit union owes it, so it must equal that program&rsquo;s member shares — the
+          A program&rsquo;s FBO balance is money the {terms.institutionKind} owes it, so it must equal that program&rsquo;s {terms.customer} {terms.depositsShort} — the
           core reports the difference ({fboDiff === 0 ? 'tied to the cent' : formatCents(fboDiff ?? 0, { signed: true })}).
           The deposit book is larger because this operator can list every partner program, not just this instance.
         </p>
@@ -247,10 +248,10 @@ function Drawer({ drill, ctx, onClose }) {
     );
   } else if (drill.kind === 'members') {
     const g = members?.growth ?? [];
-    title = 'Membership growth';
+    title = `${terms.Customer} growth`;
     body = (
       <>
-        <div className="text-sm text-slate-500 mb-3">{members?.count?.toLocaleString?.() ?? '—'} members · {formatCents(Math.round(avgPerMember ?? 0))} avg shares</div>
+        <div className="text-sm text-slate-500 mb-3">{members?.count?.toLocaleString?.() ?? '—'} {terms.customers} · {formatCents(Math.round(avgPerMember ?? 0))} avg balance</div>
         <table className="w-full text-sm">
           <thead><tr className="text-[11px] uppercase tracking-wide text-slate-500"><th className="text-left py-1">Month</th><th className="text-right py-1">Added</th><th className="text-right py-1">Cumulative</th></tr></thead>
           <tbody>
@@ -259,12 +260,14 @@ function Drawer({ drill, ctx, onClose }) {
             ))}
           </tbody>
         </table>
-        <Link href="/member-services" className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline mt-3">Open Member Services <ArrowUpRight size={13} /></Link>
+        <Link href="/member-services" className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline mt-3">Open {terms.customerServices} <ArrowUpRight size={13} /></Link>
       </>
     );
   } else if (drill.kind === 'sourcing') {
     const s = SOURCING[drill.key];
-    title = s.title;
+    // Sourcing notes are written in credit-union terms; retitle the one whose
+    // entry label the charter changes.
+    title = drill.key === 'divexp' && terms.payout !== 'dividends' ? 'Interest expense (cost of funds)' : s.title;
     const haveCount = s.inputs.filter((i) => i.have).length;
     body = (
       <div className="space-y-4 text-sm">
@@ -418,7 +421,7 @@ export default function Accounting() {
     return ledger.byType
       .map((r, i) => ({ ...r, label: charterProduct(r.type), color: PRODUCT_COLOR[i % PRODUCT_COLOR.length], pct: (r.balanceCents / walked) * 100 }))
       .sort((a, b) => b.balanceCents - a.balanceCents);
-  }, [ledger]);
+  }, [ledger, charterProduct]);
 
   const flowBuckets = useMemo(() => {
     const byDay = new Map();
@@ -475,7 +478,7 @@ export default function Accounting() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
         <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-5 pb-2 flex items-start justify-between">
-            <div onClick={() => setDrill({ kind: 'accounts', label: 'All share accounts' })} className="cursor-pointer group -m-1 p-1 rounded">
+            <div onClick={() => setDrill({ kind: 'accounts', label: terms.depositsShort === 'shares' ? 'All share accounts' : 'All deposit accounts' })} className="cursor-pointer group -m-1 p-1 rounded">
               <div className="flex items-center text-sm font-medium text-slate-500 mb-1"><PiggyBank size={15} className="mr-1.5 text-blue-600" /> Total {terms.depositsShort === 'shares' ? 'shares & deposits' : 'deposits'} <ChevronRight size={14} className="text-slate-300 ml-1 group-hover:text-blue-400" /></div>
               <div className="text-4xl font-semibold tabular-nums text-slate-900">
                 <LiveValue value={depositBook}>{depositBook != null ? formatCents(depositBook) : '—'}</LiveValue>
@@ -535,7 +538,7 @@ export default function Accounting() {
             {products.length === 0 && <div className="text-sm text-slate-400 py-2">walking the account book…</div>}
             <Line label={`Non-${terms.customer} deposits`} value={0} indent onClick={() => setDrill({ kind: 'sourcing', key: 'nonmember', actual: formatCents(0) })} />
             <Line label="Reserves & undivided earnings" value={null} note="no equity accounts in the core" indent onClick={() => setDrill({ kind: 'sourcing', key: 'equity' })} />
-            <Line label="Total liabilities & equity" value={depositBook} total onClick={() => setDrill({ kind: 'accounts', label: 'All share accounts' })} />
+            <Line label="Total liabilities & equity" value={depositBook} total onClick={() => setDrill({ kind: 'accounts', label: terms.depositsShort === 'shares' ? 'All share accounts' : 'All deposit accounts' })} />
           </div>
           {bookVsScope != null && Math.abs(bookVsScope) > 0 && (
             <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-500">

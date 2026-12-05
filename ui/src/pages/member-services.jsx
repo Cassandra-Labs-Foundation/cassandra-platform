@@ -192,7 +192,7 @@ export default function MemberServices() {
     try {
       setResults(await searchMembers(needle));
     } catch (err) {
-      console.error(`${t.Customer} search failed:`, err);
+      console.error("Search failed:", err);
       setError(err.message);
       setResults([]);
     } finally {
@@ -207,7 +207,7 @@ export default function MemberServices() {
     try {
       setProfile(await fetchMemberProfile(id));
     } catch (err) {
-      console.error(`Could not load ${t.customer}:`, err);
+      console.error("Could not load the record:", err);
       setError(err.message);
     } finally {
       setIsLoadingProfile(false);

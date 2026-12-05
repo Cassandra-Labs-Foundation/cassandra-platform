@@ -46,7 +46,7 @@ function toCsv(rows) {
 }
 
 export default function Dashboard() {
-  const { t } = useCharter();
+  const { t, productLabel } = useCharter();
   const QUICK_ACTIONS = quickActions(t);
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -187,7 +187,7 @@ export default function Dashboard() {
                       {/* The account's own type. This used to map anything
                           that was not loan/savings to the label "Checking",
                           which invents a product for every other type. */}
-                      <div className="text-sm text-slate-500">{account.type ?? 'unknown'}</div>
+                      <div className="text-sm text-slate-500" title={account.type ?? undefined}>{productLabel(account.type)}</div>
                     </div>
                     <CreditCard size={18} className="text-slate-400" />
                   </div>

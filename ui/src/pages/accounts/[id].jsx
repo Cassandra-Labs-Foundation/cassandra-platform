@@ -14,6 +14,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { ArrowLeft, CreditCard, User, ArrowRightLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
+import { useCharter } from '../../lib/context/CharterContext';
 import { fetchAccountProfile, formatCents, formatWhen } from '../../lib/api';
 
 const STATUS_STYLE = {
@@ -37,6 +38,7 @@ function Field({ label, value, hint }) {
 
 export default function AccountDetail() {
   const router = useRouter();
+  const { productLabel } = useCharter();
   const { id } = router.query;
 
   const [profile, setProfile] = useState(null);
@@ -116,7 +118,7 @@ export default function AccountDetail() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <Field label="Type" value={raw.account_type} />
+              <Field label="Product" value={productLabel(raw.account_type)} hint={raw.account_type ? `account_type: ${raw.account_type}` : undefined} />
               <Field label="Balance" value={formatCents(raw.balance)} />
               <Field
                 label="Balance synced"
