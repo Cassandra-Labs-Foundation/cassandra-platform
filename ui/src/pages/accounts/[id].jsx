@@ -38,7 +38,7 @@ function Field({ label, value, hint }) {
 
 export default function AccountDetail() {
   const router = useRouter();
-  const { productLabel } = useCharter();
+  const { productLabel, t: terms } = useCharter();
   const { id } = router.query;
 
   const [profile, setProfile] = useState(null);
@@ -146,9 +146,9 @@ export default function AccountDetail() {
               </Link>
             ) : (
               <p className="text-sm text-slate-500">
-                No member is linked to this account — its <code>entity_id</code> is null in the
+                No {terms.customer} is linked to this account — its <code>entity_id</code> is null in the
                 core. That is a data condition, not a display gap: the core offers no write to
-                link an existing account to a member after creation.
+                link an existing account to a {terms.customer} after creation.
               </p>
             )}
           </div>

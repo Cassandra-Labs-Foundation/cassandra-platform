@@ -119,7 +119,9 @@ function Ratio({ label, actual, target, needs, good, onClick }) {
 // dividends, undivided earnings). Under a bank charter these entries replace
 // the ones whose words differ; everything else is the same for both.
 const BANK_RATIO_DEFS = {
-  nw: { needs: 'equity / retained earnings', formula: '(retained earnings + reserves) ÷ total assets' },
+  // A bank's prompt-corrective-action test is the Tier 1 leverage ratio (5%+
+  // to be well capitalized), not the NCUA net worth ratio's 7%.
+  nw: { label: 'Leverage ratio (Tier 1)', target: '5%+ (well-capitalized)', needs: 'Tier 1 capital', formula: 'Tier 1 capital ÷ average total assets' },
   cof: { needs: 'interest expense', formula: 'interest expense ÷ average deposits & borrowings' },
   avg: { label: 'Avg. deposits / customer', formula: 'total customer deposits ÷ customers', needs: 'deposit book ÷ customers' },
 };
@@ -138,7 +140,7 @@ const BANK_SOURCING = {
   feeinc: { formula: 'customer fees + BaaS program fees' },
   divexp: { title: 'Interest expense (cost of funds)', inputs: [{ label: 'Deposit interest rates', have: false, detail: 'an interest rate per deposit product, accrued and posted each period — the pro-forma’s Assumptions tab.' }] },
   netinc: { formula: 'gross income − expenses − interest expense − PLLL', inputs: [{ label: 'Gross income', have: false }, { label: 'Operating & interest expense, PLLL', have: false }] },
-  nw: { formula: '(retained earnings + reserves) ÷ total assets', inputs: [{ label: 'Equity / retained earnings', have: false, detail: 'no equity accounts in the core.' }, { label: 'Total assets', have: false, detail: 'loans + investments + fixed, none booked.' }] },
+  nw: { title: 'Leverage ratio (Tier 1)', target: '5%+ (well-capitalized)', formula: 'Tier 1 capital ÷ average total assets', inputs: [{ label: 'Tier 1 capital', have: false, detail: 'no equity accounts in the core.' }, { label: 'Average total assets', have: false, detail: 'loans + investments + fixed, none booked, and no asset history.' }] },
   cof: { formula: 'interest expense ÷ average funding', inputs: [{ label: 'Interest expense on deposits', have: false }, { label: 'Interest expense on borrowings', have: false }] },
   avg: { title: 'Average deposits per customer', formula: 'total customer deposits ÷ customers', inputs: [{ label: 'Total customer deposits', have: true }, { label: 'Customer headcount', have: true }] },
 };
@@ -281,10 +283,10 @@ function Drawer({ drill, ctx, onClose }) {
     );
   } else if (drill.kind === 'members') {
     const g = members?.growth ?? [];
-    title = `${terms.Customer} growth`;
+    title = isCreditUnion(terms) ? 'Membership growth' : `${terms.Customer} growth`;
     body = (
       <>
-        <div className="text-sm text-slate-500 mb-3">{members?.count?.toLocaleString?.() ?? '—'} {terms.customers} · {formatCents(Math.round(avgPerMember ?? 0))} avg balance</div>
+        <div className="text-sm text-slate-500 mb-3">{members?.count?.toLocaleString?.() ?? '—'} {terms.customers} · {formatCents(Math.round(avgPerMember ?? 0))} avg {isCreditUnion(terms) ? 'shares' : 'balance'}</div>
         <table className="w-full text-sm">
           <thead><tr className="text-[11px] uppercase tracking-wide text-slate-500"><th className="text-left py-1">Month</th><th className="text-right py-1">Added</th><th className="text-right py-1">Cumulative</th></tr></thead>
           <tbody>
@@ -366,7 +368,7 @@ function Drawer({ drill, ctx, onClose }) {
         <div className="flex justify-between"><span className="text-slate-500">Status</span><span className="text-slate-800">{t.status}</span></div>
         <div className="flex justify-between"><span className="text-slate-500">Settled</span><span className="text-slate-800">{t.createdAt ? formatWhen(t.createdAt) : '—'}</span></div>
         <div className="flex justify-between gap-3"><span className="text-slate-500 shrink-0">Transfer id</span><span className="font-mono text-xs text-slate-800 truncate">{t.id}</span></div>
-        <p className="text-xs text-slate-400 pt-2 border-t border-slate-100">The transfer&rsquo;s parties and rail live on the member and account pages — this read exposes the amount, status and time.</p>
+        <p className="text-xs text-slate-400 pt-2 border-t border-slate-100">The transfer&rsquo;s parties and rail live on the {terms.customer} and account pages — this read exposes the amount, status and time.</p>
       </div>
     );
   }
@@ -541,7 +543,7 @@ export default function Accounting() {
             <div className="text-xs text-slate-500 mt-1">{ledger ? `${ledger.accountCount.toLocaleString()} accounts · ${(totalOpen ?? 0).toLocaleString()} open` : ' '}</div>
           </div>
           <div onClick={() => setDrill({ kind: 'sourcing', key: 'avg', actual: avgPerMember != null ? formatCents(Math.round(avgPerMember)) : null })} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer hover:border-blue-300 transition-colors">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500 mb-1"><span>Avg. balance / {terms.customer}</span><ChevronRight size={14} className="text-slate-300" /></div>
+            <div className="flex items-center justify-between text-sm font-medium text-slate-500 mb-1"><span>{isCreditUnion(terms) ? 'Avg. share balance / member' : `Avg. balance / ${terms.customer}`}</span><ChevronRight size={14} className="text-slate-300" /></div>
             <div className="text-2xl font-semibold tabular-nums">{avgPerMember != null ? formatCents(Math.round(avgPerMember)) : '—'}</div>
             <div className="text-xs text-slate-500 mt-1">deposit book ÷ {terms.customers}</div>
           </div>
@@ -589,13 +591,13 @@ export default function Accounting() {
             <Line label="Fee & BaaS program income" value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'feeinc' })} />
             <Line label="Gross income" value={null} total onClick={() => setDrill({ kind: 'sourcing', key: 'grossinc' })} />
             <Line label="Operating expenses" value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'opex' })} />
-            <Line label={`${terms.payout === "dividends" ? "Dividend" : "Interest"} expense (cost of funds)`} value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'divexp' })} />
+            <Line label={isCreditUnion(terms) ? 'Dividend expense (cost of funds)' : 'Interest expense (cost of funds)'} value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'divexp' })} />
             <Line label="Provision for loan losses" value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'plll' })} />
             <Line label="Net income" value={null} total onClick={() => setDrill({ kind: 'sourcing', key: 'netinc' })} />
           </div>
           <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-500">
             The core is a deposit ledger — it books no income or expense yet (`core.bookkeeping_entry` is single-sided). These lines
-            populate once interest, fees and dividends post to a GL; until then they are shown, not faked.
+            populate once interest, fees and {terms.payout} post to a GL; until then they are shown, not faked.
           </div>
         </div>
       </div>
@@ -634,7 +636,7 @@ export default function Accounting() {
             {growthSeries.length >= 2 ? (
               <AreaTrend data={growthSeries} height={110} color={GROWTH_HUE} formatV={(v) => `${v.toLocaleString()} ${terms.customers}`} formatT={(t) => new Date(t).toLocaleDateString([], { month: 'short', year: 'numeric' })} />
             ) : (
-              <div className="h-[110px] flex items-center justify-center text-xs text-slate-400">{members ? 'not enough history to chart' : 'loading membership…'}</div>
+              <div className="h-[110px] flex items-center justify-center text-xs text-slate-400">{members ? 'not enough history to chart' : `loading ${terms.customers}…`}</div>
             )}
           </div>
           {/* transfer activity */}
