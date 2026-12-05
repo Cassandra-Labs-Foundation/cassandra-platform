@@ -14,6 +14,7 @@ import TellerDrawer from './TellerDrawer';
 import MemberQuickEdit from './MemberQuickEdit';
 import CashPosition from './CashPosition';
 import { fetchTransactions } from '../../lib/api';
+import { useCharter } from '../../lib/context/CharterContext';
 
 /** Predicates for the date-range filter, evaluated against createdAt. */
 const RANGES = {
@@ -51,6 +52,7 @@ function toCsv(rows) {
 }
 
 export default function Teller() {
+  const { t } = useCharter();
   const [showFilters, setShowFilters] = useState(false);
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -154,7 +156,7 @@ export default function Teller() {
   return (
     <MainLayout
       title="Teller Console"
-      subtitle="Handle transactions for walk-in members"
+      subtitle={`Handle transactions for walk-in ${t.customers}`}
       actions={actionButtons}
     >
       {/* Teller Drawer Component */}
@@ -248,7 +250,7 @@ export default function Teller() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">Member</th>
+                  <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">{t.Customer}</th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">Type</th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">Status</th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">Date</th>
@@ -278,7 +280,7 @@ export default function Teller() {
                         <Link
                           href={`/accounts/${transaction.counterpartyAccountId}`}
                           className="font-mono text-xs text-blue-600 hover:text-blue-800"
-                          title={`${transaction.counterpartyAccountId} — no member linked; open the account`}
+                          title={`${transaction.counterpartyAccountId} — no ${t.customer} linked; open the account`}
                         >
                           {shortId(transaction.counterpartyAccountId)}
                         </Link>

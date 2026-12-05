@@ -530,6 +530,21 @@ browser-reachable — no UI for cards, wire/ACH lists, BSA cases, filings, or
 findings. The teller drawer is the last mock fixture in `ui/src/lib/mock.js`
 because no core endpoint exists for it.
 
+- [ ] **A charter-neutral staff console — started 2026-12-05.** The 2026-08-21
+      decision made the core's product vocabulary charter-neutral so the core
+      can run a bank as well as a credit union (§3). The console never
+      followed: it still says "member", "share draft" and "Member Services"
+      everywhere, and its only regulatory report is the NCUA 5300. Next step:
+      one console with a **charter setting** (`credit_union` | `bank`) that
+      chooses the words staff see, the product names, and which charter-only
+      pages exist (the 5300 for a credit union; an FFIEC Call Report for a
+      bank, not built). Generally applicable to any institution running the
+      core; no institution-specific branding or data lives here.
+      Still open after the skeleton: the charter belongs to the institution's
+      parameters server-side (see §3, the 5300 map item), not a UI setting;
+      business-banking views (entities, beneficial owners, signers and their
+      roles) need new `x-ui-surface` operations in the spec first.
+
 ## 10. Compliance corpus & pipeline hygiene
 
 - [ ] 257 "Assumptions & Gaps" bullets across the generated policies,

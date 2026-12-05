@@ -21,6 +21,7 @@ import {
   FileSpreadsheet, Landmark, Coins, Layers, CircleSlash, Circle,
 } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
+import { useCharter } from '../lib/context/CharterContext';
 import { fetch5300Inputs, formatCents, formatWhen } from '../lib/api';
 import { LiveBadge, LiveValue } from '../components/live/Live';
 import { useLiveCore } from '../lib/useLiveCore';
@@ -57,7 +58,33 @@ const TILES = [
 ];
 const DEFAULT_PREFS = { fbo: true, shares: true, settled: true, alerts: true, accounts: false };
 
+// The 5300 is a credit-union filing. Under a bank charter the page says the
+// bank's report (FFIEC 031/041) is not built, rather than showing NCUA lines.
 export default function CallReport() {
+  const { charter } = useCharter();
+  if (charter.callReport.built) return <CreditUnionCallReport />;
+  return (
+    <MainLayout title={charter.callReport.label} subtitle="Not built for this charter">
+      <div className="bg-white rounded-lg border border-slate-200 p-6 max-w-2xl">
+        <h2 className="text-lg font-semibold text-slate-800 mb-2">
+          The {charter.callReport.form} Call Report is not built yet
+        </h2>
+        <p className="text-sm text-slate-600 mb-2">
+          This console is set to the {charter.name.toLowerCase()} charter. A {charter.institutionKind} files
+          the FFIEC Call Report with {charter.callReport.regulator}, not the NCUA 5300 this page
+          was built for, so no draft is shown here.
+        </p>
+        <p className="text-sm text-slate-600">
+          The ledger figures the 5300 draws on are the same ones the FFIEC schedules
+          would need; mapping them to FFIEC line items is open work.
+        </p>
+      </div>
+    </MainLayout>
+  );
+}
+
+function CreditUnionCallReport() {
+  const { institution } = useCharter();
   const [tab, setTab] = useState('filing');
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -126,7 +153,7 @@ export default function CallReport() {
       await downloadFilingPdf({
         period,
         instanceId: merged?.instanceId,
-        institution: 'Pynthia Banking',
+        institution: institution.name,
         sourcedByCode,
         keyed,
         generatedAt: new Date(),
@@ -137,7 +164,7 @@ export default function CallReport() {
     } finally {
       setPdfBusy(false);
     }
-  }, [period, merged, sourcedByCode]);
+  }, [period, merged, sourcedByCode, institution.name]);
 
   return (
     <MainLayout

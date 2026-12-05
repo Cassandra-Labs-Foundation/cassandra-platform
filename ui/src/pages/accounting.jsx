@@ -32,6 +32,7 @@ import {
   formatWhen,
   summarizeAccounts,
 } from '../lib/api';
+import { useCharter } from '../lib/context/CharterContext';
 
 const PRODUCT = {
   checking: 'Share drafts (checking)',
@@ -360,6 +361,7 @@ function Row({ label, value, tone }) {
 }
 
 export default function Accounting() {
+  const { t: terms, productLabel: charterProduct } = useCharter();
   const [ledger, setLedger] = useState(null);
   const [rawAccounts, setRawAccounts] = useState(null); // the account rows, for drill-downs
   const [report, setReport] = useState(null);
@@ -414,7 +416,7 @@ export default function Accounting() {
     if (!ledger) return [];
     const walked = ledger.byType.reduce((s, r) => s + r.balanceCents, 0) || 1;
     return ledger.byType
-      .map((r, i) => ({ ...r, label: productLabel(r.type), color: PRODUCT_COLOR[i % PRODUCT_COLOR.length], pct: (r.balanceCents / walked) * 100 }))
+      .map((r, i) => ({ ...r, label: charterProduct(r.type), color: PRODUCT_COLOR[i % PRODUCT_COLOR.length], pct: (r.balanceCents / walked) * 100 }))
       .sort((a, b) => b.balanceCents - a.balanceCents);
   }, [ledger]);
 
@@ -474,7 +476,7 @@ export default function Accounting() {
         <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-5 pb-2 flex items-start justify-between">
             <div onClick={() => setDrill({ kind: 'accounts', label: 'All share accounts' })} className="cursor-pointer group -m-1 p-1 rounded">
-              <div className="flex items-center text-sm font-medium text-slate-500 mb-1"><PiggyBank size={15} className="mr-1.5 text-blue-600" /> Total shares &amp; deposits <ChevronRight size={14} className="text-slate-300 ml-1 group-hover:text-blue-400" /></div>
+              <div className="flex items-center text-sm font-medium text-slate-500 mb-1"><PiggyBank size={15} className="mr-1.5 text-blue-600" /> Total {terms.depositsShort === 'shares' ? 'shares & deposits' : 'deposits'} <ChevronRight size={14} className="text-slate-300 ml-1 group-hover:text-blue-400" /></div>
               <div className="text-4xl font-semibold tabular-nums text-slate-900">
                 <LiveValue value={depositBook}>{depositBook != null ? formatCents(depositBook) : '—'}</LiveValue>
                 <DeltaChip cents={bookDelta} format={formatCents} />
@@ -500,14 +502,14 @@ export default function Accounting() {
         </div>
         <div className="grid grid-rows-2 gap-4">
           <div onClick={() => setDrill({ kind: 'members' })} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer hover:border-blue-300 transition-colors">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500 mb-1"><span className="flex items-center"><Users size={15} className="mr-1.5 text-slate-500" /> Members</span><ChevronRight size={14} className="text-slate-300" /></div>
+            <div className="flex items-center justify-between text-sm font-medium text-slate-500 mb-1"><span className="flex items-center"><Users size={15} className="mr-1.5 text-slate-500" /> {terms.Customers}</span><ChevronRight size={14} className="text-slate-300" /></div>
             <div className="text-2xl font-semibold tabular-nums">{members ? `${members.count.toLocaleString()}${members.truncated ? '+' : ''}` : '—'}</div>
             <div className="text-xs text-slate-500 mt-1">{ledger ? `${ledger.accountCount.toLocaleString()} accounts · ${(totalOpen ?? 0).toLocaleString()} open` : ' '}</div>
           </div>
           <div onClick={() => setDrill({ kind: 'sourcing', key: 'avg', actual: avgPerMember != null ? formatCents(Math.round(avgPerMember)) : null })} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer hover:border-blue-300 transition-colors">
-            <div className="flex items-center justify-between text-sm font-medium text-slate-500 mb-1"><span>Avg. share balance / member</span><ChevronRight size={14} className="text-slate-300" /></div>
+            <div className="flex items-center justify-between text-sm font-medium text-slate-500 mb-1"><span>Avg. balance / {terms.customer}</span><ChevronRight size={14} className="text-slate-300" /></div>
             <div className="text-2xl font-semibold tabular-nums">{avgPerMember != null ? formatCents(Math.round(avgPerMember)) : '—'}</div>
-            <div className="text-xs text-slate-500 mt-1">deposit book ÷ members</div>
+            <div className="text-xs text-slate-500 mt-1">deposit book ÷ {terms.customers}</div>
           </div>
         </div>
       </div>
@@ -521,7 +523,7 @@ export default function Accounting() {
           </div>
           <div className="px-4 py-3">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1">Assets</div>
-            <Line label="Cash & investments" sub="member-share backing" value={fbo} onClick={() => setDrill({ kind: 'position' })} />
+            <Line label="Cash & investments" sub={`${terms.customer} deposit backing`} value={fbo} onClick={() => setDrill({ kind: 'position' })} />
             <Line label="Loans & leases" value={null} note="no loan ledger — core.loan has no writer" onClick={() => setDrill({ kind: 'sourcing', key: 'loans' })} />
             <Line label="Fixed & other assets" value={null} note="not booked" onClick={() => setDrill({ kind: 'sourcing', key: 'fixed' })} />
             <Line label="Total assets" value={fbo} total onClick={() => setDrill({ kind: 'position' })} />
@@ -531,7 +533,7 @@ export default function Accounting() {
               <Line key={p.type} label={p.label} sub={`${p.count.toLocaleString()} accts · ${p.pct.toFixed(1)}%`} value={p.balanceCents} indent onClick={() => setDrill({ kind: 'accounts', type: p.type, label: p.label })} />
             ))}
             {products.length === 0 && <div className="text-sm text-slate-400 py-2">walking the account book…</div>}
-            <Line label="Non-member deposits" value={0} indent onClick={() => setDrill({ kind: 'sourcing', key: 'nonmember', actual: formatCents(0) })} />
+            <Line label={`Non-${terms.customer} deposits`} value={0} indent onClick={() => setDrill({ kind: 'sourcing', key: 'nonmember', actual: formatCents(0) })} />
             <Line label="Reserves & undivided earnings" value={null} note="no equity accounts in the core" indent onClick={() => setDrill({ kind: 'sourcing', key: 'equity' })} />
             <Line label="Total liabilities & equity" value={depositBook} total onClick={() => setDrill({ kind: 'accounts', label: 'All share accounts' })} />
           </div>
@@ -553,7 +555,7 @@ export default function Accounting() {
             <Line label="Fee & BaaS program income" value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'feeinc' })} />
             <Line label="Gross income" value={null} total onClick={() => setDrill({ kind: 'sourcing', key: 'grossinc' })} />
             <Line label="Operating expenses" value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'opex' })} />
-            <Line label="Dividend expense (cost of funds)" value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'divexp' })} />
+            <Line label={`${terms.payout === "dividends" ? "Dividend" : "Interest"} expense (cost of funds)`} value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'divexp' })} />
             <Line label="Provision for loan losses" value={null} onClick={() => setDrill({ kind: 'sourcing', key: 'plll' })} />
             <Line label="Net income" value={null} total onClick={() => setDrill({ kind: 'sourcing', key: 'netinc' })} />
           </div>
@@ -587,16 +589,16 @@ export default function Accounting() {
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
             <div className="flex items-start justify-between mb-2">
               <div>
-                <button onClick={() => setDrill({ kind: 'members' })} className="flex items-center text-sm font-medium text-slate-700 hover:text-blue-700"><Users size={15} className="mr-1.5 text-emerald-600" /> Member growth <ChevronRight size={13} className="text-slate-300 ml-0.5" /></button>
-                <div className="text-xs text-slate-500 mt-0.5">cumulative members over time · from account-opening dates</div>
+                <button onClick={() => setDrill({ kind: 'members' })} className="flex items-center text-sm font-medium text-slate-700 hover:text-blue-700"><Users size={15} className="mr-1.5 text-emerald-600" /> {terms.Customer} growth <ChevronRight size={13} className="text-slate-300 ml-0.5" /></button>
+                <div className="text-xs text-slate-500 mt-0.5">cumulative {terms.customers} over time · from account-opening dates</div>
               </div>
               <div className="text-right">
                 <div className="text-xl font-semibold tabular-nums text-slate-900">{members ? members.count.toLocaleString() : '—'}</div>
-                <div className="text-xs text-slate-500">members</div>
+                <div className="text-xs text-slate-500">{terms.customers}</div>
               </div>
             </div>
             {growthSeries.length >= 2 ? (
-              <AreaTrend data={growthSeries} height={110} color={GROWTH_HUE} formatV={(v) => `${v.toLocaleString()} members`} formatT={(t) => new Date(t).toLocaleDateString([], { month: 'short', year: 'numeric' })} />
+              <AreaTrend data={growthSeries} height={110} color={GROWTH_HUE} formatV={(v) => `${v.toLocaleString()} ${terms.customers}`} formatT={(t) => new Date(t).toLocaleDateString([], { month: 'short', year: 'numeric' })} />
             ) : (
               <div className="h-[110px] flex items-center justify-center text-xs text-slate-400">{members ? 'not enough history to chart' : 'loading membership…'}</div>
             )}

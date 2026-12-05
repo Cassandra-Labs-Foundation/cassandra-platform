@@ -1,7 +1,7 @@
 # ui/ — the staff console
 
-A Next.js (Pages Router) console for credit-union staff — teller, member
-services, accounting, compliance, approvals, the 5300 call report. It reads
+A Next.js (Pages Router) staff console — teller, member (or customer)
+services, accounting, compliance, approvals, the call report. It reads
 **live core data** through a read-only server-side proxy; the mock layer
 remains only where the core itself has nothing to serve (see
 `src/lib/mock.js`, which documents why each mock survives).
@@ -11,6 +11,32 @@ event flag form uses a dedicated POST route (`pages/api/compliance/flag.js`)
 through `lib/coreWrite.js` to route an escalation. Source describes its evidence
 scope as demo/sim. This is not a general banking write proxy; the November 2026
 UI review did not live-verify escalation persistence or authorization.
+
+## One console, two charters
+
+The core's product vocabulary has been charter-neutral since 2026-08-21
+(`TODO.md` §3). The console follows it with a **charter setting**,
+`credit_union` or `bank`, defined in `src/lib/charter.js` and provided by
+`src/lib/context/CharterContext.js` (`useCharter()` gives `t`, the terms;
+`productLabel(accountType)`; `institution`; `chooseCharter`).
+
+- The charter picks the words staff see (member or customer, Member Services
+  or Customer Services, dividends or interest), the product names for each
+  canonical `account_type`, and which charter-only pages exist. The NCUA 5300
+  page is credit-union only; under a bank charter it says the FFIEC Call Report
+  is not built.
+- Routes and code identifiers keep their existing names (`/member-services`,
+  `fetchMembers`); only what staff read changes.
+- Where it comes from: `NEXT_PUBLIC_CHARTER` sets a deployment's default
+  (credit union if unset). Admin has a switch, and `?charter=bank` on any URL
+  does the same; both are saved in this browser only.
+  `NEXT_PUBLIC_INSTITUTION_NAME` / `NEXT_PUBLIC_INSTITUTION_DETAIL` name the
+  institution in the rail.
+- Not yet server-side: the charter is an institution parameter and should come
+  from the core. Keep `charter.js` generic: no single institution's branding or
+  data belongs in this repo.
+- Still credit-union shaped: the 5300 mapping (`lib/ncua5300*.js`), the
+  Accounting ratio drawers, and some explanatory prose.
 
 ## The contract comes from the spec
 

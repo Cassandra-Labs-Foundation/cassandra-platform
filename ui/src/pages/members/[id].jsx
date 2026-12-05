@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { ArrowLeft, Mail, MapPin, ShieldCheck, User, Users } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { fetchMemberProfile, formatWhen } from '../../lib/api';
+import { useCharter } from '../../lib/context/CharterContext';
 
 const STATUS_STYLE = {
   active: 'bg-green-100 text-green-800',
@@ -107,6 +108,7 @@ function Field({ label, value, hint }) {
 }
 
 export default function MemberProfile() {
+  const { t: terms, productLabel } = useCharter();
   const router = useRouter();
   const { id } = router.query;
 
@@ -128,7 +130,7 @@ export default function MemberProfile() {
         if (!cancelled) setProfile(result);
       })
       .catch((err) => {
-        console.error('Error loading member profile:', err);
+        console.error(`Error loading ${terms.customer} profile:`, err);
         if (!cancelled) setError(err.message);
       })
       .finally(() => {
@@ -146,8 +148,8 @@ export default function MemberProfile() {
 
   return (
     <MainLayout
-      title={entity?.name || 'Member'}
-      subtitle={id ? `Member ID ${id}` : 'Loading member'}
+      title={entity?.name || terms.Customer}
+      subtitle={id ? `${terms.Customer} ID ${id}` : `Loading ${terms.customer}`}
     >
       <Link
         href="/teller"
@@ -159,14 +161,14 @@ export default function MemberProfile() {
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-6">
-          <h3 className="font-medium text-red-800">Could not load this member</h3>
+          <h3 className="font-medium text-red-800">Could not load this {terms.customer}</h3>
           <p className="text-sm text-red-700 mt-1">{error}</p>
         </div>
       )}
 
       {isLoading && !error && (
         <div className="bg-white rounded-lg p-6 border border-slate-200 text-slate-500">
-          Loading member…
+          Loading {terms.customer}…
         </div>
       )}
 
@@ -194,7 +196,7 @@ export default function MemberProfile() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <Field label="Legal name" value={entity.name} />
               <Field label="Type" value={entity.type} />
-              <Field label="Member since" value={formatWhen(entity.created_at)} />
+              <Field label={terms.customerSince} value={formatWhen(entity.created_at)} />
               <Field label="Email" value={entity.email} />
               <Field label="Date of birth" value={entity.date_of_birth} />
               <Field
@@ -255,7 +257,7 @@ export default function MemberProfile() {
 
             {profile.accounts.length === 0 ? (
               <p className="px-6 pb-6 text-sm text-slate-500">
-                No account in the core names this member as its holder.
+                No account in the core names this {terms.customer} as its holder.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -279,7 +281,7 @@ export default function MemberProfile() {
                             {a.id}
                           </Link>
                         </td>
-                        <td className="px-6 py-3">{a.type}</td>
+                        <td className="px-6 py-3" title={a.type ?? undefined}>{productLabel(a.type)}</td>
                         <td className="px-6 py-3">{a.status}</td>
                         <td className="px-6 py-3 text-right tabular-nums">{a.balance}</td>
                       </tr>
@@ -301,13 +303,13 @@ export default function MemberProfile() {
                 </span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Up to 50 per account, newest first. Sign is from this member&rsquo;s side.
+                Up to 50 per account, newest first. Sign is from this {terms.customer}&rsquo;s side.
               </p>
             </div>
 
             {profile.transactions.length === 0 ? (
               <p className="px-6 pb-6 text-sm text-slate-500">
-                No transfers recorded against this member&rsquo;s accounts.
+                No transfers recorded against this {terms.customer}&rsquo;s accounts.
               </p>
             ) : (
               <div className="overflow-x-auto">

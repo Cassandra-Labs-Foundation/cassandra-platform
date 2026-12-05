@@ -13,6 +13,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import { formatCents, formatWhen } from '../../lib/api';
+import { useCharter } from '../../lib/context/CharterContext';
 
 const STATUS_STYLE = {
   APPLIED: 'bg-green-50 text-green-800',
@@ -139,6 +140,10 @@ function AccountRows({ accounts, postingsByBalance, labelFor }) {
 /** Level 2 — a subcategory (a 5300 share line, or a cash group). */
 function Group({ group, postingsByBalance, labelFor, depth = 0 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useCharter();
+  // The tree builder names the deposit group in credit-union words; the
+  // charter decides what staff read.
+  const title = group.id === 'member-shares' ? t.deposits : group.title;
   const isUnsourced = Boolean(group.needs);
 
   if (isUnsourced) {
@@ -168,7 +173,7 @@ function Group({ group, postingsByBalance, labelFor, depth = 0 }) {
           <ChevronRight size={14} className="text-slate-400 mr-2 shrink-0" />
         )}
         <span className="flex-1 text-sm">
-          {group.title}
+          {title}
           <span className="ml-2 text-xs text-slate-400">
             {group.count} account{group.count === 1 ? '' : 's'}
           </span>
@@ -245,6 +250,7 @@ function SubGroup({ group, postingsByBalance, labelFor }) {
 }
 
 export default function LedgerTree({ tree, postingsByBalance, accountByBalanceId }) {
+  const { t } = useCharter();
   const [openSections, setOpenSections] = useState(() => new Set(['assets', 'liabilities']));
   const labelFor = (balanceId) => accountByBalanceId?.get(balanceId) ?? null;
 
@@ -260,7 +266,7 @@ export default function LedgerTree({ tree, postingsByBalance, accountByBalanceId
       <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
         <h2 className="text-sm font-medium text-slate-700">Ledger by classification</h2>
         <span className="text-xs text-slate-500">
-          {tree.counts.memberAccounts} member · {tree.counts.institutionAccounts} institution
+          {tree.counts.memberAccounts} {t.customer} · {tree.counts.institutionAccounts} institution
         </span>
       </div>
 

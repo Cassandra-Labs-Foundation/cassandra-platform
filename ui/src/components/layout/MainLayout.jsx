@@ -18,6 +18,7 @@ import {
   Table2,
 } from 'lucide-react';
 import { useSession } from '../../lib/context/SessionContext';
+import { useCharter } from '../../lib/context/CharterContext';
 import { searchMembers } from '../../lib/api';
 
 /**
@@ -34,6 +35,7 @@ import { searchMembers } from '../../lib/api';
  */
 function GlobalSearch() {
   const router = useRouter();
+  const { t } = useCharter();
   const [term, setTerm] = useState('');
   const [results, setResults] = useState(null); // null = no search yet
   const [searching, setSearching] = useState(false);
@@ -77,9 +79,9 @@ function GlobalSearch() {
           if (e.key === 'Enter') runSearch();
           if (e.key === 'Escape') close();
         }}
-        placeholder="Find a member"
-        title="Find a member by name, email, member ID, account ID or transfer ID"
-        aria-label="Find a member"
+        placeholder={`Find a ${t.customer}`}
+        title={`Find a ${t.customer} by name, email, ${t.customer} ID, account ID or transfer ID`}
+        aria-label={`Find a ${t.customer}`}
         className="pl-10 pr-4 py-2 bg-[#f1f4f8] rounded-lg w-full max-w-md shadow-[inset_0_1px_2px_rgb(11_31_58/0.08)] placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-accent text-sm"
       />
       {searching && (
@@ -91,7 +93,7 @@ function GlobalSearch() {
         <div className="absolute z-40 mt-1 w-full max-w-md bg-white rounded-lg shadow-e2 overflow-hidden">
           {results.length === 0 ? (
             <div className="p-3 text-sm text-ink-muted">
-              No member found. Names, emails and ent_ / acct_ / tr_ ids are searchable.
+              No {t.customer} found. Names, emails and ent_ / acct_ / tr_ ids are searchable.
             </div>
           ) : (
             results.map((m) => (
@@ -112,14 +114,16 @@ function GlobalSearch() {
 }
 
 // Navigation, grouped by job. Labels are what the pages are; "Obligations" is
-// the governance calendar at /compliance.
-const NAV = [
+// the governance calendar at /compliance. Labels that depend on the charter
+// (Member/Customer Services, which call report) come from lib/charter.js; the
+// routes stay the same under every charter so links keep working.
+const navFor = (t) => [
   { items: [{ href: '/', label: 'Home', Icon: Home, match: (p) => p === '/' }] },
   {
     group: 'Operations',
     items: [
       { href: '/teller', label: 'Teller', Icon: Banknote },
-      { href: '/member-services', label: 'Member Services', Icon: Users, match: (p) => p === '/member-services' || p.startsWith('/members') || p.startsWith('/accounts') },
+      { href: '/member-services', label: t.customerServices, Icon: Users, match: (p) => p === '/member-services' || p.startsWith('/members') || p.startsWith('/accounts') },
       { href: '/accounting', label: 'Accounting', Icon: BarChart2 },
     ],
   },
@@ -134,7 +138,7 @@ const NAV = [
   {
     group: 'Reporting',
     items: [
-      { href: '/call-report', label: 'Call Report', Icon: FileText },
+      { href: '/call-report', label: t.callReport.label, Icon: FileText },
       { href: '/reports', label: 'Reports', Icon: Table2 },
     ],
   },
@@ -152,6 +156,8 @@ const initials = (name = '') =>
  */
 export default function MainLayout({ children, title, subtitle, actions, status, statusCompact }) {
   const { user } = useSession();
+  const { t, institution } = useCharter();
+  const NAV = navFor(t);
   const router = useRouter();
   const currentPath = router.pathname;
   const isActive = (it) => (it.match ? it.match(currentPath) : currentPath === it.href);
@@ -170,10 +176,10 @@ export default function MainLayout({ children, title, subtitle, actions, status,
         </Link>
 
         <div className="hidden md:flex items-center gap-2.5 mx-0.5 mb-2 px-2.5 py-2 rounded-xl bg-white/[0.06] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]">
-          <span className="grid place-items-center w-6.5 h-6.5 rounded-md bg-[#1f7a5c] text-white text-[13px] font-bold" aria-hidden="true">P</span>
+          <span className="grid place-items-center w-6.5 h-6.5 rounded-md bg-[#1f7a5c] text-white text-[13px] font-bold" aria-hidden="true">{institution.mark}</span>
           <span className="leading-tight">
-            <span className="block text-[13px] font-semibold text-white">Pynthia Credit Union</span>
-            <span className="block text-xs text-[#a9b8cf]">Narrow bank · NCUA</span>
+            <span className="block text-[13px] font-semibold text-white">{institution.name}</span>
+            <span className="block text-xs text-[#a9b8cf]">{institution.detail}</span>
           </span>
         </div>
 
@@ -195,7 +201,7 @@ export default function MainLayout({ children, title, subtitle, actions, status,
 
         <div
           className="hidden md:flex items-center gap-2 mx-0.5 mb-2 px-2.5 py-2 rounded-lg bg-silent/[0.12] shadow-[inset_0_0_0_1px_rgb(247_144_9/0.28)] text-xs text-[#fcd9a6]"
-          title="The core behind this console holds synthetic demo data, not real member records."
+          title={`The core behind this console holds synthetic demo data, not real ${t.customer} records.`}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-silent" aria-hidden="true" />
           Demo core · synthetic data

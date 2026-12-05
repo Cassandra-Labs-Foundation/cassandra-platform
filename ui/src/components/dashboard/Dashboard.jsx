@@ -30,10 +30,11 @@ import {
 } from 'lucide-react';
 import MainLayout from '../layout/MainLayout';
 import { fetchAccounts, fetchTransactions, formatWhen } from '../../lib/api';
+import { useCharter } from '../../lib/context/CharterContext';
 
 /** Navigation, not verbs. Each of these lands on a page that exists. */
-const QUICK_ACTIONS = [
-  { name: 'Member Services', href: '/member-services', icon: <Users size={20} /> },
+const quickActions = (t) => [
+  { name: t.customerServices, href: '/member-services', icon: <Users size={20} /> },
   { name: 'Teller', href: '/teller', icon: <DollarSign size={20} /> },
   { name: 'Compliance', href: '/compliance', icon: <CalendarClock size={20} /> },
   { name: 'Reports', href: '/reports', icon: <BarChart2 size={20} /> },
@@ -45,6 +46,8 @@ function toCsv(rows) {
 }
 
 export default function Dashboard() {
+  const { t } = useCharter();
+  const QUICK_ACTIONS = quickActions(t);
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -226,7 +229,7 @@ export default function Dashboard() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">Member</th>
+                  <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">{t.Customer}</th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">Type</th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-slate-500">Date</th>
                   <th className="text-right py-3 px-4 text-sm font-medium text-slate-500">Amount</th>

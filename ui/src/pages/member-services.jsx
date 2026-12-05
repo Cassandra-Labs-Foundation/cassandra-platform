@@ -33,6 +33,7 @@ import {
   Mail, MapPin, Search, ShieldCheck, User,
 } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
+import { useCharter } from '../lib/context/CharterContext';
 import {
   fetchMemberProfile, fetchMembers, formatWhen, searchMembers,
 } from '../lib/api';
@@ -94,6 +95,7 @@ const SERVICING = [
 
 function AccountRow({ account, transactions }) {
   const [open, setOpen] = useState(false);
+  const { productLabel } = useCharter();
   // Already this account's own rows, signed from this account's side. Do not
   // re-derive them by filtering the profile's flat list: that list is deduped
   // across accounts, so an on-us transfer between two of the member's accounts
@@ -111,7 +113,7 @@ function AccountRow({ account, transactions }) {
               : <ChevronRight size={15} className="text-slate-400 mr-2 shrink-0" />}
         <span className="flex-1 min-w-0">
           <span className="text-sm font-mono text-slate-700">{account.id}</span>
-          <span className="ml-2 text-xs text-slate-500">{account.type}</span>
+          <span className="ml-2 text-xs text-slate-500" title={account.type ?? undefined}>{productLabel(account.type)}</span>
           <span className="ml-2"><Chip value={account.status} /></span>
         </span>
         <span className="text-xs text-slate-400 mr-3 hidden sm:block">
@@ -166,6 +168,7 @@ function AccountRow({ account, transactions }) {
 }
 
 export default function MemberServices() {
+  const { t } = useCharter();
   const [term, setTerm] = useState('');
   const [results, setResults] = useState(null);
   const [recent, setRecent] = useState([]);
@@ -189,7 +192,7 @@ export default function MemberServices() {
     try {
       setResults(await searchMembers(needle));
     } catch (err) {
-      console.error('Member search failed:', err);
+      console.error(`${t.Customer} search failed:`, err);
       setError(err.message);
       setResults([]);
     } finally {
@@ -204,7 +207,7 @@ export default function MemberServices() {
     try {
       setProfile(await fetchMemberProfile(id));
     } catch (err) {
-      console.error('Could not load member:', err);
+      console.error(`Could not load ${t.customer}:`, err);
       setError(err.message);
     } finally {
       setIsLoadingProfile(false);
@@ -216,8 +219,8 @@ export default function MemberServices() {
 
   return (
     <MainLayout
-      title="Member Services"
-      subtitle="Find a member, see every account and transaction, and service the relationship"
+      title={t.customerServices}
+      subtitle={`Find a ${t.customer}, see every account and transaction, and service the relationship`}
     >
       {/* ------------------------------------------------------------ search */}
       <form onSubmit={runSearch} className="bg-white rounded-lg border border-slate-200 p-4 mb-4">
@@ -227,7 +230,7 @@ export default function MemberServices() {
             <input
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              placeholder="Name, email, member ID, account ID, or transfer ID"
+              placeholder={`Name, email, ${t.customer} ID, account ID, or transfer ID`}
               className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -263,7 +266,7 @@ export default function MemberServices() {
         <div className="bg-white rounded-lg border border-slate-200 overflow-hidden self-start">
           <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
             <h2 className="text-sm font-medium text-slate-700">
-              {results !== null ? 'Search results' : 'Members'}
+              {results !== null ? 'Search results' : t.Customers}
             </h2>
             <span className="text-xs text-slate-500">
               {isSearching ? 'searching…' : `${list.length}${results === null ? ' shown' : ''}`}
@@ -271,7 +274,7 @@ export default function MemberServices() {
           </div>
           {list.length === 0 ? (
             <div className="p-6 text-center text-sm text-slate-500">
-              {results !== null ? `No member matches “${term}”.` : 'No members returned.'}
+              {results !== null ? `No ${t.customer} matches “${term}”.` : `No ${t.customers} returned.`}
             </div>
           ) : (
             <div className="max-h-[32rem] overflow-y-auto">
@@ -296,12 +299,12 @@ export default function MemberServices() {
           {!selectedId ? (
             <div className="bg-white rounded-lg border border-slate-200 p-10 text-center text-slate-500">
               <User size={28} className="mx-auto mb-2 text-slate-300" />
-              <p className="text-sm">Select a member to open their file.</p>
+              <p className="text-sm">Select a {t.customer} to open their file.</p>
             </div>
           ) : isLoadingProfile ? (
             <div className="bg-white rounded-lg border border-slate-200 p-10 text-center">
               <div className="animate-spin inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
-              <div className="text-sm text-slate-500">Loading member…</div>
+              <div className="text-sm text-slate-500">Loading {t.customer}…</div>
             </div>
           ) : !profile ? null : (
             <>
@@ -331,7 +334,7 @@ export default function MemberServices() {
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <Field label="Type" value={entity.type} />
-                  <Field label="Member since" value={formatWhen(entity.created_at)} />
+                  <Field label={t.customerSince} value={formatWhen(entity.created_at)} />
                   <Field label="Date of birth" value={entity.date_of_birth} />
                   <Field label="TIN" value={maskTin(entity.tin)} hint="last four only" />
                   <Field
@@ -379,8 +382,8 @@ export default function MemberServices() {
                 </div>
                 {profile.accounts.length === 0 ? (
                   <div className="p-6 text-center text-sm text-slate-500">
-                    This member holds no accounts. Most accounts in this instance carry no
-                    entity_id, so an unlinked member is common here rather than an error.
+                    This {t.customer} holds no accounts. Most accounts in this instance carry no
+                    entity_id, so an unlinked {t.customer} is common here rather than an error.
                   </div>
                 ) : (
                   profile.accounts.map((a) => (

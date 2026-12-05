@@ -2,6 +2,7 @@
 import { Source_Sans_3, JetBrains_Mono } from "next/font/google";
 import "../styles/globals.css";
 import { SessionProvider } from "../lib/context/SessionContext";
+import { CharterProvider } from "../lib/context/CharterContext";
 
 // Self-hosted by next/font at build time; globals.css maps them to
 // Tailwind's font-sans / font-mono.
@@ -11,9 +12,11 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mo
 export default function App({ Component, pageProps }) {
   return (
     <div className={`${sans.variable} ${mono.variable} font-sans`}>
-      <SessionProvider>
-        <Component {...pageProps} />
-      </SessionProvider>
+      <CharterProvider>
+        <SessionProvider>
+          <Component {...pageProps} />
+        </SessionProvider>
+      </CharterProvider>
     </div>
   );
 }

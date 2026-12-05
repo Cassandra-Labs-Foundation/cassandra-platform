@@ -13,6 +13,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, User, XCircle } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
 import { useSession } from '../lib/context/SessionContext';
+import { useCharter } from '../lib/context/CharterContext';
+import { CHARTER_IDS, CHARTERS } from '../lib/charter';
 import {
   fetchControlResults,
   fetchCoreInventory,
@@ -21,6 +23,40 @@ import {
   formatWhen,
   probeCoreEndpoints,
 } from '../lib/api';
+
+// Which charter the console speaks for: the words staff see, product names,
+// and which charter-only pages exist. Stored in this browser only; the
+// deployment default comes from NEXT_PUBLIC_CHARTER.
+function CharterCard() {
+  const { charterId, chooseCharter, isDefault } = useCharter();
+  return (
+    <div className="bg-white rounded-lg border border-slate-200 p-4 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-medium text-slate-800">Charter</h3>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Sets the console&rsquo;s wording, product names and charter-only pages. Saved in
+            this browser{isDefault ? ' (deployment default)' : ''}; a link with
+            <code className="mx-1 text-xs">?charter=bank</code>does the same.
+          </p>
+        </div>
+        <div role="radiogroup" aria-label="Charter" className="inline-flex rounded-md border border-slate-300 overflow-hidden">
+          {CHARTER_IDS.map((id) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={charterId === id}
+              onClick={() => chooseCharter(id)}
+              className={`px-3 py-1.5 text-sm ${charterId === id ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
+            >
+              {CHARTERS[id].name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function InventoryTile({ label, value, note }) {
   return (
@@ -33,6 +69,7 @@ function InventoryTile({ label, value, note }) {
 }
 
 export default function Administrator() {
+  const { t } = useCharter();
   const { user } = useSession();
   const [probes, setProbes] = useState(null);
   const [inventory, setInventory] = useState(null);
@@ -88,6 +125,8 @@ export default function Administrator() {
         </button>
       }
     >
+      <CharterCard />
+
       {isLoading ? (
         <div className="p-6 text-center bg-white rounded-lg border border-slate-200">
           <div className="animate-spin inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
@@ -110,7 +149,7 @@ export default function Administrator() {
           {/* -------------------------------------------------- data inventory */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
             <InventoryTile
-              label="Members"
+              label={t.Customers}
               value={countOf(inventory?.entities)}
               note={inventory?.entities?.truncated && 'count truncated'}
             />

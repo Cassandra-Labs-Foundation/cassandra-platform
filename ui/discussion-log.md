@@ -121,3 +121,11 @@ Lorenzo chose "push to main now" as an explicit exception. Pushed 67eb39e..1ee9b
   - M6 (pre-existing): bell lacks Escape/aria-expanded; "Back to Teller"; same-name search results.
 
 Still to do: migrate the policy/control pages and other pages' panels to the new tokens; add a primary button style; build an E2E harness; look at the 20–45s dashboard load.
+
+## 2026-12-05 — charter setting: one console for a credit union or a bank
+
+- Why: the core has been charter-neutral since 2026-08-21, but the console only spoke credit union. Lorenzo chose one charter-neutral console with a credit-union or bank setting over two separate consoles (decision in session, 2026-12-05). The work is generic to any institution running the core and is recorded on the public roadmap in `TODO.md` §9.
+- Built: `src/lib/charter.js` (terms, product names, call-report form per charter) and `src/lib/context/CharterContext.js`, wired through `_app.jsx`. Wording now follows the charter in the rail and nav, global search, Dashboard, Teller, quick lookup, Member Services, the member file, Admin, Accounting and the ledger tree. Admin gained a Charter switch; `?charter=bank` does the same. Under a bank charter the Call Report page shows an honest "FFIEC Call Report not built" state instead of NCUA lines. The 5300 PDF now takes the institution name from the charter setting instead of a hard-coded string.
+- Checked: `next lint` clean, `next build` passes. Live check on the local dev server against the live core (2026-12-05): under the bank charter Customer Services listed 25 customers, a customer file showed "Customer since" and the product "Checking", the rail read "Demo Bank", and Call Report showed the not-built state. Switching back to Credit union in Admin restored Member Services, the Pynthia card and the 5300 page. Not deployed; not committed.
+- Open: the charter should become a server-side institution parameter; business-banking views (entities, beneficial owners, signers and their roles) need new `x-ui-surface` operations in the spec before the console can show them; the FFIEC mapping is not started.
+

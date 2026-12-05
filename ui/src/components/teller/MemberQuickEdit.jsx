@@ -3,8 +3,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Search, X, CreditCard, DollarSign, User, AlertCircle } from 'lucide-react';
 import { fetchAccounts, fetchAccountTransactions, searchMembers } from '../../lib/api';
+import { useCharter } from '../../lib/context/CharterContext';
 
 export default function MemberQuickEdit() {
+  const { t, productLabel } = useCharter();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -28,7 +30,7 @@ export default function MemberQuickEdit() {
       const matches = await searchMembers(searchTerm);
 
       if (matches.length === 0) {
-        setError('No member found matching your search');
+        setError(`No ${t.customer} found matching your search`);
         return;
       }
 
@@ -90,7 +92,7 @@ export default function MemberQuickEdit() {
     <div>
       {/* Member Search */}
       <div className="bg-white rounded-lg p-4 border border-slate-200 mb-6">
-        <h2 className="text-lg font-semibold mb-3">Quick Member Lookup</h2>
+        <h2 className="text-lg font-semibold mb-3">Quick {t.Customer} Lookup</h2>
         <div className="flex items-center">
           <div className="relative flex-grow mr-3">
             <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
@@ -99,7 +101,7 @@ export default function MemberQuickEdit() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Name, email, member / account / transfer ID..."
+              placeholder={`Name, email, ${t.customer} / account / transfer ID...`}
               className="pl-10 pr-4 py-2 border border-slate-300 rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
             />
           </div>
@@ -199,7 +201,7 @@ export default function MemberQuickEdit() {
                       </div>
                     </div>
                     <div>
-                      <h4 className="text-sm font-medium text-slate-500 mb-2">Member Status</h4>
+                      <h4 className="text-sm font-medium text-slate-500 mb-2">{t.Customer} Status</h4>
                       <div className="bg-slate-50 p-3 rounded-md border border-slate-200">
                         <div className="flex items-center">
                           <div className={`w-2 h-2 rounded-full mr-2 ${
@@ -241,7 +243,7 @@ export default function MemberQuickEdit() {
                           <tr key={account.id} className="border-b border-slate-200 last:border-b-0">
                             <td className="py-2 px-3 text-sm font-mono text-xs">{account.id}</td>
                             <td className="py-2 px-3 text-sm capitalize">{account.status}</td>
-                            <td className="py-2 px-3 text-sm capitalize">{account.type}</td>
+                            <td className="py-2 px-3 text-sm" title={account.type ?? undefined}>{productLabel(account.type)}</td>
                             <td className="py-2 px-3 text-sm text-right">{account.balance}</td>
                             <td className="py-2 px-3 text-right">
                               {/* A real route now — /accounts/[id] — where an
@@ -328,7 +330,7 @@ export default function MemberQuickEdit() {
                     <select className="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
                       {memberAccounts.map(account => (
                         <option key={account.id} value={account.id}>
-                          {account.id} ({account.type}) - {account.balance}
+                          {account.id} ({productLabel(account.type)}) - {account.balance}
                         </option>
                       ))}
                     </select>
@@ -443,7 +445,7 @@ export default function MemberQuickEdit() {
                   title="The core proxy is read-only; there is no write path from this UI."
                   className="px-4 py-2 border border-slate-200 text-slate-400 rounded-md text-sm font-medium cursor-not-allowed"
                 >
-                  Edit Member — read-only
+                  Edit {t.Customer} — read-only
                 </button>
                 <Link
                   href={`/members/${member.id}`}
