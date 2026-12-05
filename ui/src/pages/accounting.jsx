@@ -597,7 +597,7 @@ export default function Accounting() {
           </div>
           <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-500">
             The core is a deposit ledger — it books no income or expense yet (`core.bookkeeping_entry` is single-sided). These lines
-            populate once {isCreditUnion(terms) ? 'interest, fees and dividends' : 'interest income, fees and deposit interest'} post to a GL; until then they are shown, not faked.
+            populate once {isCreditUnion(terms) ? 'interest, fees and dividends' : 'loan and investment income, fees and deposit interest'} post to a GL; until then they are shown, not faked.
           </div>
         </div>
       </div>
