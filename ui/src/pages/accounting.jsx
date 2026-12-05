@@ -452,9 +452,9 @@ export default function Accounting() {
     if (!ledger) return [];
     const walked = ledger.byType.reduce((s, r) => s + r.balanceCents, 0) || 1;
     return ledger.byType
-      .map((r, i) => ({ ...r, label: charterProduct(r.type), color: PRODUCT_COLOR[i % PRODUCT_COLOR.length], pct: (r.balanceCents / walked) * 100 }))
+      .map((r, i) => ({ ...r, label: isCreditUnion(terms) ? productLabel(r.type) : charterProduct(r.type), color: PRODUCT_COLOR[i % PRODUCT_COLOR.length], pct: (r.balanceCents / walked) * 100 }))
       .sort((a, b) => b.balanceCents - a.balanceCents);
-  }, [ledger, charterProduct]);
+  }, [ledger, charterProduct, terms]);
 
   const flowBuckets = useMemo(() => {
     const byDay = new Map();
@@ -559,7 +559,7 @@ export default function Accounting() {
           </div>
           <div className="px-4 py-3">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1">Assets</div>
-            <Line label="Cash & investments" sub={`${terms.customer} deposit backing`} value={fbo} onClick={() => setDrill({ kind: 'position' })} />
+            <Line label="Cash & investments" sub={isCreditUnion(terms) ? 'member-share backing' : 'customer deposit backing'} value={fbo} onClick={() => setDrill({ kind: 'position' })} />
             <Line label="Loans & leases" value={null} note="no loan ledger — core.loan has no writer" onClick={() => setDrill({ kind: 'sourcing', key: 'loans' })} />
             <Line label="Fixed & other assets" value={null} note="not booked" onClick={() => setDrill({ kind: 'sourcing', key: 'fixed' })} />
             <Line label="Total assets" value={fbo} total onClick={() => setDrill({ kind: 'position' })} />
@@ -597,7 +597,7 @@ export default function Accounting() {
           </div>
           <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-500">
             The core is a deposit ledger — it books no income or expense yet (`core.bookkeeping_entry` is single-sided). These lines
-            populate once interest, fees and {terms.payout} post to a GL; until then they are shown, not faked.
+            populate once {isCreditUnion(terms) ? 'interest, fees and dividends' : 'interest income, fees and deposit interest'} post to a GL; until then they are shown, not faked.
           </div>
         </div>
       </div>
@@ -636,7 +636,7 @@ export default function Accounting() {
             {growthSeries.length >= 2 ? (
               <AreaTrend data={growthSeries} height={110} color={GROWTH_HUE} formatV={(v) => `${v.toLocaleString()} ${terms.customers}`} formatT={(t) => new Date(t).toLocaleDateString([], { month: 'short', year: 'numeric' })} />
             ) : (
-              <div className="h-[110px] flex items-center justify-center text-xs text-slate-400">{members ? 'not enough history to chart' : `loading ${terms.customers}…`}</div>
+              <div className="h-[110px] flex items-center justify-center text-xs text-slate-400">{members ? 'not enough history to chart' : (isCreditUnion(terms) ? 'loading membership…' : 'loading customers…')}</div>
             )}
           </div>
           {/* transfer activity */}
