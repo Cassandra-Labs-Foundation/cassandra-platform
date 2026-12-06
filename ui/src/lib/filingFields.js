@@ -13,7 +13,7 @@
 //   choice:a|b  one code from the list the form gives (1 or 2; 1a, 2b ...)
 //   digits:N a number that identifies something, at most N digits (an FDIC certificate number)
 //   yesonly  "enter 1 for Yes; leave blank for No": Yes, or an empty box
-//   text     a description box (TEXTnnnn, TEnnnnnn)
+//   text     a description box (TEXTnnnn, TEnnnnnn); text:N when the form caps it at N characters
 
 /** An FFIEC text box (TEXTnnnn, or a numbered one, TE01nnnn), not an amount. */
 export function isTextCode(code) {
@@ -21,7 +21,8 @@ export function isTextCode(code) {
 }
 
 export function fieldKind(form, code) {
-  if (isTextCode(code)) return 'text';
+  // A text box is 'text', or 'text:N' where the form caps its length.
+  if (isTextCode(code)) return form?.kinds?.[code]?.startsWith('text') ? form.kinds[code] : 'text';
   if (form?.countCodes?.has(code)) return 'count';
   return form?.kinds?.[code] ?? 'money';
 }
@@ -36,7 +37,10 @@ const blank = (raw) => raw == null || String(raw).trim() === '';
 export function readKeyed(kind, raw) {
   if (blank(raw)) return null;
   const s = String(raw).trim();
-  if (kind === 'text') return { value: s };
+  if (kind.startsWith('text')) {
+    const max = Number(kind.split(':')[1]);
+    return max && Array.from(s).length > max ? { invalid: true } : { value: s };
+  }
   if (kind.startsWith('date:')) {
     const d = s.replace(/[-/\s]/g, '');
     const layout = kind.slice(5);
@@ -96,6 +100,7 @@ export function kindHint(kind) {
   if (kind.startsWith('date:')) return `a date as ${kind.slice(5)}`;
   if (kind.startsWith('choice:')) return `one of ${kind.slice(7).split('|').join(', ')}`;
   if (kind.startsWith('digits:')) return `up to ${kind.slice(7)} digits`;
+  if (kind.startsWith('text:')) return `text of at most ${kind.slice(5)} characters`;
   return KIND_HINT[kind] ?? 'a value';
 }
 
@@ -134,11 +139,13 @@ export function noteQuarters(note) {
   // otherwise noted. Items 1.a ... December report only") gives way to it.
   const specific = note.replace(/[^.]*unless otherwise noted\.?/gi, '');
   const text = /\S/.test(specific) ? specific : note;
-  const semi = /June and December reports? only/i.test(text);
-  const rest = text.replace(/June and December reports? only/gi, '');
+  // "in the June and December reports only", "with the June and December
+  // reports"; "in the December report only", "with the December report".
+  const semi = /June and December reports?/i.test(text);
+  const rest = text.replace(/June and December reports?/gi, '');
   const found = [
     semi && [2, 4],
-    /December report only/i.test(rest) && [4],
+    /December report\b/i.test(rest) && [4],
     /March Report of Condition|March report only/i.test(rest) && [1],
     /quarterly|each quarter/i.test(rest) && [1, 2, 3, 4],
   ].filter(Boolean);

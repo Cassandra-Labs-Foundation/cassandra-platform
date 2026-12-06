@@ -81,7 +81,7 @@ export const SCHEDULES = [
     when: 'All banks. Part II only if the bank has not elected the community bank leverage ratio (Part I, item 31.a).',
     needs: 'equity and risk-weighted asset figures — the core has no capital accounts.' },
   { id: 'RC-T', conditional: true, group: 'Insurance & Capital', title: 'Fiduciary and Related Services', short: 'Fiduciary',
-    when: 'Only banks with fiduciary powers (item 1). Frequency depends on fiduciary assets and income.',
+    when: 'Only banks with fiduciary powers (item 1). Frequency depends on fiduciary assets and income; the form\'s rule is shown at item 4.',
     needs: 'a trust and custody book — the core has none.' },
   { id: 'SU', group: 'Supplemental', title: 'Supplemental Information', short: 'Supplemental',
     when: 'All banks, every quarter: each indicator question is answered Yes or No, and a Yes means its items are filled.',

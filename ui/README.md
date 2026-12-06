@@ -83,14 +83,22 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
 - The form's own instructions on when or by whom items are completed ("in
   the December report only", "to be reported with the March Report of
   Condition") are shown above the lines they govern, on screen and in the
-  PDF, marked due or not due in the selected quarter. All 46 are placed,
+  PDF, marked due or not due in the selected quarter. All are placed (RC-T's frequency rule by fiduciary assets at item 4 and RC-R Part I's items 39-54 condition among them),
   including two the text extraction cannot place (RC-R Part II's
   semiannual rule, mid-paragraph; RC-M item 4's footnote) and instructions
   written into an item's own label. An instruction naming two frequencies
   is shown without a mark.
 - The FBO reconciliation on the balance sheet is today's control: shown,
   with its read time, for the open quarter only, and not after a failed
-  refresh. Accented names print in the PDF as typed (é, ñ, ü). Pickers show what each
+  refresh.
+- The PDF embeds Noto Sans (SIL Open Font License, `public/fonts/` with
+  `OFL.txt`, through `@pdf-lib/fontkit`), so names print as keyed in any
+  Latin, Greek or Cyrillic script (Łukasz, Nguyễn, Ștefan). A character the
+  font lacks (Chinese, emoji) prints as "?". If the font cannot be fetched
+  the PDF falls back to the standard fonts and transliterates.
+- The balance check reads boxes the way the form does: an entry flagged as
+  not valid is no figure, and the check says it cannot tell. The narrative
+  statement is capped at the form's 750 characters, with a counter. Pickers show what each
   code means (RC M.1's audit statements).
 - If the core cannot be read, the page still opens the drafts saved on this
   device (under the instance it last read), with nothing filled live.

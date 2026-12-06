@@ -54,6 +54,10 @@ export async function buildFilingPdfBytes({
   form = FORM_5300,
   period, instanceId, institution = 'Pynthia Banking',
   sourcedByCode = {}, keyed = {}, generatedAt = new Date(),
+  // { regular, bold }: TrueType bytes of a Unicode font (Noto Sans, from
+  // /fonts). With them, every letter prints as keyed (Ł, ę, ễ, ș); without,
+  // the standard WinAnsi fonts are used and other letters are transliterated.
+  fonts = null,
 } = {}) {
   const { schedules, sectionsFor, subsectionStatus, stateMeta, formReadiness } = form;
   // A live figure is money or a count; a keyed one is read by its box's kind,
@@ -68,9 +72,29 @@ export async function buildFilingPdfBytes({
   doc.setSubject(form.pdf.subject);
   doc.setCreator('Pynthia Banking · Call Report');
 
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  let font, bold;
+  const unicode = !!(fonts?.regular && fonts?.bold);
+  if (unicode) {
+    const fontkit = (await import('@pdf-lib/fontkit')).default;
+    doc.registerFontkit(fontkit);
+    font = await doc.embedFont(fonts.regular, { subset: true });
+    bold = await doc.embedFont(fonts.bold, { subset: true });
+  } else {
+    font = await doc.embedFont(StandardFonts.Helvetica);
+    bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  }
   const mono = await doc.embedFont(StandardFonts.Courier);
+  // What a font can draw: the standard fonts take the WinAnsi subset; an
+  // embedded font takes every character it has a glyph for, and prints '?'
+  // for one it lacks rather than failing the whole PDF.
+  const glyphs = new Map();
+  const txt = (s, f) => {
+    if (!unicode || f === mono) return ascii(s);
+    if (!glyphs.has(f)) glyphs.set(f, new Set(f.getCharacterSet()));
+    const have = glyphs.get(f);
+    return Array.from(String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''))
+      .map((ch) => (have.has(ch.codePointAt(0)) || ch === '\n' || ch === '\t' ? ch : '?')).join('');
+  };
 
   const ink = rgb(0.106, 0.114, 0.137);
   const muted = rgb(0.42, 0.447, 0.502);
@@ -89,10 +113,10 @@ export async function buildFilingPdfBytes({
   const pages = [page];
   let y = H - MT;
 
-  const widthOf = (s, f, size) => f.widthOfTextAtSize(ascii(s), size);
-  const draw = (s, x, size, f, color) => page.drawText(ascii(s), { x, y, size, font: f, color });
-  const drawAt = (s, x, yy, size, f, color) => page.drawText(ascii(s), { x, y: yy, size, font: f, color });
-  const right = (s, xr, size, f, color) => page.drawText(ascii(s), { x: xr - widthOf(s, f, size), y, size, font: f, color });
+  const widthOf = (s, f, size) => f.widthOfTextAtSize(txt(s, f), size);
+  const draw = (s, x, size, f, color) => page.drawText(txt(s, f), { x, y, size, font: f, color });
+  const drawAt = (s, x, yy, size, f, color) => page.drawText(txt(s, f), { x, y: yy, size, font: f, color });
+  const right = (s, xr, size, f, color) => page.drawText(txt(s, f), { x: xr - widthOf(s, f, size), y, size, font: f, color });
   const line = (x1, x2, yy, color = hair, t = 0.75) => page.drawLine({ start: { x: x1, y: yy }, end: { x: x2, y: yy }, thickness: t, color });
   const rect = (x, yy, w, h, color) => page.drawRectangle({ x, y: yy, width: w, height: h, color });
   const down = (dy) => { y -= dy; };
@@ -104,7 +128,7 @@ export async function buildFilingPdfBytes({
     // A word wider than the line (a long URL, a run with no spaces) is cut
     // into pieces that fit, so nothing runs off the page.
     const words = [];
-    for (const w0 of ascii(s).split(/\s+/)) {
+    for (const w0 of txt(s, f).split(/\s+/)) {
       let w = w0;
       while (w && f.widthOfTextAtSize(w, size) > maxW) {
         let n = w.length - 1;
@@ -292,9 +316,9 @@ export async function buildFilingPdfBytes({
   const stampedAt = generatedAt.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   pages.forEach((p, i) => {
     p.drawLine({ start: { x: ML, y: MB - 8 }, end: { x: RIGHT, y: MB - 8 }, thickness: 0.75, color: hair });
-    p.drawText(ascii(`${institution} · Call Report · Generated ${stampedAt} · ${form.pdf.footer}`), { x: ML, y: MB - 20, size: 7.5, font, color: faint });
+    p.drawText(txt(`${institution} · Call Report · Generated ${stampedAt} · ${form.pdf.footer}`, font), { x: ML, y: MB - 20, size: 7.5, font, color: faint });
     const pageStr = `Page ${i + 1} of ${pages.length}`;
-    p.drawText(ascii(pageStr), { x: RIGHT - font.widthOfTextAtSize(pageStr, 7.5), y: MB - 20, size: 7.5, font, color: faint });
+    p.drawText(txt(pageStr, font), { x: RIGHT - font.widthOfTextAtSize(txt(pageStr, font), 7.5), y: MB - 20, size: 7.5, font, color: faint });
   });
 
   return doc.save();
@@ -302,7 +326,17 @@ export async function buildFilingPdfBytes({
 
 /** Build the PDF and hand the browser a download. */
 export async function downloadFilingPdf(opts = {}) {
-  const bytes = await buildFilingPdfBytes(opts);
+  // Noto Sans (SIL OFL, public/fonts) so names print as keyed. If it cannot
+  // be fetched, the PDF still builds with the standard fonts.
+  let fonts = opts.fonts ?? null;
+  if (!fonts) {
+    try {
+      const get = async (f) => { const r = await fetch(`/fonts/${f}`); if (!r.ok) throw new Error(f); return r.arrayBuffer(); };
+      const [regular, bold] = await Promise.all([get('NotoSans-Regular.ttf'), get('NotoSans-Bold.ttf')]);
+      fonts = { regular, bold };
+    } catch { fonts = null; }
+  }
+  const bytes = await buildFilingPdfBytes({ ...opts, fonts });
   const { period, institution = 'Pynthia Banking', form = FORM_5300 } = opts;
   const blob = new Blob([bytes], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);

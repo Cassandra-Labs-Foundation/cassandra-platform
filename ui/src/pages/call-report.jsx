@@ -561,7 +561,13 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
 }
 
 function BalanceTiles({ form, terms, sourcedByCode, keyed, data, periodClosed }) {
-  const val = (code) => (code in sourcedByCode ? sourcedByCode[code] : form.keyedCents(keyed[code]));
+  // The same reading as the boxes and the PDF: an entry flagged as not valid
+  // is no figure, so the check says it cannot tell rather than balancing on it.
+  const val = (code) => {
+    if (code in sourcedByCode) return sourcedByCode[code];
+    const r = readKeyed(fieldKind(form, code), keyed[code]);
+    return r && !r.invalid ? r.value : null;
+  };
   const { assets: assetsLine, liabEq: liabEqLine, check } = form.balance;
   const assets = val(assetsLine.code);
   const liabEq = val(liabEqLine.code);
@@ -725,7 +731,8 @@ function AmountInput({ form, code, keyed, setValue }) {
       </span>
     );
   }
-  const text = kind === 'text';
+  const text = kind.startsWith('text');
+  const cap = kind.startsWith('text:') ? Number(kind.slice(5)) : null;
   return (
     <span className="inline-flex flex-col items-end">
       <span className="inline-flex items-center">
@@ -743,6 +750,7 @@ function AmountInput({ form, code, keyed, setValue }) {
         />
         {kind === 'percent' && <span className="ml-1 text-xs text-slate-400">%</span>}
       </span>
+      {cap && <span className={`mt-0.5 text-[11px] tabular-nums ${invalid ? 'text-rose-700' : 'text-slate-400'}`}>{Array.from(String(draft)).length} / {cap} characters</span>}
       {invalid && <span className="mt-0.5 text-[11px] text-rose-700">Enter {kindHint(kind)}</span>}
     </span>
   );

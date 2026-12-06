@@ -117,6 +117,7 @@ KIND_OVERRIDES = {
     "RCOAKX83": "percent",                       # RC-R 34.d column B: percentage of total assets
     "RCONA545": "digits:6",                      # RC-O M.3: parent's FDIC certificate number (six boxes)
     "RCOANC99": "yesonly",                       # RC-R 31.b: enter 1 for Yes; leave blank for No
+    "TEXT6980": "text:750",                      # Optional narrative: 750 characters (longer is truncated on submission)
 }
 # What each code means, where the form lists them, shown with the picker.
 CHOICE_LABELS = {
@@ -539,6 +540,21 @@ def main(path):
         ("RC-M", "Memoranda", "4."):
             "Item 4 is to be completed only by insured state banks that have been approved by the FDIC to hold grandfathered equity investments.",
         ("RI", None, "8.b."): "Item 8.b is to be completed by all institutions.",
+        # Form page 60: RC-T's frequency depends on the bank's fiduciary assets and income.
+        ("RC-T", None, "4."):
+            "If the answer to item 3 is \"YES,\" complete the applicable items of Schedule RC-T, as follows: "
+            "Institutions with total fiduciary assets (item 10, sum of columns A and B) greater than $1 billion (as of the preceding December 31 report date) "
+            "or with gross fiduciary and related services income greater than 10 percent of revenue (net interest income plus noninterest income) for the preceding calendar year must complete: "
+            "items 4 through 22 and Memorandum item 3 quarterly; items 23 through 26 annually with the December report; and Memorandum items 1, 2, and 4 annually with the December report. "
+            "Institutions with total fiduciary assets greater than $250 million but less than or equal to $1 billion that do not meet the fiduciary income test for quarterly reporting must complete: "
+            "items 4 through 22 and Memorandum item 3 semiannually with the June and December reports; items 23 through 26 annually with the December report; and Memorandum items 1, 2, and 4 annually with the December report. "
+            "Institutions with total fiduciary assets less than or equal to $250 million that do not meet the fiduciary income test for quarterly reporting must complete: "
+            "items 4 through 13 annually with the December report, and Memorandum items 1 through 3 annually with the December report. "
+            "Institutions with total fiduciary assets greater than $100 million but less than or equal to $250 million that do not meet the fiduciary income test for quarterly reporting must also complete Memorandum item 4 annually with the December report.",
+        # Form page 45: RC-R Part I items 39-54 depend on the community bank leverage ratio election.
+        ("RC-R", "Part I. Regulatory Capital Components and Ratios", "39."):
+            "If your institution entered \"0\" for No in item 31.a, complete items 39 through 54, as applicable, and Part II of Schedule RC-R. "
+            "If your institution entered \"1\" for Yes in item 31.a, do not complete items 39 through 54 or Part II of Schedule RC-R.",
         ("RC", None, "2.c."): "Item 2.c is to be completed by all institutions.",
     }
     for (sid, title, item), text in EXTRA_NOTES.items():
