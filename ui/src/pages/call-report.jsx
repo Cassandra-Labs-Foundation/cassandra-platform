@@ -214,7 +214,7 @@ function CallReportWorkspace({ form }) {
   const subtitle = isOpenPeriod && (error || merged?.truncated)
     ? `${period.quarter} in progress · the core could not be read in full, so nothing is filled live`
     : isOpenPeriod
-    ? `${period.quarter} in progress · figures live · period closes ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)}`
+    ? `${period.quarter} in progress · figures as of ${data?.readAt ? formatWhen(data.readAt) : '—'} · period closes ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)}`
     : `${period.quarter} closed ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)} · keyed figures only`;
 
   const handleDownloadPdf = useCallback(async (keyed) => {

@@ -89,6 +89,10 @@ async function walk(resource) {
     if (!Number.isFinite(last)) { truncated = true; return; }
     // More of this slice remains, in [lo, last]. Read it in FAN parts at once.
     const top = last + 1; // the one-millisecond overlap
+    // The cursor is a timestamp with no tie-breaker: when a single millisecond
+    // holds more rows than a page, asking again returns the same page. Say the
+    // read is incomplete rather than loop on it.
+    if (hi != null && top >= hi) { truncated = true; return; }
     if (top - lo <= FAN) return slice(lo, top);
     const step = (top - lo) / FAN;
     const cuts = Array.from({ length: FAN + 1 }, (_, k) => Math.round(lo + k * step));
@@ -128,7 +132,8 @@ export default async function handler(req, res) {
 
   try {
     const body = await walk(resource);
-    if (fresh) {
+    // An incomplete read is never cached: the next request tries again.
+    if (fresh || body.truncated) {
       res.setHeader("Cache-Control", "no-store");
     } else {
       // The CDN keeps it (Vercel's own header, which browsers never see);

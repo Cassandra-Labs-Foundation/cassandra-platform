@@ -173,8 +173,8 @@ export async function fetchMembers({ limit = 50, type } = {}) {
  * created_at is fixed history (unlike balances, which the core keeps no history
  * of). The core has no count endpoint, so this reads every entity, not a page.
  */
-export async function fetchMembershipSummary() {
-  const entities = await getAll("entities");
+export async function fetchMembershipSummary({ fresh = false } = {}) {
+  const entities = await getAll("entities", {}, { fresh });
   const byMonth = new Map();
   for (const e of entities) {
     const at = e.created_at;
@@ -188,7 +188,7 @@ export async function fetchMembershipSummary() {
     cum += added;
     return { month, added, cumulative: cum };
   });
-  return { count: entities.length, truncated: Boolean(entities.hitCap), growth };
+  return { count: entities.length, truncated: Boolean(entities.hitCap), growth, readAt: entities.readAt ?? null };
 }
 
 export async function fetchMember(memberId) {
@@ -548,8 +548,8 @@ export function fetchAccountTransactions(accountId, opts = {}) {
  * the activity view needs only WHEN money moved and HOW MUCH, not whose. Every
  * page, capped by getAll; `truncated` says whether the flow is a lower bound.
  */
-export async function fetchTransferFlow() {
-  const rows = await getAll("transfers");
+export async function fetchTransferFlow({ fresh = false } = {}) {
+  const rows = await getAll("transfers", {}, { fresh });
   const transfers = rows
     .map((t) => ({
       id: t.id,
@@ -558,7 +558,7 @@ export async function fetchTransferFlow() {
       status: TRANSFER_STATUS_LABEL[t.status] ?? t.status ?? "unknown",
     }))
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  return { transfers, truncated: Boolean(rows.hitCap) };
+  return { transfers, truncated: Boolean(rows.hitCap), readAt: rows.readAt ?? null };
 }
 
 // ---------------------------------------------------------------- accounting
@@ -896,8 +896,8 @@ export async function fetchReport5300() {
  * (acct_…). toAccount() drops it, and a GL that can only name its accounts by
  * opaque ledger ids is a GL nobody will read.
  */
-export async function fetchRawAccounts() {
-  return getAll("accounts");
+export async function fetchRawAccounts({ fresh = false } = {}) {
+  return getAll("accounts", {}, { fresh });
 }
 
 // ------------------------------------------------- compliance dashboard

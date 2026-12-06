@@ -410,14 +410,18 @@ export default function Accounting() {
   const [posSeries, setPosSeries] = useState([]); // live FBO position over the session
   const openingBook = useRef(null);
 
+  // A refresh (the button, or the ledger moving) reads the book again past
+  // every cache; the first load may take the cached copy, whose read time the
+  // page shows under the total.
   const load = useCallback((isRefresh) => {
+    const fresh = Boolean(isRefresh);
     if (isRefresh) setIsRefreshing(true);
-    const accountsP = fetchRawAccounts()
+    const accountsP = fetchRawAccounts({ fresh })
       .then((rows) => { setRawAccounts(rows); setLedger(summarizeAccounts(rows)); setError(''); })
       .catch((e) => { console.error('accounts:', e); setError(e.message); });
     fetchReport5300().then(setReport).catch(() => {});
-    fetchMembershipSummary().then(setMembers).catch(() => {});
-    fetchTransferFlow().then(setFlow).catch(() => {});
+    fetchMembershipSummary({ fresh }).then(setMembers).catch(() => {});
+    fetchTransferFlow({ fresh }).then(setFlow).catch(() => {});
     Promise.allSettled([accountsP]).then(() => setIsRefreshing(false));
   }, []);
 
@@ -517,7 +521,7 @@ export default function Accounting() {
                 <LiveValue value={depositBook}>{depositBook != null ? formatCents(depositBook) : '—'}</LiveValue>
                 <DeltaChip cents={bookDelta} format={formatCents} />
               </div>
-              <div className="text-xs text-slate-500 mt-1">{ledger ? `${ledger.accountCount.toLocaleString()}${ledger.truncated ? '+' : ''} ${terms.depositsShort === 'shares' ? 'share' : 'deposit'} accounts, all programs` : ' '}</div>
+              <div className="text-xs text-slate-500 mt-1">{ledger ? `${ledger.accountCount.toLocaleString()}${ledger.truncated ? '+' : ''} ${terms.depositsShort === 'shares' ? 'share' : 'deposit'} accounts, all programs${rawAccounts?.readAt ? `, as of ${formatWhen(rawAccounts.readAt)}` : ''}` : ' '}</div>
             </div>
             <div className="text-right">
               {fbo != null && memberShare != null && (
