@@ -59,7 +59,7 @@ const GROUP_ICON = {
 const FORMS = { credit_union: FORM_5300, bank: FORM_051 };
 
 const TILES = [
-  { id: 'fbo', label: 'FBO position (live)' },
+  { id: 'fbo', label: 'FBO position' },
   { id: 'shares', label: 'Deposits by type' },
   { id: 'settled', label: 'Settled volume (daily)' },
   { id: 'alerts', label: 'CTR & structuring alerts' },
@@ -439,6 +439,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
           <SchedulePane
             key={selected.id}
             quarter={period.quarter}
+            periodClosed={!!period.closed}
             form={form}
             terms={terms}
             selected={selected}
@@ -496,7 +497,7 @@ function ScheduleRail({ form, ctx, selectedId, onSelect }) {
 
 // ───────────────────────────────────────────────────────────── pane
 
-function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setValue, ctx, quarter }) {
+function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setValue, ctx, quarter, periodClosed }) {
   const st = form.subsectionStatus(selected, ctx);
   const sections = form.sectionsFor(selected.id);
   const badge = form.badge(selected);
@@ -534,7 +535,7 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
       </div>
 
       {selected.id === form.balance.scheduleId && (
-        <BalanceTiles form={form} terms={terms} sourcedByCode={sourcedByCode} keyed={keyed} data={data} />
+        <BalanceTiles form={form} terms={terms} sourcedByCode={sourcedByCode} keyed={keyed} data={data} periodClosed={periodClosed} />
       )}
 
       {selected.kind === 'threshold' && (
@@ -559,7 +560,7 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
   );
 }
 
-function BalanceTiles({ form, terms, sourcedByCode, keyed, data }) {
+function BalanceTiles({ form, terms, sourcedByCode, keyed, data, periodClosed }) {
   const val = (code) => (code in sourcedByCode ? sourcedByCode[code] : form.keyedCents(keyed[code]));
   const { assets: assetsLine, liabEq: liabEqLine, check } = form.balance;
   const assets = val(assetsLine.code);
@@ -567,7 +568,10 @@ function BalanceTiles({ form, terms, sourcedByCode, keyed, data }) {
   const balances = assets != null && liabEq != null ? assets === liabEq : null;
   const fboPos = data.fboPositionCents;
   const memberShare = data.memberShareCents;
-  const fbo = typeof fboPos === 'number' && typeof memberShare === 'number'
+  // The FBO reconciliation is today's control, read from the core now. It
+  // belongs to the open quarter only, and only after a read that worked.
+  const fboCurrent = !periodClosed && !data.readFailed && !data.truncated;
+  const fbo = fboCurrent && typeof fboPos === 'number' && typeof memberShare === 'number'
     ? { fboPos, memberShare, diff: fboPos - memberShare, ties: fboPos === memberShare }
     : null;
 
@@ -592,13 +596,19 @@ function BalanceTiles({ form, terms, sourcedByCode, keyed, data }) {
           </div>
         </div>
       </div>
+      {!fboCurrent && (periodClosed || data.readFailed) && (
+        <p className="text-xs text-slate-500">
+          The FBO reconciliation is a live control, read from the core as it is now, so it is not shown
+          {periodClosed ? ' for a closed quarter' : ' after a failed refresh'}.
+        </p>
+      )}
       {fbo && (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 text-sm shadow-sm">
           <div className="flex items-start gap-2.5">
             <Activity size={16} className="mt-0.5 shrink-0 text-slate-400" />
             <div>
               <span className="font-medium text-slate-700">FBO reconciliation</span>
-              <span className="text-slate-500"> — a control total, not a filed line. </span>
+              <span className="text-slate-500"> — a control total, not a filed line, as of {formatWhen(data.readAt)}. </span>
               <span className="text-slate-600">
                 Position {formatCents(fbo.fboPos)} vs {formatCents(fbo.memberShare)} of {terms.customer} {terms.depositsShort}
                 {fbo.ties ? ' — ties exactly.' : `, a gap of ${formatCents(Math.abs(fbo.diff))}.`}
@@ -834,7 +844,8 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
         {prefs.fbo && (
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
             <div className="flex items-center text-sm font-medium text-slate-500">
-              <Activity size={15} className="mr-1.5 text-emerald-600" /> FBO position — live
+              <Activity size={15} className={`mr-1.5 ${data.readFailed ? 'text-slate-400' : 'text-emerald-600'}`} />
+              {data.readFailed ? `FBO position — last read ${formatWhen(data.readAt)}, refresh failed` : 'FBO position — live'}
             </div>
             <div className="mt-1.5 text-2xl font-semibold tabular-nums">
               <LiveValue value={data.fboPositionCents}>

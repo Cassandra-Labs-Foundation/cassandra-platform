@@ -557,7 +557,8 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             "RIADHT70"
-          ]
+          ],
+          "note": "Item 8.b is to be completed by all institutions."
         },
         {
           "item": "8.c.",
@@ -1294,7 +1295,7 @@ export const SHELL_SECTIONS = {
           "label": "Other noninterest income (from Schedule RI, item 5.l) Itemize and describe amounts greater than $100,000 that exceed 7 percent of Schedule RI, item 5.l",
           "level": 1,
           "codes": [],
-          "note": "Items 1.a through 1.j and 2.a through 2.p are to be completed annually on a calendar year-to-date basis in the December report only."
+          "note": "Schedule RI-E is to be completed each quarter on a calendar year-to-date basis, unless otherwise noted. Items 1.a through 1.j and 2.a through 2.p are to be completed annually on a calendar year-to-date basis in the December report only."
         },
         {
           "item": "1.a.",
@@ -1728,7 +1729,8 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             "RCONJA22"
-          ]
+          ],
+          "note": "Item 2.c is to be completed by all institutions."
         },
         {
           "item": null,
@@ -2779,7 +2781,8 @@ export const SHELL_SECTIONS = {
           "item": null,
           "label": "Construction, land development, and other land loans",
           "level": 2,
-          "codes": []
+          "codes": [],
+          "note": "Memorandum items 1.a.(1) through 1.f.(5) are to be completed semiannually in the June and December reports only. Memorandum item 1.g is to be completed quarterly."
         },
         {
           "item": "M.1.a.(1)",
@@ -3601,7 +3604,8 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             "RCON5590"
-          ]
+          ],
+          "note": "To be completed for the December report only."
         },
         {
           "item": "M.1.f.",
@@ -4816,7 +4820,8 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             "RCONJA29"
-          ]
+          ],
+          "note": "Item 4 is to be completed only by insured state banks that have been approved by the FDIC to hold grandfathered equity investments."
         },
         {
           "item": null,
@@ -6741,7 +6746,8 @@ export const SHELL_SECTIONS = {
             null,
             null,
             null
-          ]
+          ],
+          "note": "Items 1 through 25 (column A through column U, as applicable) are to be completed semiannually in the June and December reports only. Institutions that entered \"1\" for Yes in Schedule RC-R, Part I, item 31.a, do not have to complete Schedule RC-R, Part II."
         },
         {
           "item": null,
@@ -8791,7 +8797,7 @@ export const SHELL_SECTIONS = {
           "item": "M.3.a.",
           "label": "Domestic equity",
           "level": 2,
-          "note": "Memorandum item 3.h only is to be completed by banks with collective investment funds and common trust funds with a total market value of less than $1 billion as of the preceding December 31 report date.",
+          "note": "Memorandum items 3.a through 3.h are to be completed by banks with collective investment funds and common trust funds with a total market value of $1 billion or more as of the preceding December 31 report date. Memorandum item 3.h only is to be completed by banks with collective investment funds and common trust funds with a total market value of less than $1 billion as of the preceding December 31 report date.",
           "codes": [
             "RCONB931",
             "RCONB932",

@@ -130,9 +130,20 @@ export function countKeyed(form, codes, keyed, sourcedByCode = {}) {
  */
 export function noteQuarters(note) {
   if (!note) return null;
-  if (/June and December reports? only/i.test(note)) return [2, 4];
-  if (/December report only/i.test(note)) return [4];
-  if (/March Report of Condition|March report only/i.test(note)) return [1];
-  if (/to be completed quarterly/i.test(note)) return [1, 2, 3, 4];
-  return null;
+  // A general rule the same note then overrides ("each quarter ..., unless
+  // otherwise noted. Items 1.a ... December report only") gives way to it.
+  const specific = note.replace(/[^.]*unless otherwise noted\.?/gi, '');
+  const text = /\S/.test(specific) ? specific : note;
+  const semi = /June and December reports? only/i.test(text);
+  const rest = text.replace(/June and December reports? only/gi, '');
+  const found = [
+    semi && [2, 4],
+    /December report only/i.test(rest) && [4],
+    /March Report of Condition|March report only/i.test(rest) && [1],
+    /quarterly|each quarter/i.test(rest) && [1, 2, 3, 4],
+  ].filter(Boolean);
+  // An instruction that names two frequencies (1.a-1.f semiannual, 1.g
+  // quarterly) applies one way to some items and another to the rest; it is
+  // left for the preparer to read rather than marked one way.
+  return found.length === 1 ? found[0] : null;
 }

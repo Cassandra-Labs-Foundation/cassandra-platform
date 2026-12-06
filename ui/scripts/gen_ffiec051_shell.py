@@ -18,6 +18,7 @@ publishes a new quarter's form, download it, re-run, and diff the output.
 Source: https://www.ffiec.gov/resources/reporting-forms/ffiec051
 """
 import json
+import os
 import re
 import sys
 
@@ -285,7 +286,7 @@ def parse(lines):
         head = re.split(r"\s{3,}", stripped)[0]
         if note_buf is not None and (MARK_RE.match(line) or LEADER_RE.search(line) or len(note_buf) >= 8):
             # The instruction's list of who completes it ends where items begin.
-            held_note = re.sub(r"([a-z])- ([a-z])", r"\1\2", " ".join(note_buf).replace("  ", " "))
+            held_note = ((held_note + " ") if held_note else "") + re.sub(r"([a-z])- ([a-z])", r"\1\2", " ".join(note_buf).replace("  ", " "))
             note_buf = None
         elif note_buf is not None or NOTE_START_RE.match(head):
             if note_buf is None:
@@ -295,7 +296,7 @@ def parse(lines):
             so_far = " ".join(note_buf)
             # A blank line ends it, unless it is introducing a list ("by:").
             if head.endswith(".") or (not head and not re.search(r":\s*\d?$", so_far)):
-                held_note = re.sub(r"([a-z])- ([a-z])", r"\1\2", " ".join(note_buf).replace("  ", " "))
+                held_note = ((held_note + " ") if held_note else "") + re.sub(r"([a-z])- ([a-z])", r"\1\2", " ".join(note_buf).replace("  ", " "))
                 note_buf = None
             rest = stripped[len(head):]
             if not rest.strip():
@@ -455,7 +456,16 @@ def main(path):
                     seen.add(l["label"])
                 keep.append(l)
             # and a grouping row left with nothing under it goes too
-            sec["lines"] = [l for i, l in enumerate(keep) if l.get("item") or (i + 1 < len(keep) and keep[i + 1].get("item") and keep[i + 1]["level"] > l["level"])]
+            kept = [l for i, l in enumerate(keep) if l.get("item") or (i + 1 < len(keep) and keep[i + 1].get("item") and keep[i + 1]["level"] > l["level"])]
+            # A dropped row's instruction moves to the next row that stays.
+            carry = None
+            for l in sec["lines"]:
+                if carry and l in kept:
+                    l["note"] = (carry + " " + l.get("note", "")).strip()
+                    carry = None
+                if l not in kept and l.get("note"):
+                    carry = (((carry + " ") if carry else "") + l["note"])
+            sec["lines"] = kept
     # Every line of a section has one entry per column.
     for v in shell.values():
         for sec in v:
@@ -519,6 +529,30 @@ def main(path):
             sec["lines"] = [l for l in sec["lines"] if l not in m3]
             shell["RC-O"].insert(i + 1, {"title": "Memoranda: consolidation with a parent", "columns": ["Legal title", "FDIC certificate number"], "lines": m3})
             break
+    # Instructions the text extraction cannot place by itself: one sits
+    # mid-paragraph (RC-R Part II, form page 46), one is a footnote (RC-M
+    # item 4, form page 33). Worded as the form words them.
+    EXTRA_NOTES = {
+        ("RC-R", "Part II. Risk-Weighted Assets", "1."):
+            "Items 1 through 25 (column A through column U, as applicable) are to be completed semiannually in the June and December reports only. "
+            "Institutions that entered \"1\" for Yes in Schedule RC-R, Part I, item 31.a, do not have to complete Schedule RC-R, Part II.",
+        ("RC-M", "Memoranda", "4."):
+            "Item 4 is to be completed only by insured state banks that have been approved by the FDIC to hold grandfathered equity investments.",
+        ("RI", None, "8.b."): "Item 8.b is to be completed by all institutions.",
+        ("RC", None, "2.c."): "Item 2.c is to be completed by all institutions.",
+    }
+    for (sid, title, item), text in EXTRA_NOTES.items():
+        line = next(l for sec in shell[sid] if title is None or sec["title"] == title for l in sec["lines"] if l["item"] == item)
+        line["note"] = (line.get("note", "") + " " + text).strip()
+    # An instruction written into an item's own label ("(to be completed for
+    # the December report only)") is that line's note too, so it gets the
+    # same due-this-quarter mark.
+    for v in shell.values():
+        for sec in v:
+            for l in sec["lines"]:
+                m = re.search(r"\((to be completed[^)]*only)\)", l["label"])
+                if m and "note" not in l:
+                    l["note"] = m.group(1)[0].upper() + m.group(1)[1:] + "."
     # RC-T's contact for fiduciary questions (form page 63).
     shell.setdefault("RC-T", []).append({"title": "Person to whom questions about Schedule RC-T should be directed", "columns": ["Entry"], "lines": [
         {"item": "", "label": "Name and title", "level": 1, "codes": ["TEXTB962"]},

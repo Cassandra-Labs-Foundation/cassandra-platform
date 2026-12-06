@@ -29,13 +29,21 @@ function quarterLabel(q) {
   return m ? `Q${m[2]} ${m[1]}` : (q ?? '');
 }
 
-// Standard-14 fonts are WinAnsi-only; normalise to a safe subset.
+// Standard-14 fonts are WinAnsi-only; normalise to what they can draw.
+// Letters whose stroke is not an accent, so no decomposition removes it.
+const STROKED = { 'Ł': 'L', 'ł': 'l', 'Đ': 'D', 'đ': 'd', 'Ħ': 'H', 'ħ': 'h', 'ı': 'i', 'Ŧ': 'T', 'ŧ': 't' };
 function ascii(s) {
   return String(s ?? '')
     .replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≈/g, '~').replace(/×/g, 'x')
     .replace(/[–—]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
     .replace(/→/g, '->').replace(/…/g, '...').replace(/[•·]/g, '-').replace(/ /g, ' ')
-    .replace(/[^\x09\x0a\x0d\x20-\x7e]/g, '');
+    // Latin-1 letters (é, ñ, ü ...) are in WinAnsi and print as typed. Other
+    // accented letters lose only their accent (ł stays l, ő becomes o);
+    // anything left that the font cannot draw prints as '?', never dropped.
+    .replace(/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff€]/g, (ch) => {
+      const base = (STROKED[ch] ?? ch).normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+      return /^[\x20-\x7e\xa0-\xff]+$/.test(base) ? base : '?';
+    });
 }
 
 /**
