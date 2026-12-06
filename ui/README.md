@@ -66,15 +66,24 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   transcribed item by item in the generator, because its Yes/No layout does
   not survive text extraction.
 - Every keyed box is read by its kind (`lib/filingFields.js`): dollars,
-  counts, percentages (RC-R's ratios), Yes/No (indicator questions) or text.
-  An entry that does not read is flagged on the line, counted as "to fix" in
-  the schedule's status rather than as filled, and printed as not valid in
-  the PDF. The generator writes each code's kind into `SHELL_KINDS`.
+  counts, percentages (RC-R's ratios), Yes/No (indicator questions), dates
+  in the form's layout (CCYYMMDD or MMDD), a code from the list the form
+  gives (RC-M 15.a's 1 or 2, RC M.1's 1a ... 9, picked from a list), digits
+  (an FDIC certificate number) or text. "Other (describe)" lines are a
+  description and an amount. An entry that does not read is flagged on the
+  line, counted as "to fix" in the schedule's status rather than as filled,
+  and printed as not valid in the PDF. The generator writes each code's kind
+  into `SHELL_KINDS`.
+- The filing is due the 30th of the month after quarter end, moved to the
+  Monday when that falls on a weekend (Q4 2026: February 1, 2027). In the
+  PDF a row never splits across pages, and long text prints in full.
 - If the core cannot be read, the page still opens the drafts saved on this
   device (under the instance it last read), with nothing filled live.
 - Computed in the browser from every entity and account (`fetchDepositBook`,
   about 60 pages, cached for a minute) until the core serves the proposed
   `GET /deposit-insurance/coverage`.
+  If the read stops before the end, no depositor's insurance is shown as
+  determined: a missing account would change its figure.
 - Who may act for an entity (signers, authorized users, the controlling
   person, trustees, beneficiaries) is not in the core. The entity page shows
   the empty roster with the fields the proposed `GET/POST /entities/{id}/roles`

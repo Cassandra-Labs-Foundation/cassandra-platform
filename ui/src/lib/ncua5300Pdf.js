@@ -181,29 +181,31 @@ export async function buildFilingPdfBytes({
     const labelFont = isTotal ? bold : font;
     const maxLabelW = AMT_X - indent - 92;
     const labelLines = wrap(ln.label, labelFont, 9.5, maxLabelW);
+    const valueStr = code && v ? shown(code, v) : null;
+    const valueColor = v?.invalid ? amberInk : v?.live ? green : ink;
+    // A value too long for the amount column (a narrative, a long name) is
+    // printed in full below the label, wrapped, instead of being cut off.
+    const long = valueStr != null && widthOf(valueStr, font, 9.5) > 88;
+    const valueLines = long ? wrap(valueStr, font, 9.5, RIGHT - (indent + 12)) : [];
     // The whole line (code, every label line, value) goes on one page, so a
     // code is never left behind at the foot of the previous page.
-    newPageIfNeeded(12 * labelLines.length + (isTotal ? 10 : 4));
+    newPageIfNeeded(12 * (labelLines.length + valueLines.length) + (isTotal ? 10 : 4));
     if (isTotal) { down(2); line(ML, RIGHT, y + 11, hair, 0.6); }
     if (code) draw(code, CODE_X, code.length > 6 ? 6.5 : 8, mono, isTotal ? ink : faint);
     draw(labelLines[0] ?? '', indent, 9.5, labelFont, isTotal ? ink : (code ? ink : muted));
     if (code) {
-      if (v) right(shown(code, v), AMT_X, 9.5, isTotal ? bold : font, v.invalid ? amberInk : v.live ? green : ink);
-      else right('—', AMT_X, 9.5, font, faint);
+      if (valueStr != null && !long) right(valueStr, AMT_X, 9.5, isTotal ? bold : font, valueColor);
+      else if (valueStr == null) right('—', AMT_X, 9.5, font, faint);
     }
     for (const more of labelLines.slice(1)) { down(12); draw(more, indent, 9.5, labelFont, isTotal ? ink : (code ? ink : muted)); }
+    for (const vl of valueLines) { down(12); draw(vl, indent + 12, 9.5, font, valueColor); }
     down(isTotal ? 16 : 14);
   };
 
   const multiColLine = (ln, columns) => {
     const isTotal = !!ln.total;
-    newPageIfNeeded(24);
     const indent = LABEL_X - 40 + (ln.level || 0) * 12;
-    for (const lbl of wrap(ln.label, isTotal ? bold : font, 9.5, RIGHT - indent)) {
-      newPageIfNeeded(14);
-      draw(lbl, indent, 9.5, isTotal ? bold : font, ink);
-      down(12);
-    }
+    const labelLines = wrap(ln.label, isTotal ? bold : font, 9.5, RIGHT - indent);
     // Compact token line of every non-null code, with value if filled.
     const tokens = [];
     (ln.codes || []).forEach((code, i) => {
@@ -212,13 +214,17 @@ export async function buildFilingPdfBytes({
       const col = columns[i] ? `${columns[i]}:` : '';
       tokens.push(v ? `${col}${code}=${shown(code, v)}` : `${col}${code}`);
     });
-    if (tokens.length) {
-      const tokenStr = tokens.join('   ');
-      for (const lnw of wrap(tokenStr, mono, 7, RIGHT - (indent + 12))) {
-        newPageIfNeeded(12);
-        draw(lnw, indent + 12, 7, mono, faint);
-        down(10);
-      }
+    const tokenLines = tokens.length ? wrap(tokens.join('   '), mono, 7, RIGHT - (indent + 12)) : [];
+    // The label and every one of its codes go on one page: a row is never
+    // split, so no code sits on a page apart from the line it belongs to.
+    newPageIfNeeded(12 * labelLines.length + 10 * tokenLines.length + 3);
+    for (const lbl of labelLines) {
+      draw(lbl, indent, 9.5, isTotal ? bold : font, ink);
+      down(12);
+    }
+    for (const lnw of tokenLines) {
+      draw(lnw, indent + 12, 7, mono, faint);
+      down(10);
     }
     down(3);
   };

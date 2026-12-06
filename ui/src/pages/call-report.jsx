@@ -33,7 +33,7 @@ import { FORM_5300 } from '../lib/ncua5300Form';
 import { FORM_051 } from '../lib/ffiec051Form';
 import { useFormValues } from '../lib/useFormValues';
 import { downloadFilingPdf } from '../lib/ncua5300Pdf';
-import { fieldKind, KIND_HINT, readKeyed } from '../lib/filingFields';
+import { fieldKind, kindHint, readKeyed } from '../lib/filingFields';
 
 const PREFS_KEY = 'callReport.myView.v1';
 const INSTANCE_KEY = 'callReport.lastInstance.v1';
@@ -659,6 +659,19 @@ function AmountInput({ form, code, keyed, setValue }) {
   useEffect(() => { setDraft(stored); }, [stored]);
   const read = readKeyed(kind, draft);
   const invalid = !!read?.invalid;
+  if (kind.startsWith('choice:')) {
+    return (
+      <select
+        aria-label={`${code} (${kindHint(kind)})`}
+        value={read && !invalid ? read.value : ''}
+        onChange={(e) => { setDraft(e.target.value); setValue(code, e.target.value); }}
+        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-200"
+      >
+        <option value="">—</option>
+        {kind.slice(7).split('|').map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    );
+  }
   if (kind === 'yesno') {
     return (
       <select
@@ -679,10 +692,10 @@ function AmountInput({ form, code, keyed, setValue }) {
       <span className="inline-flex items-center">
         <input
           type="text"
-          inputMode={text || kind === 'code' ? 'text' : 'decimal'}
+          inputMode={text ? 'text' : kind === 'digits' || kind.startsWith('date:') ? 'numeric' : 'decimal'}
           aria-label={code}
           aria-invalid={invalid || undefined}
-          title={invalid ? `Not read: enter ${KIND_HINT[kind]}` : undefined}
+          title={invalid ? `Not read: enter ${kindHint(kind)}` : undefined}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => setValue(code, e.target.value)}
@@ -691,7 +704,7 @@ function AmountInput({ form, code, keyed, setValue }) {
         />
         {kind === 'percent' && <span className="ml-1 text-xs text-slate-400">%</span>}
       </span>
-      {invalid && <span className="mt-0.5 text-[11px] text-rose-700">Enter {KIND_HINT[kind]}</span>}
+      {invalid && <span className="mt-0.5 text-[11px] text-rose-700">Enter {kindHint(kind)}</span>}
     </span>
   );
 }

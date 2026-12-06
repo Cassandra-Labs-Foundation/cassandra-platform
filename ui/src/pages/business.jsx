@@ -96,7 +96,7 @@ export default function BusinessBanking() {
         <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3">
           <h3 className="font-medium text-red-800">The read stopped before the end</h3>
           <p className="mt-1 text-sm text-red-700">
-            The core did not return every entity and account, so this list, its counts and its balances are incomplete.
+            The core did not return every entity and account, so this list, its counts and its balances are incomplete, and no entity's insurance is determined.
           </p>
         </div>
       )}
@@ -141,14 +141,14 @@ export default function BusinessBanking() {
                 <input type="checkbox" checked={withAccounts} onChange={(e) => setWithAccounts(e.target.checked)} />
                 With open accounts only
               </label>
-              <label className="relative ml-auto">
+              <label className="relative w-full sm:ml-auto sm:w-auto">
                 <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Name or id"
                   aria-label="Filter entities by name or id"
-                  className="w-56 rounded-md border border-slate-200 py-1.5 pl-8 pr-2 text-sm"
+                  className="w-full rounded-md border border-slate-200 py-1.5 pl-8 pr-2 text-sm sm:w-56"
                 />
               </label>
             </div>
@@ -188,7 +188,9 @@ export default function BusinessBanking() {
                           <td className="px-4 py-2.5 text-right tabular-nums">{accounts.length}</td>
                           <td className="px-4 py-2.5 text-right tabular-nums">{formatCents(coverage.balanceCents)}</td>
                           <td className="px-4 py-2.5">
-                            {accounts.length ? <StatusChip status={coverage.status} overLimit={coverage.uninsuredCents > 0} /> : <span className="text-slate-400">No open accounts</span>}
+                            {book.truncated ? <span className="text-slate-400">Not determined: partial read</span>
+                              : accounts.length ? <StatusChip status={coverage.status} overLimit={coverage.uninsuredCents > 0} />
+                              : <span className="text-slate-400">No open accounts</span>}
                           </td>
                         </tr>
                       );

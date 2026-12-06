@@ -94,7 +94,18 @@ export default function Coverage() {
         </div>
       )}
 
-      {computed && (
+      {computed && book.truncated && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+          <h3 className="font-medium text-red-800">Coverage cannot be determined from a partial read</h3>
+          <p className="mt-1 text-sm text-red-700">
+            The core stopped returning accounts before the end of the book. Insurance adds up every
+            account a depositor holds, so a missing account would change a depositor&rsquo;s insured
+            and uninsured figures. Nothing is shown as determined until the whole book reads.
+          </p>
+        </div>
+      )}
+
+      {computed && !book.truncated && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <Tile label={t.deposits} cents={totals.balanceCents}
@@ -123,7 +134,6 @@ export default function Coverage() {
                     them out{totals.closedWithBalance > 0 && <>; {totals.closedWithBalance.toLocaleString()} of them still
                     show a balance, {formatCents(totals.closedCents)} in all, which is not counted here</>}.</>
                 )}
-                {book.truncated && <strong className="text-rose-700"> The read stopped before the end of the book: totals are incomplete.</strong>}
               </p>
             </div>
           </div>
@@ -136,14 +146,14 @@ export default function Coverage() {
                 value={filter}
                 onChange={setFilter}
               />
-              <label className="relative ml-auto">
+              <label className="relative w-full sm:ml-auto sm:w-auto">
                 <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Name or id"
                   aria-label="Filter depositors by name or id"
-                  className="w-56 rounded-md border border-slate-200 py-1.5 pl-8 pr-2 text-sm"
+                  className="w-full rounded-md border border-slate-200 py-1.5 pl-8 pr-2 text-sm sm:w-56"
                 />
               </label>
             </div>

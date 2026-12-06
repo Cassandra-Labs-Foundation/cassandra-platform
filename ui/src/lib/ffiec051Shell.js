@@ -4,7 +4,7 @@
 // September 30, 2026 (form revised 09/2026, approval expires January 31, 2027).
 // Each schedule carries its sections; each line its item number, label, indent
 // level, and the MDRM code in each column (null where the form has no box).
-// Coverage: 792 line items, 1403 MDRM codes across 20 schedules.
+// Coverage: 796 line items, 1405 MDRM codes across 20 schedules.
 
 export const SHELL_FORM = {
   "name": "FFIEC 051",
@@ -13,7 +13,7 @@ export const SHELL_FORM = {
   "sha256": "5e0f19d9347d5ca2386a958616c4f88efc4d746f8b5130ff622156c28fa1e3bd"
 };
 
-export const SHELL_COUNTS = {"lines": 792, "codes": 1403, "schedules": 20};
+export const SHELL_COUNTS = {"lines": 796, "codes": 1405, "schedules": 20};
 
 // Boxes that are not dollar amounts: 'percent' (a ratio) or 'yesno' (an
 // indicator question). Text boxes are told apart by their TEXT/TEnn prefix.
@@ -22,7 +22,9 @@ export const SHELL_KINDS = {
   "RCOA7205": "percent",
   "RCOA7206": "percent",
   "RCOAH311": "percent",
-  "RCOAJJ29": "yesno",
+  "RCOAJJ29": "choice:0|1|2",
+  "RCOAKX78": "percent",
+  "RCOAKX83": "percent",
   "RCOALE74": "yesno",
   "RCOANC99": "yesno",
   "RCOAP793": "percent",
@@ -45,13 +47,14 @@ export const SHELL_KINDS = {
   "RCON5586": "count",
   "RCON5588": "count",
   "RCON6165": "count",
-  "RCON6724": "code",
+  "RCON6724": "choice:1a|1b|2a|2b|4|5|6|7|8|9",
   "RCON6860": "yesno",
   "RCON6979": "yesno",
   "RCON6999": "yesno",
-  "RCON8678": "date",
+  "RCON8678": "date:MMDD",
   "RCONA345": "yesno",
   "RCONA346": "yesno",
+  "RCONA545": "digits",
   "RCONB569": "yesno",
   "RCONB867": "yesno",
   "RCONB870": "count",
@@ -101,9 +104,10 @@ export const SHELL_KINDS = {
   "RCONJ262": "count",
   "RCONJ312": "count",
   "RCONJ313": "count",
+  "RCONK653": "choice:1|2",
   "RCONK656": "yesno",
   "RCONK659": "yesno",
-  "RCONL133": "code",
+  "RCONL133": "choice:1|2",
   "RCONL135": "yesno",
   "RCONLG24": "count",
   "RCONLG26": "count",
@@ -114,7 +118,7 @@ export const SHELL_KINDS = {
   "RCONPR05": "count",
   "RIAD4150": "count",
   "RIAD4769": "yesno",
-  "RIAD9106": "date",
+  "RIAD9106": "date:CCYYMMDD",
   "RIADA530": "yesno"
 };
 
@@ -3833,8 +3837,8 @@ export const SHELL_SECTIONS = {
     {
       "title": "Other Assets",
       "columns": [
-        "Column A",
-        "Column B"
+        "Description",
+        "Amount"
       ],
       "lines": [
         {
@@ -3971,29 +3975,29 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "6.h.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013549",
-            "TE023549"
+            "TEXT3549",
+            "RCON3549"
           ]
         },
         {
           "item": "6.i.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013550",
-            "TE023550"
+            "TEXT3550",
+            "RCON3550"
           ]
         },
         {
           "item": "6.j.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013551",
-            "TE023551"
+            "TEXT3551",
+            "RCON3551"
           ]
         },
         {
@@ -4002,7 +4006,7 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             null,
-            "TEXT2160"
+            "RCON2160"
           ]
         }
       ]
@@ -4012,8 +4016,8 @@ export const SHELL_SECTIONS = {
     {
       "title": "Other Liabilities",
       "columns": [
-        "Column A",
-        "Column B"
+        "Description",
+        "Amount"
       ],
       "lines": [
         {
@@ -4108,29 +4112,29 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "4.f.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013552",
-            "TE023552"
+            "TEXT3552",
+            "RCON3552"
           ]
         },
         {
           "item": "4.g.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013553",
-            "TE023553"
+            "TEXT3553",
+            "RCON3553"
           ]
         },
         {
           "item": "4.h.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013554",
-            "TE023554"
+            "TEXT3554",
+            "RCON3554"
           ]
         },
         {
@@ -4139,7 +4143,7 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             null,
-            "TEXT2930"
+            "RCON2930"
           ]
         }
       ]
@@ -4343,8 +4347,8 @@ export const SHELL_SECTIONS = {
     {
       "title": "Off-Balance-Sheet Items",
       "columns": [
-        "Column A",
-        "Column B"
+        "Description",
+        "Amount"
       ],
       "lines": [
         {
@@ -4517,29 +4521,29 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "9.d.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013555",
-            "TE023555"
+            "TEXT3555",
+            "RCON3555"
           ]
         },
         {
           "item": "9.e.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013556",
-            "TE023556"
+            "TEXT3556",
+            "RCON3556"
           ]
         },
         {
           "item": "9.f.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE013557",
-            "TE023557"
+            "TEXT3557",
+            "RCON3557"
           ]
         },
         {
@@ -4548,43 +4552,43 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             null,
-            "TEXT5591"
+            "RCON5591"
           ]
         },
         {
           "item": "10.b.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE015592",
-            "TE025592"
+            "TEXT5592",
+            "RCON5592"
           ]
         },
         {
           "item": "10.c.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE015593",
-            "TE025593"
+            "TEXT5593",
+            "RCON5593"
           ]
         },
         {
           "item": "10.d.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE015594",
-            "TE025594"
+            "TEXT5594",
+            "RCON5594"
           ]
         },
         {
           "item": "10.e.",
-          "label": "Entry 1 (text)",
+          "label": "Other (describe in the text box)",
           "level": 2,
           "codes": [
-            "TE015595",
-            "TE025595"
+            "TEXT5595",
+            "RCON5595"
           ]
         },
         {
@@ -4599,7 +4603,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTC223"
+            "RCONC223"
           ]
         },
         {
@@ -4608,7 +4612,7 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             null,
-            "TEXTC224"
+            "RCONC224"
           ]
         }
       ]
@@ -5970,14 +5974,23 @@ export const SHELL_SECTIONS = {
             "RCON5597",
             null
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Memoranda: consolidation with a parent",
+      "columns": [
+        "Legal title",
+        "FDIC certificate number"
+      ],
+      "lines": [
         {
           "item": "M.3.",
-          "label": "Has the reporting institution been consolidated with a parent bank or savings association in that parent bank's or parent savings association's Call Report? If so, report the legal title and FDIC Certificate Number of the parent bank or parent savings",
+          "label": "Has the reporting institution been consolidated with a parent bank or savings association in that parent's Call Report? If so, the parent's legal title (text) and FDIC certificate number",
           "level": 1,
           "codes": [
-            "TE01A545",
-            "TE02A545"
+            "TEXTA545",
+            "RCONA545"
           ]
         }
       ]
@@ -8832,6 +8845,46 @@ export const SHELL_SECTIONS = {
             "RIADB959",
             "RIADB960",
             "RIADB961"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Person to whom questions about Schedule RC-T should be directed",
+      "columns": [
+        "Entry"
+      ],
+      "lines": [
+        {
+          "item": "",
+          "label": "Name and title",
+          "level": 1,
+          "codes": [
+            "TEXTB962"
+          ]
+        },
+        {
+          "item": "",
+          "label": "E-mail address",
+          "level": 1,
+          "codes": [
+            "TEXTB926"
+          ]
+        },
+        {
+          "item": "",
+          "label": "Area code / phone number / extension",
+          "level": 1,
+          "codes": [
+            "TEXTB963"
+          ]
+        },
+        {
+          "item": "",
+          "label": "Area code / fax number",
+          "level": 1,
+          "codes": [
+            "TEXTB964"
           ]
         }
       ]

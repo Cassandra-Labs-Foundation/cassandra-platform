@@ -178,3 +178,13 @@ Still to do: migrate the policy/control pages and other pages' panels to the new
   - Major: after a good read, a failed refresh left the old figures shown as live. Now nothing is filled live and the header says so (also pre-existing on the 5300).
   - Minor: Business banking's introduction now says it shows owner counts and the share they account for, names on the entity page; TODO §9 no longer calls the bank report "not built".
   - Live check (local production build, live core): RCONJ264 accepts 1,234.56; RCONL133 accepts 2; RCON4088 is a Yes/No picker; RCON8678 accepts 1231; a failed refresh shows "nothing is filled live" with no live markers; a 35-page draft PDF has no page ending on a bare code.
+- Replay of 6390985 (2026-12-05, independent Codex verifier): FAIL. Findings, plus our own audit of every box's format, fixed in the sixth commit:
+  - Blocker: in the PDF a multi-column row could split across pages (RC-R's HVCRE row, RCONF231). A row is now measured whole and moved to the next page whole.
+  - Major: the narrative statement (TEXT6980) was cut off at the amount column. Long text values print in full, wrapped, under their label.
+  - Major: box formats. RCONL133 and RCONK653 take 1 or 2 and RCOAJJ29 0, 1 or 2, picked from a list; RCON6724 is a picker of the statement codes; RIAD9106 must be a real CCYYMMDD date and RCON8678 a real MMDD; RCOAKX78/KX83 are percentages; RCONA545 is digits. The `code` kind became `choice:` with the form's options.
+  - Major: the RC-T contact boxes (B962, B926, B963, B964, form page 63) were missing; RC-O M.3 was two text boxes, and is now the parent's legal title and FDIC certificate number in a section of their own.
+  - Our audit: RC-F, RC-G and RC-L "Other (describe)" lines (TE01/TE02 pairs) were read as two text boxes; they are a description and an amount. Five totals printed in the amount column (TEXT2160, 2930, 5591, C223, C224) were text; they are RCON amounts.
+  - Major: a Q4 filing showed due January 30, 2027, a Saturday. A weekend deadline moves to the Monday (both the NCUA and the FFIEC roll it to the next business day).
+  - Major: the insurance page and Business banking still showed determinations from a read that stopped early. They now show none until the whole book reads.
+  - Minor: Business banking's filters and search no longer overflow at 390px.
+  - Live check (local production build, live core): due Feb 1, 2027; "12a" in RCONA545 says "Enter digits only"; 20250231 in RIAD9106 is rejected and 20250630 accepted; RCONL133 is a 1/2 picker; RC-T shows the contact section; Business banking has no overflow at 390px; the insurance page reconciles at $124,269,444.74. The 37-page PDF has no page starting mid-row and prints a 600-character narrative in full.

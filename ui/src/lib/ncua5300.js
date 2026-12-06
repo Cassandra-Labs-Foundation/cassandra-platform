@@ -454,8 +454,12 @@ export function filingPeriod(date = new Date()) {
   const q = Math.floor(date.getUTCMonth() / 3);
   const endMonth = q * 3 + 2;
   const asOf = new Date(Date.UTC(date.getUTCFullYear(), endMonth + 1, 0));
-  // Due 11:59:59pm ET on the 30th of the month following quarter end.
+  // Due the 30th of the month after quarter end (30 days after December 31
+  // is January 30). A deadline on a Saturday or Sunday moves to the Monday,
+  // as both the NCUA and the FFIEC roll it to the next business day. No
+  // federal holiday falls on January, April, July or October 30.
   const due = new Date(Date.UTC(date.getUTCFullYear(), endMonth + 1, 30));
+  while (due.getUTCDay() === 0 || due.getUTCDay() === 6) due.setUTCDate(due.getUTCDate() + 1);
   return {
     quarter: `${date.getUTCFullYear()}-Q${q + 1}`,
     asOf: asOf.toISOString().slice(0, 10),

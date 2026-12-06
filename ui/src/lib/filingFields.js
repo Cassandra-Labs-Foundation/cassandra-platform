@@ -9,8 +9,9 @@
 //   count    a number of accounts (the form's count codes)
 //   percent  a ratio (RC-R's capital ratios), keyed as 5.25 for 5.25%
 //   yesno    an indicator question, Yes or No
-//   date     a date the form asks for (CCYYMMDD, or MMDD for a fiscal year-end)
-//   code     a short code from a list the form gives (1, 2, 1a, 2b ...)
+//   date:F   a date in the form's layout F (CCYYMMDD, or MMDD for a fiscal year-end)
+//   choice:a|b  one code from the list the form gives (1 or 2; 1a, 2b ...)
+//   digits   a number that identifies something (an FDIC certificate number)
 //   text     a description box (TEXTnnnn, TEnnnnnn)
 
 /** An FFIEC text box (TEXTnnnn, or a numbered one, TE01nnnn), not an amount. */
@@ -35,11 +36,22 @@ export function readKeyed(kind, raw) {
   if (blank(raw)) return null;
   const s = String(raw).trim();
   if (kind === 'text') return { value: s };
-  if (kind === 'date') {
+  if (kind.startsWith('date:')) {
     const d = s.replace(/[-/\s]/g, '');
-    return /^(\d{4}|\d{8})$/.test(d) ? { value: d } : { invalid: true };
+    const layout = kind.slice(5);
+    if (d.length !== layout.length || !/^\d+$/.test(d)) return { invalid: true };
+    const y = layout === 'CCYYMMDD' ? Number(d.slice(0, 4)) : 2000; // a leap year, so 0229 passes as MMDD
+    const m = Number(d.slice(-4, -2)), day = Number(d.slice(-2));
+    const dt = new Date(Date.UTC(y, m - 1, day));
+    const real = m >= 1 && m <= 12 && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === day && (layout !== 'CCYYMMDD' || y >= 1900);
+    return real ? { value: d } : { invalid: true };
   }
-  if (kind === 'code') return /^[0-9][0-9a-z]{0,3}$/i.test(s) ? { value: s } : { invalid: true };
+  if (kind.startsWith('choice:')) {
+    const options = kind.slice(7).split('|');
+    const hit = options.find((o) => o.toLowerCase() === s.toLowerCase());
+    return hit ? { value: hit } : { invalid: true };
+  }
+  if (kind === 'digits') return /^\d{1,10}$/.test(s) ? { value: s } : { invalid: true };
   if (kind === 'yesno') {
     if (/^(y|yes|1|true)$/i.test(s)) return { value: 'Yes' };
     if (/^(n|no|0|false)$/i.test(s)) return { value: 'No' };
@@ -68,13 +80,18 @@ export function formatValue(kind, value) {
 }
 
 /** What a kind of box asks for, said to the person keying it. */
+export function kindHint(kind) {
+  if (kind.startsWith('date:')) return `a date as ${kind.slice(5)}`;
+  if (kind.startsWith('choice:')) return `one of ${kind.slice(7).split('|').join(', ')}`;
+  return KIND_HINT[kind] ?? 'a value';
+}
+
 export const KIND_HINT = {
   money: 'a dollar amount, like 1,234.56',
   count: 'a whole number',
   percent: 'a percentage, like 5.25',
   yesno: 'Yes or No',
-  date: 'the date as the form asks (CCYYMMDD, or MMDD)',
-  code: 'the code from the form’s list, like 1 or 2a',
+  digits: 'digits only',
   text: 'text',
 };
 

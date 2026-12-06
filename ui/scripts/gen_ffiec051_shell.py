@@ -102,12 +102,19 @@ SU_SECTIONS = [
 # 8.c are RIAD on the form (page 65) and in the FFIEC mapping.
 PERCENT_CODES = {"RCOA7204", "RCOAP793", "RCOA7206", "RCOA7205", "RCOAH311"}
 QUESTION_RE = re.compile(r"\b(Does|Did|Has|Is|Do)\b[^?]*\?|enter .1. for Yes|^Indicate in the appropriate box", re.I)
-# Boxes whose format the label states: a date, or a code chosen from a list.
+# Boxes whose format the form states. "choice:a|b" is a code from the form's
+# list; "date:..." a date in the form's layout; "digits" a number that is an
+# identifier, not an amount.
 KIND_OVERRIDES = {
-    "RIAD9106": "date",   # RI M.7: date of the acquisition (CCYYMMDD)
-    "RCON8678": "date",   # RC M.2: fiscal year-end date (MMDD)
-    "RCON6724": "code",   # RC M.1: number of the audit statement (1a, 1b, 2a, ...)
-    "RCONL133": "code",   # RC-M 15.a: 1 for the HOLA QTL test, 2 for the IRS DBLA test
+    "RIAD9106": "date:CCYYMMDD",                 # RI M.7: date of the acquisition
+    "RCON8678": "date:MMDD",                     # RC M.2: fiscal year-end
+    "RCON6724": "choice:1a|1b|2a|2b|4|5|6|7|8|9",  # RC M.1: audit statement (3 is not used)
+    "RCONL133": "choice:1|2",                    # RC-M 15.a: 1 HOLA QTL, 2 IRS DBLA
+    "RCONK653": "choice:1|2",                    # RC-O 4.a: 1 daily, 2 weekly averaging
+    "RCOAJJ29": "choice:0|1|2",                  # RC-R 2.a: 0 no, 1 three-year, 2 five-year CECL transition
+    "RCOAKX78": "percent",                       # RC-R 33 column B: percentage of total assets
+    "RCOAKX83": "percent",                       # RC-R 34.d column B: percentage of total assets
+    "RCONA545": "digits",                        # RC-O M.3: parent's FDIC certificate number
 }
 COUNT_LABEL_RE = re.compile(r"^(Estimated )?number of\b|^Indicate in the box at the right the number", re.I)
 # Multi-column sections where a whole column counts something, by column
@@ -428,6 +435,42 @@ def main(path):
                 l["codes"] = [None, f"RIAD{toks[-1]}"]
         if sec["lines"] and any(l["codes"] for l in sec["lines"]):
             sec["columns"] = ["Description", "Amount (year-to-date)"]
+    # Outside RI-E the same layout problem: an itemized line is a TEXT
+    # description and an RCON amount sharing four characters (TEXT3549 describes
+    # RCON3549), and a total printed in the amount column is RCON, never TEXT.
+    # The form's only repeated text boxes are RC-M item 8's website URLs.
+    LONE_TEXT_AMOUNTS = {"TEXT2160", "TEXT2930", "TEXT5591", "TEXTC223", "TEXTC224"}
+    for sid, v in shell.items():
+        if sid in ("RI-E", "NARR"):
+            continue
+        for sec in v:
+            for l in sec["lines"]:
+                cs = l["codes"]
+                if len(cs) == 2 and cs[0] and cs[1] and cs[0][:2] == "TE" and cs[1][:2] == "TE" and cs[0][-4:] == cs[1][-4:]:
+                    tail = cs[0][-4:]
+                    if sid == "RC-O" and tail == "A545":
+                        l["codes"] = ["TEXTA545", "RCONA545"]
+                        l["label"] = "Has the reporting institution been consolidated with a parent bank or savings association in that parent's Call Report? If so, the parent's legal title (text) and FDIC certificate number"
+                    else:
+                        l["codes"] = [f"TEXT{tail}", f"RCON{tail}"]
+                        l["label"] = "Other (describe in the text box)"
+                    sec["columns"] = ["Description", "Amount"] if sid != "RC-O" else sec["columns"]
+                l["codes"] = ["RCON" + c[4:] if c in LONE_TEXT_AMOUNTS else c for c in l["codes"]]
+    # RC-O M.3 is the only line of its memoranda section with two boxes; give
+    # it a section of its own, so its columns are named for what they hold.
+    for i, sec in enumerate(shell.get("RC-O", [])):
+        m3 = [l for l in sec["lines"] if l["codes"] == ["TEXTA545", "RCONA545"]]
+        if m3:
+            sec["lines"] = [l for l in sec["lines"] if l not in m3]
+            shell["RC-O"].insert(i + 1, {"title": "Memoranda: consolidation with a parent", "columns": ["Legal title", "FDIC certificate number"], "lines": m3})
+            break
+    # RC-T's contact for fiduciary questions (form page 63).
+    shell.setdefault("RC-T", []).append({"title": "Person to whom questions about Schedule RC-T should be directed", "columns": ["Entry"], "lines": [
+        {"item": "", "label": "Name and title", "level": 1, "codes": ["TEXTB962"]},
+        {"item": "", "label": "E-mail address", "level": 1, "codes": ["TEXTB926"]},
+        {"item": "", "label": "Area code / phone number / extension", "level": 1, "codes": ["TEXTB963"]},
+        {"item": "", "label": "Area code / fax number", "level": 1, "codes": ["TEXTB964"]},
+    ]})
     # Repeated text boxes (website URLs in RC-M item 8) are distinct items on
     # the form, numbered TE01, TE02, ... in the MDRM; name them that way.
     for v in shell.values():

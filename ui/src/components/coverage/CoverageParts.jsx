@@ -158,7 +158,7 @@ export function TabRow({ label, tabs, value, onChange }) {
     refs.current[tabs[n].id]?.focus();
   };
   return (
-    <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label={label} onKeyDown={move}>
+    <div className="flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label={label} onKeyDown={move}>
       {tabs.map((t) => (
         <button
           key={t.id}
