@@ -110,6 +110,16 @@ const COLUMN_TITLES = {
   'RC-E|Deposit Liabilities': ['Transaction accounts', 'Memo: demand deposits', 'Nontransaction accounts'],
   'RC-N|Past Due and Nonaccrual Loans, Leases, and Other Assets': ['Past due 30–89 days, accruing', 'Past due 90+ days, accruing', 'Nonaccrual'],
   'RC-N|Memoranda': ['Past due 30–89 days, accruing', 'Past due 90+ days, accruing', 'Nonaccrual'],
+  // RC-R Part II (form pages 46-59): A and B, then the risk-weight categories
+  // C-Q, then the other approaches: R-S (exposure and risk-weighted amount),
+  // T-U (securitizations: SSFA and gross-up). Letters kept so a preparer can
+  // match the paper form.
+  'RC-R|Part II. Risk-Weighted Assets': [
+    'A Totals from RC', 'B Adjustments to A',
+    'C 0%', 'D 2%', 'E 4%', 'F 10%', 'G 20%', 'H 50%', 'I 100%', 'J 150%',
+    'K 250%', 'L 300%', 'M 400%', 'N 600%', 'O 625%', 'P 937.5%', 'Q 1250%',
+    'R Other approaches: exposure', 'S Other approaches: risk-weighted', 'T SSFA', 'U Gross-up',
+  ],
   'RC-T|Fiduciary and Related Services': ['Managed assets', 'Non-managed assets', 'Managed accounts (number)', 'Non-managed accounts (number)'],
 };
 

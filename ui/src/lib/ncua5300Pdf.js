@@ -14,7 +14,7 @@
 // accepts 5300s only through CUOnline, and the FFIEC takes Call Reports through
 // its Central Data Repository. pdf-lib is imported on demand.
 import { FORM_5300 } from './ncua5300Form';
-import { fieldKind, formatValue, isTextCode, noteQuarters, readKeyed } from './filingFields';
+import { fieldKind, formatValue, isTextCode, lineLabel, noteQuarters, readKeyed } from './filingFields';
 
 export { isTextCode };
 
@@ -223,7 +223,7 @@ export async function buildFilingPdfBytes({
     const indent = LABEL_X + (ln.level || 0) * 12;
     const labelFont = isTotal ? bold : font;
     const maxLabelW = AMT_X - indent - 92;
-    const labelLines = wrap(ln.label, labelFont, 9.5, maxLabelW);
+    const labelLines = wrap(lineLabel(ln), labelFont, 9.5, maxLabelW);
     const valueStr = code && v ? shown(code, v) : null;
     const valueColor = v?.invalid ? amberInk : v?.live ? green : ink;
     // A value too long for the amount column (a narrative, a long name) is
@@ -261,7 +261,7 @@ export async function buildFilingPdfBytes({
   const multiColLine = (ln, columns) => {
     const isTotal = !!ln.total;
     const indent = LABEL_X - 40 + (ln.level || 0) * 12;
-    const labelLines = wrap(ln.label, isTotal ? bold : font, 9.5, RIGHT - indent);
+    const labelLines = wrap(lineLabel(ln), isTotal ? bold : font, 9.5, RIGHT - indent);
     // Compact token line of every non-null code, with value if filled.
     const tokens = [];
     (ln.codes || []).forEach((code, i) => {

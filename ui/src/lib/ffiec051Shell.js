@@ -4,7 +4,7 @@
 // September 30, 2026 (form revised 09/2026, approval expires January 31, 2027).
 // Each schedule carries its sections; each line its item number, label, indent
 // level, and the MDRM code in each column (null where the form has no box).
-// Coverage: 796 line items, 1405 MDRM codes across 20 schedules.
+// Coverage: 795 line items, 1404 MDRM codes across 20 schedules.
 
 export const SHELL_FORM = {
   "name": "FFIEC 051",
@@ -13,7 +13,7 @@ export const SHELL_FORM = {
   "sha256": "5e0f19d9347d5ca2386a958616c4f88efc4d746f8b5130ff622156c28fa1e3bd"
 };
 
-export const SHELL_COUNTS = {"lines": 796, "codes": 1405, "schedules": 20};
+export const SHELL_COUNTS = {"lines": 795, "codes": 1404, "schedules": 20};
 
 // Boxes that are not dollar amounts: 'percent' (a ratio) or 'yesno' (an
 // indicator question). Text boxes are told apart by their TEXT/TEnn prefix.
@@ -6938,12 +6938,6 @@ export const SHELL_SECTIONS = {
           ]
         },
         {
-          "item": null,
-          "label": "Loans and leases held for sale (continued)",
-          "level": 1,
-          "codes": []
-        },
-        {
           "item": "4.c.",
           "label": "Exposures past due 90 days or more or on nonaccrual",
           "level": 2,
@@ -6998,6 +6992,12 @@ export const SHELL_SECTIONS = {
             null,
             null
           ]
+        },
+        {
+          "item": null,
+          "label": "Loans and leases held for investment",
+          "level": 1,
+          "codes": []
         },
         {
           "item": "5.a.",
@@ -7796,6 +7796,12 @@ export const SHELL_SECTIONS = {
           ]
         },
         {
+          "item": "24.",
+          "label": "Risk-weight factor (the percentage at the head of each of columns C through Q)",
+          "level": 1,
+          "codes": []
+        },
+        {
           "item": "25.",
           "label": "Risk-weighted assets by risk-weight category (for each column, item 23 multiplied by item 24)",
           "level": 1,
@@ -7817,34 +7823,6 @@ export const SHELL_SECTIONS = {
             "RCONS577",
             "RCONS578",
             "RCONS579",
-            null,
-            null,
-            null,
-            null
-          ]
-        },
-        {
-          "item": "24.",
-          "label": "Risk-weight factor",
-          "level": 1,
-          "codes": [
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            "RCOA1250",
             null,
             null,
             null,
@@ -8025,9 +8003,7 @@ export const SHELL_SECTIONS = {
     {
       "title": "Part II — Memoranda",
       "columns": [
-        "Column A",
-        "Column B",
-        "Column C"
+        "Amount"
       ],
       "lines": [
         {
@@ -8035,17 +8011,26 @@ export const SHELL_SECTIONS = {
           "label": "Current credit exposure across all derivative contracts covered by the regulatory capital rules",
           "level": 1,
           "codes": [
-            "RCONG642",
-            null,
-            null
+            "RCONG642"
           ],
           "note": "Memorandum items 1, 2, and 3 are to be completed semiannually in the June and December reports only."
-        },
+        }
+      ]
+    },
+    {
+      "title": "Part II — Memoranda: derivatives by remaining maturity",
+      "columns": [
+        "One year or less",
+        "Over one year through five years",
+        "Over five years"
+      ],
+      "lines": [
         {
           "item": null,
           "label": "Notional principal amounts of over-the-counter derivative contracts",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Memorandum items 1, 2, and 3 are to be completed semiannually in the June and December reports only."
         },
         {
           "item": "M.2.a.",
@@ -8192,7 +8177,15 @@ export const SHELL_SECTIONS = {
             "RCONS622",
             "RCONS623"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Part II — Memoranda: allowances for credit losses",
+      "columns": [
+        "Amount"
+      ],
+      "lines": [
         {
           "item": null,
           "label": "Amount of allowances for credit losses on purchased credit-deteriorated assets",
@@ -8204,9 +8197,7 @@ export const SHELL_SECTIONS = {
           "label": "Loans and leases held for investment",
           "level": 2,
           "codes": [
-            "RCONJJ30",
-            null,
-            null
+            "RCONJJ30"
           ]
         },
         {
@@ -8214,9 +8205,7 @@ export const SHELL_SECTIONS = {
           "label": "Held-to-maturity debt securities",
           "level": 2,
           "codes": [
-            "RCONJJ31",
-            null,
-            null
+            "RCONJJ31"
           ]
         },
         {
@@ -8224,9 +8213,7 @@ export const SHELL_SECTIONS = {
           "label": "Other financial assets measured at amortized cost",
           "level": 2,
           "codes": [
-            "RCONJJ32",
-            null,
-            null
+            "RCONJJ32"
           ]
         }
       ]

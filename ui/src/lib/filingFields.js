@@ -15,6 +15,11 @@
 //   yesonly  "enter 1 for Yes; leave blank for No": Yes, or an empty box
 //   text     a description box (TEXTnnnn, TEnnnnnn); text:N when the form caps it at N characters
 
+/** A line's label as the form prints it: its item number first ("5.a. Residential ..."). */
+export function lineLabel(ln) {
+  return ln?.item ? `${ln.item} ${ln.label}` : ln?.label ?? '';
+}
+
 /** An FFIEC text box (TEXTnnnn, or a numbered one, TE01nnnn), not an amount. */
 export function isTextCode(code) {
   return /^(TEXT|TE\d\d)/.test(code ?? '');

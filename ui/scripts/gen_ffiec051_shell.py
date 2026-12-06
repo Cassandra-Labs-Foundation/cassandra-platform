@@ -560,6 +560,44 @@ def main(path):
     for (sid, title, item), text in EXTRA_NOTES.items():
         line = next(l for sec in shell[sid] if title is None or sec["title"] == title for l in sec["lines"] if l["item"] == item)
         line["note"] = (line.get("note", "") + " " + text).strip()
+    # RC-R Part II (form pages 46-59). The page breaks leave the item 4
+    # heading repeated as "(continued)" and item 5's heading out, so 5.a-5.d
+    # read as held for sale; the risk-weight factor row (item 24) has no box,
+    # only the percentages, which the text parse reads as a code ("X 1250%")
+    # and sorts after item 25. Put the rows back as the form prints them.
+    for sec in shell["RC-R"]:
+        if sec["title"] != "Part II. Risk-Weighted Assets":
+            continue
+        rows = [l for l in sec["lines"] if l["label"] != "Loans and leases held for sale (continued)"]
+        i = next(n for n, l in enumerate(rows) if l["item"] == "5.a.")
+        rows.insert(i, {"item": None, "label": "Loans and leases held for investment", "level": 1, "codes": []})
+        f24 = next(l for l in rows if l["item"] == "24.")
+        rows.remove(f24)
+        f24["codes"] = []
+        f24["label"] = "Risk-weight factor (the percentage at the head of each of columns C through Q)"
+        rows.insert(next(n for n, l in enumerate(rows) if l["item"] == "25."), f24)
+        sec["lines"] = rows
+    # Part II's memoranda: items 2 and 3 are split by remaining maturity
+    # (columns A-C); items 1 and 4 are one amount each. One section each way,
+    # so a column heading never sits over a box it does not describe.
+    for i, sec in enumerate(shell["RC-R"]):
+        if sec["title"] != "Part II — Memoranda":
+            continue
+        by_term = [l for l in sec["lines"] if (l["item"] or "").startswith(("M.2", "M.3")) or (not l["item"] and l["label"].startswith("Notional"))]
+        before = [l for l in sec["lines"] if (l["item"] or "") == "M.1."]
+        after = [l for l in sec["lines"] if l not in by_term and l not in before]
+        for l in before + after:
+            l["codes"] = l["codes"][:1]
+        sec["lines"], sec["columns"] = before, ["Amount"]
+        # "Memorandum items 1, 2, and 3 ... June and December reports only"
+        # sits above item 1; items 2 and 3 now open a section of their own.
+        if before and before[0].get("note") and by_term:
+            by_term[0]["note"] = before[0]["note"]
+        shell["RC-R"][i + 1:i + 1] = [
+            {"title": "Part II — Memoranda: derivatives by remaining maturity", "columns": ["One year or less", "Over one year through five years", "Over five years"], "lines": by_term},
+            {"title": "Part II — Memoranda: allowances for credit losses", "columns": ["Amount"], "lines": after},
+        ]
+        break
     # An instruction written into an item's own label ("(to be completed for
     # the December report only)") is that line's note too, so it gets the
     # same due-this-quarter mark.

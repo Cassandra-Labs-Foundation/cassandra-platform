@@ -33,7 +33,7 @@ import { FORM_5300 } from '../lib/ncua5300Form';
 import { FORM_051 } from '../lib/ffiec051Form';
 import { useFormValues } from '../lib/useFormValues';
 import { downloadFilingPdf } from '../lib/ncua5300Pdf';
-import { fieldKind, kindHint, noteQuarters, readKeyed } from '../lib/filingFields';
+import { fieldKind, kindHint, lineLabel, noteQuarters, readKeyed } from '../lib/filingFields';
 
 const PREFS_KEY = 'callReport.myView.v1';
 const INSTANCE_KEY = 'callReport.lastInstance.v1';
@@ -779,7 +779,7 @@ function SingleRow({ form, ln, sourcedByCode, keyed, setValue }) {
         {code && <span className={`font-mono text-[11px] ${isTotal ? 'text-slate-600' : 'text-slate-400'}`}>{code}</span>}
       </td>
       <td className="py-2 pr-3 align-top" style={{ paddingLeft: `${(ln.level || 0) * 14}px` }}>
-        <span className={`${isTotal ? 'font-semibold text-slate-800' : isHeader ? 'font-medium text-slate-600' : 'text-slate-700'}`}>{ln.label}</span>
+        <span className={`${isTotal ? 'font-semibold text-slate-800' : isHeader ? 'font-medium text-slate-600' : 'text-slate-700'}`}>{lineLabel(ln)}</span>
       </td>
       <td className="w-44 py-2 pr-5 text-right align-top">
         {isHeader ? null : sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} />}
@@ -796,7 +796,7 @@ function MultiRow({ form, ln, columns, sourcedByCode, keyed, setValue }) {
   return (
     <tr className={`border-b border-slate-100 last:border-b-0 ${isTotal ? 'bg-slate-50/70' : ''}`}>
       <td className="py-2 pl-5 pr-3 align-top" style={{ paddingLeft: `${12 + (ln.level || 0) * 14}px` }}>
-        <span className={`${isTotal ? 'font-semibold text-slate-800' : isHeader ? 'font-medium text-slate-600' : 'text-slate-700'}`}>{ln.label}</span>
+        <span className={`${isTotal ? 'font-semibold text-slate-800' : isHeader ? 'font-medium text-slate-600' : 'text-slate-700'}`}>{lineLabel(ln)}</span>
       </td>
       {columns.map((_, i) => {
         const code = codes[i] || null;
