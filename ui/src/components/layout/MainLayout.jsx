@@ -257,7 +257,7 @@ export default function MainLayout({ children, title, subtitle, actions, status,
               <h1 className="text-[26px] leading-tight font-bold tracking-tight">{title}</h1>
               {subtitle && <p className="text-sm text-ink-muted mt-0.5">{subtitle}</p>}
             </div>
-            {actions && <div className="flex items-center gap-2">{actions}</div>}
+            {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
           </div>
           {children}
         </main>

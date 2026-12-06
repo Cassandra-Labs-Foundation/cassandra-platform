@@ -13,6 +13,7 @@
 // else is a blank a person keys, or a line that does not apply.
 import { SHELL_SECTIONS } from './ncua5300Shell';
 import { bucketShares } from './ncua5300';
+import { countKeyed } from './filingFields';
 
 export const FORM_EDITION = 'NCUA 5300 · Version 2025.1 · effective March 31, 2025';
 
@@ -146,13 +147,13 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {}, shares
   }
   const uniq = [...new Set(codesOf(sectionsFor(sched.id)))];
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
-  const keyedN = uniq.filter((c) => keyed[c] != null && keyed[c] !== '').length;
+  const { valid: keyedN, invalid } = countKeyed({ countCodes: new Set() }, uniq, keyed, sourcedByCode);
   const filled = sourced + keyedN;
   const state = filled === 0 ? 'empty' : filled >= uniq.length ? 'complete' : 'partial';
   const detail = filled === 0
     ? `${uniq.length} lines · no source`
     : `${filled} of ${uniq.length} filled${sourced ? ` · ${sourced} live` : ''}`;
-  return { state, detail, total: uniq.length, sourced, keyed: keyedN };
+  return { state, detail: invalid ? `${detail} · ${invalid} to fix` : detail, total: uniq.length, sourced, keyed: keyedN, invalid };
 }
 
 /** Roll the per-subsection states into one headline for the whole form. */

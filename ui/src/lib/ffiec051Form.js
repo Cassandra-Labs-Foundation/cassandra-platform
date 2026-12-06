@@ -16,12 +16,13 @@
 // every account's product and balance — so the deposit lines (Schedule RC item
 // 13.a, Schedule RC-E, and the per-account size buckets on Schedule RC-O) are
 // filled live. Everything else is a blank a person keys.
-import { SHELL_SECTIONS, SHELL_COUNTS, SHELL_FORM } from './ffiec051Shell';
+import { SHELL_SECTIONS, SHELL_COUNTS, SHELL_FORM, SHELL_KINDS } from './ffiec051Shell';
+import { countKeyed } from './filingFields';
 import { keyedCents } from './ncua5300Form';
 
 export const FORM_EDITION = `FFIEC 051 · ${SHELL_FORM.vintage}`;
 
-export const SCHEDULE_GROUPS = ['Report of Income', 'Report of Condition', 'Insurance & Capital'];
+export const SCHEDULE_GROUPS = ['Report of Income', 'Report of Condition', 'Insurance & Capital', 'Supplemental'];
 
 /**
  * The 18 schedules, in the form's own order. `when` is who files it, in the
@@ -82,6 +83,9 @@ export const SCHEDULES = [
   { id: 'RC-T', conditional: true, group: 'Insurance & Capital', title: 'Fiduciary and Related Services', short: 'Fiduciary',
     when: 'Only banks with fiduciary powers (item 1). Frequency depends on fiduciary assets and income.',
     needs: 'a trust and custody book — the core has none.' },
+  { id: 'SU', group: 'Supplemental', title: 'Supplemental Information', short: 'Supplemental',
+    when: 'All banks, every quarter: each indicator question is answered Yes or No, and a Yes means its items are filled.',
+    needs: 'derivatives, mortgage banking, fair value option, servicing and securitization, VIE and credit card books — the core has none of them.' },
 ];
 
 export const STATE_META = {
@@ -108,6 +112,8 @@ const COLUMN_TITLES = {
 
 /** Codes that hold a count, not an amount. */
 export const COUNT_CODES = new Set(['RCONF050', 'RCONF052', 'RCONF046', 'RCONF048']);
+// How each box reads (see lib/filingFields.js): counts, ratios, Yes/No.
+const FIELDS = { countCodes: COUNT_CODES, kinds: SHELL_KINDS };
 
 /** The sections of one schedule, with the form's column headings where known. */
 export function sectionsFor(id) {
@@ -203,7 +209,7 @@ export function computeSourced({ accounts = [] } = {}) {
 export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {}) {
   const uniq = [...new Set(codesOf(sectionsFor(sched.id)))];
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
-  const keyedN = uniq.filter((c) => !(c in sourcedByCode) && keyed[c] != null && keyed[c] !== '').length;
+  const { valid: keyedN, invalid } = countKeyed(FIELDS, uniq, keyed, sourcedByCode);
   const filled = sourced + keyedN;
   // A schedule only some banks file (RI-C, RC-B, RC-C, RC-N, RC-T) is not
   // claimed as applying: the core cannot tell whether this bank files it.
@@ -212,7 +218,7 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {})
   const detail = filled === 0
     ? `${uniq.length} items · no source`
     : `${filled} of ${uniq.length} filled${sourced ? ` · ${sourced} live` : ''}`;
-  return { state, detail, total: uniq.length, sourced, keyed: keyedN };
+  return { state, detail: invalid ? `${detail} · ${invalid} to fix` : detail, total: uniq.length, sourced, keyed: keyedN, invalid };
 }
 
 export function formReadiness(ctx) {
@@ -246,6 +252,7 @@ export const FORM_051 = {
   formReadiness,
   keyedCents,
   countCodes: COUNT_CODES,
+  kinds: SHELL_KINDS,
   scheduleLabel: (s) => `Schedule ${s.id} — ${s.title}`,
   badge: (s) => s.id,
   balance: {

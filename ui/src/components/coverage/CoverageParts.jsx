@@ -72,10 +72,10 @@ export function CoverageCard({ summary, entityType }) {
           <p className="mt-1 max-w-2xl text-xs text-slate-500">
             {ins.insurer} {ins.kind} is per depositor and ownership category, across every account
             this {entityType === 'person' ? 'person' : 'entity'} holds here, to {formatCents(STANDARD_MAX_CENTS)} each.
-            It never pools with anyone else&rsquo;s.
+            It never pools with anyone else&rsquo;s. Closed accounts are left out.
           </p>
         </div>
-        {summary && <StatusChip status={summary.status} overLimit={summary.uninsuredCents > 0} />}
+        {summary?.status && !summary.error && <StatusChip status={summary.status} overLimit={summary.uninsuredCents > 0} />}
       </div>
 
       {summary?.error ? (
@@ -84,7 +84,7 @@ export function CoverageCard({ summary, entityType }) {
           coverage is unknown. It is not zero.
         </p>
       ) : !summary || summary.rows.length === 0 ? (
-        <p className="px-6 pb-6 text-sm text-slate-500">No accounts, so nothing to insure.</p>
+        <p className="px-6 pb-6 text-sm text-slate-500">No open accounts, so nothing to insure.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

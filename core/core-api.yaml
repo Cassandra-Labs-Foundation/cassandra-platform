@@ -64860,9 +64860,11 @@ x-proposed-paths:
                           - corporation_partnership_association
                           - revocable_trust
                           - irrevocable_trust
+                          - trust
                           - retirement
                           - government
                           - unknown
+                          description: trust is a trust whose revocable or irrevocable kind is not on file.
                         account_ids:
                           type: array
                           items:
@@ -64894,9 +64896,15 @@ x-proposed-paths:
                           - determined
                           - needs_independent_activity_review
                           - needs_beneficiaries
+                          - needs_co_owners
+                          - needs_co_owner_aggregation
+                          - unknown_category
                           - not_eligible
                           description: 'determined: insured_cents is final. Any other value: insured_cents is null and the
-                            reason says what is missing.'
+                            reason says what is missing. needs_co_owners: a joint entity with no co-owners on file. needs_co_owner_aggregation:
+                            co-owners on file, each insured across all their joint accounts here, which is not yet summed.
+                            unknown_category: the depositor has no entity type. Closed accounts hold no deposit and are left
+                            out of every row.'
                         reason:
                           type: string
                         as_of:

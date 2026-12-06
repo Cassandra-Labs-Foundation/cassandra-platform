@@ -118,7 +118,12 @@ export default function Coverage() {
                 &ldquo;Not determined&rdquo; instead of being guessed. The core endpoint that will
                 replace this, <span className="font-mono text-xs">GET /deposit-insurance/coverage</span>,
                 is proposed in the API spec.
-                {book.truncated && <strong className="text-rose-700"> The read hit its cap: totals are incomplete.</strong>}
+                {totals.closedAccounts > 0 && (
+                  <> {totals.closedAccounts.toLocaleString()} closed accounts are left out, as the Call Report leaves
+                    them out{totals.closedWithBalance > 0 && <>; {totals.closedWithBalance.toLocaleString()} of them still
+                    show a balance, {formatCents(totals.closedCents)} in all, which is not counted here</>}.</>
+                )}
+                {book.truncated && <strong className="text-rose-700"> The read stopped before the end of the book: totals are incomplete.</strong>}
               </p>
             </div>
           </div>

@@ -4,7 +4,7 @@
 // September 30, 2026 (form revised 09/2026, approval expires January 31, 2027).
 // Each schedule carries its sections; each line its item number, label, indent
 // level, and the MDRM code in each column (null where the form has no box).
-// Coverage: 785 line items, 1395 MDRM codes across 18 schedules.
+// Coverage: 790 line items, 1400 MDRM codes across 19 schedules.
 
 export const SHELL_FORM = {
   "name": "FFIEC 051",
@@ -13,7 +13,41 @@ export const SHELL_FORM = {
   "sha256": "5e0f19d9347d5ca2386a958616c4f88efc4d746f8b5130ff622156c28fa1e3bd"
 };
 
-export const SHELL_COUNTS = {"lines": 785, "codes": 1395, "schedules": 18};
+export const SHELL_COUNTS = {"lines": 790, "codes": 1400, "schedules": 19};
+
+// Boxes that are not dollar amounts: 'percent' (a ratio) or 'yesno' (an
+// indicator question). Text boxes are told apart by their TEXT/TEnn prefix.
+export const SHELL_KINDS = {
+  "RCOA7204": "percent",
+  "RCOA7205": "percent",
+  "RCOA7206": "percent",
+  "RCOAH311": "percent",
+  "RCOAJJ29": "yesno",
+  "RCOALE74": "yesno",
+  "RCOANC99": "yesno",
+  "RCOAP793": "percent",
+  "RCOAP838": "yesno",
+  "RCONA345": "yesno",
+  "RCONA346": "yesno",
+  "RCONB569": "yesno",
+  "RCONB867": "yesno",
+  "RCONFT00": "yesno",
+  "RCONFT03": "yesno",
+  "RCONFT06": "yesno",
+  "RCONFT07": "yesno",
+  "RCONFT09": "yesno",
+  "RCONFT11": "yesno",
+  "RCONFT13": "yesno",
+  "RCONFT16": "yesno",
+  "RCONG463": "yesno",
+  "RCONG464": "yesno",
+  "RCONK656": "yesno",
+  "RCONK659": "yesno",
+  "RCONL133": "yesno",
+  "RCONL135": "yesno",
+  "RCONP752": "yesno",
+  "RIADA530": "yesno"
+};
 
 export const SHELL_SECTIONS = {
   "RI": [
@@ -8730,225 +8764,271 @@ export const SHELL_SECTIONS = {
             "RIADB960",
             "RIADB961"
           ]
-        },
+        }
+      ]
+    }
+  ],
+  "SU": [
+    {
+      "title": "Derivatives",
+      "columns": [
+        "Amount"
+      ],
+      "lines": [
         {
-          "item": "M.1.",
+          "item": "1.",
           "label": "Does the institution have any derivative contracts?",
           "level": 1,
           "codes": [
-            "RCONFT00",
-            null,
-            null
+            "RCONFT00"
           ]
         },
         {
-          "item": "M.1.a.",
+          "item": "1.a.",
           "label": "Total gross notional amount of interest rate derivatives held for trading",
           "level": 2,
           "codes": [
-            "RCONA126",
-            null,
-            null
+            "RCONA126"
           ]
         },
         {
-          "item": "M.1.b.",
+          "item": "1.b.",
           "label": "Total gross notional amount of all other derivatives held for trading",
           "level": 2,
           "codes": [
-            "RCONFT01",
-            null,
-            null
+            "RCONFT01"
           ]
         },
         {
-          "item": "M.1.c.",
+          "item": "1.c.",
           "label": "Total gross notional amount of interest rate derivatives not held for trading",
           "level": 2,
           "codes": [
-            "RCON8725",
-            null,
-            null
+            "RCON8725"
           ]
         },
         {
-          "item": "M.1.d.",
+          "item": "1.d.",
           "label": "Total gross notional amount of all other derivatives not held for trading",
           "level": 2,
           "codes": [
-            "RCONFT02",
-            null,
-            null
+            "RCONFT02"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "1–4 Family Residential Mortgage Banking Activities",
+      "columns": [
+        "Amount"
+      ],
+      "lines": [
         {
-          "item": "M.2.",
-          "label": "For the two calendar quarters preceding the current calendar quarter, did the institution meet one or both of the following mortgage banking activity thresholds: (1) Sales of 1– 4 family residential mortgage loans during the calendar quarter exceeded $10 million, or (2) 1– 4 family residential RCON Yes No mortgage loans held for sale or trading as of calendar quarter-end exceeded $10 million?",
+          "item": "2.",
+          "label": "For the two calendar quarters preceding the current calendar quarter, did the institution meet one or both of the mortgage banking activity thresholds (quarterly sales of 1–4 family residential mortgage loans, or such loans held for sale or trading at quarter-end, over $10 million)?",
           "level": 1,
           "codes": [
-            "RCONFT03",
-            null,
-            null
+            "RCONFT03"
           ]
         },
         {
-          "item": "M.2.a.",
-          "label": "Principal amount of 1– 4 family residential mortgage loans sold during the quarter",
+          "item": "2.a.",
+          "label": "Principal amount of 1–4 family residential mortgage loans sold during the quarter",
           "level": 2,
           "codes": [
-            "RCONFT04",
-            null,
-            null
+            "RCONFT04"
           ]
         },
         {
-          "item": "M.2.b.",
-          "label": "Quarter-end amount of 1– 4 family residential mortgage loans held for sale or trading",
+          "item": "2.b.",
+          "label": "Quarter-end amount of 1–4 family residential mortgage loans held for sale or trading",
           "level": 2,
           "codes": [
-            "RCONFT05",
-            null,
-            null
+            "RCONFT05"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Assets and Liabilities Measured at Fair Value on a Recurring Basis",
+      "columns": [
+        "Amount"
+      ],
+      "lines": [
         {
-          "item": "M.3.",
+          "item": "3.",
           "label": "Does the institution use the fair value option to measure any of its assets or liabilities?",
           "level": 1,
           "codes": [
-            "RCONFT06",
-            null,
-            null
+            "RCONFT06"
           ]
         },
         {
-          "item": "M.3.a.",
+          "item": "3.a.",
           "label": "Aggregate amount of fair value option assets",
           "level": 2,
           "codes": [
-            "RCONHK18",
-            null,
-            null
+            "RCONHK18"
           ]
         },
         {
-          "item": "M.3.b.",
+          "item": "3.b.",
           "label": "Aggregate amount of fair value option liabilities",
           "level": 2,
           "codes": [
-            "RCONHK19",
-            null,
-            null
+            "RCONHK19"
           ]
         },
         {
-          "item": "M.3.c.",
+          "item": "3.c.",
           "label": "Year-to-date net gains (losses) recognized in earnings on fair value option assets",
           "level": 2,
           "codes": [
-            "RIADF551",
-            null,
-            null
+            "RIADF551"
           ]
         },
         {
-          "item": "M.3.d.",
+          "item": "3.d.",
           "label": "Year-to-date net gains (losses) recognized in earnings on fair value option liabilities",
           "level": 2,
           "codes": [
-            "RIADF553",
-            null,
-            null
+            "RIADF553"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Servicing, Securitization and Asset Sale Activities",
+      "columns": [
+        "Amount"
+      ],
+      "lines": [
         {
-          "item": "M.4.",
-          "label": "Does the institution have any assets it has sold and securitized with servicing retained or with RCON Yes No recourse or other seller-provided credit enhancements?",
+          "item": "4.",
+          "label": "Does the institution have any assets it has sold and securitized with servicing retained or with recourse or other seller-provided credit enhancements?",
           "level": 1,
           "codes": [
-            "RIADFT07",
-            null,
-            null
+            "RCONFT07"
           ]
         },
         {
-          "item": "M.4.a.",
-          "label": "Total outstanding principal balance of assets sold and securitized by the reporting institution Amount with servicing retained or with recourse or other seller-provided credit enhancements",
+          "item": "4.a.",
+          "label": "Total outstanding principal balance of assets sold and securitized by the reporting institution with servicing retained or with recourse or other seller-provided credit enhancements",
           "level": 2,
           "codes": [
-            "RIADFT08",
-            null,
-            null
+            "RCONFT08"
           ]
         },
         {
-          "item": "M.5.",
-          "label": "Does the institution have any assets it has sold with recourse or other seller-provided credit Yes No enhancements but has not securitized?",
+          "item": "5.",
+          "label": "Does the institution have any assets it has sold with recourse or other seller-provided credit enhancements but has not securitized?",
           "level": 1,
           "codes": [
-            "RIADFT09",
-            null,
-            null
+            "RCONFT09"
           ]
         },
         {
-          "item": "M.5.a.",
-          "label": "Total outstanding principal balance of assets sold by the reporting institution with recourse or Amount other seller-provided credit enhancements, but not securitized by the reporting institution",
+          "item": "5.a.",
+          "label": "Total outstanding principal balance of assets sold by the reporting institution with recourse or other seller-provided credit enhancements, but not securitized by the reporting institution",
           "level": 2,
           "codes": [
-            "RIADFT10",
-            null,
-            null
+            "RCONFT10"
           ]
         },
         {
-          "item": "M.6.",
-          "label": "Does the institution service any closed-end 1– 4 family residential mortgage loans for others or does Yes No it service more than $10 million of other financial assets for others?",
+          "item": "6.",
+          "label": "Does the institution service any closed-end 1–4 family residential mortgage loans for others or does it service more than $10 million of other financial assets for others?",
           "level": 1,
           "codes": [
-            "RIADFT11",
-            null,
-            null
+            "RCONFT11"
           ]
         },
         {
-          "item": "M.6.a.",
-          "label": "Total outstanding principal balance of closed-end 1– 4 family residential mortgage loans serviced for others plus the total outstanding principal balance of other financial assets serviced for others Amount if more than $10 million",
+          "item": "6.a.",
+          "label": "Total outstanding principal balance of closed-end 1–4 family residential mortgage loans serviced for others plus the total outstanding principal balance of other financial assets serviced for others if more than $10 million",
           "level": 2,
           "codes": [
-            "RIADFT12",
-            null,
-            null
+            "RCONFT12"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Variable Interest Entities",
+      "columns": [
+        "Amount"
+      ],
+      "lines": [
         {
-          "item": "M.7.",
+          "item": "7.",
           "label": "Does the institution have any consolidated variable interest entities?",
           "level": 1,
           "codes": [
-            "RIADFT13",
-            null,
-            null
+            "RCONFT13"
           ]
         },
         {
-          "item": "M.7.a.",
+          "item": "7.a.",
           "label": "Total assets of consolidated variable interest entities",
           "level": 2,
           "codes": [
-            "RIADFT14",
-            null,
-            null
+            "RCONFT14"
           ]
         },
         {
-          "item": "M.7.b.",
+          "item": "7.b.",
           "label": "Total liabilities of consolidated variable interest entities",
           "level": 2,
           "codes": [
-            "RIADFT15",
-            null,
-            null
+            "RCONFT15"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Credit Card Lending Specialized Items",
+      "columns": [
+        "Amount"
+      ],
+      "lines": [
+        {
+          "item": "8.",
+          "label": "Does the institution, together with affiliated institutions, have outstanding credit card receivables that exceed $500 million as of the report date, or is the institution a credit card specialty bank as defined for Uniform Bank Performance Report purposes?",
+          "level": 1,
+          "codes": [
+            "RCONFT16"
+          ]
+        },
+        {
+          "item": "8.a.",
+          "label": "Outstanding credit card fees and finance charges included in credit cards to individuals for household, family, and other personal expenditures (retail credit cards)",
+          "level": 2,
+          "codes": [
+            "RCONC391"
+          ]
+        },
+        {
+          "item": "8.b.",
+          "label": "Separate valuation allowance for uncollectible retail credit card fees and finance charges",
+          "level": 2,
+          "codes": [
+            "RCONC389"
+          ]
+        },
+        {
+          "item": "8.c.",
+          "label": "Amount of allowance for credit losses on loans and leases attributable to retail credit card fees and finance charges",
+          "level": 2,
+          "codes": [
+            "RCONC390"
+          ]
+        },
+        {
+          "item": "8.d.",
+          "label": "Uncollectible retail credit card fees and finance charges reversed against year-to-date income",
+          "level": 2,
+          "codes": [
+            "RIADC388"
           ]
         }
       ]

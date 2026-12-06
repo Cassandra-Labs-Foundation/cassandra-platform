@@ -14,14 +14,10 @@
 // accepts 5300s only through CUOnline, and the FFIEC takes Call Reports through
 // its Central Data Repository. pdf-lib is imported on demand.
 import { FORM_5300 } from './ncua5300Form';
+import { fieldKind, formatValue, isTextCode, readKeyed } from './filingFields';
 
-/** An FFIEC text box (TEXTnnnn, or a numbered one, TE01nnnn), not an amount. */
-export function isTextCode(code) {
-  return /^(TEXT|TE\d\d)/.test(code ?? '');
-}
+export { isTextCode };
 
-const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
-function money(cents) { return typeof cents === 'number' ? USD.format(cents / 100) : ''; }
 
 function longDate(iso) {
   if (!iso) return '—';
@@ -51,9 +47,11 @@ export async function buildFilingPdfBytes({
   period, instanceId, institution = 'Pynthia Banking',
   sourcedByCode = {}, keyed = {}, generatedAt = new Date(),
 } = {}) {
-  const { schedules, sectionsFor, subsectionStatus, stateMeta, formReadiness, keyedCents } = form;
-  const amount = (code, cents) => (form.countCodes.has(code) ? String(cents) : money(cents));
-  const shown = (code, v) => (v.text != null ? v.text : amount(code, v.cents));
+  const { schedules, sectionsFor, subsectionStatus, stateMeta, formReadiness } = form;
+  // A live figure is money or a count; a keyed one is read by its box's kind,
+  // the same rule the page counts with. An entry that does not read is printed
+  // as needing a fix, never dropped.
+  const shown = (code, v) => (v.invalid ? `NOT VALID: ${v.raw}` : formatValue(fieldKind(form, code), v.value));
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
 
   const doc = await PDFDocument.create();
@@ -107,10 +105,10 @@ export async function buildFilingPdfBytes({
 
   const valueFor = (code) => {
     if (!code) return null;
-    if (code in sourcedByCode) return { cents: sourcedByCode[code], live: true };
-    if (isTextCode(code)) return keyed[code] ? { text: String(keyed[code]), live: false } : null;
-    const c = keyedCents(keyed[code]);
-    return typeof c === 'number' ? { cents: c, live: false } : null;
+    if (code in sourcedByCode) return { value: sourcedByCode[code], live: true };
+    const r = readKeyed(fieldKind(form, code), keyed[code]);
+    if (!r) return null;
+    return r.invalid ? { invalid: true, raw: String(keyed[code]).slice(0, 40), live: false } : { value: r.value, live: false };
   };
 
   const ctx = { sourcedByCode, keyed };
@@ -184,17 +182,15 @@ export async function buildFilingPdfBytes({
     if (code) draw(code, CODE_X, code.length > 6 ? 6.5 : 8, mono, isTotal ? ink : faint);
     const indent = LABEL_X + (ln.level || 0) * 12;
     const labelFont = isTotal ? bold : font;
-    let label = ln.label;
     const maxLabelW = AMT_X - indent - 92;
-    if (widthOf(label, labelFont, 9.5) > maxLabelW) {
-      while (label.length > 4 && widthOf(`${label}...`, labelFont, 9.5) > maxLabelW) label = label.slice(0, -1);
-      label = `${label}...`;
-    }
-    draw(label, indent, 9.5, labelFont, isTotal ? ink : (code ? ink : muted));
+    const labelLines = wrap(ln.label, labelFont, 9.5, maxLabelW);
+    newPageIfNeeded(12 * labelLines.length + 4);
+    draw(labelLines[0] ?? '', indent, 9.5, labelFont, isTotal ? ink : (code ? ink : muted));
     if (code) {
-      if (v) right(shown(code, v), AMT_X, 9.5, isTotal ? bold : font, v.live ? green : ink);
+      if (v) right(shown(code, v), AMT_X, 9.5, isTotal ? bold : font, v.invalid ? amberInk : v.live ? green : ink);
       else right('—', AMT_X, 9.5, font, faint);
     }
+    for (const more of labelLines.slice(1)) { down(12); draw(more, indent, 9.5, labelFont, isTotal ? ink : (code ? ink : muted)); }
     down(isTotal ? 16 : 14);
   };
 
@@ -202,8 +198,11 @@ export async function buildFilingPdfBytes({
     const isTotal = !!ln.total;
     newPageIfNeeded(24);
     const indent = LABEL_X - 40 + (ln.level || 0) * 12;
-    draw(ln.label, indent, 9.5, isTotal ? bold : font, isTotal ? ink : ink);
-    down(12);
+    for (const lbl of wrap(ln.label, isTotal ? bold : font, 9.5, RIGHT - indent)) {
+      newPageIfNeeded(14);
+      draw(lbl, indent, 9.5, isTotal ? bold : font, ink);
+      down(12);
+    }
     // Compact token line of every non-null code, with value if filled.
     const tokens = [];
     (ln.codes || []).forEach((code, i) => {

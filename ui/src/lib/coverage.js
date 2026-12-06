@@ -25,6 +25,10 @@
 //                 is the core endpoint's job; here it stays undetermined and
 //                 shows only the most it could be.
 //
+// Closed accounts are left out, as the Call Report leaves them out: a closed
+// account holds no deposit to insure. Any balance a closed account still
+// shows is counted apart and disclosed, never silently dropped.
+//
 // Every row is either determined (insured and uninsured are final) or carries
 // a status and a reason; an undetermined row never shows an insured figure,
 // only the most it could be. That is the same honesty rule as the Call Report:
@@ -41,21 +45,24 @@ export const CATEGORY_LABEL = {
   single: 'Single ownership',
   retirement: 'Certain retirement accounts',
   joint: 'Joint ownership',
-  trust: 'Trust',
-  business: 'Corporation, partnership or association',
+  trust: 'Trust (revocable or irrevocable not on file)',
+  corporation_partnership_association: 'Corporation, partnership or association',
   unknown: 'Ownership category unknown',
 };
 
+// The statuses GET /deposit-insurance/coverage declares (core-api.yaml,
+// x-proposed-paths), less not_eligible, which nothing here can tell yet.
 export const STATUS = {
   determined: { label: 'Determined', tone: 'ok' },
   needs_independent_activity_review: { label: 'Needs independent-activity review', tone: 'warn' },
   needs_beneficiaries: { label: 'Beneficiaries not on file', tone: 'warn' },
   needs_co_owners: { label: 'Co-owners not on file', tone: 'warn' },
   needs_co_owner_aggregation: { label: 'Needs co-owner totals', tone: 'warn' },
-  accounts_unreadable: { label: 'Accounts could not be read', tone: 'bad' },
   unknown_category: { label: 'Entity type not on file', tone: 'muted' },
-  no_depositor: { label: 'No depositor on file', tone: 'bad' },
 };
+
+/** The accounts that hold deposits: everything but closed ones. */
+export const isHeld = (a) => a.status !== 'closed';
 
 const sum = (accounts) => accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
 
@@ -94,9 +101,11 @@ function pending(category, accounts, status, reason, maxLimitCents) {
 /**
  * One depositor's coverage, one row per ownership category it has money in.
  * `accounts` are core account rows (balance in cents) whose entity_id is
- * this entity. Returns [] for an entity with no accounts.
+ * this entity; closed ones are left out. Returns [] for an entity with no
+ * open accounts.
  */
-export function coverageForEntity(entity, accounts) {
+export function coverageForEntity(entity, allAccounts) {
+  const accounts = allAccounts.filter(isHeld);
   if (!accounts.length) return [];
   const owners = Array.isArray(entity?.owners) ? entity.owners : [];
 
@@ -126,7 +135,7 @@ export function coverageForEntity(entity, accounts) {
         'A trust is insured to $250,000 per eligible beneficiary, up to five. The core holds no beneficiaries.',
         STANDARD_MAX_CENTS * TRUST_BENEFICIARY_CAP)];
     case 'business':
-      return [pending('business', accounts, 'needs_independent_activity_review',
+      return [pending('corporation_partnership_association', accounts, 'needs_independent_activity_review',
         'Insured as its own depositor only if it is engaged in an independent activity. Until that is reviewed, it adds no coverage of its own.',
         STANDARD_MAX_CENTS)];
     default:
@@ -142,7 +151,9 @@ export function coverageForEntity(entity, accounts) {
 export function coverageBook(entities, accounts) {
   const byEntity = new Map();
   const holderless = [];
+  const closed = [];
   for (const a of accounts) {
+    if (!isHeld(a)) { closed.push(a); continue; }
     if (!a.entity_id) { holderless.push(a); continue; }
     if (!byEntity.has(a.entity_id)) byEntity.set(a.entity_id, []);
     byEntity.get(a.entity_id).push(a);
@@ -166,6 +177,9 @@ export function coverageBook(entities, accounts) {
     overLimitDepositors: 0,
     holderlessCents: sum(holderless),
     holderlessAccounts: holderless.length,
+    closedAccounts: closed.length,
+    closedWithBalance: closed.filter((a) => Number(a.balance) !== 0).length,
+    closedCents: sum(closed),
   };
   for (const d of depositors) {
     totals.balanceCents += d.balanceCents;
@@ -176,7 +190,7 @@ export function coverageBook(entities, accounts) {
     if (d.uninsuredCents > 0) totals.overLimitDepositors += 1;
   }
   totals.balanceCents += totals.holderlessCents;
-  return { depositors, holderless, totals };
+  return { depositors, holderless, closed, totals };
 }
 
 /** Roll one depositor's rows up: determined money and pending money kept apart. */
@@ -191,7 +205,8 @@ export function summarizeDepositor(entity, rows) {
       pendingCents += r.balanceCents;
     }
   }
-  const worst = rows.find((r) => r.status !== 'determined')?.status ?? 'determined';
+  // No rows (no open accounts) is no status at all, not "determined".
+  const worst = rows.length === 0 ? null : (rows.find((r) => r.status !== 'determined')?.status ?? 'determined');
   return {
     entity,
     rows,

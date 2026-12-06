@@ -48,22 +48,25 @@ async function get(path, params = {}) {
  */
 async function getAll(path, params = {}, { pageSize = 200, cap = 5000 } = {}) {
   const rows = [];
+  const seen = new Set();
   let after;
+  // hitCap: the read stopped before the end of the list, for any reason — the
+  // cap, or a server that said there is more without saying where. Callers
+  // treat it as "this is not the whole book".
   let hitCap = false;
 
   for (;;) {
     const body = await get(path, { ...params, limit: pageSize, after });
     rows.push(...(body.data ?? []));
-
-    if (rows.length >= cap) {
-      hitCap = true;
-      break;
-    }
     if (!body.pagination?.has_more) break;
+    if (rows.length >= cap) { hitCap = true; break; }
 
-    // No cursor despite has_more would loop on the same page forever.
-    if (!body.pagination.next_after) break;
-    after = body.pagination.next_after;
+    // A missing or repeated cursor would loop on the same page forever, and
+    // stopping there silently would pass a partial list off as all of it.
+    const next = body.pagination.next_after;
+    if (!next || seen.has(next)) { hitCap = true; break; }
+    seen.add(next);
+    after = next;
   }
 
   rows.hitCap = hitCap;

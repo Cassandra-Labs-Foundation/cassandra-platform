@@ -32,9 +32,11 @@ import { filingPeriod } from '../lib/ncua5300';
 import { FORM_5300 } from '../lib/ncua5300Form';
 import { FORM_051 } from '../lib/ffiec051Form';
 import { useFormValues } from '../lib/useFormValues';
-import { downloadFilingPdf, isTextCode } from '../lib/ncua5300Pdf';
+import { downloadFilingPdf } from '../lib/ncua5300Pdf';
+import { fieldKind, KIND_HINT, readKeyed } from '../lib/filingFields';
 
 const PREFS_KEY = 'callReport.myView.v1';
+const INSTANCE_KEY = 'callReport.lastInstance.v1';
 
 function formatDay(iso) {
   if (!iso) return '—';
@@ -126,8 +128,12 @@ function CallReportWorkspace({ form }) {
   const load = useCallback(async (isPoll) => {
     if (isPoll) setIsRefreshing(true);
     try {
-      setData(await fetch5300Inputs());
+      const next = await fetch5300Inputs();
+      setData(next);
       setError('');
+      // The draft is keyed by instance; remember it so a later failed read
+      // still opens the same draft.
+      if (next?.instanceId) { try { window.localStorage.setItem(INSTANCE_KEY, next.instanceId); } catch { /* private mode */ } }
     } catch (err) {
       console.error('Error loading 5300 inputs:', err);
       setError(err.message);
@@ -143,12 +149,21 @@ function CallReportWorkspace({ form }) {
     onAdvance: () => load(true),
   });
 
+  // When the read fails the drafts are still on this device: open them, with
+  // nothing live and every line keyable, under the instance last read here.
+  const fallback = useMemo(() => {
+    if (data || !error) return null;
+    let instanceId = null;
+    try { instanceId = window.localStorage.getItem(INSTANCE_KEY); } catch { /* private mode */ }
+    return { instanceId, accounts: [], history: [], truncated: true, unreadable: true };
+  }, [data, error]);
+
   const merged = useMemo(
     () =>
-      data && live
+      !data ? fallback : data && live
         ? { ...data, fboPositionCents: live.fboCents, lastSeq: live.seq, updatedAt: live.eventAt, history: live.history.length ? live.history : data.history, stale: live.stale }
         : data,
-    [data, live],
+    [data, live, fallback],
   );
 
   // Live figures only from a complete read: a capped account list would file
@@ -204,7 +219,7 @@ function CallReportWorkspace({ form }) {
       title={form.pageTitle}
       subtitle={subtitle}
       actions={
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-1.5 text-sm text-slate-500">
             Quarter
             <select
@@ -249,17 +264,17 @@ function CallReportWorkspace({ form }) {
         </div>
       )}
 
-      {merged?.truncated && (
+      {merged?.truncated && !merged.unreadable && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
           <h3 className="font-medium text-red-800">The account read was cut short</h3>
           <p className="text-sm text-red-600 mt-0.5">
-            The core returned more accounts than this page reads, so no figure is filled from it: a part of the book would
+            The core returned more accounts than this page reads, or stopped paging before the end, so no figure is filled from it: a part of the book would
             file as if it were all of it. Every line is keyable.
           </p>
         </div>
       )}
 
-      {!isOpenPeriod && merged && !merged.truncated && (
+      {!isOpenPeriod && merged && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-sm text-amber-900">
           {period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} has closed. The core keeps no balance history, so its
           quarter-end figures cannot be read today; every line of this draft is keyed. Live figures fill only the open quarter.
@@ -284,7 +299,18 @@ function CallReportWorkspace({ form }) {
           pdfError={pdfError}
         />
       ) : (
-        <MyViewTab form={form} data={merged} sourcedByCode={liveSourced} prefs={prefs} toggle={toggle} />
+        <MyViewTab
+          form={form}
+          data={merged}
+          sourcedByCode={liveSourced}
+          prefs={prefs}
+          toggle={toggle}
+          note={merged.unreadable
+            ? 'The core could not be read, so there is nothing live to show.'
+            : !isOpenPeriod
+              ? `My view shows the core as it is today, in the open quarter (${periods.current.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')}). None of it is ${period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')}'s quarter-end figures, which are keyed on the Filing tab.`
+              : null}
+        />
       )}
     </MainLayout>
   );
@@ -612,18 +638,48 @@ function SectionTable({ form, sec, sourcedByCode, keyed, setValue }) {
   );
 }
 
-function AmountInput({ code, keyed, setValue }) {
-  const text = isTextCode(code);
+function AmountInput({ form, code, keyed, setValue }) {
+  const kind = fieldKind(form, code);
+  const stored = keyed[code] ?? '';
+  // Controlled, and kept in step with the saved draft, so Clear empties it.
+  const [draft, setDraft] = useState(stored);
+  useEffect(() => { setDraft(stored); }, [stored]);
+  const read = readKeyed(kind, draft);
+  const invalid = !!read?.invalid;
+  if (kind === 'yesno') {
+    return (
+      <select
+        aria-label={`${code} (Yes or No)`}
+        value={read && !invalid ? read.value : ''}
+        onChange={(e) => { setDraft(e.target.value); setValue(code, e.target.value); }}
+        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-200"
+      >
+        <option value="">—</option>
+        <option value="Yes">Yes</option>
+        <option value="No">No</option>
+      </select>
+    );
+  }
+  const text = kind === 'text';
   return (
-    <input
-      type="text"
-      inputMode={text ? 'text' : 'decimal'}
-      aria-label={code}
-      defaultValue={keyed[code] ?? ''}
-      onBlur={(e) => setValue(code, e.target.value)}
-      placeholder={text ? 'text' : '—'}
-      className="w-28 rounded-md border border-transparent bg-transparent px-2 py-1 text-right text-sm tabular-nums text-slate-900 placeholder:text-slate-300 hover:border-slate-200 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-200"
-    />
+    <span className="inline-flex flex-col items-end">
+      <span className="inline-flex items-center">
+        <input
+          type="text"
+          inputMode={text ? 'text' : 'decimal'}
+          aria-label={code}
+          aria-invalid={invalid || undefined}
+          title={invalid ? `Not read: enter ${KIND_HINT[kind]}` : undefined}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={(e) => setValue(code, e.target.value)}
+          placeholder={text ? 'text' : '—'}
+          className={`w-28 rounded-md border px-2 py-1 text-right text-sm tabular-nums text-slate-900 placeholder:text-slate-300 focus:bg-white focus:outline-none focus:ring-1 ${invalid ? 'border-rose-300 bg-rose-50 focus:border-rose-400 focus:ring-rose-200' : 'border-transparent bg-transparent hover:border-slate-200 focus:border-indigo-400 focus:ring-indigo-200'}`}
+        />
+        {kind === 'percent' && <span className="ml-1 text-xs text-slate-400">%</span>}
+      </span>
+      {invalid && <span className="mt-0.5 text-[11px] text-rose-700">Enter {KIND_HINT[kind]}</span>}
+    </span>
   );
 }
 
@@ -653,7 +709,7 @@ function SingleRow({ form, ln, sourcedByCode, keyed, setValue }) {
         <span className={`${isTotal ? 'font-semibold text-slate-800' : isHeader ? 'font-medium text-slate-600' : 'text-slate-700'}`}>{ln.label}</span>
       </td>
       <td className="w-44 py-2 pr-5 text-right align-top">
-        {isHeader ? null : sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput code={code} keyed={keyed} setValue={setValue} />}
+        {isHeader ? null : sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} />}
       </td>
     </tr>
   );
@@ -677,7 +733,7 @@ function MultiRow({ form, ln, columns, sourcedByCode, keyed, setValue }) {
             {!code ? <span className="text-slate-200">·</span> : (
               <div className="flex flex-col items-end">
                 <span className="font-mono text-[9px] leading-none text-slate-300">{code}</span>
-                {sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput code={code} keyed={keyed} setValue={setValue} />}
+                {sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} />}
               </div>
             )}
           </td>
@@ -689,13 +745,20 @@ function MultiRow({ form, ln, columns, sourcedByCode, keyed, setValue }) {
 
 // ──────────────────────────────────────────────────────────── my view tab
 
-function MyViewTab({ form, data, sourcedByCode, prefs, toggle }) {
+function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
   const rows = data.history ?? [];
   const shareCodes = form.deposits.breakdown.filter(([c]) => (sourcedByCode[c] ?? 0) > 0);
   const open = data.accounts.filter((a) => a.status === 'open').length;
 
+  if (data.unreadable) {
+    return <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">{note}</div>;
+  }
+
   return (
     <div className="space-y-5">
+      {note && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{note}</div>
+      )}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <div className="mb-2 text-sm font-medium text-slate-700">Show</div>
         <div className="flex flex-wrap gap-2">

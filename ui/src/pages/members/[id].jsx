@@ -223,11 +223,11 @@ export default function MemberProfile() {
     if (!entity || !profile) return null;
     if (profile.accountsError || profile.accountsTruncated) {
       return {
-        status: 'accounts_unreadable', rows: [], uninsuredCents: 0,
+        status: null, rows: [], uninsuredCents: 0,
         error: profile.accountsError || 'The account list was cut short.',
       };
     }
-    const raw = profile.accounts.map((a) => ({ id: a.id, balance: a.balanceCents, account_type: a.type }));
+    const raw = profile.accounts.map((a) => ({ id: a.id, balance: a.balanceCents, account_type: a.type, status: a.status }));
     return summarizeDepositor(entity, coverageForEntity(entity, raw));
   }, [entity, profile]);
   const isPerson = entity?.type === 'person';

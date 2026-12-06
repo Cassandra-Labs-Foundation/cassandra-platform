@@ -16,7 +16,7 @@ import { Briefcase, Info, KeyRound, Search } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
 import { EntityLink, StatusChip, TabRow, TypeChip } from '../components/coverage/CoverageParts';
 import { fetchDepositBook, formatCents } from '../lib/api';
-import { coverageForEntity, summarizeDepositor } from '../lib/coverage';
+import { coverageForEntity, isHeld, summarizeDepositor } from '../lib/coverage';
 import { useCharter } from '../lib/context/CharterContext';
 
 const TYPES = [
@@ -49,7 +49,8 @@ export default function BusinessBanking() {
     if (!book) return [];
     const byEntity = new Map();
     for (const a of book.accounts) {
-      if (!a.entity_id) continue;
+      // Closed accounts hold nothing; the Call Report and coverage leave them out too.
+      if (!a.entity_id || !isHeld(a)) continue;
       if (!byEntity.has(a.entity_id)) byEntity.set(a.entity_id, []);
       byEntity.get(a.entity_id).push(a);
     }
@@ -91,6 +92,15 @@ export default function BusinessBanking() {
         <div className="rounded-lg border border-slate-200 bg-white p-6 text-slate-500">Reading every entity and account…</div>
       )}
 
+      {book?.truncated && (
+        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3">
+          <h3 className="font-medium text-red-800">The read stopped before the end</h3>
+          <p className="mt-1 text-sm text-red-700">
+            The core did not return every entity and account, so this list, its counts and its balances are incomplete.
+          </p>
+        </div>
+      )}
+
       {book && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -128,7 +138,7 @@ export default function BusinessBanking() {
               />
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" checked={withAccounts} onChange={(e) => setWithAccounts(e.target.checked)} />
-                With accounts only
+                With open accounts only
               </label>
               <label className="relative ml-auto">
                 <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -154,7 +164,7 @@ export default function BusinessBanking() {
                       <th className="px-4 py-2 font-medium">Status</th>
                       <th className="px-4 py-2 font-medium">Owners on file</th>
                       <th className="px-4 py-2 font-medium">Who can act</th>
-                      <th className="px-4 py-2 font-medium text-right">Accounts</th>
+                      <th className="px-4 py-2 font-medium text-right">Open accounts</th>
                       <th className="px-4 py-2 font-medium text-right">Balance</th>
                       <th className="px-4 py-2 font-medium">{t.insurance.Kind}</th>
                     </tr>
@@ -177,7 +187,7 @@ export default function BusinessBanking() {
                           <td className="px-4 py-2.5 text-right tabular-nums">{accounts.length}</td>
                           <td className="px-4 py-2.5 text-right tabular-nums">{formatCents(coverage.balanceCents)}</td>
                           <td className="px-4 py-2.5">
-                            {accounts.length ? <StatusChip status={coverage.status} overLimit={coverage.uninsuredCents > 0} /> : <span className="text-slate-400">No accounts</span>}
+                            {accounts.length ? <StatusChip status={coverage.status} overLimit={coverage.uninsuredCents > 0} /> : <span className="text-slate-400">No open accounts</span>}
                           </td>
                         </tr>
                       );

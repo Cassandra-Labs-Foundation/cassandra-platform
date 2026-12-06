@@ -48,7 +48,59 @@ SCHEDULES = {
     "RC-O": "Other Data for Deposit Insurance Assessments",
     "RC-R": "Regulatory Capital",
     "RC-T": "Fiduciary and Related Services",
+    "SU": "Supplemental Information",
 }
+
+# Schedule SU (form pages 64-65). Its Yes/No indicator layout does not survive
+# the text extraction (the RCON/RIAD column heads float between items), so it
+# is transcribed here item by item from the form, prefix included. A "Yes"
+# answer to an indicator question means its lettered items must be filled.
+SU_SECTIONS = [
+    ("Derivatives", [
+        ("1.", "Does the institution have any derivative contracts?", "RCONFT00"),
+        ("1.a.", "Total gross notional amount of interest rate derivatives held for trading", "RCONA126"),
+        ("1.b.", "Total gross notional amount of all other derivatives held for trading", "RCONFT01"),
+        ("1.c.", "Total gross notional amount of interest rate derivatives not held for trading", "RCON8725"),
+        ("1.d.", "Total gross notional amount of all other derivatives not held for trading", "RCONFT02"),
+    ]),
+    ("1–4 Family Residential Mortgage Banking Activities", [
+        ("2.", "For the two calendar quarters preceding the current calendar quarter, did the institution meet one or both of the mortgage banking activity thresholds (quarterly sales of 1–4 family residential mortgage loans, or such loans held for sale or trading at quarter-end, over $10 million)?", "RCONFT03"),
+        ("2.a.", "Principal amount of 1–4 family residential mortgage loans sold during the quarter", "RCONFT04"),
+        ("2.b.", "Quarter-end amount of 1–4 family residential mortgage loans held for sale or trading", "RCONFT05"),
+    ]),
+    ("Assets and Liabilities Measured at Fair Value on a Recurring Basis", [
+        ("3.", "Does the institution use the fair value option to measure any of its assets or liabilities?", "RCONFT06"),
+        ("3.a.", "Aggregate amount of fair value option assets", "RCONHK18"),
+        ("3.b.", "Aggregate amount of fair value option liabilities", "RCONHK19"),
+        ("3.c.", "Year-to-date net gains (losses) recognized in earnings on fair value option assets", "RIADF551"),
+        ("3.d.", "Year-to-date net gains (losses) recognized in earnings on fair value option liabilities", "RIADF553"),
+    ]),
+    ("Servicing, Securitization and Asset Sale Activities", [
+        ("4.", "Does the institution have any assets it has sold and securitized with servicing retained or with recourse or other seller-provided credit enhancements?", "RCONFT07"),
+        ("4.a.", "Total outstanding principal balance of assets sold and securitized by the reporting institution with servicing retained or with recourse or other seller-provided credit enhancements", "RCONFT08"),
+        ("5.", "Does the institution have any assets it has sold with recourse or other seller-provided credit enhancements but has not securitized?", "RCONFT09"),
+        ("5.a.", "Total outstanding principal balance of assets sold by the reporting institution with recourse or other seller-provided credit enhancements, but not securitized by the reporting institution", "RCONFT10"),
+        ("6.", "Does the institution service any closed-end 1–4 family residential mortgage loans for others or does it service more than $10 million of other financial assets for others?", "RCONFT11"),
+        ("6.a.", "Total outstanding principal balance of closed-end 1–4 family residential mortgage loans serviced for others plus the total outstanding principal balance of other financial assets serviced for others if more than $10 million", "RCONFT12"),
+    ]),
+    ("Variable Interest Entities", [
+        ("7.", "Does the institution have any consolidated variable interest entities?", "RCONFT13"),
+        ("7.a.", "Total assets of consolidated variable interest entities", "RCONFT14"),
+        ("7.b.", "Total liabilities of consolidated variable interest entities", "RCONFT15"),
+    ]),
+    ("Credit Card Lending Specialized Items", [
+        ("8.", "Does the institution, together with affiliated institutions, have outstanding credit card receivables that exceed $500 million as of the report date, or is the institution a credit card specialty bank as defined for Uniform Bank Performance Report purposes?", "RCONFT16"),
+        ("8.a.", "Outstanding credit card fees and finance charges included in credit cards to individuals for household, family, and other personal expenditures (retail credit cards)", "RCONC391"),
+        ("8.b.", "Separate valuation allowance for uncollectible retail credit card fees and finance charges", "RCONC389"),
+        ("8.c.", "Amount of allowance for credit losses on loans and leases attributable to retail credit card fees and finance charges", "RCONC390"),
+        ("8.d.", "Uncollectible retail credit card fees and finance charges reversed against year-to-date income", "RIADC388"),
+    ]),
+]
+
+# Boxes that are not dollar amounts. Ratios on RC-R are percentages; an
+# indicator question is a Yes or a No.
+PERCENT_CODES = {"RCOA7204", "RCOAP793", "RCOA7206", "RCOA7205", "RCOAH311"}
+QUESTION_RE = re.compile(r"\b(Does|Did|Has|Is|Do)\b[^?]*\?|enter .1. for Yes", re.I)
 
 PREFIXES = ("RCON", "RIAD", "RCOA", "RCOW", "RCFD", "TEXT")
 SCHED_RE = re.compile(r"^Schedule (R[CI](?:-[A-Z])?)—(.*)$")
@@ -162,7 +214,7 @@ def parse(lines):
             continue
         if sched is None:
             continue
-        if line.startswith("Schedule SU") or line.startswith("Optional Narrative"):
+        if stripped.startswith("Schedule SU") or stripped.startswith("Optional Narrative"):
             sched = None
             continue
         if PAGE_RE.search(line) or re.fullmatch(r"\d\d/\d{4}", stripped) or stripped == "FFIEC 051":
@@ -371,6 +423,24 @@ def main(path):
                     l["codes"][i] = f"TE{n:02d}{c[4:]}"
                     if l["label"].startswith("Other (describe"):
                         l["label"] = f"Entry {n} (text)"
+    # Schedule SU, transcribed (see SU_SECTIONS).
+    shell["SU"] = [
+        {"title": title, "columns": ["Amount"],
+         "lines": [{"item": ref, "label": label, "level": ref_level(ref), "codes": [code]} for ref, label, code in rows]}
+        for title, rows in SU_SECTIONS
+    ]
+    # What kind of box each code is, where it is not a dollar amount.
+    kinds = {}
+    for v in shell.values():
+        for sec in v:
+            for l in sec["lines"]:
+                for c in l["codes"]:
+                    if not c or c.startswith(("TEXT", "TE0", "TE1")):
+                        continue
+                    if c in PERCENT_CODES:
+                        kinds[c] = "percent"
+                    elif QUESTION_RE.search(l["label"]) and c == l["codes"][0]:
+                        kinds[c] = "yesno"
     n_lines = sum(1 for v in shell.values() for s in v for l in s["lines"] if l["codes"])
     n_codes = len({c for v in shell.values() for s in v for l in s["lines"] for c in l["codes"] if c})
     print("// GENERATED by ui/scripts/gen_ffiec051_shell.py — do not hand-edit.")
@@ -384,6 +454,10 @@ def main(path):
     print(f"export const SHELL_FORM = {json.dumps(FORM, indent=2)};")
     print()
     print(f"export const SHELL_COUNTS = {json.dumps({'lines': n_lines, 'codes': n_codes, 'schedules': len(shell)})};")
+    print()
+    print("// Boxes that are not dollar amounts: 'percent' (a ratio) or 'yesno' (an")
+    print("// indicator question). Text boxes are told apart by their TEXT/TEnn prefix.")
+    print(f"export const SHELL_KINDS = {json.dumps(dict(sorted(kinds.items())), indent=2)};")
     print()
     print(f"export const SHELL_SECTIONS = {json.dumps(shell, indent=2, ensure_ascii=False)};")
 

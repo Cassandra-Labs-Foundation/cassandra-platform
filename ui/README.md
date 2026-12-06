@@ -55,12 +55,23 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   never pooled across entities. A business (no independent-activity review in
   the core), a trust (no beneficiaries) and a joint entity (each co-owner's
   interests must be added up across every joint entity they are in) stay "not
-  determined" and show only the most they could be insured for.
+  determined" and show only the most they could be insured for. Closed
+  accounts are left out, as the Call Report leaves them out; the page says
+  how many there are and what balance they still show.
 - The Call Report reads every account (it files nothing from a capped read)
   and has a quarter selector: the open quarter fills live, the closed one is
   keyed only, because the core keeps no quarter-end balances. FFIEC 051
   RC-O Memorandum item 1 (accounts by size) is keyed, since it needs accrued
-  interest the core does not hold.
+  interest the core does not hold. Schedule SU (supplemental information) is
+  transcribed item by item in the generator, because its Yes/No layout does
+  not survive text extraction.
+- Every keyed box is read by its kind (`lib/filingFields.js`): dollars,
+  counts, percentages (RC-R's ratios), Yes/No (indicator questions) or text.
+  An entry that does not read is flagged on the line, counted as "to fix" in
+  the schedule's status rather than as filled, and printed as not valid in
+  the PDF. The generator writes each code's kind into `SHELL_KINDS`.
+- If the core cannot be read, the page still opens the drafts saved on this
+  device (under the instance it last read), with nothing filled live.
 - Computed in the browser from every entity and account (`fetchDepositBook`,
   about 60 pages, cached for a minute) until the core serves the proposed
   `GET /deposit-insurance/coverage`.
