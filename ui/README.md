@@ -100,6 +100,23 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   not valid is no figure, and the check says it cannot tell. The narrative
   statement is capped at the form's 750 characters, with a counter. Pickers show what each
   code means (RC M.1's audit statements).
+- Every line shows its official item number ("5.a."), on screen and in the
+  PDF. RC-R Part II is split by what its columns mean: the balance sheet
+  (items 1-11: A totals from Schedule RC, B adjustments), derivatives and
+  off-balance-sheet items (12-22: A face, notional or other amount, B credit
+  equivalent amount, each line with the form's credit conversion factor),
+  totals by risk weight (23-25: C-Q only) and risk-weighted assets (26-31:
+  one amount). C-Q are the risk weights 0% to 1250%, R-S other approaches,
+  T-U SSFA and gross-up. Item 5's heading and item 24's place are restored,
+  and the memoranda are split the same way.
+- Open follow-ups, accepted by Lorenzo for the 2026-12-05 push (review of
+  331f38b): RC-R Part I items 32-38.c and 53/54 instructions are not placed;
+  the PDF's multi-column rows still print codes in Courier, so non-Latin
+  letters there transliterate; an owner's single-ownership coverage is shown
+  determined while their business's independent-activity review is pending;
+  `@pdf-lib/fontkit`'s MIT notice is not bundled with the fonts; the
+  narrative's 750-character check trims spaces but its counter does not, and
+  RI-E item 7's explanation (TEXT4769) has no 750 cap.
 - If the core cannot be read, the page still opens the drafts saved on this
   device (under the instance it last read), with nothing filled live.
 - Computed in the browser from every entity and account (`fetchDepositBook`,

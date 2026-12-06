@@ -6699,27 +6699,27 @@ export const SHELL_SECTIONS = {
     {
       "title": "Part II. Risk-Weighted Assets",
       "columns": [
-        "Column A",
-        "Column B",
-        "Column C",
-        "Column D",
-        "Column E",
-        "Column F",
-        "Column G",
-        "Column H",
-        "Column I",
-        "Column J",
-        "Column K",
-        "Column L",
-        "Column M",
-        "Column N",
-        "Column O",
-        "Column P",
-        "Column Q",
-        "Column R",
-        "Column S",
-        "Column T",
-        "Column U"
+        "A Totals from Schedule RC",
+        "B Adjustments to A",
+        "C 0%",
+        "D 2%",
+        "E 4%",
+        "F 10%",
+        "G 20%",
+        "H 50%",
+        "I 100%",
+        "J 150%",
+        "K 250%",
+        "L 300%",
+        "M 400%",
+        "N 600%",
+        "O 625%",
+        "P 937.5%",
+        "Q 1250%",
+        "R Other approaches: exposure",
+        "S Other approaches: risk-weighted",
+        "T SSFA",
+        "U Gross-up"
       ],
       "lines": [
         {
@@ -7424,10 +7424,38 @@ export const SHELL_SECTIONS = {
             null,
             null
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Part II. Derivatives, off-balance sheet items and other items subject to risk weighting",
+      "columns": [
+        "A Face, notional or other amount",
+        "B Credit equivalent amount",
+        "C 0%",
+        "D 2%",
+        "E 4%",
+        "F 10%",
+        "G 20%",
+        "H 50%",
+        "I 100%",
+        "J 150%",
+        "K 250%",
+        "L 300%",
+        "M 400%",
+        "N 600%",
+        "O 625%",
+        "P 937.5%",
+        "Q 1250%",
+        "R Other approaches: exposure",
+        "S Other approaches: risk-weighted",
+        "T SSFA",
+        "U Gross-up"
+      ],
+      "lines": [
         {
           "item": "12.",
-          "label": "Financial standby letters of credit",
+          "label": "Financial standby letters of credit (credit conversion factor 1.0)",
           "level": 1,
           "codes": [
             "RCOND991",
@@ -7451,11 +7479,12 @@ export const SHELL_SECTIONS = {
             null,
             null,
             null
-          ]
+          ],
+          "note": "Items 1 through 25 (column A through column U, as applicable) are to be completed semiannually in the June and December reports only. Institutions that entered \"1\" for Yes in Schedule RC-R, Part I, item 31.a, do not have to complete Schedule RC-R, Part II."
         },
         {
           "item": "13.",
-          "label": "Performance standby letters of credit and transaction-related contingent items",
+          "label": "Performance standby letters of credit and transaction-related contingent items (credit conversion factor 0.5)",
           "level": 1,
           "codes": [
             "RCOND997",
@@ -7483,7 +7512,7 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "14.",
-          "label": "Commercial and similar letters of credit with an original maturity of one year or less",
+          "label": "Commercial and similar letters of credit with an original maturity of one year or less (credit conversion factor 0.2)",
           "level": 1,
           "codes": [
             "RCONG606",
@@ -7511,7 +7540,7 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "15.",
-          "label": "Retained recourse on small business obligations sold with recourse",
+          "label": "Retained recourse on small business obligations sold with recourse (credit conversion factor 1.0)",
           "level": 1,
           "codes": [
             "RCONG612",
@@ -7539,7 +7568,7 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "16.",
-          "label": "Repo-style transactions",
+          "label": "Repo-style transactions (credit conversion factor 1.0)",
           "level": 1,
           "codes": [
             "RCONS515",
@@ -7567,7 +7596,7 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "17.",
-          "label": "All other off-balance sheet liabilities",
+          "label": "All other off-balance sheet liabilities (credit conversion factor 1.0)",
           "level": 1,
           "codes": [
             "RCONG618",
@@ -7601,7 +7630,7 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "18.a.",
-          "label": "Original maturity of one year or less",
+          "label": "Original maturity of one year or less (credit conversion factor 0.2)",
           "level": 2,
           "codes": [
             "RCONS525",
@@ -7629,7 +7658,7 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "18.b.",
-          "label": "Original maturity exceeding one year",
+          "label": "Original maturity exceeding one year (credit conversion factor 0.5)",
           "level": 2,
           "codes": [
             "RCONG624",
@@ -7657,7 +7686,7 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "19.",
-          "label": "Unconditionally cancelable commitments",
+          "label": "Unconditionally cancelable commitments (credit conversion factor 0.0)",
           "level": 1,
           "codes": [
             "RCONS540",
@@ -7766,14 +7795,34 @@ export const SHELL_SECTIONS = {
             null,
             null
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Part II. Totals by risk-weight category",
+      "columns": [
+        "C 0%",
+        "D 2%",
+        "E 4%",
+        "F 10%",
+        "G 20%",
+        "H 50%",
+        "I 100%",
+        "J 150%",
+        "K 250%",
+        "L 300%",
+        "M 400%",
+        "N 600%",
+        "O 625%",
+        "P 937.5%",
+        "Q 1250%"
+      ],
+      "lines": [
         {
           "item": "23.",
           "label": "Total assets, derivatives, off-balance sheet items, and other items subject to risk weighting by risk- weight category (for each of columns C through P, sum of items 11 through 22; for column Q, sum of items 10 through 22)",
           "level": 1,
           "codes": [
-            null,
-            null,
             "RCONG630",
             "RCONS558",
             "RCONS559",
@@ -7788,12 +7837,9 @@ export const SHELL_SECTIONS = {
             "RCONS565",
             "RCONS566",
             "RCONS567",
-            "RCONS568",
-            null,
-            null,
-            null,
-            null
-          ]
+            "RCONS568"
+          ],
+          "note": "Items 1 through 25 (column A through column U, as applicable) are to be completed semiannually in the June and December reports only. Institutions that entered \"1\" for Yes in Schedule RC-R, Part I, item 31.a, do not have to complete Schedule RC-R, Part II."
         },
         {
           "item": "24.",
@@ -7806,8 +7852,6 @@ export const SHELL_SECTIONS = {
           "label": "Risk-weighted assets by risk-weight category (for each column, item 23 multiplied by item 24)",
           "level": 1,
           "codes": [
-            null,
-            null,
             "RCONG634",
             "RCONS569",
             "RCONS570",
@@ -7822,39 +7866,23 @@ export const SHELL_SECTIONS = {
             "RCONS576",
             "RCONS577",
             "RCONS578",
-            "RCONS579",
-            null,
-            null,
-            null,
-            null
+            "RCONS579"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Part II. Risk-weighted assets",
+      "columns": [
+        "Totals"
+      ],
+      "lines": [
         {
           "item": "26.",
           "label": "Risk-weighted assets base for purposes of calculating the adjusted allowances for credit losses (AACL) 1.25 percent threshold",
           "level": 1,
           "codes": [
-            "RCONS580",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
+            "RCONS580"
           ],
           "note": "Items 26 through 31 are to be completed quarterly."
         },
@@ -7863,27 +7891,7 @@ export const SHELL_SECTIONS = {
           "label": "Standardized market-risk weighted assets (applicable only to banks that are covered by the market risk capital rules)",
           "level": 1,
           "codes": [
-            "RCONS581",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
+            "RCONS581"
           ]
         },
         {
@@ -7891,27 +7899,7 @@ export const SHELL_SECTIONS = {
           "label": "Risk-weighted assets before deductions for excess AACL1 and allocated transfer risk reserve",
           "level": 1,
           "codes": [
-            "RCONB704",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
+            "RCONB704"
           ]
         },
         {
@@ -7919,27 +7907,7 @@ export const SHELL_SECTIONS = {
           "label": "LESS: Excess AACL1",
           "level": 1,
           "codes": [
-            "RCONA222",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
+            "RCONA222"
           ]
         },
         {
@@ -7947,27 +7915,7 @@ export const SHELL_SECTIONS = {
           "label": "LESS: Allocated transfer risk reserve",
           "level": 1,
           "codes": [
-            "RCON3128",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
+            "RCON3128"
           ]
         },
         {
@@ -7975,27 +7923,7 @@ export const SHELL_SECTIONS = {
           "label": "Total risk-weighted assets (item 28 minus items 29 and 30)",
           "level": 1,
           "codes": [
-            "RCONG641",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
+            "RCONG641"
           ]
         }
       ]

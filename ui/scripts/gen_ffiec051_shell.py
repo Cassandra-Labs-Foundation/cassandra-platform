@@ -577,6 +577,46 @@ def main(path):
         f24["label"] = "Risk-weight factor (the percentage at the head of each of columns C through Q)"
         rows.insert(next(n for n, l in enumerate(rows) if l["item"] == "25."), f24)
         sec["lines"] = rows
+    # Part II's columns mean different things by block (form pages 46-58), so
+    # each block is a section with its own headings: the balance sheet (items
+    # 1-11: A totals from Schedule RC, B adjustments); derivatives and
+    # off-balance-sheet items (12-22: A face, notional or other amount, B
+    # credit equivalent amount, with the credit conversion factor the form
+    # prints between them); the totals by risk-weight category (23-25: columns
+    # C-Q only); and the risk-weighted asset totals (26-31: one amount each).
+    WEIGHTS = ["0%", "2%", "4%", "10%", "20%", "50%", "100%", "150%", "250%", "300%", "400%", "600%", "625%", "937.5%", "1250%"]
+    RISK = [f"{chr(67 + i)} {w}" for i, w in enumerate(WEIGHTS)]
+    OTHER = ["R Other approaches: exposure", "S Other approaches: risk-weighted", "T SSFA", "U Gross-up"]
+    CCF = {"12.": "1.0", "13.": "0.5", "14.": "0.2", "15.": "1.0", "16.": "1.0", "17.": "1.0", "18.a.": "0.2", "18.b.": "0.5", "19.": "0.0"}
+    for i, sec in enumerate(shell["RC-R"]):
+        if sec["title"] != "Part II. Risk-Weighted Assets":
+            continue
+        rows = sec["lines"]
+        def at(item):
+            return next(n for n, l in enumerate(rows) if l["item"] == item)
+        a, b, c, d = at("12."), at("23."), at("26."), len(rows)
+        # the "Unused commitments" heading sits just above 18.a, inside 12-22
+        bal, obs, tot, rwa = rows[:a], rows[a:b], rows[b:c], rows[c:d]
+        for l in obs:
+            if l["item"] in CCF:
+                l["label"] += f" (credit conversion factor {CCF[l['item']]})"
+        for l in tot:
+            l["codes"] = l["codes"][2:17] if l["codes"] else []
+        for l in rwa:
+            l["codes"] = l["codes"][:1]
+        semi = rows[0].get("note", "")
+        if semi:
+            obs[0]["note"] = (semi + " " + obs[0].get("note", "")).strip()
+            tot[0]["note"] = (semi + " " + tot[0].get("note", "")).strip()
+        sec["lines"] = bal
+        sec["columns"] = ["A Totals from Schedule RC", "B Adjustments to A"] + RISK + OTHER
+        shell["RC-R"][i + 1:i + 1] = [
+            {"title": "Part II. Derivatives, off-balance sheet items and other items subject to risk weighting",
+             "columns": ["A Face, notional or other amount", "B Credit equivalent amount"] + RISK + OTHER, "lines": obs},
+            {"title": "Part II. Totals by risk-weight category", "columns": RISK, "lines": tot},
+            {"title": "Part II. Risk-weighted assets", "columns": ["Totals"], "lines": rwa},
+        ]
+        break
     # Part II's memoranda: items 2 and 3 are split by remaining maturity
     # (columns A-C); items 1 and 4 are one amount each. One section each way,
     # so a column heading never sits over a box it does not describe.
