@@ -109,7 +109,8 @@ export default function BusinessBanking() {
                 <Briefcase size={16} className="mt-0.5 shrink-0 text-slate-400" />
                 <p>
                   <span className="font-medium text-slate-800">From the core:</span> each entity, its
-                  type, its owners with their percentages, and every account it holds. Coverage is
+                  type, how many owners are on file and what share of it they account for
+                  (each owner by name on the entity's page), and every account it holds. Coverage is
                   computed per entity and never pooled across entities; a business stays
                   &ldquo;not determined&rdquo; until its independent-activity review is on record.
                 </p>

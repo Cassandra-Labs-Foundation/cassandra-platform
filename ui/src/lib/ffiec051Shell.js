@@ -4,7 +4,7 @@
 // September 30, 2026 (form revised 09/2026, approval expires January 31, 2027).
 // Each schedule carries its sections; each line its item number, label, indent
 // level, and the MDRM code in each column (null where the form has no box).
-// Coverage: 790 line items, 1401 MDRM codes across 19 schedules.
+// Coverage: 792 line items, 1403 MDRM codes across 20 schedules.
 
 export const SHELL_FORM = {
   "name": "FFIEC 051",
@@ -13,7 +13,7 @@ export const SHELL_FORM = {
   "sha256": "5e0f19d9347d5ca2386a958616c4f88efc4d746f8b5130ff622156c28fa1e3bd"
 };
 
-export const SHELL_COUNTS = {"lines": 790, "codes": 1401, "schedules": 19};
+export const SHELL_COUNTS = {"lines": 792, "codes": 1403, "schedules": 20};
 
 // Boxes that are not dollar amounts: 'percent' (a ratio) or 'yesno' (an
 // indicator question). Text boxes are told apart by their TEXT/TEnn prefix.
@@ -27,6 +27,7 @@ export const SHELL_KINDS = {
   "RCOANC99": "yesno",
   "RCOAP793": "percent",
   "RCOAP838": "yesno",
+  "RCON4088": "yesno",
   "RCON5562": "count",
   "RCON5563": "count",
   "RCON5564": "count",
@@ -44,9 +45,11 @@ export const SHELL_KINDS = {
   "RCON5586": "count",
   "RCON5588": "count",
   "RCON6165": "count",
-  "RCON6724": "count",
+  "RCON6724": "code",
   "RCON6860": "yesno",
+  "RCON6979": "yesno",
   "RCON6999": "yesno",
+  "RCON8678": "date",
   "RCONA345": "yesno",
   "RCONA346": "yesno",
   "RCONB569": "yesno",
@@ -96,27 +99,11 @@ export const SHELL_KINDS = {
   "RCONJ258": "count",
   "RCONJ261": "count",
   "RCONJ262": "count",
-  "RCONJ264": "count",
-  "RCONJ267": "count",
-  "RCONJ270": "count",
-  "RCONJ273": "count",
-  "RCONJ276": "count",
-  "RCONJ279": "count",
-  "RCONJ282": "count",
-  "RCONJ285": "count",
-  "RCONJ288": "count",
-  "RCONJ291": "count",
-  "RCONJ294": "count",
-  "RCONJ297": "count",
-  "RCONJ300": "count",
-  "RCONJ303": "count",
-  "RCONJ306": "count",
-  "RCONJ309": "count",
   "RCONJ312": "count",
   "RCONJ313": "count",
   "RCONK656": "yesno",
   "RCONK659": "yesno",
-  "RCONL133": "yesno",
+  "RCONL133": "code",
   "RCONL135": "yesno",
   "RCONLG24": "count",
   "RCONLG26": "count",
@@ -127,6 +114,7 @@ export const SHELL_KINDS = {
   "RCONPR05": "count",
   "RIAD4150": "count",
   "RIAD4769": "yesno",
+  "RIAD9106": "date",
   "RIADA530": "yesno"
 };
 
@@ -5034,7 +5022,7 @@ export const SHELL_SECTIONS = {
           "label": "Do any of the bank's Internet websites have transactional capability, i.e., allow the RCON Yes No bank's customers to execute transactions on their accounts through the website?",
           "level": 1,
           "codes": [
-            "TEXT4088"
+            "RCON4088"
           ]
         },
         {
@@ -9110,6 +9098,32 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             "RIADC388"
+          ]
+        }
+      ]
+    }
+  ],
+  "NARR": [
+    {
+      "title": "Optional Narrative Statement Concerning the Amounts Reported",
+      "columns": [
+        "Amount"
+      ],
+      "lines": [
+        {
+          "item": "",
+          "label": "Comments? (Yes if the bank submits a statement)",
+          "level": 1,
+          "codes": [
+            "RCON6979"
+          ]
+        },
+        {
+          "item": "",
+          "label": "Bank management statement (750 characters; no customer names or confidential items)",
+          "level": 1,
+          "codes": [
+            "TEXT6980"
           ]
         }
       ]

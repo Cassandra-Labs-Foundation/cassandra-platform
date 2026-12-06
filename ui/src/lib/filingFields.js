@@ -9,6 +9,8 @@
 //   count    a number of accounts (the form's count codes)
 //   percent  a ratio (RC-R's capital ratios), keyed as 5.25 for 5.25%
 //   yesno    an indicator question, Yes or No
+//   date     a date the form asks for (CCYYMMDD, or MMDD for a fiscal year-end)
+//   code     a short code from a list the form gives (1, 2, 1a, 2b ...)
 //   text     a description box (TEXTnnnn, TEnnnnnn)
 
 /** An FFIEC text box (TEXTnnnn, or a numbered one, TE01nnnn), not an amount. */
@@ -33,6 +35,11 @@ export function readKeyed(kind, raw) {
   if (blank(raw)) return null;
   const s = String(raw).trim();
   if (kind === 'text') return { value: s };
+  if (kind === 'date') {
+    const d = s.replace(/[-/\s]/g, '');
+    return /^(\d{4}|\d{8})$/.test(d) ? { value: d } : { invalid: true };
+  }
+  if (kind === 'code') return /^[0-9][0-9a-z]{0,3}$/i.test(s) ? { value: s } : { invalid: true };
   if (kind === 'yesno') {
     if (/^(y|yes|1|true)$/i.test(s)) return { value: 'Yes' };
     if (/^(n|no|0|false)$/i.test(s)) return { value: 'No' };
@@ -66,6 +73,8 @@ export const KIND_HINT = {
   count: 'a whole number',
   percent: 'a percentage, like 5.25',
   yesno: 'Yes or No',
+  date: 'the date as the form asks (CCYYMMDD, or MMDD)',
+  code: 'the code from the form’s list, like 1 or 2a',
   text: 'text',
 };
 

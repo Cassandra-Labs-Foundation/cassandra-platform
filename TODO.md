@@ -538,7 +538,7 @@ because no core endpoint exists for it.
       one console with a **charter setting** (`credit_union` | `bank`) that
       chooses the words staff see, the product names, and which charter-only
       pages exist (the 5300 for a credit union; an FFIEC Call Report for a
-      bank, not built). Generally applicable to any institution running the
+      bank). Generally applicable to any institution running the
       core; no institution-specific branding or data lives here.
       Done in the console since (2026-12-05): the FFIEC 051 Call Report for a
       bank, a business-banking view (entities, owners, accounts) and deposit

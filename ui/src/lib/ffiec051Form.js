@@ -86,6 +86,9 @@ export const SCHEDULES = [
   { id: 'SU', group: 'Supplemental', title: 'Supplemental Information', short: 'Supplemental',
     when: 'All banks, every quarter: each indicator question is answered Yes or No, and a Yes means its items are filled.',
     needs: 'derivatives, mortgage banking, fair value option, servicing and securitization, VIE and credit card books — the core has none of them.' },
+  { id: 'NARR', conditional: true, group: 'Supplemental', title: 'Optional Narrative Statement', short: 'Narrative',
+    when: 'Optional. A bank may submit a short public statement on its reported amounts; one that does not answers Comments? No.',
+    needs: 'nothing from the core: management writes it.' },
 ];
 
 export const STATE_META = {

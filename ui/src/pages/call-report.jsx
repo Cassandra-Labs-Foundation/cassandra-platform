@@ -145,6 +145,9 @@ function CallReportWorkspace({ form }) {
     } catch (err) {
       console.error('Error loading 5300 inputs:', err);
       setError(err.message);
+      // A failed refresh must not leave the last read standing as live
+      // figures: keep it for My view's context, but fill nothing from it.
+      setData((prev) => (prev ? { ...prev, readFailed: true } : prev));
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -177,7 +180,7 @@ function CallReportWorkspace({ form }) {
   // Live figures only from a complete read: a capped account list would file
   // a subset as if it were the whole book.
   const liveSourced = useMemo(
-    () => (merged && !merged.truncated ? form.computeSourced({ accounts: merged.accounts }) : {}),
+    () => (merged && !merged.truncated && !merged.readFailed ? form.computeSourced({ accounts: merged.accounts }) : {}),
     [merged, form],
   );
 
@@ -197,7 +200,9 @@ function CallReportWorkspace({ form }) {
   const isOpenPeriod = periodKey === 'current';
   const sourcedByCode = isOpenPeriod ? liveSourced : NO_SOURCE;
 
-  const subtitle = isOpenPeriod
+  const subtitle = isOpenPeriod && (error || merged?.truncated)
+    ? `${period.quarter} in progress · the core could not be read in full, so nothing is filled live`
+    : isOpenPeriod
     ? `${period.quarter} in progress · figures live · period closes ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)}`
     : `${period.quarter} closed ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)} · keyed figures only`;
 
@@ -674,7 +679,7 @@ function AmountInput({ form, code, keyed, setValue }) {
       <span className="inline-flex items-center">
         <input
           type="text"
-          inputMode={text ? 'text' : 'decimal'}
+          inputMode={text || kind === 'code' ? 'text' : 'decimal'}
           aria-label={code}
           aria-invalid={invalid || undefined}
           title={invalid ? `Not read: enter ${KIND_HINT[kind]}` : undefined}

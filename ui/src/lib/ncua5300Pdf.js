@@ -177,14 +177,15 @@ export async function buildFilingPdfBytes({
     const code = (ln.codes || [])[0] || null;
     const isTotal = !!ln.total;
     const v = valueFor(code);
-    newPageIfNeeded(isTotal ? 22 : 16);
-    if (isTotal) { down(2); line(ML, RIGHT, y + 11, hair, 0.6); }
-    if (code) draw(code, CODE_X, code.length > 6 ? 6.5 : 8, mono, isTotal ? ink : faint);
     const indent = LABEL_X + (ln.level || 0) * 12;
     const labelFont = isTotal ? bold : font;
     const maxLabelW = AMT_X - indent - 92;
     const labelLines = wrap(ln.label, labelFont, 9.5, maxLabelW);
-    newPageIfNeeded(12 * labelLines.length + 4);
+    // The whole line (code, every label line, value) goes on one page, so a
+    // code is never left behind at the foot of the previous page.
+    newPageIfNeeded(12 * labelLines.length + (isTotal ? 10 : 4));
+    if (isTotal) { down(2); line(ML, RIGHT, y + 11, hair, 0.6); }
+    if (code) draw(code, CODE_X, code.length > 6 ? 6.5 : 8, mono, isTotal ? ink : faint);
     draw(labelLines[0] ?? '', indent, 9.5, labelFont, isTotal ? ink : (code ? ink : muted));
     if (code) {
       if (v) right(shown(code, v), AMT_X, 9.5, isTotal ? bold : font, v.invalid ? amberInk : v.live ? green : ink);

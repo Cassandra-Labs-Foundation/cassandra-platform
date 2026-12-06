@@ -102,6 +102,13 @@ SU_SECTIONS = [
 # 8.c are RIAD on the form (page 65) and in the FFIEC mapping.
 PERCENT_CODES = {"RCOA7204", "RCOAP793", "RCOA7206", "RCOA7205", "RCOAH311"}
 QUESTION_RE = re.compile(r"\b(Does|Did|Has|Is|Do)\b[^?]*\?|enter .1. for Yes|^Indicate in the appropriate box", re.I)
+# Boxes whose format the label states: a date, or a code chosen from a list.
+KIND_OVERRIDES = {
+    "RIAD9106": "date",   # RI M.7: date of the acquisition (CCYYMMDD)
+    "RCON8678": "date",   # RC M.2: fiscal year-end date (MMDD)
+    "RCON6724": "code",   # RC M.1: number of the audit statement (1a, 1b, 2a, ...)
+    "RCONL133": "code",   # RC-M 15.a: 1 for the HOLA QTL test, 2 for the IRS DBLA test
+}
 COUNT_LABEL_RE = re.compile(r"^(Estimated )?number of\b|^Indicate in the box at the right the number", re.I)
 # Multi-column sections where a whole column counts something, by column
 # index (0 = A), from the form's column headings.
@@ -110,7 +117,7 @@ COUNT_COLUMNS = {
     ("RC-C", "Part II. Loans to Small Businesses and Small Farms"): {0},  # number of loans
 }
 COUNT_ITEM_COLUMNS = {
-    ("RC-T", "Memoranda", "M.1."): {1},  # column B, number of managed accounts
+    ("RC-T", "Memoranda", "M.1.q."): {1},  # column B, number of managed accounts (1.a-1.p are all dollars)
     ("RC-T", "Memoranda", "M.2."): {0},  # column A, number of issues
     ("RC-T", "Memoranda", "M.3."): {0},  # column A, number of funds
 }
@@ -442,8 +449,17 @@ def main(path):
          "lines": [{"item": ref, "label": label, "level": ref_level(ref), "codes": [code]} for ref, label, code in rows]}
         for title, rows in SU_SECTIONS
     ]
+    # The optional narrative statement (form page 66).
+    shell["NARR"] = [{"title": "Optional Narrative Statement Concerning the Amounts Reported", "columns": ["Amount"], "lines": [
+        {"item": "", "label": "Comments? (Yes if the bank submits a statement)", "level": 1, "codes": ["RCON6979"]},
+        {"item": "", "label": "Bank management statement (750 characters; no customer names or confidential items)", "level": 1, "codes": ["TEXT6980"]},
+    ]}]
     # What kind of box each code is, where it is not a dollar amount.
-    kinds = {"RIAD4769": "yesno"}
+    # RC-M 9 is a Yes/No box, RCON4088; the text parse reads it as TEXT.
+    for sec in shell.get("RC-M", []):
+        for l in sec["lines"]:
+            l["codes"] = ["RCON4088" if c == "TEXT4088" else c for c in l["codes"]]
+    kinds = {"RIAD4769": "yesno", "RCON4088": "yesno", "RCON6979": "yesno", **KIND_OVERRIDES}
     for sid, v in shell.items():
         for sec in v:
             cols = COUNT_COLUMNS.get((sid, sec["title"]), set())

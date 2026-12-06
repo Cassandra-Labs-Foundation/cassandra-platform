@@ -34666,7 +34666,7 @@
   },
   "business.jsx": {
    "file": "ui/src/pages/business.jsx",
-   "lines": 217,
+   "lines": 218,
    "about": "src/pages/business.jsx Business banking: every entity that is not one person. Businesses, trusts and joint owners, with who owns them, what they hold, and where their deposit insurance stands. What is live: the entities and their type (GET /entities), their owners and ownership percentages (the entity's `owners`), and their accounts (GET /accounts). What is not: who may act for the entity — signers, authorized users, the controlling person, trustees. The core has no record of that yet; GET /entities/{id}/roles is declared under x-proposed-paths in core/core-api.yaml, and this page says so in t",
    "ops": [
     "GET /accounts",
@@ -34677,7 +34677,7 @@
   },
   "call-report.jsx": {
    "file": "ui/src/pages/call-report.jsx",
-   "lines": 882,
+   "lines": 887,
    "about": "src/pages/call-report.jsx The quarterly Call Report as a working filing surface. The charter picks the form: a credit union files the NCUA 5300 (all 11 subsections, from lib/ncua5300Shell), a bank the FFIEC 051 (all 18 schedules, from lib/ffiec051Shell). Both are rendered as real form pages you navigate between, from one workspace driven by the form's descriptor (FORM_5300, FORM_051). Three honesty rules, one per level, all intact: · Value level — a cell the core can source shows a live figure, read-only; every other cell is a blank a person keys. Nothing invented. · Schedule level — a schedul",
    "ops": []
   },
