@@ -14,7 +14,7 @@
 // accepts 5300s only through CUOnline, and the FFIEC takes Call Reports through
 // its Central Data Repository. pdf-lib is imported on demand.
 import { FORM_5300 } from './ncua5300Form';
-import { fieldKind, formatValue, isTextCode, readKeyed } from './filingFields';
+import { fieldKind, formatValue, isTextCode, noteQuarters, readKeyed } from './filingFields';
 
 export { isTextCode };
 
@@ -93,7 +93,18 @@ export async function buildFilingPdfBytes({
     return false;
   };
   const wrap = (s, f, size, maxW) => {
-    const words = ascii(s).split(/\s+/);
+    // A word wider than the line (a long URL, a run with no spaces) is cut
+    // into pieces that fit, so nothing runs off the page.
+    const words = [];
+    for (const w0 of ascii(s).split(/\s+/)) {
+      let w = w0;
+      while (w && f.widthOfTextAtSize(w, size) > maxW) {
+        let n = w.length - 1;
+        while (n > 1 && f.widthOfTextAtSize(w.slice(0, n), size) > maxW) n -= 1;
+        words.push(w.slice(0, n)); w = w.slice(n);
+      }
+      if (w) words.push(w);
+    }
     const out = []; let cur = '';
     for (const w of words) {
       const t = cur ? `${cur} ${w}` : w;
@@ -202,6 +213,19 @@ export async function buildFilingPdfBytes({
     down(isTotal ? 16 : 14);
   };
 
+  // The form's instruction on when (or by whom) the lines below it are
+  // completed, with whether this report's quarter is one it names.
+  const formNote = (note) => {
+    const qs = noteQuarters(note);
+    const q = Number(String(period?.quarter ?? '').slice(-1));
+    const tag = qs && q ? (qs.includes(q) ? `Due in ${quarterLabel(period.quarter)}. ` : `Not due in ${quarterLabel(period.quarter)}. `) : '';
+    const lines = wrap(`${tag}Form instruction: ${note}`, font, 8, RIGHT - LABEL_X);
+    newPageIfNeeded(10 * lines.length + 30);
+    down(2);
+    for (const l of lines) { draw(l, LABEL_X, 8, font, muted); down(10); }
+    down(3);
+  };
+
   const multiColLine = (ln, columns) => {
     const isTotal = !!ln.total;
     const indent = LABEL_X - 40 + (ln.level || 0) * 12;
@@ -248,6 +272,7 @@ export async function buildFilingPdfBytes({
         down(10);
       }
       for (const ln of sec.lines) {
+        if (ln.note) formNote(ln.note);
         if (multi) multiColLine(ln, columns);
         else singleColLine(ln);
       }

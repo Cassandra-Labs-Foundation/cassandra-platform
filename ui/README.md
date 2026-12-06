@@ -68,15 +68,23 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
 - Every keyed box is read by its kind (`lib/filingFields.js`): dollars,
   counts, percentages (RC-R's ratios), Yes/No (indicator questions), dates
   in the form's layout (CCYYMMDD or MMDD), a code from the list the form
-  gives (RC-M 15.a's 1 or 2, RC M.1's 1a ... 9, picked from a list), digits
-  (an FDIC certificate number) or text. "Other (describe)" lines are a
+  gives (RC-M 15.a's 1 or 2, RC M.1's 1a ... 9, picked from a list), Yes
+  or blank (RC-R 31.b: "leave blank for No"), digits up to the boxes the
+  form prints (an FDIC certificate number, six) or text. A dollar box takes
+  $, commas between thousands and a minus or parentheses, nothing else. "Other (describe)" lines are a
   description and an amount. An entry that does not read is flagged on the
   line, counted as "to fix" in the schedule's status rather than as filled,
   and printed as not valid in the PDF. The generator writes each code's kind
   into `SHELL_KINDS`.
-- The filing is due the 30th of the month after quarter end, moved to the
-  Monday when that falls on a weekend (Q4 2026: February 1, 2027). In the
-  PDF a row never splits across pages, and long text prints in full.
+- The filing is due the 30th of the month after quarter end. The bank's
+  FFIEC deadline moves to the Monday when that falls on a weekend (Q4 2026:
+  February 1, 2027); the NCUA's 5300 deadline does not (January 30, 2027).
+  In the PDF a row never splits across pages, and long text prints in full.
+- The form's own instructions on when or by whom items are completed ("in
+  the December report only", "to be reported with the March Report of
+  Condition") are shown above the lines they govern, on screen and in the
+  PDF, marked due or not due in the selected quarter. Pickers show what each
+  code means (RC M.1's audit statements).
 - If the core cannot be read, the page still opens the drafts saved on this
   device (under the instance it last read), with nothing filled live.
 - Computed in the browser from every entity and account (`fetchDepositBook`,

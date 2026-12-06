@@ -26,7 +26,7 @@ export const SHELL_KINDS = {
   "RCOAKX78": "percent",
   "RCOAKX83": "percent",
   "RCOALE74": "yesno",
-  "RCOANC99": "yesno",
+  "RCOANC99": "yesonly",
   "RCOAP793": "percent",
   "RCOAP838": "yesno",
   "RCON4088": "yesno",
@@ -54,7 +54,7 @@ export const SHELL_KINDS = {
   "RCON8678": "date:MMDD",
   "RCONA345": "yesno",
   "RCONA346": "yesno",
-  "RCONA545": "digits",
+  "RCONA545": "digits:6",
   "RCONB569": "yesno",
   "RCONB867": "yesno",
   "RCONB870": "count",
@@ -120,6 +120,35 @@ export const SHELL_KINDS = {
   "RIAD4769": "yesno",
   "RIAD9106": "date:CCYYMMDD",
   "RIADA530": "yesno"
+};
+
+// What each code of a picker box means, as the form lists them.
+export const SHELL_CHOICES = {
+  "RCON6724": {
+    "1a": "integrated audit of the bank (financial statements and internal control)",
+    "1b": "audit of the bank's financial statements only",
+    "2a": "integrated audit of the parent holding company, not the bank separately",
+    "2b": "audit of the parent holding company's statements only",
+    "4": "directors' examination by a CPA firm",
+    "5": "directors' examination by other external auditors",
+    "6": "review of the financial statements by external auditors",
+    "7": "compilation of the financial statements by external auditors",
+    "8": "other audit procedures (not tax preparation)",
+    "9": "no external audit work"
+  },
+  "RCONL133": {
+    "1": "HOLA QTL test",
+    "2": "IRS DBLA test"
+  },
+  "RCONK653": {
+    "1": "daily averaging",
+    "2": "weekly averaging"
+  },
+  "RCOAJJ29": {
+    "0": "No",
+    "1": "Yes, 3-year CECL transition",
+    "2": "Yes, 5-year 2020 CECL transition"
+  }
 };
 
 export const SHELL_SECTIONS = {
@@ -624,7 +653,8 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             "RIAD4024"
-          ]
+          ],
+          "note": "Memorandum item 6 is to be completed by: 1 • banks with $300 million or more in total assets, and • banks with less than $300 million in total assets that have loans to finance agricultural production and other loans to farmers (Schedule RC-C, Part I, item 3) exceeding 5 percent of total loans"
         },
         {
           "item": "M.7.",
@@ -646,7 +676,8 @@ export const SHELL_SECTIONS = {
           "item": null,
           "label": "Components of service charges on deposit accounts (sum of Memorandum items 15.a through 15.d must equal Schedule RI, item 5.b)",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Memorandum item 15 is to be completed annually in the December report only by institutions with $1 billion or more in total assets1 that answered \"Yes\" to Schedule RC-E, Memorandum item 5."
         },
         {
           "item": "M.15.a.",
@@ -996,7 +1027,8 @@ export const SHELL_SECTIONS = {
           "codes": [
             "RIAD4655",
             "RIAD4665"
-          ]
+          ],
+          "note": "Memorandum item 3 is to be completed by:2 • banks with $300 million or more in total assets, and • banks with less than $300 million in total assets that have loans to finance agricultural production and other loans to farmers (Schedule RC-C, Part I, item 3) exceeding 5 percent of total loans:"
         }
       ]
     },
@@ -1125,7 +1157,8 @@ export const SHELL_SECTIONS = {
           "item": null,
           "label": "Real estate loans",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Items 1 through 6 are to be completed semiannually in the June and December reports only by institutions with $1 billion or more in total assets.1"
         },
         {
           "item": "1.a.",
@@ -1206,7 +1239,8 @@ export const SHELL_SECTIONS = {
           "codes": [
             "RCONJJ20",
             null
-          ]
+          ],
+          "note": "Items 7 through 11 are to be completed semiannually in the June and December reports only by institutions with $1 billion or more in total assets.1"
         },
         {
           "item": "8.",
@@ -1259,7 +1293,8 @@ export const SHELL_SECTIONS = {
           "item": null,
           "label": "Other noninterest income (from Schedule RI, item 5.l) Itemize and describe amounts greater than $100,000 that exceed 7 percent of Schedule RI, item 5.l",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Items 1.a through 1.j and 2.a through 2.p are to be completed annually on a calendar year-to-date basis in the December report only."
         },
         {
           "item": "1.a.",
@@ -2005,7 +2040,8 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             "RCON6724"
-          ]
+          ],
+          "note": "To be reported with the March Report of Condition."
         },
         {
           "item": "M.2.",
@@ -2013,7 +2049,8 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             "RCON8678"
-          ]
+          ],
+          "note": "To be reported with the March Report of Condition."
         }
       ]
     }
@@ -2464,7 +2501,8 @@ export const SHELL_SECTIONS = {
             null,
             null,
             null
-          ]
+          ],
+          "note": "Memorandum item 3 is to be completed semiannually in the June and December reports only."
         },
         {
           "item": null,
@@ -2883,7 +2921,8 @@ export const SHELL_SECTIONS = {
             "RCONK168",
             null,
             null
-          ]
+          ],
+          "note": "Memorandum item 1.f.(5) is to be completed by:1 • Banks with $300 million or more in total assets • Banks with less than $300 million in total assets that have loans to finance agricultural production and other loans to farmers (Schedule RC-C, Part I, item 3) exceeding 5 percent of total loans"
         },
         {
           "item": "M.1.g.",
@@ -3049,13 +3088,15 @@ export const SHELL_SECTIONS = {
             "RCON5370",
             null,
             null
-          ]
+          ],
+          "note": "Memorandum item 4 is to be completed semiannually in the June and December reports only."
         },
         {
           "item": null,
           "label": "Closed-end loans with negative amortization features secured by 1–4 family residential properties",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Memorandum item 8.a is to be completed by all banks semiannually in the June and December reports only."
         },
         {
           "item": "M.8.a.",
@@ -3075,7 +3116,8 @@ export const SHELL_SECTIONS = {
             "RCONF231",
             null,
             null
-          ]
+          ],
+          "note": "Memorandum items 8.b and 8.c are to be completed annually in the December report only by banks that had closed-end loans with negative amortization features secured by 1–4 family residential properties (as reported in Schedule RC-C, Part I, Memorandum item 8.a) as of the preceding December 31 report date, that exceeded the lesser of $100 million or 5 percent of total loans and leases held for investment and held for sale (as reported in Schedule RC-C, Part I, item 12)."
         },
         {
           "item": "M.8.c.",
@@ -3101,6 +3143,7 @@ export const SHELL_SECTIONS = {
           "item": "M.12.",
           "label": "Loans (not considered purchased credit - deteriorated) and leases held for invest- ment that were acquired in business combinations with acquisition dates in the current calendar year",
           "level": 1,
+          "note": "Memorandum item 12 is to be completed semiannually in the June and December reports only.",
           "codes": [
             "RCONGW45",
             "RCONGW46",
@@ -3111,7 +3154,8 @@ export const SHELL_SECTIONS = {
           "item": null,
           "label": "Construction, land development, and other land loans with interest reserves",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Memorandum item 13 is to be completed by banks that had construction, land development, and other land loans (as reported in Schedule RC-C, Part I, item 1.a) that exceeded the sum of tier 1 capital (as reported in Schedule RC-R, Part I, item 26) plus the allowance for credit losses on loans and leases (as reported in Schedule RC, item 4.c) as of the preceding December 31 report date."
         },
         {
           "item": "M.13.a.",
@@ -3141,13 +3185,15 @@ export const SHELL_SECTIONS = {
             "RCONG378",
             null,
             null
-          ]
+          ],
+          "note": "Memorandum item 14 is to be completed by all banks."
         },
         {
           "item": null,
           "label": "Reverse mortgages",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Memorandum item 15 is to be completed for the December report only."
         },
         {
           "item": "M.15.a.",
@@ -3187,7 +3233,8 @@ export const SHELL_SECTIONS = {
             "RCONLE75",
             null,
             null
-          ]
+          ],
+          "note": "Memorandum item 16 is to be completed by all banks in the June and December reports only."
         },
         {
           "item": "M.17.a.",
@@ -3225,7 +3272,8 @@ export const SHELL_SECTIONS = {
           "codes": [
             "RCON6999",
             null
-          ]
+          ],
+          "note": "Schedule RC-C, Part II, Loans to Small Businesses and Small Farms, is to be completed semiannually in the June and December reports only."
         },
         {
           "item": "2.a.",
@@ -3495,6 +3543,13 @@ export const SHELL_SECTIONS = {
       ],
       "lines": [
         {
+          "item": null,
+          "label": "Selected components of total deposits (i.e., sum of item 7, columns A and C)",
+          "level": 1,
+          "codes": [],
+          "note": "Memorandum item 1.a is to be completed semiannually in the June and December reports only."
+        },
+        {
           "item": "M.1.a.",
           "label": "Total Individual Retirement Accounts (IRAs) and Keogh Plan accounts",
           "level": 2,
@@ -3568,7 +3623,8 @@ export const SHELL_SECTIONS = {
           "item": null,
           "label": "Sweep deposits",
           "level": 2,
-          "codes": []
+          "codes": [],
+          "note": "Memorandum items 1.h.(1) through 1.h.(4) and 1.i. are to be completed semiannually in the June and December reports only."
         },
         {
           "item": "M.1.h.(1)",
@@ -3762,13 +3818,15 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             "RCONP752"
-          ]
+          ],
+          "note": "Memorandum item 5 is to be completed semiannually in the June and December reports only."
         },
         {
           "item": null,
           "label": "Components of total transaction account deposits of individuals, partnerships, and corporations (sum of Memorandum items 6.a and 6.b must be less than or equal to Schedule RC-E, item 1, column A)",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Memorandum items 6 and 7 are to be completed annually in the December report only by institutions with $1 billion or more in total assets5 that answered \"Yes\" to Memorandum 5 above."
         },
         {
           "item": "M.6.a.",
@@ -3917,7 +3975,8 @@ export const SHELL_SECTIONS = {
           "codes": [
             "RCON2168",
             null
-          ]
+          ],
+          "note": "Items 6.a through 6.j are to be completed semiannually in the June and December reports only."
         },
         {
           "item": "6.a.",
@@ -4063,7 +4122,8 @@ export const SHELL_SECTIONS = {
           "codes": [
             "RCON2938",
             null
-          ]
+          ],
+          "note": "Items 4.a through 4.h are to be completed semiannually in the June and December reports only."
         },
         {
           "item": "4.a.",
@@ -4338,7 +4398,8 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             "RCON3386"
-          ]
+          ],
+          "note": "Memorandum item 1 is to be completed by: • banks with $300 million or more in total assets, and • banks with less than $300 million in total assets that have loans to finance agricultural production and other loans to farmers (Schedule RC-C, Part 1, item 3) exceeding 5 percent of total loans."
         }
       ]
     }
@@ -4508,7 +4569,8 @@ export const SHELL_SECTIONS = {
           "codes": [
             "RCON3430",
             null
-          ]
+          ],
+          "note": "Items 9.c through 9.f and 10.b through 10.e are to be completed semiannually in the June and December reports only."
         },
         {
           "item": "9.c.",
@@ -4595,7 +4657,8 @@ export const SHELL_SECTIONS = {
           "item": null,
           "label": "Year-to-date merchant credit card sales volume",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Items 11.a and 11.b are to be completed semiannually in the June and December reports only."
         },
         {
           "item": "11.a.",
@@ -4869,7 +4932,8 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             "RCONB569"
-          ]
+          ],
+          "note": "Items 6 and 7 are to be completed annually in the December report only."
         },
         {
           "item": "7.",
@@ -5027,7 +5091,8 @@ export const SHELL_SECTIONS = {
           "level": 1,
           "codes": [
             "RCON4088"
-          ]
+          ],
+          "note": "Items 9, 11, 12, 14.a, and 14.b are to be completed annually in the December report only."
         },
         {
           "item": "10.a.",
@@ -5081,7 +5146,8 @@ export const SHELL_SECTIONS = {
           "item": null,
           "label": "Qualified Thrift Lender (QTL) test",
           "level": 1,
-          "codes": []
+          "codes": [],
+          "note": "Item 15 is to be completed by institutions that are required or have elected to be treated as a Qualified Thrift Lender."
         },
         {
           "item": "15.a.",
@@ -5105,7 +5171,8 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             "RCONN523"
-          ]
+          ],
+          "note": "Item 16.a and, if appropriate, items 16.b.(1) through 16.b.(3) are to be completed annually in the December report only."
         },
         {
           "item": "16.b.(1)",
@@ -5113,7 +5180,8 @@ export const SHELL_SECTIONS = {
           "level": 3,
           "codes": [
             "RCONN524"
-          ]
+          ],
+          "note": "Items 16.b.(1) through 16.b.(3) are to be completed by institutions that reported 501 or more international remittance transfers in item 16.a in either or both of the current report or the prior December report in which item 16.a was required to be completed."
         },
         {
           "item": "16.b.(2)",
@@ -5635,6 +5703,7 @@ export const SHELL_SECTIONS = {
           "item": "M.4.",
           "label": "Loans to finance agricultural production and other loans to farmers (included in Schedule RC-N, item 7, above)",
           "level": 1,
+          "note": "Memorandum item 4 is to be completed by:1 • banks with $300 million or more in total assets • banks with less than $300 million in total assets that have loans to finance agricultural production and other loans to farmers (Schedule RC-C, Part I, item 3) exceeding 5 percent of total loans:",
           "codes": [
             "RCON1594",
             "RCON1597",
@@ -5645,6 +5714,7 @@ export const SHELL_SECTIONS = {
           "item": "M.5.",
           "label": "Loans and leases held for sale (included in Schedule RC-N, items 1 through 8, above)",
           "level": 1,
+          "note": "Memorandum item 5 is to be completed semiannually in the June and December reports only.",
           "codes": [
             "RCONC240",
             "RCONC241",
@@ -5659,7 +5729,8 @@ export const SHELL_SECTIONS = {
             "RCONC410",
             null,
             null
-          ]
+          ],
+          "note": "Memorandum items 7 and 8 are to be completed semiannually in the June and December reports only."
         },
         {
           "item": "M.8.",
@@ -5829,7 +5900,8 @@ export const SHELL_SECTIONS = {
           "level": 2,
           "codes": [
             "RCONL190"
-          ]
+          ],
+          "note": "Item 9.a is to be completed on a fully consolidated basis by all institutions that own another insured depository institution."
         },
         {
           "item": "10.",
@@ -5973,7 +6045,8 @@ export const SHELL_SECTIONS = {
           "codes": [
             "RCON5597",
             null
-          ]
+          ],
+          "note": "Memorandum item 2 is to be completed by banks with $1 billion or more in total assets.2"
         }
       ]
     },
@@ -6356,7 +6429,8 @@ export const SHELL_SECTIONS = {
           "codes": [
             "RCOANC99",
             null
-          ]
+          ],
+          "note": "Item 31.b is to be completed only by non-advanced approaches institutions that elect to use the Standardized Approach for Counterparty Credit Risk (SA-CCR) for purposes of the standardized approach."
         },
         {
           "item": "32.",
@@ -7795,7 +7869,8 @@ export const SHELL_SECTIONS = {
             null,
             null,
             null
-          ]
+          ],
+          "note": "Items 26 through 31 are to be completed quarterly."
         },
         {
           "item": "27.",
@@ -7955,7 +8030,8 @@ export const SHELL_SECTIONS = {
             "RCONG642",
             null,
             null
-          ]
+          ],
+          "note": "Memorandum items 1, 2, and 3 are to be completed semiannually in the June and December reports only."
         },
         {
           "item": null,
@@ -8715,6 +8791,7 @@ export const SHELL_SECTIONS = {
           "item": "M.3.a.",
           "label": "Domestic equity",
           "level": 2,
+          "note": "Memorandum item 3.h only is to be completed by banks with collective investment funds and common trust funds with a total market value of less than $1 billion as of the preceding December 31 report date.",
           "codes": [
             "RCONB931",
             "RCONB932",

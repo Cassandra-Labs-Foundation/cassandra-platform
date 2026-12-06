@@ -188,3 +188,12 @@ Still to do: migrate the policy/control pages and other pages' panels to the new
   - Major: the insurance page and Business banking still showed determinations from a read that stopped early. They now show none until the whole book reads.
   - Minor: Business banking's filters and search no longer overflow at 390px.
   - Live check (local production build, live core): due Feb 1, 2027; "12a" in RCONA545 says "Enter digits only"; 20250231 in RIAD9106 is rejected and 20250630 accepted; RCONL133 is a 1/2 picker; RC-T shows the contact section; Business banking has no overflow at 390px; the insurance page reconciles at $124,269,444.74. The 37-page PDF has no page starting mid-row and prints a 600-character narrative in full.
+- Replay of 95bd144 (2026-12-05, independent Codex verifier): FAIL. The book reconciled again; R30, R33, R36 passed. Fixed in the seventh commit:
+  - Blocker: the weekend roll moved the credit union's 5300 deadline to February 1, but the NCUA publishes January 30 even on a weekend. Only the FFIEC form rolls now (`dueRollsWeekend` on the form).
+  - Major: dollar boxes read "12%" and "1 2" as $12. A dollar entry now takes only $, commas between thousands, a minus or parentheses; a percent sign only in a percentage box.
+  - Major: a long unbroken string (a URL) ran off the PDF page. The PDF wrapper cuts a word wider than the line.
+  - Major: RC-R 31.b (RCOANC99) is "enter 1 for Yes; leave blank for No"; it is now a Yes-or-blank picker (kind `yesonly`). RC-O M.3's certificate number takes at most six digits (`digits:6`). A saved value that is not one of a picker's answers is flagged.
+  - Major: the form's instructions on when items are completed were missing (RI-E 1-2 December only, RC M.1 March only). The generator now keeps all 42 such instructions, as worded, on the first line each governs; the screen and PDF show them with "Due" or "Not due" for the selected quarter. RC M.1, RC-M 15.a, RC-O 4.a and RC-R 2.a pickers show each code's meaning.
+  - Minor: after a failed refresh, My view says its counts and balances are from the last good read, with its time.
+  - Still blocked for want of data: a successful-but-truncated book (R35), a malformed cursor, a populated joint entity.
+  - Live check (local production build, live core): 5300 due Jan 30, 2027 and 051 due Feb 1, 2027; RI-E shows its December-only instruction marked "Due in Q4 2026"; RCOANC99 offers only Yes; RC M.1 lists the statements; a blocked refresh labels My view with the last read time; the PDF flags 12% and "1 2" and wraps a 600-character URL.

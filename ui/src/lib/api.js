@@ -961,6 +961,7 @@ export async function fetch5300Inputs() {
   return {
     accounts,
     truncated: Boolean(accounts.hitCap),
+    readAt: new Date().toISOString(),
     fboPositionCents: report?.current?.fbo_position_cents ?? null,
     memberShareCents: report?.memberShareCents ?? null,
     fboDiffCents: report?.fboDiffCents ?? null,

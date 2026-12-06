@@ -449,17 +449,20 @@ export function toFilingPayload(filing, { asOf, instanceId } = {}) {
   };
 }
 
-/** Quarter end a 5300 covers, and when it is due, for a given date. */
-export function filingPeriod(date = new Date()) {
+/**
+ * Quarter end a report covers, and when it is due, for a given date. Both are
+ * due the 30th of the month after quarter end (30 days after December 31 is
+ * January 30). `rollWeekend` moves a Saturday or Sunday deadline to the
+ * Monday: the FFIEC does that for the bank Call Report; the NCUA publishes
+ * the 30th for the 5300 even on a weekend, so a credit union leaves it off.
+ * No federal holiday falls on January, April, July or October 30.
+ */
+export function filingPeriod(date = new Date(), { rollWeekend = false } = {}) {
   const q = Math.floor(date.getUTCMonth() / 3);
   const endMonth = q * 3 + 2;
   const asOf = new Date(Date.UTC(date.getUTCFullYear(), endMonth + 1, 0));
-  // Due the 30th of the month after quarter end (30 days after December 31
-  // is January 30). A deadline on a Saturday or Sunday moves to the Monday,
-  // as both the NCUA and the FFIEC roll it to the next business day. No
-  // federal holiday falls on January, April, July or October 30.
   const due = new Date(Date.UTC(date.getUTCFullYear(), endMonth + 1, 30));
-  while (due.getUTCDay() === 0 || due.getUTCDay() === 6) due.setUTCDate(due.getUTCDate() + 1);
+  while (rollWeekend && (due.getUTCDay() === 0 || due.getUTCDay() === 6)) due.setUTCDate(due.getUTCDate() + 1);
   return {
     quarter: `${date.getUTCFullYear()}-Q${q + 1}`,
     asOf: asOf.toISOString().slice(0, 10),

@@ -16,7 +16,7 @@
 // every account's product and balance — so the deposit lines (Schedule RC item
 // 13.a, Schedule RC-E, and the per-account size buckets on Schedule RC-O) are
 // filled live. Everything else is a blank a person keys.
-import { SHELL_SECTIONS, SHELL_COUNTS, SHELL_FORM, SHELL_KINDS } from './ffiec051Shell';
+import { SHELL_SECTIONS, SHELL_COUNTS, SHELL_FORM, SHELL_KINDS, SHELL_CHOICES } from './ffiec051Shell';
 import { countKeyed } from './filingFields';
 import { keyedCents } from './ncua5300Form';
 
@@ -237,6 +237,8 @@ export function formReadiness(ctx) {
 
 /** Everything the Call Report page and its PDF need to know about this form. */
 export const FORM_051 = {
+  // The FFIEC moves a deadline on a weekend to the next business day.
+  dueRollsWeekend: true,
   id: 'ffiec051',
   name: 'FFIEC 051',
   heading: 'FFIEC 051 · Call Report',
@@ -256,6 +258,7 @@ export const FORM_051 = {
   keyedCents,
   countCodes: COUNT_CODES,
   kinds: SHELL_KINDS,
+  choiceLabels: SHELL_CHOICES,
   scheduleLabel: (s) => `Schedule ${s.id} — ${s.title}`,
   badge: (s) => s.id,
   balance: {

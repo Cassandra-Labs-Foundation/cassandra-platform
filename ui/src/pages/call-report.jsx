@@ -33,7 +33,7 @@ import { FORM_5300 } from '../lib/ncua5300Form';
 import { FORM_051 } from '../lib/ffiec051Form';
 import { useFormValues } from '../lib/useFormValues';
 import { downloadFilingPdf } from '../lib/ncua5300Pdf';
-import { fieldKind, kindHint, readKeyed } from '../lib/filingFields';
+import { fieldKind, kindHint, noteQuarters, readKeyed } from '../lib/filingFields';
 
 const PREFS_KEY = 'callReport.myView.v1';
 const INSTANCE_KEY = 'callReport.lastInstance.v1';
@@ -190,11 +190,12 @@ function CallReportWorkspace({ form }) {
   // its quarter-end balances.
   const periods = useMemo(() => {
     const now = new Date();
-    const current = filingPeriod(now);
+    const opts = { rollWeekend: !!form.dueRollsWeekend };
+    const current = filingPeriod(now, opts);
     const q = Math.floor(now.getUTCMonth() / 3);
-    const previous = filingPeriod(new Date(Date.UTC(now.getUTCFullYear(), q * 3 - 2, 15)));
+    const previous = filingPeriod(new Date(Date.UTC(now.getUTCFullYear(), q * 3 - 2, 15)), opts);
     return { current, previous };
-  }, []);
+  }, [form]);
   const [periodKey, setPeriodKey] = useState('current');
   const period = periodKey === 'current' ? periods.current : { ...periods.previous, closed: true };
   const isOpenPeriod = periodKey === 'current';
@@ -320,7 +321,9 @@ function CallReportWorkspace({ form }) {
           toggle={toggle}
           note={merged.unreadable
             ? 'The core could not be read, so there is nothing live to show.'
-            : !isOpenPeriod
+            : merged.readFailed
+              ? `The last refresh failed. Every count and balance here is from the read before it, ${formatWhen(merged.readAt)}, and may be out of date.`
+              : !isOpenPeriod
               ? `My view shows the core as it is today, in the open quarter (${periods.current.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')}). None of it is ${period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')}'s quarter-end figures, which are keyed on the Filing tab.`
               : null}
         />
@@ -435,6 +438,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
         <div className="min-w-0">
           <SchedulePane
             key={selected.id}
+            quarter={period.quarter}
             form={form}
             terms={terms}
             selected={selected}
@@ -492,7 +496,7 @@ function ScheduleRail({ form, ctx, selectedId, onSelect }) {
 
 // ───────────────────────────────────────────────────────────── pane
 
-function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setValue, ctx }) {
+function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setValue, ctx, quarter }) {
   const st = form.subsectionStatus(selected, ctx);
   const sections = form.sectionsFor(selected.id);
   const badge = form.badge(selected);
@@ -548,7 +552,7 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
 
       <div className={selected.kind === 'threshold' ? 'opacity-60' : ''}>
         {sections.map((sec, i) => (
-          <SectionTable key={i} form={form} sec={sec} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
+          <SectionTable key={i} form={form} sec={sec} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} quarter={quarter} />
         ))}
       </div>
     </div>
@@ -610,7 +614,7 @@ function BalanceTiles({ form, terms, sourcedByCode, keyed, data }) {
 
 // ───────────────────────────────────────────────── one section as a table
 
-function SectionTable({ form, sec, sourcedByCode, keyed, setValue }) {
+function SectionTable({ form, sec, sourcedByCode, keyed, setValue, quarter }) {
   const columns = sec.columns && sec.columns.length ? sec.columns : ['Amount'];
   const multi = columns.length > 1;
 
@@ -640,14 +644,42 @@ function SectionTable({ form, sec, sourcedByCode, keyed, setValue }) {
           </thead>
           <tbody>
             {sec.lines.map((ln, i) => (
-              multi
-                ? <MultiRow key={i} form={form} ln={ln} columns={columns} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
-                : <SingleRow key={i} form={form} ln={ln} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
+              <React.Fragment key={i}>
+                {ln.note && <FormNote note={ln.note} quarter={quarter} span={multi ? columns.length + 1 : 3} />}
+                {multi
+                  ? <MultiRow form={form} ln={ln} columns={columns} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
+                  : <SingleRow form={form} ln={ln} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />}
+              </React.Fragment>
             ))}
           </tbody>
         </table>
       </div>
     </div>
+  );
+}
+
+/**
+ * The form's own instruction on when, or by whom, the lines below it are
+ * completed, as the form words it, with whether this quarter is one it names.
+ */
+function FormNote({ note, quarter, span }) {
+  const qs = noteQuarters(note);
+  const q = Number(String(quarter ?? '').slice(-1));
+  const label = (quarter ?? '').replace(/(\d{4})-Q(\d)/, 'Q$2 $1');
+  const due = qs && q ? qs.includes(q) : null;
+  return (
+    <tr className="border-b border-slate-50">
+      <td colSpan={span} className="px-5 pb-1.5 pt-3">
+        <div className="flex flex-wrap items-start gap-2 text-xs text-slate-600">
+          {due != null && (
+            <span className={`shrink-0 rounded-full px-2 py-0.5 font-medium ring-1 ring-inset ${due ? 'bg-sky-50 text-sky-800 ring-sky-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+              {due ? `Due in ${label}` : `Not due in ${label}`}
+            </span>
+          )}
+          <span><span className="font-medium text-slate-700">Form instruction:</span> {note}</span>
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -659,31 +691,28 @@ function AmountInput({ form, code, keyed, setValue }) {
   useEffect(() => { setDraft(stored); }, [stored]);
   const read = readKeyed(kind, draft);
   const invalid = !!read?.invalid;
-  if (kind.startsWith('choice:')) {
+  // Boxes with a fixed set of answers are pickers. The form's meaning of each
+  // code is shown with it (RC M.1's statements), and a saved entry that is not
+  // one of the answers is flagged rather than silently shown as blank.
+  const options = kind.startsWith('choice:') ? kind.slice(7).split('|').map((o) => [o, form.choiceLabels?.[code]?.[o]])
+    : kind === 'yesno' ? [['Yes'], ['No']]
+    : kind === 'yesonly' ? [['Yes']]
+    : null;
+  if (options) {
     return (
-      <select
-        aria-label={`${code} (${kindHint(kind)})`}
-        value={read && !invalid ? read.value : ''}
-        onChange={(e) => { setDraft(e.target.value); setValue(code, e.target.value); }}
-        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-200"
-      >
-        <option value="">—</option>
-        {kind.slice(7).split('|').map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-    );
-  }
-  if (kind === 'yesno') {
-    return (
-      <select
-        aria-label={`${code} (Yes or No)`}
-        value={read && !invalid ? read.value : ''}
-        onChange={(e) => { setDraft(e.target.value); setValue(code, e.target.value); }}
-        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-200"
-      >
-        <option value="">—</option>
-        <option value="Yes">Yes</option>
-        <option value="No">No</option>
-      </select>
+      <span className="inline-flex flex-col items-end">
+        <select
+          aria-label={`${code} (${kindHint(kind)})`}
+          aria-invalid={invalid || undefined}
+          value={read && !invalid ? read.value : ''}
+          onChange={(e) => { setDraft(e.target.value); setValue(code, e.target.value); }}
+          className={`max-w-[16rem] rounded-md border bg-white px-2 py-1 text-sm text-slate-900 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-200 ${invalid ? 'border-rose-300' : 'border-slate-200'}`}
+        >
+          <option value="">{kind === 'yesonly' ? '— (blank is No)' : '—'}</option>
+          {options.map(([o, meaning]) => <option key={o} value={o}>{meaning ? `${o} — ${meaning}` : o}</option>)}
+        </select>
+        {invalid && <span className="mt-0.5 text-[11px] text-rose-700">Saved &ldquo;{String(draft).slice(0, 20)}&rdquo; is not an answer: pick {kindHint(kind)}</span>}
+      </span>
     );
   }
   const text = kind === 'text';
@@ -692,7 +721,7 @@ function AmountInput({ form, code, keyed, setValue }) {
       <span className="inline-flex items-center">
         <input
           type="text"
-          inputMode={text ? 'text' : kind === 'digits' || kind.startsWith('date:') ? 'numeric' : 'decimal'}
+          inputMode={text ? 'text' : kind.startsWith('digits') || kind.startsWith('date:') ? 'numeric' : 'decimal'}
           aria-label={code}
           aria-invalid={invalid || undefined}
           title={invalid ? `Not read: enter ${kindHint(kind)}` : undefined}

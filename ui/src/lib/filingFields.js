@@ -11,7 +11,8 @@
 //   yesno    an indicator question, Yes or No
 //   date:F   a date in the form's layout F (CCYYMMDD, or MMDD for a fiscal year-end)
 //   choice:a|b  one code from the list the form gives (1 or 2; 1a, 2b ...)
-//   digits   a number that identifies something (an FDIC certificate number)
+//   digits:N a number that identifies something, at most N digits (an FDIC certificate number)
+//   yesonly  "enter 1 for Yes; leave blank for No": Yes, or an empty box
 //   text     a description box (TEXTnnnn, TEnnnnnn)
 
 /** An FFIEC text box (TEXTnnnn, or a numbered one, TE01nnnn), not an amount. */
@@ -51,17 +52,28 @@ export function readKeyed(kind, raw) {
     const hit = options.find((o) => o.toLowerCase() === s.toLowerCase());
     return hit ? { value: hit } : { invalid: true };
   }
-  if (kind === 'digits') return /^\d{1,10}$/.test(s) ? { value: s } : { invalid: true };
+  if (kind.startsWith('digits')) {
+    // digits:N: at most N digits, the boxes the form prints for it.
+    const max = Number(kind.split(':')[1]) || 10;
+    return new RegExp(`^\\d{1,${max}}$`).test(s) ? { value: s } : { invalid: true };
+  }
+  if (kind === 'yesonly') {
+    // "Enter 1 for Yes; leave blank for No": No is an empty box, not an answer.
+    return /^(y|yes|1|true)$/i.test(s) ? { value: 'Yes' } : { invalid: true };
+  }
   if (kind === 'yesno') {
     if (/^(y|yes|1|true)$/i.test(s)) return { value: 'Yes' };
     if (/^(n|no|0|false)$/i.test(s)) return { value: 'No' };
     return { invalid: true };
   }
-  const cleaned = s.replace(/[$,\s%]/g, '');
-  // A plain number, optionally negative or in parentheses: 1,234.56 or (12).
-  const m = /^(\()?(-)?(\d+(?:\.\d*)?|\.\d+)(\))?$/.exec(cleaned);
-  if (!m || (!!m[1] !== !!m[4])) return { invalid: true };
-  const n = Number(m[3]) * (m[1] || m[2] ? -1 : 1);
+  // A plain number, optionally negative or in parentheses: 1,234.56, -12,
+  // (12), $1,000. Commas only between groups of three; no inner spaces; a
+  // percent sign only in a percentage box. "12%" in a dollar box, or "1 2",
+  // is a typing mistake, not 12.
+  const unit = kind === 'percent' ? s.replace(/\s*%$/, '') : s.replace(/^\$\s*/, '').replace(/^(-|\()\$/, '$1');
+  const m = /^(\()?(-)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(\))?$/.exec(unit);
+  if (!m || (!!m[1] !== !!m[4]) || (m[1] && m[2])) return { invalid: true };
+  const n = Number(m[3].replace(/,/g, '')) * (m[1] || m[2] ? -1 : 1);
   if (!Number.isFinite(n)) return { invalid: true };
   if (kind === 'money') return { value: Math.round(n * 100) };
   if (kind === 'count') return Number.isInteger(n) && n >= 0 ? { value: n } : { invalid: true };
@@ -83,6 +95,7 @@ export function formatValue(kind, value) {
 export function kindHint(kind) {
   if (kind.startsWith('date:')) return `a date as ${kind.slice(5)}`;
   if (kind.startsWith('choice:')) return `one of ${kind.slice(7).split('|').join(', ')}`;
+  if (kind.startsWith('digits:')) return `up to ${kind.slice(7)} digits`;
   return KIND_HINT[kind] ?? 'a value';
 }
 
@@ -92,6 +105,7 @@ export const KIND_HINT = {
   percent: 'a percentage, like 5.25',
   yesno: 'Yes or No',
   digits: 'digits only',
+  yesonly: 'Yes, or leave blank for No',
   text: 'text',
 };
 
@@ -105,4 +119,20 @@ export function countKeyed(form, codes, keyed, sourcedByCode = {}) {
     if (r.invalid) invalid += 1; else valid += 1;
   }
   return { valid, invalid };
+}
+
+/**
+ * Which quarters a form instruction asks for, read from its words: "in the
+ * December report only" (Q4), "in the June and December reports only" (Q2,
+ * Q4), "with the March Report of Condition" (Q1). Null when it says nothing
+ * about frequency ("to be completed by banks with ..."), which is a condition
+ * on the bank, not on the quarter, and is left to the preparer.
+ */
+export function noteQuarters(note) {
+  if (!note) return null;
+  if (/June and December reports? only/i.test(note)) return [2, 4];
+  if (/December report only/i.test(note)) return [4];
+  if (/March Report of Condition|March report only/i.test(note)) return [1];
+  if (/to be completed quarterly/i.test(note)) return [1, 2, 3, 4];
+  return null;
 }

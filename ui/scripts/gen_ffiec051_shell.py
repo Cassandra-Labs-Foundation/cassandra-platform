@@ -114,8 +114,31 @@ KIND_OVERRIDES = {
     "RCOAJJ29": "choice:0|1|2",                  # RC-R 2.a: 0 no, 1 three-year, 2 five-year CECL transition
     "RCOAKX78": "percent",                       # RC-R 33 column B: percentage of total assets
     "RCOAKX83": "percent",                       # RC-R 34.d column B: percentage of total assets
-    "RCONA545": "digits",                        # RC-O M.3: parent's FDIC certificate number
+    "RCONA545": "digits:6",                      # RC-O M.3: parent's FDIC certificate number (six boxes)
+    "RCOANC99": "yesonly",                       # RC-R 31.b: enter 1 for Yes; leave blank for No
 }
+# What each code means, where the form lists them, shown with the picker.
+CHOICE_LABELS = {
+    "RCON6724": {
+        "1a": "integrated audit of the bank (financial statements and internal control)",
+        "1b": "audit of the bank's financial statements only",
+        "2a": "integrated audit of the parent holding company, not the bank separately",
+        "2b": "audit of the parent holding company's statements only",
+        "4": "directors' examination by a CPA firm",
+        "5": "directors' examination by other external auditors",
+        "6": "review of the financial statements by external auditors",
+        "7": "compilation of the financial statements by external auditors",
+        "8": "other audit procedures (not tax preparation)",
+        "9": "no external audit work",
+    },
+    "RCONL133": {"1": "HOLA QTL test", "2": "IRS DBLA test"},
+    "RCONK653": {"1": "daily averaging", "2": "weekly averaging"},
+    "RCOAJJ29": {"0": "No", "1": "Yes, 3-year CECL transition", "2": "Yes, 5-year 2020 CECL transition"},
+}
+# The form's instructions on when, or by whom, items are completed ("Items 1.a
+# through 1.j ... are to be completed annually ... in the December report
+# only"). Kept as written, on the first line they precede.
+NOTE_START_RE = re.compile(r"^((Schedule|Item|Items|Memorandum|Memoranda)\b.*\b(is|are) to be (completed|reported)|To be reported with the)")
 COUNT_LABEL_RE = re.compile(r"^(Estimated )?number of\b|^Indicate in the box at the right the number", re.I)
 # Multi-column sections where a whole column counts something, by column
 # index (0 = A), from the form's column headings.
@@ -173,6 +196,15 @@ def parse(lines):
     section = None
     letters = []  # [(center, "A")] from a "(Column A) (Column B)" heading row
     staged = []  # [(pos, "RCONB868")] codes printed on a line of their own
+    note_buf = None  # an instruction being read, line by line
+    held_note = None  # a read instruction, waiting for the line it precedes
+
+    def add(line_obj):
+        nonlocal held_note
+        if held_note:
+            line_obj["note"] = held_note
+            held_note = None
+        section["lines"].append(line_obj)
 
     def align(items):
         """Codes, left to right, onto the column headings, left to right: the
@@ -213,7 +245,7 @@ def parse(lines):
             label = clean_label(" ".join(pending))
             if label and not label.lower().startswith("not applicable"):
                 m = re.match(r"^\s*(\d+\.|[a-z]\.|\(\d+\)|\([a-z]\))", pending[0])
-                section["lines"].append({"item": None, "label": label, "level": _mark_level(m.group(1)), "codes": []})
+                add({"item": None, "label": label, "level": _mark_level(m.group(1)), "codes": []})
 
     started = False
     letters_at = -99
@@ -247,6 +279,29 @@ def parse(lines):
         if PAGE_RE.search(line) or re.fullmatch(r"\d\d/\d{4}", stripped) or stripped == "FFIEC 051":
             pending = []
             continue
+        # An instruction on when items are completed. Its text runs to the end
+        # of the sentence; whatever sits right of it (a column heading) is
+        # still read as usual.
+        head = re.split(r"\s{3,}", stripped)[0]
+        if note_buf is not None and (MARK_RE.match(line) or LEADER_RE.search(line) or len(note_buf) >= 8):
+            # The instruction's list of who completes it ends where items begin.
+            held_note = re.sub(r"([a-z])- ([a-z])", r"\1\2", " ".join(note_buf).replace("  ", " "))
+            note_buf = None
+        elif note_buf is not None or NOTE_START_RE.match(head):
+            if note_buf is None:
+                note_buf = []
+            if head:
+                note_buf.append(head)
+            so_far = " ".join(note_buf)
+            # A blank line ends it, unless it is introducing a list ("by:").
+            if head.endswith(".") or (not head and not re.search(r":\s*\d?$", so_far)):
+                held_note = re.sub(r"([a-z])- ([a-z])", r"\1\2", " ".join(note_buf).replace("  ", " "))
+                note_buf = None
+            rest = stripped[len(head):]
+            if not rest.strip():
+                continue
+            line = " " * (len(line) - len(rest)) + rest
+            stripped = rest.strip()
         pm = PART_RE.match(stripped)
         if pm and not REF_RE.search(line):
             part, memo = pm.group(1), False
@@ -328,7 +383,7 @@ def parse(lines):
             if same:  # the grid continues on the next page (columns K onward)
                 same["cells"].update(cells)
             else:
-                section["lines"].append({"item": item, "label": label, "level": ref_level(ref), "cells": cells})
+                add({"item": item, "label": label, "level": ref_level(ref), "cells": cells})
             continue
         if not codes:
             continue
@@ -358,7 +413,7 @@ def parse(lines):
         if not section["columns"]:
             section["columns"] = ["Amount"] if width == 1 else [f"Column {chr(65 + i)}" for i in range(width)]
         item = ("" if not memo or ref.startswith("M.") else "M.") + ref
-        section["lines"].append({"item": item, "label": label, "level": ref_level(ref), "codes": slot})
+        add({"item": item, "label": label, "level": ref_level(ref), "codes": slot})
     return out
 
 
@@ -536,6 +591,9 @@ def main(path):
     print("// Boxes that are not dollar amounts: 'percent' (a ratio) or 'yesno' (an")
     print("// indicator question). Text boxes are told apart by their TEXT/TEnn prefix.")
     print(f"export const SHELL_KINDS = {json.dumps(dict(sorted(kinds.items())), indent=2)};")
+    print()
+    print("// What each code of a picker box means, as the form lists them.")
+    print(f"export const SHELL_CHOICES = {json.dumps(CHOICE_LABELS, indent=2, ensure_ascii=False)};")
     print()
     print(f"export const SHELL_SECTIONS = {json.dumps(shell, indent=2, ensure_ascii=False)};")
 
