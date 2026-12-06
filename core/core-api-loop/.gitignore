@@ -13,3 +13,7 @@ supervisor-state.json
 __pycache__/
 prepare/__pycache__/
 .regen/
+
+# Self-contained runs (run_isolated.py): keep run.json, moves, best.json and best.patch; the
+# spec copies are large and are rebuilt from the starting spec plus best.patch.
+runs/*/spec*.yaml

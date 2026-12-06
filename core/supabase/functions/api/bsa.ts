@@ -204,6 +204,13 @@ async function emitBsaEvent(
  *
  * Ids are deterministic (D26: "idempotent inserts ... prevents duplicates"), so
  * a retried gate evaluation converges on one alert instead of a duplicate.
+ *
+ * The id is cause + alert type, plus `key` when one evaluation can raise two
+ * alerts of the SAME type about DIFFERENT subjects. runGate does: a transfer
+ * that trips both structuring checks alerts on the sender (CG-STR-02) and on
+ * the receiver (CG-STR-01). Without the key the second alert had the first
+ * one's id and was dropped as a duplicate, leaving a control_result with no
+ * alert to triage (found 2026-12-02, docs/experiments/gate-solver/).
  */
 export async function raiseAlert(
   db: SupabaseClient,
@@ -215,12 +222,14 @@ export async function raiseAlert(
     /** the resource whose evaluation raised this — seeds the deterministic ids */
     causeType: string;
     causeId: string;
+    /** disambiguates two alerts of one type from one cause; part of the id */
+    key?: string;
     scope?: EvidenceScope;
     ctx?: PartnerContext;
   },
 ): Promise<{ alertId: string; eventId: string }> {
   const scope = p.scope ?? "core";
-  const alertId = `alert_${p.causeId}_${p.alertType}`;
+  const alertId = `alert_${p.causeId}_${p.alertType}${p.key ? `_${p.key}` : ""}`;
   const eventId = `evt_${alertId}`;
   const now = new Date();
 

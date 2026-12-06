@@ -6,30 +6,30 @@
       "kind": "Precondition",
       "title": "Daily outflow within $25,000?",
       "sub": "Earlier gate includes this movement",
-      "tech": "runGate · cross-rail daily sum",
+      "tech": "runGate · cross-rail daily sum · rule daily_limit",
       "intent": "Monitoring should identify activity that needs review. The entry conditions determine which movements reach this detector.",
-      "behavior": "The API first totals today’s qualifying outgoing movements across four rails. If the total including this movement exceeds $25,000, it blocks and returns before the large-movement detector.",
+      "behavior": "The API first totals today’s qualifying outgoing movements across four rails. If the total including this movement exceeds $25,000, it blocks and returns before the large-movement detector. The limit and the comparison are generated from the gate rules declared in the API specification.",
       "boundary": "This ordering means a velocity-blocked movement does not reach this detector. When safe mode (RS-03) is active it is checked first inside runGate, on every rail, then an open OFAC hold on the paying member (BSA-05), then an active account freeze (RS-04) or institution-wide freeze (RS-05); a movement any of them refuses never reaches the velocity cap or this detector. This trace starts inside runGate; it does not cover every earlier refusal or replay.",
       "file": "core/supabase/functions/api/transfers.ts",
-      "line": 297,
+      "line": 302,
       "test": "core/verifier/flows/transfers.test.ts",
-      "testline": 219,
-      "contract": "Reads transfer, wire_transfer, ach_transfer and card_authorization. Uses UTC day boundaries and selected statuses; it is not a rolling 24-hour window."
+      "testline": 215,
+      "contract": "Reads transfer, wire_transfer, ach_transfer and card_authorization. Uses UTC day boundaries and selected statuses; it is not a rolling 24-hour window. The comparison is G.when.daily_limit from api/gate_rules.gen.ts; the handler holds no limit of its own."
     },
     "threshold": {
       "stage": "detect",
       "kind": "Rule",
       "title": "Movement greater than $10,000?",
       "sub": "Strictly greater • one movement",
-      "tech": "amountCents > 1_000_000 · CG-LGTXN-01",
+      "tech": "rule large_movement · amount > reporting_line · CG-LGTXN-01",
       "intent": "BSA-06 calls for monitoring to generate alerts for review. This amount rule is one implementation choice, not the full policy.",
-      "behavior": "A movement greater than $10,000 creates a passing control result and calls the alert writer. Exactly $10,000 does not match this rule.",
+      "behavior": "A movement greater than $10,000 creates a passing control result and calls the alert writer. Exactly $10,000 does not match this rule. The $10,000 line is declared once in the API specification and the comparison is generated from it.",
       "boundary": "The alert is named ctr_threshold in code. That name alone does not demonstrate that cash reporting obligations are satisfied.",
       "file": "core/supabase/functions/api/transfers.ts",
-      "line": 360,
+      "line": 371,
       "test": "core/verifier/flows/onboard_transfer_large_txn.test.ts",
       "testline": 60,
-      "contract": "Writes control_result with decision=pass. subject_ref is the source account; entity_hash is SHA-256 of the source account ID."
+      "contract": "Writes control_result with decision=pass and rule_set, the fingerprint of the rule set that decided. subject_ref is the source account; entity_hash is SHA-256 of the source account ID."
     },
     "blocked": {
       "stage": "detect",
@@ -41,10 +41,10 @@
       "behavior": "Records a blocking velocity result, updates the movement to its rail-specific rejection status, and returns an error.",
       "boundary": "This is a neighboring payment gate, included here because it changes this control’s reach.",
       "file": "core/supabase/functions/api/transfers.ts",
-      "line": 331,
+      "line": 334,
       "test": "core/verifier/flows/transfers.test.ts",
-      "testline": 219,
-      "contract": "Returns blocked=true and velocity_limit_exceeded. Writes are awaited and errors throw."
+      "testline": 221,
+      "contract": "Returns blocked=true and velocity_limit_exceeded. Writes are awaited and errors throw. The blocking control_result carries rule_set."
     },
     "alert": {
       "stage": "detect",
@@ -53,13 +53,13 @@
       "sub": "Start the two-business-day clock",
       "tech": "raiseAlert → bsa_alert + events",
       "intent": "Each alert should be triaged within two business days of creation.",
-      "behavior": "Writes the causing event, an open alert with its triage deadline, then a timer event. The same movement and alert type produce a stable alert ID.",
+      "behavior": "Writes the causing event, an open alert with its triage deadline, then a timer event. The alert ID is built from the movement, the alert type and, when the caller gives one, a key. The two structuring checks pass their control ID as the key, so one movement that trips both opens two alerts.",
       "boundary": "The calendar skips weekends, but not federal holidays. Creating an alert does not itself stop the payment; later payment gates still apply.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 208,
+      "line": 215,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 125,
-      "contract": "Ordered upserts: bsa_alert.created → bsa_alert → bsa_alert.triage.timer. Duplicate IDs are ignored. Any write error throws; these are separate writes."
+      "contract": "Ordered upserts: bsa_alert.created → bsa_alert → bsa_alert.triage.timer. Duplicate IDs are ignored, so a caller that omits the key gets one alert per movement and type. Any write error throws; these are separate writes."
     },
     "skip": {
       "stage": "detect",
@@ -68,12 +68,12 @@
       "sub": "Other monitoring rules still apply",
       "tech": "CG-LGTXN-01 branch skipped",
       "intent": "The overall monitoring obligation may be served by several detectors with different scopes.",
-      "behavior": "Amounts at or below $10,000 skip this detector. Subsequent structuring and other payment checks can still run.",
+      "behavior": "Amounts at or below $10,000 skip this detector. The outbound and inbound structuring checks then run, and each can open its own alert on the same movement.",
       "boundary": "“No alert from this rule” does not mean the movement is safe, compliant, or guaranteed to settle.",
       "file": "core/supabase/functions/api/transfers.ts",
-      "line": 389,
+      "line": 401,
       "test": "core/verifier/flows/transfers.test.ts",
-      "testline": 188,
+      "testline": 190,
       "contract": "Control returns to the remainder of runGate. This branch is not the end of payment processing."
     },
     "access": {
@@ -86,7 +86,7 @@
       "behavior": "Partner requests receive 404. Internal actors without the required role receive 403. An already-triaged alert replays the original result.",
       "boundary": "The diagram shows authorization at this endpoint. It does not establish the integrity of every credential or identity source.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 275,
+      "line": 284,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 159,
       "contract": "POST /bsa/alerts/{id}/triage. Loads the alert by ID; a missing alert returns 404. Previously triaged rows are not re-decided."
@@ -101,7 +101,7 @@
       "behavior": "The API accepts an investigator’s resolved or escalated outcome. Resolving requires a nonempty explanation; escalation opens an investigation.",
       "boundary": "This endpoint records a human judgment. It does not determine whether the explanation is substantively adequate or automatically escalate when time expires.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 287,
+      "line": 296,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 169,
       "contract": "Validates outcome before writes. A resolved outcome without note returns a validation error."
@@ -116,7 +116,7 @@
       "behavior": "Marks the alert triaged and closed. Attempts to emit a triage event containing the note and outcome.",
       "boundary": "The note is carried by the event, not the alert update. If event emission fails, the handler logs it and still returns success after the alert update.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 324,
+      "line": 333,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 339,
       "contract": "Alert patch stores triaged_at, triage_outcome and status. emitBsaEvent is inside a catch-and-log block."
@@ -131,7 +131,7 @@
       "behavior": "Creates a case linked to the alert and carries alert details as evidence. Uses 60 days when the request says no suspect; otherwise 30. The clock starts at alert creation.",
       "boundary": "The no-suspect flag comes from the caller. Event emission failures are logged; the case insert and alert update are separate writes.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 334,
+      "line": 343,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 182,
       "contract": "Records opened_by=ctx.tokenId. Writes case.sar.decision.timer and case.opened events, then associates the case with the alert."
@@ -146,7 +146,7 @@
       "behavior": "Requires the BSA Officer role. If opened_by is populated and matches the deciding token, refuses the decision even if the token has both roles. A missing opener is not refused by this comparison.",
       "boundary": "The handler compares token IDs. Confirm how credentials map to people before treating this as proof that two different people acted.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 419,
+      "line": 428,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 244,
       "contract": "Same opener token returns HTTP 409 segregation_of_duties. A decided case replays its result; another closed case is rejected."
@@ -161,7 +161,7 @@
       "behavior": "Accepts the officer’s decision and rationale, closes the case, and records the deciding actor and any supplied concurrence list.",
       "boundary": "Committee concurrence is recorded, but quorum and composition are not enforced in this handler. Board reporting is not established by this traced path.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 431,
+      "line": 440,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 378,
       "contract": "concurred_by defaults to an empty list. Lateness is computed from sar_decision_due_at and included in the response and decision-event payload."
@@ -176,7 +176,7 @@
       "behavior": "The handler attempts to emit investigation-complete and sar.filed events, then starts the SAR retention workflow.",
       "boundary": "The event name is not proof of external SAR submission. This function records a decision; external filing is outside this trace. Event or retention failures are logged without failing the saved decision.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 502,
+      "line": 511,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 269,
       "contract": "Case update precedes events. The file branch calls startRetentionFor(db, \"sar\", caseId, …)."
@@ -191,7 +191,7 @@
       "behavior": "Stores the rationale on the case and attempts to emit investigation-complete and no-file decision events.",
       "boundary": "This branch does not call the SAR-specific retention helper. That alone does not establish whether other retention rules cover the case.",
       "file": "core/supabase/functions/api/bsa.ts",
-      "line": 502,
+      "line": 511,
       "test": "core/verifier/flows/bsa.test.ts",
       "testline": 391,
       "contract": "decision_rationale is saved with the closed case before event emission. Event failures are caught and logged."
@@ -245,7 +245,7 @@
       ],
       [
         "Above threshold → save control result",
-        "CG-LGTXN-01 · decision = pass"
+        "CG-LGTXN-01 · decision = pass · rule set fingerprint"
       ],
       [
         "Create the alert",
@@ -255,7 +255,7 @@
     "blocked": [
       [
         "Save the blocking result",
-        "CG-VEL-01 · decision = block"
+        "CG-VEL-01 · decision = block · rule set fingerprint"
       ],
       [
         "Reject the movement",
@@ -269,7 +269,7 @@
     "alert": [
       [
         "Write the causing event",
-        "bsa_alert.created · deterministic ID"
+        "bsa_alert.created · deterministic ID from cause, type and optional key"
       ],
       [
         "Write the open alert",
@@ -287,7 +287,7 @@
       ],
       [
         "Continue the payment gate",
-        "Structuring and subsequent checks remain"
+        "Outbound structuring, inbound structuring, then the funds check"
       ]
     ],
     "access": [
@@ -425,22 +425,22 @@
   },
   "snapshot": {
     "revision": "4da737a9f74f0db3c5b3b41c0e692be14e1b8440",
-    "reviewedAt": "2026-10-03",
-    "method": "Manual source trace",
+    "reviewedAt": "2026-12-02",
+    "method": "Manual source trace. Re-read on 2026-12-02 against the working tree: uncommitted changes on top of ab20987. Source links pin to the last pushed revision, so their line numbers are off until this work is committed and the revision is updated.",
     "sources": {
-      "core/supabase/functions/api/transfers.ts": "dea26684035f1f2d5e69c7010d3b28b82915962ca633c5a1daf693f41cb852c8",
-      "core/verifier/flows/transfers.test.ts": "bcb54b0985c73e8156cda76a10cf632d6461d8d594f29fb5f733188088648f8b",
+      "core/supabase/functions/api/transfers.ts": "b7bc0e1e6da178e2a6f8e9867957bcc51859735cd6830d000044aee9f3a64b15",
+      "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
       "core/verifier/flows/onboard_transfer_large_txn.test.ts": "d082613a09fa522aaba59758280a735b2adccceb18f73576914ca3a12a59b8d1",
-      "core/supabase/functions/api/bsa.ts": "b59c82e4a93c34e606b0d68423389f453151e429ee28f05c5358a42b5c5d4fdd",
+      "core/supabase/functions/api/bsa.ts": "57e1a846a0893d491173a257af3bccbac9640c54151153157d0170d804baae60",
       "core/verifier/flows/bsa.test.ts": "90e8cb63c1e6311cfdf793b7c7eabdfc8607dd7ae626f0a4fbbc8f62c6b1d4f8",
-      "compliance/policies/bsa/bsa.md": "d5154b2aec91c511e9cab73a902b337ce878dbc9fab4f459238a7c99e0761783",
+      "compliance/policies/bsa/bsa.md": "de6517098b93fdb09b2ea55d395fac1db035a3adbba5fe3aa3dfda852c3d6152",
       "core/supabase/functions/api/index.ts": "ee8ca9aed00064ab7a6fdefa636aa5fe119fbb806787053e9436ced5900132b9",
       "core/supabase/functions/api/auth.ts": "8179a973262b4a42e69cfbf9c1748c8f1cb7a5d458d5e0e3549d5181658d4c0b",
       "core/supabase/functions/api/ach.ts": "44c81aebae50fb3568f6b8adf14e0c8a7d0f8a10974bbeccf52edea8bdfb2287",
       "core/supabase/functions/api/wires.ts": "c4b23848a78c82f5a45a4f8d642a2cc7c987208aaae83cf8021f979ea17a52e0",
       "core/supabase/functions/api/cards.ts": "8aa99996cd74671a89a59878e295f4c290cb4cf6d06b04d781c9df64b07a9c69",
       "core/supabase/functions/api/cda.ts": "1b9c725c7e39949e409a3204d92fa0f3cc4084a5bd942939d746528d6f7d9e0a",
-      "scripts/rebuild_artifacts.sh": "ddb8a039bbccc4a489d4d4dd1af00527c4eb354153394f8018614a6091568a42"
+      "scripts/rebuild_artifacts.sh": "1c931a23095fe3a15e5e9c18e7580bbfc9c6306c8e545737f0d85df35b5f2d07"
     }
   },
   "gap": "The policy calls for committee review of each SAR decision. The traced code requires one BSA Officer and records the committee’s concurrence without enforcing quorum or composition."

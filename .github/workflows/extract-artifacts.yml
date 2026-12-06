@@ -37,12 +37,19 @@ on:
       - "core/supabase/functions/api/index.ts"        # route parity inputs
       - "core/supabase/functions/api/routes.gen.ts"
       - "vocab-migration.json"
+      - "architecture-baseline.json"                  # spec-vs-architecture ratchet
+      - "core/core-api-loop/prepare/architecture*"   # its checklist and checker
+      - "core/architecture-decisions.md"  # the checklist is generated from its requires blocks
       - "core/supabase/functions/drill/**"     # drill sources -> drill.json + docs/drill.md
       - "crosswalk-emitted-events.json"        # inventory the drill cross-references
       - "scripts/*.py"       # extractor logic (incl. code_format.py)
       - "core/supabase/functions/api/*.ts"     # architecture inventory: module headers, imports, handler lines
       - "core/verifier/flows/*.test.ts"        # architecture inventory: which flows call which paths
       - "control-tests.json"
+      - "core/verifier/gates/**"               # gate proof + handler diff
+      - "core/verifier/access/**"              # access proof + handler diff
+      - "crosswalk-mappings.json"              # reviewed claims for gate checks outside x-gates
+      - "compliance/policies/**/*.requirements.json"  # what each policy requires of a gate, proven by check_gates.py
       - "docs/architecture/model.json"         # names the hand-traced control
       # The rest of the architecture inventory's inputs (gen_architecture.py),
       # so a console, edge-function, analytics or CI change refreshes system.json too.
@@ -66,12 +73,19 @@ on:
       - "core/supabase/functions/api/index.ts"
       - "core/supabase/functions/api/routes.gen.ts"
       - "vocab-migration.json"
+      - "architecture-baseline.json"                  # spec-vs-architecture ratchet
+      - "core/core-api-loop/prepare/architecture*"   # its checklist and checker
+      - "core/architecture-decisions.md"  # the checklist is generated from its requires blocks
       - "core/supabase/functions/drill/**"     # drill sources -> drill.json + docs/drill.md
       - "crosswalk-emitted-events.json"        # inventory the drill cross-references
       - "scripts/*.py"
       - "core/supabase/functions/api/*.ts"
       - "core/verifier/flows/*.test.ts"
       - "control-tests.json"
+      - "core/verifier/gates/**"               # gate proof + handler diff
+      - "core/verifier/access/**"              # access proof + handler diff
+      - "crosswalk-mappings.json"              # reviewed claims for gate checks outside x-gates
+      - "compliance/policies/**/*.requirements.json"  # what each policy requires of a gate, proven by check_gates.py
       - "docs/architecture/model.json"
       - "ui/src/pages/**"
       - "core/supabase/functions/aggregator/**"
@@ -111,9 +125,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install PyYAML
-        # Only parse_core_api.py needs it; the other three extractors are stdlib-only.
-        run: python3 -m pip install pyyaml
+      - name: Install PyYAML and the solver
+        # PyYAML reads the spec. z3-solver is what check_gates.py and
+        # check_access.py prove with; pinned so a solver upgrade is a reviewed
+        # change, not a silent one.
+        run: python3 -m pip install pyyaml z3-solver==5.4.1.0
 
       - name: Set up Deno
         # The drill step in rebuild_artifacts.sh regenerates drill.json +
@@ -142,7 +158,10 @@ jobs:
                 core/core-api.yaml core/supabase/functions/api/routes.gen.ts
                 ui/src/lib/coreApi.allowlist.json ui/src/lib/core-api-types.d.ts
                 drill.json docs/drill.md docs/proposed-surface.md
-                docs/architecture/system.json"
+                docs/architecture/system.json
+                core/gate-rules.json core/supabase/functions/api/gate_rules.gen.ts
+                core/core-api-loop/prepare/architecture-spec.json
+                core/verifier/gates/proof.json core/verifier/access/access.json"
           git add -- $arts
 
           if git diff --cached --quiet; then
@@ -185,6 +204,19 @@ jobs:
         # Fails only on NEW divergence beyond schema-parity-baseline.json.
         # Needs pyyaml, so it lives here rather than core-ci.yml.
         run: python3 scripts/check_schema_parity.py --check
+
+      - name: Spec vs architecture decisions (ratchet)
+        # Every operation describes its shapes and every endpoint the
+        # architecture requires exists or is declared as proposed. Fails only on
+        # NEW findings beyond architecture-baseline.json, so a new endpoint
+        # cannot land without a request body and a response schema.
+        run: python3 scripts/check_spec_architecture.py --check
+
+      - name: Spec vs architecture — the gate still catches what it should
+        # Breaks a temporary copy of the spec seven ways (no shapes, empty
+        # shapes, error-only response, demoted endpoint, removed state, and two
+        # that must pass) and fails unless each behaves as required.
+        run: python3 scripts/check_spec_architecture.py --self-test
 
       - name: All derived artifacts are committed-current
         # The rebuild step above regenerated EVERYTHING from this ref's inputs,

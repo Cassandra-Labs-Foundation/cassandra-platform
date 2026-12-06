@@ -5,8 +5,9 @@ architecture_oracle.py — Coverage oracle for the system architecture (IMMUTABL
 The second of the two coverage oracles. Where control_oracle.py checks that the spec covers
 what the *policies* demand, this checks that the spec covers what the *architecture* mandates.
 
-It diffs core-api-loop/prepare/architecture-spec.json (a hand-reviewed, version-pinned
-distillation of architecture-decisions.md v1.1) against a candidate's parsed core-vocabulary.json
+It diffs core-api-loop/prepare/architecture-spec.json (GENERATED since 2026-12-05 by
+scripts/gen_architecture_checklist.py from the `requires` blocks in
+core/architecture-decisions.md) against a candidate's parsed core-vocabulary.json
 and returns the list of uncovered architectural elements across five categories:
 
   * resources       — a named resource must exist as a parsed entity (snake name)
@@ -17,8 +18,20 @@ and returns the list of uncovered architectural elements across five categories:
   * conventions     — representative cross-cutting tokens (idempotency_key, request_id, ...)
                       appear as a substring of some field path (soft signals)
 
+Two things are NOT gaps (added 2026-12-05, approved by Lorenzo, after the August restructure
+made `paths:` the route table and moved unbuilt design endpoints to `x-proposed-paths`):
+
+  * planned   — a required endpoint that is declared under `x-proposed-paths`. The spec says it
+                is designed and not built, which is true, so it is reported separately.
+  * excluded  — derived endpoints of a resource the checklist lists under
+                `deliberately_unbuilt_resources` (lending; see the repo CLAUDE.md).
+
+scripts/check_spec_architecture.py holds both the gaps and the planned list to a shrink-only
+baseline, so neither can grow unnoticed.
+
 The candidate vocab is produced by reusing scripts/parse_core_api.py (no reimplementation).
-The agent must never edit this file or architecture-spec.json.
+The agent must never edit this file without the owner's explicit yes, and nobody edits
+architecture-spec.json: change the decisions document and regenerate.
 """
 
 from __future__ import annotations
@@ -65,20 +78,51 @@ def _norm_path(path: str) -> str:
     return p
 
 
+def _names_fields(schema, doc: dict, depth: int = 0) -> bool:
+    """True when a schema says what is in it: it has named properties, or it points ($ref) at a
+    component that does, or it is an array / combination of such. A bare `{type: object}` does
+    not count, so a gap cannot be closed by writing an empty shape."""
+    if not isinstance(schema, dict) or depth > 8:
+        return False
+    ref = schema.get("$ref")
+    if isinstance(ref, str):
+        node = doc
+        for part in ref.lstrip("#/").split("/"):
+            node = node.get(part) if isinstance(node, dict) else None
+        return _names_fields(node, doc, depth + 1)
+    if schema.get("properties"):
+        return True
+    if schema.get("type") == "array":
+        return _names_fields(schema.get("items"), doc, depth + 1)
+    for key in ("allOf", "oneOf", "anyOf"):
+        if any(_names_fields(s, doc, depth + 1) for s in schema.get(key) or []):
+            return True
+    return False
+
+
+def _content_names_fields(node, doc: dict) -> bool:
+    return any(_names_fields((media or {}).get("schema"), doc)
+               for media in ((node or {}).get("content") or {}).values())
+
+
 def _contract_gaps(doc: dict) -> list:
-    """Every existing operation must carry a contract: a content-bearing success response, and a
-    requestBody for write methods. An uncontracted endpoint (bare 200) is a scored gap so the loop
-    (and the local gate) can't let contracts silently regress."""
+    """Every existing operation must carry a contract: a success (2xx) response whose schema names
+    its fields (or a 204), and for write methods a requestBody whose schema names its fields. An
+    uncontracted endpoint is a scored gap so the loop (and the build gate) can't let contracts
+    silently regress. Tightened 2026-12-05: an empty object schema and an error-only response no
+    longer count."""
     gaps = []
     for path, methods in (doc.get("paths") or {}).items():
         for m, op in (methods or {}).items():
             if m.lower() not in ("get", "post", "put", "patch", "delete") or not isinstance(op, dict):
                 continue
             responses = op.get("responses") or {}
-            has_resp = "204" in responses or any("content" in (r or {}) for r in responses.values())
+            has_resp = "204" in responses or any(
+                str(code).startswith("2") and _content_names_fields(r, doc)
+                for code, r in responses.items())
             needs_body = m.lower() in ("post", "put", "patch")
             missing = []
-            if needs_body and not op.get("requestBody"):
+            if needs_body and not _content_names_fields(op.get("requestBody"), doc):
                 missing.append("requestBody")
             if not has_resp:
                 missing.append("response schema")
@@ -97,7 +141,20 @@ def evaluate(vocab: dict, checklist: dict, doc: dict | None = None) -> dict:
     endpoint_set = {(ep["method"].upper(), _norm_path(ep["path"])) for ep in vocab.get("endpoints", [])}
 
     gaps: list[dict] = []
+    planned: list[dict] = []
     covered = 0
+
+    # Endpoints the spec declares as designed-but-unbuilt, and resources that are unbuilt on purpose.
+    proposed_set = {
+        (m.upper(), _norm_path(path))
+        for path, methods in ((doc or {}).get("x-proposed-paths") or {}).items()
+        for m in (methods or {}) if m.lower() in ("get", "post", "put", "patch", "delete")
+    }
+    unbuilt = {u["resource"] for u in checklist.get("deliberately_unbuilt_resources", [])}
+    excluded = 0
+
+    def missing_endpoint(entry: dict, is_planned: bool) -> None:
+        (planned if is_planned else gaps).append(entry)
 
     # --- resources --------------------------------------------------------------
     for r in checklist.get("resources", []):
@@ -137,29 +194,35 @@ def evaluate(vocab: dict, checklist: dict, doc: dict | None = None) -> dict:
         if key in endpoint_set:
             covered += 1
         else:
-            gaps.append({"category": "endpoint", "element": f"{ep['method'].upper()} {ep['path']}",
-                         "decision": ep.get("decision"), "detail": "architecture-mandated endpoint absent"})
+            missing_endpoint({"category": "endpoint", "element": f"{ep['method'].upper()} {ep['path']}",
+                              "decision": ep.get("decision"),
+                              "detail": "architecture-mandated endpoint absent"}, key in proposed_set)
 
     # (b) DERIVED per-resource REST — a resource's endpoints are a consequence of the resource
     #     existing, so they are load-bearing: deleting them opens a gap.
     mode = checklist.get("endpoint_derivation", "stateful")
     required, plural_map = endpoint_rules.derive_required(vocab, mode)
     for req in required:
+        if req["resource"] in unbuilt:
+            excluded += 1
+            continue
         if req["kind"] == "rest":
-            if (req["method"], _norm_path(req["path"])) in endpoint_set:
+            key = (req["method"], _norm_path(req["path"]))
+            if key in endpoint_set:
                 covered += 1
             else:
-                gaps.append({"category": "endpoint", "element": f"{req['method']} {req['path']}",
-                             "decision": f"REST({req['resource']})",
-                             "detail": "resource REST endpoint absent"})
+                missing_endpoint({"category": "endpoint", "element": f"{req['method']} {req['path']}",
+                                  "decision": f"REST({req['resource']})",
+                                  "detail": "resource REST endpoint absent"}, key in proposed_set)
         else:  # lifecycle: any POST under /P/{id}/...
             prefix = _norm_path(req["path"]) + "/"
             if any(m == "POST" and p.startswith(prefix) for (m, p) in endpoint_set):
                 covered += 1
             else:
-                gaps.append({"category": "endpoint", "element": f"POST {req['path']}/<action>",
-                             "decision": f"lifecycle({req['resource']})",
-                             "detail": "stateful resource has no transition/action endpoint"})
+                missing_endpoint({"category": "endpoint", "element": f"POST {req['path']}/<action>",
+                                  "decision": f"lifecycle({req['resource']})",
+                                  "detail": "stateful resource has no transition/action endpoint"},
+                                 any(m == "POST" and p.startswith(prefix) for (m, p) in proposed_set))
 
     # endpoints with no backing resource and not an exempt non-resource prefix -> reported as
     # orphans (informational; not gated — the complexity term handles genuine orphans).
@@ -198,12 +261,15 @@ def evaluate(vocab: dict, checklist: dict, doc: dict | None = None) -> dict:
     if doc is not None:
         gaps.extend(_contract_gaps(doc))
 
-    total = covered + len(gaps)
+    total = covered + len(gaps) + len(planned)
     return {
         "checklist_elements": total,
         "covered": covered,
         "uncovered_count": len(gaps),
         "gaps": gaps,
+        "planned_count": len(planned),
+        "planned": planned,
+        "excluded_count": excluded,
         "endpoint_orphans": endpoint_orphans,
         "by_category": {
             cat: sum(1 for g in gaps if g["category"] == cat)
@@ -233,6 +299,8 @@ def main(argv: list[str]) -> int:
         print(f"checklist elements  : {result['checklist_elements']}")
         print(f"covered             : {result['covered']}")
         print(f"UNCOVERED (arch gap): {result['uncovered_count']}")
+        print(f"planned (proposed)  : {result['planned_count']}")
+        print(f"excluded (unbuilt)  : {result['excluded_count']}")
         print(f"  by category       : {json.dumps(result['by_category'])}")
         if result["gaps"]:
             print("  gaps:")

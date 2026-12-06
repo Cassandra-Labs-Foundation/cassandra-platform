@@ -206,10 +206,39 @@ export async function postLegalHold(
   }
   if (errors.length) return validationError(requestId, errors);
 
-  const holdId = `hold_${rec.matter_id}_${rec.scope_subject_ref}`;
+  // One matter's hold on one subject. While it is active, placing it again is
+  // a replay of the STORED hold (its own placed_at, not this request's clock).
+  // Once released it is history: a new placement is a new hold with its own id,
+  // memberships and events. Reusing the released row's id used to answer 201
+  // "active" while the upsert skipped the row, so the hold stayed released and
+  // the records stayed disposal-eligible (QA 2026-11-10, ISSUE-002).
+  const { data: prior, error: priorErr } = await db.schema(scope).from("legal_hold")
+    .select("id, status, released_at, scope_class, placed_at, placed_by, provenance")
+    .eq("matter_id", rec.matter_id).eq("scope_subject_ref", rec.scope_subject_ref);
+  if (priorErr) return internalErrorResponse(requestId, priorErr);
+  const priorRows = (prior ?? []) as Record<string, unknown>[];
+  const live = priorRows.find((h) => h.status === "active" && !h.released_at);
+  if (live) {
+    return jsonResponse({
+      id: live.id,
+      matter_id: rec.matter_id,
+      scope_subject_ref: rec.scope_subject_ref,
+      scope_class: live.scope_class ?? null,
+      status: "active",
+      placed_at: live.placed_at,
+      placed_by: live.placed_by,
+      provenance: live.provenance,
+    }, 200, requestId, { "Idempotent-Replayed": "true" });
+  }
+
+  // The first hold keeps the historical id; each re-placement after a release
+  // gets the next ordinal. Deterministic, so two concurrent re-placements
+  // collide on the same id instead of creating two holds.
+  const baseId = `hold_${rec.matter_id}_${rec.scope_subject_ref}`;
+  const holdId = priorRows.length === 0 ? baseId : `${baseId}_r${priorRows.length + 1}`;
   const nowIso = new Date().toISOString();
 
-  const { error: insErr } = await db.schema(scope).from("legal_hold").upsert({
+  const { data: inserted, error: insErr } = await db.schema(scope).from("legal_hold").upsert({
     id: holdId,
     matter_id: rec.matter_id,
     hold_scope: isNonEmptyString(rec.scope_class) ? rec.scope_class : "all",
@@ -219,8 +248,20 @@ export async function postLegalHold(
     placed_by: ctx.tokenId,
     status: "active",
     provenance: provenanceFor(scope, ctx),
-  }, { onConflict: "id", ignoreDuplicates: true });
+  }, { onConflict: "id", ignoreDuplicates: true }).select("id");
   if (insErr) return internalErrorResponse(requestId, insErr);
+  if (!inserted || inserted.length === 0) {
+    // Lost a race to a concurrent placement of the same hold: report what it stored.
+    const { data: won, error: wonErr } = await db.schema(scope).from("legal_hold")
+      .select("id, scope_class, placed_at, placed_by, provenance, status").eq("id", holdId).maybeSingle();
+    if (wonErr || !won) return internalErrorResponse(requestId, wonErr ?? new Error(`legal_hold ${holdId} vanished`));
+    const w = won as Record<string, unknown>;
+    return jsonResponse({
+      id: holdId, matter_id: rec.matter_id, scope_subject_ref: rec.scope_subject_ref,
+      scope_class: w.scope_class ?? null, status: w.status, placed_at: w.placed_at,
+      placed_by: w.placed_by, provenance: w.provenance,
+    }, 200, requestId, { "Idempotent-Replayed": "true" });
+  }
 
   // Propagate to in-scope records in the same request, before returning.
   let q = db.schema(scope).from("record")

@@ -22,7 +22,7 @@ triage/SAR-referral) has been split out into a **separate, locally-numbered cont
 that policy — it is real, necessary content, just not part of the *shared* mechanic.
 
 Canonical codes (do not deviate): `incident.reportability_determination`,
-`incident.reportability_rationale`, `incident.ncua_notice_due_at`, `incident.ncua.notified`,
+`incident.reportability_rationale`, `incident.ncua.notice.due_at`, `incident.ncua.notified`,
 `incident.member_impact.confirmed`, `incident.member_impact`, `incident.member_notice_template`,
 `incident.member_notices.sent`, `incident.notification_due_at`.
 
@@ -44,10 +44,10 @@ rename it, renumber it into that policy's local sequence, or paraphrase any sent
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`incident.reportability_rationale`), NCUA notice due (`incident.ncua_notice_due_at`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua_notice_due_at`) |
+| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`incident.reportability_rationale`), NCUA notice due (`incident.ncua.notice.due_at`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua.notice.due_at`) |
 | Member impact confirmed (`incident.member_impact.confirmed`) | Member impact summary (`incident.member_impact`), notice template (`incident.member_notice_template`) | Member notices sent (`incident.member_notices.sent`) | Without unreasonable delay per Appendix B (enforced by `incident.notification_due_at`) |
 
-**ALERTS/METRICS:** Alert fires when `incident.ncua_notice_due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
+**ALERTS/METRICS:** Alert fires when `incident.ncua.notice.due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
 
 ---
 
@@ -83,7 +83,7 @@ reflects the synchronized control.
 This control was first consolidated, then the `regenerate-policies` CI task rebuilt all
 seven host policies independently (control IDs shifted: `BCP-10`→`BC-10`, `COL-08`→`CO-08`,
 `TPR-08`→`TR-08`; bodies reworded with dot-suffix event codes such as `incident.ncua.notified`
-instead of `incident.ncua_notified`). This file's canonical text was re-authored against
+instead of `incident.ncua.notified`). This file's canonical text was re-authored against
 that regenerated baseline. If `regenerate-policies` runs again and re-diverges the wording
 or codes, re-diff each policy's SC-01 block against this file and re-propagate — the
 regenerator does not yet know SC-01 is shared (see the Section 6 override in each policy's

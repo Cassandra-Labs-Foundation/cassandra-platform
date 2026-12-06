@@ -6821,10 +6821,10 @@
             }
           },
           {
-            "trigger": "backup.restore_test_due",
+            "trigger": "backup.restore.test.due",
             "outputs": [
               "restore.test.completed",
-              "restore.point_validated"
+              "restore.point.validated"
             ],
             "within": "Quarterly per tier (enforced by)",
             "subject": "backup",
@@ -7016,7 +7016,7 @@
             "trigger": "pir.drafted",
             "outputs": [
               "cap.item.created",
-              "cap.approval_timer"
+              "cap.approval.timer"
             ],
             "within": "10 business days after incident closure (enforced by)",
             "subject": "pir",
@@ -7249,7 +7249,7 @@
             }
           },
           {
-            "trigger": "cdd.refresh_due",
+            "trigger": "cdd.refresh.due",
             "outputs": [
               "cdd.profile.refreshed",
               "edd.refresh.completed"
@@ -7318,7 +7318,7 @@
             }
           },
           {
-            "trigger": "ofac.annual_report_due",
+            "trigger": "ofac.annual.report.due",
             "outputs": [
               "ofac.annual_report.filed"
             ],
@@ -7352,7 +7352,7 @@
           {
             "trigger": "bsa_alert.created",
             "outputs": [
-              "bsa_alert.triage_timer"
+              "bsa_alert.triage.timer"
             ],
             "within": "Alert created immediately; triage within 2 BD; enforced by",
             "subject": "bsa_alert",
@@ -7396,7 +7396,7 @@
             "trigger": "case.investigation_complete",
             "outputs": [
               "sar.filed",
-              "sar.filing_timer"
+              "sar.filing.timer"
             ],
             "within": "30 days from initial detection (suspect known); 60 days (no suspect); enforced by",
             "subject": "case",
@@ -7450,7 +7450,7 @@
             "trigger": "ctr.threshold.reached",
             "outputs": [
               "ctr.filed",
-              "ctr.filing_timer"
+              "ctr.filing.timer"
             ],
             "within": "15 calendar days after transaction date; enforced by",
             "subject": "ctr",
@@ -7459,7 +7459,7 @@
             }
           },
           {
-            "trigger": "ctr.exemption_review_due",
+            "trigger": "ctr.exemption.review.due",
             "outputs": [
               "ctr.exemption.reviewed"
             ],
@@ -7502,7 +7502,7 @@
             }
           },
           {
-            "trigger": "mi.consolidation_timer",
+            "trigger": "mi.consolidation.timer",
             "outputs": [
               "mi.central_log.updated"
             ],
@@ -7537,7 +7537,7 @@
             "trigger": "wire_transfer.submitted",
             "outputs": [
               "wire_transfer.created",
-              "wire_transfer.record_retained"
+              "wire_transfer.record.retained"
             ],
             "within": "Pre-release; wire blocked until all required fields validated",
             "subject": "wire_transfer",
@@ -7588,7 +7588,7 @@
             "trigger": "cmir.reportable.identified",
             "outputs": [
               "cmir.filed",
-              "cmir.filing_timer"
+              "cmir.filing.timer"
             ],
             "within": "15 days after receipt (or by mailing/shipping date if not accompanying a person); enforced by",
             "subject": "cmir",
@@ -7629,7 +7629,7 @@
             }
           },
           {
-            "trigger": "fbar.filing_timer",
+            "trigger": "fbar.filing.timer",
             "outputs": [
               "fbar.filed",
               "fbar.nil.determined"
@@ -7744,7 +7744,7 @@
             }
           },
           {
-            "trigger": "edd.refresh_due",
+            "trigger": "edd.refresh.due",
             "outputs": [
               "edd.refresh.completed"
             ],
@@ -7832,7 +7832,7 @@
           {
             "trigger": "regulatory.correspondence.received",
             "outputs": [
-              "regulatory.change_identified"
+              "regulatory.change.identified"
             ],
             "within": "Within 1 business day of receipt; enforced by",
             "subject": "regulatory",
@@ -8037,7 +8037,7 @@
             "trigger": "cash.enterprise_limit.breached",
             "outputs": [
               "cash.enterprise_limit.remediated",
-              "cash.enterprise_limit.remediation_due_at"
+              "cash.enterprise_limit.remediation.due_at"
             ],
             "within": "Same business day",
             "subject": "cash",
@@ -8171,7 +8171,7 @@
             "trigger": "cash.coverage_change.requested",
             "outputs": [
               "cash.coverage.updated",
-              "cash.coverage.attestation_due_at"
+              "cash.coverage.attestation.due_at"
             ],
             "within": "Before change takes effect",
             "subject": "cash",
@@ -8259,7 +8259,7 @@
             "trigger": "cash.overshort.recorded",
             "outputs": [
               "cash.overshort.posted",
-              "cash.overshort.investigation_due_at"
+              "cash.overshort.investigation.due_at"
             ],
             "within": "Same business day (posting); investigation within 1 business day",
             "subject": "cash",
@@ -8340,7 +8340,7 @@
             "trigger": "cash.shipment.received",
             "outputs": [
               "cash.shipment.verified",
-              "cash.shipment.verification_due_at"
+              "cash.shipment.verification.due_at"
             ],
             "within": "Same business day",
             "subject": "cash",
@@ -8500,7 +8500,7 @@
             "trigger": "cash.kri_month.closed",
             "outputs": [
               "cash.kri.published",
-              "cash.kri.publish_due_at"
+              "cash.kri.publish.due_at"
             ],
             "within": "15 calendar days after month end",
             "subject": "cash",
@@ -8524,7 +8524,7 @@
             "trigger": "cash.evidence.created",
             "outputs": [
               "record.retention_clock_set",
-              "record.retention_expires_at"
+              "record.retention.expires_at"
             ],
             "within": "Real-time (at time of event)",
             "subject": "cash",
@@ -8577,9 +8577,9 @@
         "title": "Governance & Board Oversight",
         "testable_events": [
           {
-            "trigger": "cda.audit_cycle_opened",
+            "trigger": "cda.audit_cycle.opened",
             "outputs": [
-              "cda.board_decision_recorded"
+              "cda.board_decision.recorded"
             ],
             "within": "12 months (enforced by)",
             "subject": "cda",
@@ -8589,9 +8589,9 @@
             }
           },
           {
-            "trigger": "cda.policy_expired",
+            "trigger": "cda.policy.expired",
             "outputs": [
-              "cda.board_escalation_issued"
+              "cda.board_escalation.issued"
             ],
             "within": "Immediate on expiry (enforced by)",
             "subject": "cda",
@@ -8600,9 +8600,9 @@
             }
           },
           {
-            "trigger": "cda.quarter_closed",
+            "trigger": "cda.quarter.closed",
             "outputs": [
-              "cda.board_packet_issued"
+              "cda.board_packet.issued"
             ],
             "within": "30 days post-quarter (enforced by)",
             "subject": "cda",
@@ -8632,10 +8632,10 @@
         "title": "Definitions & Central Glossary",
         "testable_events": [
           {
-            "trigger": "cda.glossary_change_proposed",
+            "trigger": "cda.glossary_change.proposed",
             "outputs": [
-              "cda.glossary_updated",
-              "cda.glossary_attested"
+              "cda.glossary.updated",
+              "cda.glossary.attested"
             ],
             "within": "At change; reviewed annually with policy (enforced by)",
             "subject": "cda",
@@ -8665,7 +8665,7 @@
         "title": "Structure & Segregation",
         "testable_events": [
           {
-            "trigger": "cda.evidence_packet_filed",
+            "trigger": "cda.evidence_packet.filed",
             "outputs": [
               "cda.funding_gate_evaluated"
             ],
@@ -8696,7 +8696,7 @@
         "title": "Trustee & Manager Qualification",
         "testable_events": [
           {
-            "trigger": "cda.vendor_onboarding_started",
+            "trigger": "cda.vendor_onboarding.started",
             "outputs": [
               "cda.vendor_qualified"
             ],
@@ -8708,9 +8708,9 @@
             }
           },
           {
-            "trigger": "cda.vendor_issue_flagged",
+            "trigger": "cda.vendor_issue.flagged",
             "outputs": [
-              "cda.board_escalation_issued"
+              "cda.board_escalation.issued"
             ],
             "within": "2 business days (enforced by)",
             "subject": "cda",
@@ -8739,9 +8739,9 @@
         "title": "Written Agreement (Required Clauses A\u2013D)",
         "testable_events": [
           {
-            "trigger": "cda.agreement_submitted",
+            "trigger": "cda.agreement.submitted",
             "outputs": [
-              "cda.agreement_validated",
+              "cda.agreement.validated",
               "cda.funding_gate_evaluated"
             ],
             "within": "Before first funding (gated by)",
@@ -8752,9 +8752,9 @@
             }
           },
           {
-            "trigger": "cda.agreement_amendment_proposed",
+            "trigger": "cda.agreement_amendment.proposed",
             "outputs": [
-              "cda.board_decision_recorded"
+              "cda.board_decision.recorded"
             ],
             "within": "Before amendment effective",
             "subject": "cda",
@@ -8784,10 +8784,10 @@
         "title": "Funding Cap (Monitoring & Cure)",
         "testable_events": [
           {
-            "trigger": "cda.cap_test_scheduled",
+            "trigger": "cda.cap_test.scheduled",
             "outputs": [
-              "cda.cap_test_completed",
-              "cda.cap_certified"
+              "cda.cap_test.completed",
+              "cda.cap.certified"
             ],
             "within": "Monthly and at quarter-end (enforced by)",
             "subject": "cda",
@@ -8797,7 +8797,7 @@
             }
           },
           {
-            "trigger": "cda.funding_requested",
+            "trigger": "cda.funding.requested",
             "outputs": [
               "cda.funding_gate_evaluated"
             ],
@@ -8809,7 +8809,7 @@
             }
           },
           {
-            "trigger": "cda.cap_breached",
+            "trigger": "cda.cap.breached",
             "outputs": [
               "cda.cap_breach_cured"
             ],
@@ -8840,9 +8840,9 @@
         "title": "Investment Strategy & Risk Limits",
         "testable_events": [
           {
-            "trigger": "cda.trade_proposed",
+            "trigger": "cda.trade.proposed",
             "outputs": [
-              "cda.pretrade_check_completed"
+              "cda.pretrade_check.completed"
             ],
             "within": "Before execution",
             "subject": "cda",
@@ -8852,9 +8852,9 @@
             }
           },
           {
-            "trigger": "cda.posttrade_check_scheduled",
+            "trigger": "cda.posttrade_check.scheduled",
             "outputs": [
-              "cda.posttrade_check_completed"
+              "cda.posttrade_check.completed"
             ],
             "within": "Monthly (enforced by)",
             "subject": "cda",
@@ -8884,9 +8884,9 @@
         "title": "Charity Eligibility & Giving Rules",
         "testable_events": [
           {
-            "trigger": "cda.distribution_proposed",
+            "trigger": "cda.distribution.proposed",
             "outputs": [
-              "cda.distribution_executed"
+              "cda.distribution.executed"
             ],
             "within": "Default Dec 31 annually; at least every 5 years (enforced by)",
             "subject": "cda",
@@ -8896,9 +8896,9 @@
             }
           },
           {
-            "trigger": "cda.distribution_cycle_opened",
+            "trigger": "cda.distribution_cycle.opened",
             "outputs": [
-              "cda.distribution_window_alert"
+              "cda.distribution_window.alert"
             ],
             "within": "Within the rolling 5-year window (enforced by)",
             "subject": "cda",
@@ -8928,9 +8928,9 @@
         "title": "Accounting, Reporting & Records",
         "testable_events": [
           {
-            "trigger": "cda.month_closed",
+            "trigger": "cda.month.closed",
             "outputs": [
-              "cda.reconciliation_completed"
+              "cda.reconciliation.completed"
             ],
             "within": "Monthly (enforced by)",
             "subject": "cda",
@@ -8940,9 +8940,9 @@
             }
           },
           {
-            "trigger": "cda.call_report_cycle_opened",
+            "trigger": "cda.call_report_cycle.opened",
             "outputs": [
-              "cda.call_report_mapped"
+              "cda.call_report.mapped"
             ],
             "within": "Per Call Report cycle",
             "subject": "cda",
@@ -8952,9 +8952,9 @@
             }
           },
           {
-            "trigger": "cda.quarter_closed",
+            "trigger": "cda.quarter.closed",
             "outputs": [
-              "cda.board_packet_issued"
+              "cda.board_packet.issued"
             ],
             "within": "30 days post-quarter (enforced by)",
             "subject": "cda",
@@ -9003,9 +9003,9 @@
         "title": "Internal Controls & Testing",
         "testable_events": [
           {
-            "trigger": "cda.distribution_proposed",
+            "trigger": "cda.distribution.proposed",
             "outputs": [
-              "cda.dual_approval_recorded"
+              "cda.dual_approval.recorded"
             ],
             "within": "Before execution",
             "subject": "cda",
@@ -9015,9 +9015,9 @@
             }
           },
           {
-            "trigger": "cda.quarter_closed",
+            "trigger": "cda.quarter.closed",
             "outputs": [
-              "cda.valuation_review_completed"
+              "cda.valuation_review.completed"
             ],
             "within": "Quarterly (enforced by)",
             "subject": "cda",
@@ -9027,10 +9027,10 @@
             }
           },
           {
-            "trigger": "cda.audit_cycle_opened",
+            "trigger": "cda.audit_cycle.opened",
             "outputs": [
-              "cda.audit_report_issued",
-              "cda.audit_finding_logged"
+              "cda.audit_report.issued",
+              "cda.audit_finding.logged"
             ],
             "within": "Annually (enforced by)",
             "subject": "cda",
@@ -9040,9 +9040,9 @@
             }
           },
           {
-            "trigger": "cda.audit_finding_logged",
+            "trigger": "cda.audit_finding.logged",
             "outputs": [
-              "cda.remediation_closed"
+              "cda.remediation.closed"
             ],
             "within": "Per finding (enforced by)",
             "subject": "cda",
@@ -9071,9 +9071,9 @@
         "title": "Termination",
         "testable_events": [
           {
-            "trigger": "cda.termination_approved",
+            "trigger": "cda.termination.approved",
             "outputs": [
-              "cda.closing_distribution_executed"
+              "cda.closing_distribution.executed"
             ],
             "within": "At termination (\u226551% closing distribution)",
             "subject": "cda",
@@ -9082,9 +9082,9 @@
             }
           },
           {
-            "trigger": "cda.account_closed",
+            "trigger": "cda.account.closed",
             "outputs": [
-              "cda.termination_report_issued"
+              "cda.termination_report.issued"
             ],
             "within": "30 days post-close (enforced by)",
             "subject": "cda",
@@ -9114,9 +9114,9 @@
         "title": "Conflicts & Affiliate Fees",
         "testable_events": [
           {
-            "trigger": "cda.fee_payment_proposed",
+            "trigger": "cda.fee_payment.proposed",
             "outputs": [
-              "cda.fee_screen_completed"
+              "cda.fee_screen.completed"
             ],
             "within": "At payment request",
             "subject": "cda",
@@ -9126,9 +9126,9 @@
             }
           },
           {
-            "trigger": "cda.quarter_closed",
+            "trigger": "cda.quarter.closed",
             "outputs": [
-              "cda.fee_review_completed"
+              "cda.fee_review.completed"
             ],
             "within": "Quarterly (enforced by)",
             "subject": "cda",
@@ -9138,9 +9138,9 @@
             }
           },
           {
-            "trigger": "cda.fee_conflict_flagged",
+            "trigger": "cda.fee_conflict.flagged",
             "outputs": [
-              "cda.conflict_escalated"
+              "cda.conflict.escalated"
             ],
             "within": "5 business days (enforced by)",
             "subject": "cda",
@@ -9169,9 +9169,9 @@
         "title": "Communications & Accessibility",
         "testable_events": [
           {
-            "trigger": "cda.communication_drafted",
+            "trigger": "cda.communication.drafted",
             "outputs": [
-              "cda.communication_approved"
+              "cda.communication.approved"
             ],
             "within": "Before publication",
             "subject": "cda",
@@ -10086,7 +10086,7 @@
           {
             "trigger": "affiliate.transaction.recorded",
             "outputs": [
-              "affiliate.transaction_file_archived"
+              "affiliate.transaction_file.archived"
             ],
             "within": "At execution; retained per Record Retention Policy",
             "subject": "affiliate",
@@ -10156,7 +10156,7 @@
             "trigger": "insider.public_request",
             "outputs": [
               "insider.public_disclosure.issued",
-              "insider.public_request_retention_expires_at"
+              "insider.public_request.retention.expires_at"
             ],
             "within": "Promptly on receipt; retention for 2 years from request date (enforced by)",
             "subject": "insider",
@@ -10205,7 +10205,7 @@
         "title": "Safeguarding Member Information",
         "testable_events": [
           {
-            "trigger": "ecommerce.risk_assessment_due",
+            "trigger": "ecommerce.risk.assessment.due",
             "outputs": [
               "ecommerce.risk_assessment.completed"
             ],
@@ -10248,7 +10248,7 @@
             }
           },
           {
-            "trigger": "access.review_due_at",
+            "trigger": "access.review.due_at",
             "outputs": [
               "access_review.completed",
               "access.review_attestation"
@@ -10367,7 +10367,7 @@
             }
           },
           {
-            "trigger": "member_credential.expiry_due",
+            "trigger": "member_credential.expiry.due",
             "outputs": [
               "member_credential.password.changed"
             ],
@@ -10399,7 +10399,7 @@
         "title": "Firewalls",
         "testable_events": [
           {
-            "trigger": "firewall.review_due",
+            "trigger": "firewall.review.due",
             "outputs": [
               "firewall.review.completed"
             ],
@@ -10411,7 +10411,7 @@
             }
           },
           {
-            "trigger": "firewall.independent_review_due",
+            "trigger": "firewall.independent.review.due",
             "outputs": [
               "firewall.independent_review.completed",
               "pentest.report.issued"
@@ -10444,7 +10444,7 @@
         "title": "Encryption",
         "testable_events": [
           {
-            "trigger": "tls.assessment_due",
+            "trigger": "tls.assessment.due",
             "outputs": [
               "tls.assessment.completed",
               "tls.test_rating"
@@ -10457,7 +10457,7 @@
             }
           },
           {
-            "trigger": "tls.certificate_expiry_due",
+            "trigger": "tls.certificate.expiry.due",
             "outputs": [
               "tls.certificate.renewed"
             ],
@@ -10533,7 +10533,7 @@
         "title": "Virus Protection",
         "testable_events": [
           {
-            "trigger": "antivirus.log_review_due",
+            "trigger": "antivirus.log.review.due",
             "outputs": [
               "antivirus.log_review.completed"
             ],
@@ -10565,7 +10565,7 @@
         "title": "Security Monitoring, Penetration Testing, and Intrusion Detection",
         "testable_events": [
           {
-            "trigger": "siem.alert_review_due_at",
+            "trigger": "siem.alert.review.due_at",
             "outputs": [
               "siem.alert.disposed"
             ],
@@ -10748,7 +10748,7 @@
           {
             "trigger": "eps.control_review.opened",
             "outputs": [
-              "eps.control_review.due_at"
+              "eps.control.review.due_at"
             ],
             "within": "Annually; also triggered by material system change",
             "subject": "eps",
@@ -10772,7 +10772,7 @@
           {
             "trigger": "eps.deficiency_remediation.opened",
             "outputs": [
-              "eps.deficiency.remediation_due_at"
+              "eps.deficiency.remediation.due_at"
             ],
             "within": "Within 5 BD of deficiency identification",
             "subject": "eps",
@@ -11173,7 +11173,7 @@
             }
           },
           {
-            "trigger": "risk_breach.triage_due_at",
+            "trigger": "risk_breach.triage.due_at",
             "outputs": [
               "risk_breach.cro.notified"
             ],
@@ -11195,7 +11195,7 @@
             }
           },
           {
-            "trigger": "risk_breach.review_due_at",
+            "trigger": "risk_breach.review.due_at",
             "outputs": [
               "risk_breach.status.reviewed"
             ],
@@ -11228,7 +11228,7 @@
           {
             "trigger": "risk_acceptance.requested",
             "outputs": [
-              "risk_acceptance.decision_due_at"
+              "risk_acceptance.decision.due_at"
             ],
             "within": "Immediate on submission",
             "subject": "risk_acceptance",
@@ -11237,7 +11237,7 @@
             }
           },
           {
-            "trigger": "risk_acceptance.decision_due_at",
+            "trigger": "risk_acceptance.decision.due_at",
             "outputs": [
               "risk_acceptance.decided"
             ],
@@ -11259,7 +11259,7 @@
             }
           },
           {
-            "trigger": "risk_acceptance.expiry_warning",
+            "trigger": "risk_acceptance.expiry.warning",
             "outputs": [
               "risk_acceptance.expiry_alerted"
             ],
@@ -11540,7 +11540,7 @@
             }
           },
           {
-            "trigger": "compliance.board_report_due_at",
+            "trigger": "compliance.board.report.due_at",
             "outputs": [
               "compliance.board_report.delivered"
             ],
@@ -11594,7 +11594,7 @@
             "trigger": "loan_application.decisioned",
             "outputs": [
               "record.retention_clock_set",
-              "record.retention_expires_at"
+              "record.retention.expires_at"
             ],
             "within": "At time of action",
             "subject": "loan_application",
@@ -11659,7 +11659,7 @@
             }
           },
           {
-            "trigger": "compliance.board_report_due_at",
+            "trigger": "compliance.board.report.due_at",
             "outputs": [
               "compliance.board_report.delivered"
             ],
@@ -11713,7 +11713,7 @@
             "trigger": "access.role.requested",
             "outputs": [
               "sod.check_result",
-              "sod.grant_blocked",
+              "sod.grant.blocked",
               "sod.conflict.detected"
             ],
             "within": "Real-time (before grant executes)",
@@ -11736,7 +11736,7 @@
             }
           },
           {
-            "trigger": "sod.review_timer",
+            "trigger": "sod.review.timer",
             "outputs": [
               "authority.matrix.updated"
             ],
@@ -11924,7 +11924,7 @@
         "title": "Audit Trail and Recordkeeping",
         "testable_events": [
           {
-            "trigger": "record.integrity_test_due",
+            "trigger": "record.integrity.test.due",
             "outputs": [
               "record.integrity_test.completed"
             ],
@@ -11974,7 +11974,7 @@
         "title": "Governance, Board Oversight, and Delegations",
         "testable_events": [
           {
-            "trigger": "trade.limit_blocked",
+            "trigger": "trade.limit.blocked",
             "outputs": [
               "trade.approval.requested"
             ],
@@ -12102,7 +12102,7 @@
           {
             "trigger": "credit_file.approved",
             "outputs": [
-              "trade.limit_blocked"
+              "trade.limit.blocked"
             ],
             "within": "Before settlement",
             "subject": "credit_file",
@@ -12423,7 +12423,7 @@
         "title": "Trade Execution, Controls, and Segregation of Duties",
         "testable_events": [
           {
-            "trigger": "trade.sod_blocked",
+            "trigger": "trade.sod.blocked",
             "outputs": [
               "sod.violation.logged"
             ],
@@ -12506,7 +12506,7 @@
           {
             "trigger": "liquidity.stress.declared",
             "outputs": [
-              "cfp.execution_plan_documented",
+              "cfp.execution_plan.documented",
               "cfp.level.changed"
             ],
             "within": "Initial execution plan within 1 business day (enforced by)",
@@ -12732,9 +12732,9 @@
             }
           },
           {
-            "trigger": "access.breakglass_used",
+            "trigger": "access.breakglass.used",
             "outputs": [
-              "access.breakglass_reviewed"
+              "access.breakglass.reviewed"
             ],
             "within": "Review within 1 business day",
             "subject": "access",
@@ -13804,7 +13804,7 @@
             }
           },
           {
-            "trigger": "model.review_due_at",
+            "trigger": "model.review.due_at",
             "outputs": [
               "model.review.completed"
             ],
@@ -13861,7 +13861,7 @@
             }
           },
           {
-            "trigger": "facility.test_due_at",
+            "trigger": "facility.test.due_at",
             "outputs": [
               "facility.test.completed"
             ],
@@ -13987,7 +13987,7 @@
             }
           },
           {
-            "trigger": "regulator.contact_verification_due",
+            "trigger": "regulator.contact.verification.due",
             "outputs": [
               "regulator.contacts.verified"
             ],
@@ -14123,8 +14123,8 @@
           {
             "trigger": "member.application.submitted",
             "outputs": [
-              "member.eligibility_determined",
-              "member.eligibility_denied"
+              "member.eligibility.determined",
+              "member.eligibility.denied"
             ],
             "within": "Immediate \u2014 before account creation",
             "subject": "member",
@@ -14192,7 +14192,7 @@
             "trigger": "verification.completed",
             "outputs": [
               "entity.address.changed",
-              "member.address_hold_expires_at",
+              "member.address.hold.expires_at",
               "member.address_notice"
             ],
             "within": "Same business day",
@@ -14216,7 +14216,7 @@
           {
             "trigger": "card.request_during_address_hold",
             "outputs": [
-              "member.address_hold_expires_at"
+              "member.address.hold.expires_at"
             ],
             "within": "Hold expires 7 calendar days after address change",
             "subject": "card",
@@ -14313,7 +14313,7 @@
           {
             "trigger": "complaint.regulator.received",
             "outputs": [
-              "complaint.initial_response_due_at"
+              "complaint.initial.response.due_at"
             ],
             "within": "Same business day as receipt",
             "subject": "complaint",
@@ -14487,7 +14487,7 @@
           {
             "trigger": "estate.claim.submitted",
             "outputs": [
-              "estate.claim_documented",
+              "estate.claim.documented",
               "verification.created"
             ],
             "within": "Claim accepted for processing upon receipt of complete documentation",
@@ -14574,7 +14574,7 @@
           {
             "trigger": "service.inquiry.received",
             "outputs": [
-              "service.first_response_due_at"
+              "service.first.response.due_at"
             ],
             "within": "Logged same business day",
             "subject": "service",
@@ -14615,7 +14615,7 @@
             }
           },
           {
-            "trigger": "privacy.annual_notice_due_at",
+            "trigger": "privacy.annual.notice.due_at",
             "outputs": [
               "privacy.notice.delivered"
             ],
@@ -14670,7 +14670,7 @@
         "title": "Opt-Out Capture and Honoring",
         "testable_events": [
           {
-            "trigger": "privacy.optout_propagation_due_at",
+            "trigger": "privacy.optout.propagation.due_at",
             "outputs": [
               "privacy.optout_propagated"
             ],
@@ -14717,7 +14717,7 @@
             "trigger": "disclosure.initiated",
             "outputs": [
               "disclosure.legal_basis.recorded",
-              "privacy.sharing_blocked"
+              "privacy.sharing.blocked"
             ],
             "within": "Before data transfer (real-time gate)",
             "subject": "disclosure",
@@ -14791,7 +14791,7 @@
           {
             "trigger": "furnishing.correction.applied",
             "outputs": [
-              "correction.propagation_due_at"
+              "correction.propagation.due_at"
             ],
             "within": "Correction propagated within 30 days (enforced by)",
             "subject": "furnishing",
@@ -14880,7 +14880,7 @@
         "title": "Secure Disposal of NPPI",
         "testable_events": [
           {
-            "trigger": "record.retention_expires_at",
+            "trigger": "record.retention.expires_at",
             "outputs": [
               "disposal.scheduled",
               "disposal.held"
@@ -14894,7 +14894,7 @@
           {
             "trigger": "legal_hold.clear.confirmed",
             "outputs": [
-              "disposal.clock_resumed",
+              "disposal.clock.resumed",
               "record.destruction_due_at"
             ],
             "within": "Disposal task created within 1 BD of hold release",
@@ -14935,7 +14935,7 @@
             }
           },
           {
-            "trigger": "privacy.board_report_due_at",
+            "trigger": "privacy.board.report.due_at",
             "outputs": [
               "privacy.board_report.delivered"
             ],
@@ -14959,7 +14959,7 @@
             }
           },
           {
-            "trigger": "complaint.trend_review_due",
+            "trigger": "complaint.trend.review.due",
             "outputs": [
               "complaint.trend.reported"
             ],
@@ -15005,7 +15005,7 @@
             "trigger": "privacy.esign_consent.started",
             "outputs": [
               "privacy.esign_consent.recorded",
-              "member.esign_consent_captured"
+              "member.esign_consent.captured"
             ],
             "within": "Before first electronic delivery",
             "subject": "privacy",
@@ -15111,7 +15111,7 @@
             }
           },
           {
-            "trigger": "analytics.method_review_due_at",
+            "trigger": "analytics.method.review.due_at",
             "outputs": [
               "analytics.method_review.completed"
             ],
@@ -15236,7 +15236,7 @@
           {
             "trigger": "connection.revoke.requested",
             "outputs": [
-              "connection.token_revoked",
+              "connection.token.revoked",
               "connection.suspended"
             ],
             "within": "Immediate",
@@ -15270,7 +15270,7 @@
             "trigger": "verification.biometric.started",
             "outputs": [
               "verification.biometric_consent_id",
-              "verification.biometric_declined"
+              "verification.biometric.declined"
             ],
             "within": "Before biometric data collected",
             "subject": "verification",
@@ -15281,7 +15281,7 @@
           {
             "trigger": "verification.biometric.completed",
             "outputs": [
-              "verification.biometric_purge_due_at"
+              "verification.biometric.purge.due_at"
             ],
             "within": "Immediately on completion",
             "subject": "verification",
@@ -15290,7 +15290,7 @@
             }
           },
           {
-            "trigger": "verification.biometric_purge_due_at",
+            "trigger": "verification.biometric.purge.due_at",
             "outputs": [
               "verification.biometric_purged"
             ],
@@ -15568,7 +15568,7 @@
             "trigger": "record.created",
             "outputs": [
               "record.retention_clock_set",
-              "record.retention_expires_at"
+              "record.retention.expires_at"
             ],
             "within": "Same business day (internal: same BD; enforced by)",
             "subject": "record",
@@ -15632,7 +15632,7 @@
             }
           },
           {
-            "trigger": "record.integrity_test_due",
+            "trigger": "record.integrity.test.due",
             "outputs": [
               "record.integrity_test.completed"
             ],
@@ -15731,7 +15731,7 @@
             }
           },
           {
-            "trigger": "records.annual_review_due_at",
+            "trigger": "records.annual.review.due_at",
             "outputs": [
               "records.policy_review.completed"
             ],
@@ -15780,8 +15780,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -15821,7 +15821,7 @@
             }
           },
           {
-            "trigger": "email_archive.test_due",
+            "trigger": "email_archive.test.due",
             "outputs": [
               "email_archive.test.completed"
             ],
@@ -15895,7 +15895,7 @@
         "title": "CDD Refresh Cycle and Stale-Record Disposition",
         "testable_events": [
           {
-            "trigger": "cdd.refresh_due",
+            "trigger": "cdd.refresh.due",
             "outputs": [
               "cdd.profile.refreshed"
             ],
@@ -15906,7 +15906,7 @@
             }
           },
           {
-            "trigger": "cdd.refresh_due",
+            "trigger": "cdd.refresh.due",
             "outputs": [
               "cdd.profile.refreshed"
             ],
@@ -16002,7 +16002,7 @@
           {
             "trigger": "record.created",
             "outputs": [
-              "record.retention_expires_at",
+              "record.retention.expires_at",
               "record.disposal_eligible"
             ],
             "within": "At time of creation/receipt",
@@ -16012,7 +16012,7 @@
             }
           },
           {
-            "trigger": "records.annual_review_due_at",
+            "trigger": "records.annual.review.due_at",
             "outputs": [
               "records.board_report.filed",
               "records.policy_review.completed"
@@ -16778,8 +16778,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -16852,8 +16852,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -16926,8 +16926,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -17000,8 +17000,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -17074,8 +17074,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -17148,8 +17148,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -17222,8 +17222,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -17296,8 +17296,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -17370,8 +17370,8 @@
             "outputs": [
               "legal.hold.released",
               "record.hold.released",
-              "legal_hold.schedule_resumed",
-              "disposal.clock_resumed"
+              "legal_hold.schedule.resumed",
+              "disposal.clock.resumed"
             ],
             "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
@@ -17675,7 +17675,7 @@
           {
             "trigger": "account.maturity_window.opened",
             "outputs": [
-              "account.maturity_notice_due_at"
+              "account.maturity.notice.due_at"
             ],
             "within": "Task created at window open; notice must be delivered \u2265 30 calendar days before maturity (enforced by)",
             "subject": "account",

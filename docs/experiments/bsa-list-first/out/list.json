@@ -1,0 +1,968 @@
+[
+ {
+  "id": "12 CFR 748.2 p2",
+  "marker": "(b)",
+  "label": "duty",
+  "requirement": "Each federally insured credit union must develop and keep administering a written program, approved by its board of directors and reflected in its minutes, reasonably designed to assure and monitor compliance with the recordkeeping and reporting requirements of 31 U.S.C. chapter 53 subchapter II and 31 CFR chapter X.",
+  "text": "(b) Establishment of a BSA compliance program—(1) Program requirement. Each federally insured credit union shall develop and provide for the continued administration of a program reasonably designed to assure and monitor compliance with the recordkeeping and recording requirements in subchapter II of chapter 53 of title 31, United States Code and implementing regulations issued by the Department of Treasury at 31 CFR chapter X. The compliance program must be written, approved by the credit union's board of directors, and reflected in the credit union's minutes."
+ },
+ {
+  "id": "12 CFR 748.2 p3",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "Each federally insured credit union must implement a customer identification program under 31 U.S.C. 5318(l) and 31 CFR 1020.220 as part of its BSA compliance program.",
+  "text": "(2) Customer identification program. Each federally insured credit union is subject to the requirements of 31 U.S.C. 5318(l) and the implementing regulation jointly promulgated by the NCUA and Department of the Treasury at 31 CFR 1020.220, which require a customer identification program to be implemented as part of the BSA compliance program required under this section."
+ },
+ {
+  "id": "31 CFR 1010.306 p1",
+  "marker": "(a)(1)",
+  "label": "duty",
+  "requirement": "The credit union must file each currency transaction report required by § 1010.311 or § 1021.311 within 15 days following the day the reportable transaction occurred.",
+  "text": "(a)(1) A report required by § 1010.311 or § 1021.311, shall be filed by the financial institution within 15 days following the day on which the reportable transaction occurred."
+ },
+ {
+  "id": "31 CFR 1010.306 p2",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "The credit union must keep a copy of each report filed under §§ 1010.311, 1010.313, 1020.315, 1021.311 and 1021.313 for five years from the date of the report.",
+  "text": "(2) A copy of each report filed pursuant to §§ 1010.311, 1010.313, 1020.315, 1021.311 and 1021.313, shall be retained by the financial institution for a period of five years from the date of the report."
+ },
+ {
+  "id": "31 CFR 1010.306 p4",
+  "marker": "(b)(1)",
+  "label": "duty",
+  "requirement": "A report required by § 1010.340(a) on currency or monetary instruments transported into or out of the United States must be filed at the time of entry, or at the time of departure, mailing or shipping, unless the Commissioner of Customs and Border Protection specifies otherwise.",
+  "text": "(b)(1) A report required by § 1010.340(a) shall be filed at the time of entry into the United States or at the time of departure, mailing or shipping from the United States, unless otherwise specified by the Commissioner of Customs and Border Protection."
+ },
+ {
+  "id": "31 CFR 1010.306 p5",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "A report required by § 1010.340(b) must be filed within 15 days after receipt of the currency or other monetary instruments.",
+  "text": "(2) A report required by § 1010.340(b) shall be filed within 15 days after receipt of the currency or other monetary instruments."
+ },
+ {
+  "id": "31 CFR 1010.306 p7",
+  "marker": "(c)",
+  "label": "duty",
+  "requirement": "The credit union must file the report required by § 1010.350 with FinCEN by June 30 of each calendar year for foreign financial accounts exceeding $10,000 maintained during the previous calendar year.",
+  "text": "(c) Reports required to be filed by § 1010.350 shall be filed with FinCEN on or before June 30 of each calendar year with respect to foreign financial accounts exceeding $10,000 maintained during the previous calendar year."
+ },
+ {
+  "id": "31 CFR 1010.311 p1",
+  "marker": "",
+  "label": "duty",
+  "requirement": "Each financial institution other than a casino must file a report of every deposit, withdrawal, currency exchange, or other payment or transfer by, through, or to it that involves a transaction in currency of more than $10,000, unless this section provides otherwise (the U.S. Postal Service need not report payments or transfers made solely to buy postage or philatelic products).",
+  "text": "Each financial institution other than a casino shall file a report of each deposit, withdrawal, exchange of currency or other payment or transfer, by, through, or to such financial institution which involves a transaction in currency of more than $10,000, except as otherwise provided in this section. In the case of the U.S. Postal Service, the obligation contained in the preceding sentence shall not apply to payments or transfers made solely in connection with the purchase of postage or philatelic products."
+ },
+ {
+  "id": "31 CFR 1010.340 p1",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "Any person, including a bank or credit union, that physically transports, mails or ships currency or other monetary instruments totalling more than $10,000 at one time into or out of the United States, or causes or attempts to, must file a report; asking or helping a financial institution or anyone else to do it counts as causing it.",
+  "text": "(a) Each person who physically transports, mails, or ships, or causes to be physically transported, mailed, or shipped, or attempts to physically transport, mail or ship, or attempts to cause to be physically transported, mailed or shipped, currency or other monetary instruments in an aggregate amount exceeding $10,000 at one time from the United States to any place outside the United States, or into the United States from any place outside the United States, shall make a report thereof. A person is deemed to have caused such transportation, mailing or shipping when he aids, abets, counsels, commands, procures, or requests it to be done by a financial institution or any other person."
+ },
+ {
+  "id": "31 CFR 1010.340 p2",
+  "marker": "(b)",
+  "label": "duty",
+  "requirement": "Any person, including a bank or credit union, that receives in the U.S. more than $10,000 at one time in currency or other monetary instruments sent from outside the United States, where no report was filed under paragraph (a), must file a report giving the amount, the date of receipt, the form of the instruments and who sent them.",
+  "text": "(b) Each person who receives in the U.S. currency or other monetary instruments in an aggregate amount exceeding $10,000 at one time which have been transported, mailed, or shipped to such person from any place outside the United States with respect to which a report has not been filed under paragraph (a) of this section, whether or not required to be filed thereunder, shall make a report thereof, stating the amount, the date of receipt, the form of monetary instruments, and the person from whom received."
+ },
+ {
+  "id": "31 CFR 1010.340 p3",
+  "marker": "(c)",
+  "label": "exception",
+  "requirement": "The persons and transactions listed in paragraphs (c)(1) to (c)(9) do not have to file reports under this section.",
+  "text": "(c) This section shall not require reports by:"
+ },
+ {
+  "id": "31 CFR 1010.340 p4",
+  "marker": "(1)",
+  "label": "exception",
+  "requirement": "A Federal Reserve does not have to file reports under this section.",
+  "text": "(1) A Federal Reserve;"
+ },
+ {
+  "id": "31 CFR 1010.340 p5",
+  "marker": "(2)",
+  "label": "exception",
+  "requirement": "A bank, foreign bank, or securities broker or dealer does not have to file a report for currency or other monetary instruments mailed or shipped through the postal service or by common carrier.",
+  "text": "(2) A bank, a foreign bank, or a broker or dealer in securities, in respect to currency or other monetary instruments mailed or shipped through the postal service or by common carrier;"
+ },
+ {
+  "id": "31 CFR 1010.340 p6",
+  "marker": "(3)",
+  "label": "exception",
+  "requirement": "A commercial bank or trust company organized under State or U.S. law does not have to file a report for overland shipments of currency or monetary instruments to or from an established customer with a deposit relationship, if the bank can reasonably conclude the amounts do not exceed what is normal for that customer's business, industry or profession.",
+  "text": "(3) A commercial bank or trust company organized under the laws of any State or of the United States with respect to overland shipments of currency or monetary instruments shipped to or received from an established customer maintaining a deposit relationship with the bank, in amounts which the bank may reasonably conclude do not exceed amounts commensurate with the customary conduct of the business, industry or profession of the customer concerned;"
+ },
+ {
+  "id": "31 CFR 1010.340 p7",
+  "marker": "(4)",
+  "label": "exception",
+  "requirement": "A person who is not a U.S. citizen or resident does not have to file a report for currency or other monetary instruments mailed or shipped from abroad to a bank or securities broker or dealer through the postal service or by common carrier.",
+  "text": "(4) A person who is not a citizen or resident of the United States in respect to currency or other monetary instruments mailed or shipped from abroad to a bank or broker or dealer in securities through the postal service or by common carrier;"
+ },
+ {
+  "id": "31 CFR 1010.340 p8",
+  "marker": "(5)",
+  "label": "exception",
+  "requirement": "A common carrier of passengers does not have to file a report for currency or other monetary instruments carried by its passengers.",
+  "text": "(5) A common carrier of passengers in respect to currency or other monetary instruments in the possession of its passengers;"
+ },
+ {
+  "id": "31 CFR 1010.340 p9",
+  "marker": "(6)",
+  "label": "exception",
+  "requirement": "A common carrier of goods does not have to file a report for shipments of currency or monetary instruments that the shipper did not declare as such.",
+  "text": "(6) A common carrier of goods in respect to shipments of currency or monetary instruments not declared to be such by the shipper;"
+ },
+ {
+  "id": "31 CFR 1010.340 p10",
+  "marker": "(7)",
+  "label": "exception",
+  "requirement": "A travelers' check issuer or its agent does not have to file a report for transporting travelers' checks before they are delivered to selling agents for sale to the public.",
+  "text": "(7) A travelers' check issuer or its agent in respect to the transportation of travelers' checks prior to their delivery to selling agents for eventual sale to the public;"
+ },
+ {
+  "id": "31 CFR 1010.340 p11",
+  "marker": "(8)",
+  "label": "exception",
+  "requirement": "No person has to file a report for a restrictively endorsed traveler's check that is in the collection and reconciliation process after it has been negotiated.",
+  "text": "(8) By a person with respect to a restrictively endorsed traveler's check that is in the collection and reconciliation process after the traveler's check has been negotiated;"
+ },
+ {
+  "id": "31 CFR 1010.340 p12",
+  "marker": "(9)",
+  "label": "exception",
+  "requirement": "A person in the business of transporting currency, monetary instruments and other commercial papers does not have to file a report for overland transport of currency or monetary instruments between established offices of banks or securities brokers or dealers and foreign persons.",
+  "text": "(9) Nor by a person engaged as a business in the transportation of currency, monetary instruments and other commercial papers with respect to the transportation of currency or other monetary instruments overland between established offices of banks or brokers or dealers in securities and foreign persons."
+ },
+ {
+  "id": "31 CFR 1010.340 p13",
+  "marker": "(d)",
+  "label": "exception",
+  "requirement": "No report is required for a funds transfer through normal banking procedures that involves no physical movement of currency or monetary instruments, and only one complete and truthful report is needed per transportation, mailing or shipment; however, a person required to report under paragraph (a) or (b) remains liable if no complete and truthful report has actually been filed.",
+  "text": "(d) A transfer of funds through normal banking procedures which does not involve the physical transportation of currency or monetary instruments is not required to be reported by this section. This section does not require that more than one report be filed covering a particular transportation, mailing or shipping of currency or other monetary instruments with respect to which a complete and truthful report has been filed by a person. However, no person required by paragraph (a) or (b) of this section to file a report shall be excused from liability for failure to do so if, in fact, a complete and truthful report has not been filed."
+ },
+ {
+  "id": "31 CFR 1010.350 p1",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "Each United States person with a financial interest in, or signature or other authority over, a bank, securities or other financial account in a foreign country must report that relationship to the Commissioner of Internal Revenue for each year it exists, on the Report of Foreign Bank and Financial Accounts (TD-F 90-22.1) or any successor form.",
+  "text": "(a) In general. Each United States person having a financial interest in, or signature or other authority over, a bank, securities, or other financial account in a foreign country shall report such relationship to the Commissioner of Internal Revenue for each year in which such relationship exists and shall provide such information as shall be specified in a reporting form prescribed under 31 U.S.C. 5314 to be filed by such persons. The form prescribed under section 5314 is the Report of Foreign Bank and Financial Accounts (TD-F 90-22.1), or any successor form. See paragraphs (g)(1) and (g)(2) of this section for a special rule for persons with a financial interest in 25 or more accounts, or signature or other authority over 25 or more accounts."
+ },
+ {
+  "id": "31 CFR 1010.350 p16",
+  "marker": "(4)",
+  "label": "exception",
+  "requirement": "Accounts of a US department or agency, an Indian Tribe, a State or political subdivision, their wholly-owned entities, agencies or instrumentalities, or entities that exercise governmental authority on their behalf (meaning powers to tax, use eminent domain or exercise police powers) do not have to be reported.",
+  "text": "(4) Exceptions for certain accounts. (i) An account of a department or agency of the United States, an Indian Tribe, or any State or any political subdivision of a State, or a wholly-owned entity, agency or instrumentality of any of the foregoing is not required to be reported. In addition, reporting is not required with respect to an account of an entity established under the laws of the United States, of an Indian Tribe, of any State, or of any political subdivision of any State, or under an intergovernmental compact between two or more States or Indian Tribes, that exercises governmental authority on behalf of the United States, an Indian Tribe, or any such State or political subdivision. For this purpose, an entity generally exercises governmental authority on behalf of the United States, an Indian Tribe, a State, or a political subdivision only if its authorities include one or more of the powers to tax, to exercise the power of eminent domain, or to exercise police powers with respect to matters within its jurisdiction."
+ },
+ {
+  "id": "31 CFR 1010.350 p17",
+  "marker": "(ii)",
+  "label": "exception",
+  "requirement": "An account of an international financial institution of which the US government is a member does not have to be reported.",
+  "text": "(ii) An account of an international financial institution of which the United States government is a member is not required to be reported."
+ },
+ {
+  "id": "31 CFR 1010.350 p18",
+  "marker": "(iii)",
+  "label": "exception",
+  "requirement": "An account in a United States military banking (or finance) facility run by a designated US financial institution to serve US government installations abroad does not have to be reported, even though the facility is located in a foreign country.",
+  "text": "(iii) An account in an institution known as a “United States military banking facility” (or “United States military finance facility”) operated by a United States financial institution designated by the United States Government to serve United States government installations abroad is not required to be reported even though the United States military banking facility is located in a foreign country."
+ },
+ {
+  "id": "31 CFR 1010.350 p19",
+  "marker": "(iv)",
+  "label": "exception",
+  "requirement": "Correspondent or nostro accounts maintained by banks and used solely for bank-to-bank settlements do not have to be reported.",
+  "text": "(iv) Correspondent or nostro accounts that are maintained by banks and used solely for bank-to-bank settlements are not required to be reported."
+ },
+ {
+  "id": "31 CFR 1010.350 p30",
+  "marker": "(2)",
+  "label": "exception",
+  "requirement": "An officer or employee of a bank examined by the OCC, Federal Reserve Board, FDIC, OTS or NCUA does not have to report signature or other authority over a foreign financial account owned or maintained by the bank if he has no financial interest in the account.",
+  "text": "(2) Exceptions—(i) An officer or employee of a bank that is examined by the Office of the Comptroller of the Currency, the Board of Governors of the Federal Reserve System, the Federal Deposit Insurance Corporation, the Office of Thrift Supervision, or the National Credit Union Administration need not report that he has signature or other authority over a foreign financial account owned or maintained by the bank if the officer or employee has no financial interest in the account."
+ },
+ {
+  "id": "31 CFR 1010.350 p31",
+  "marker": "(ii)",
+  "label": "exception",
+  "requirement": "An officer or employee of a financial institution registered with and examined by the SEC or CFTC does not have to report signature or other authority over a foreign financial account owned or maintained by that institution if he has no financial interest in the account.",
+  "text": "(ii) An officer or employee of a financial institution that is registered with and examined by the Securities and Exchange Commission or Commodity Futures Trading Commission need not report that he has signature or other authority over a foreign financial account owned or maintained by such financial institution if the officer or employee has no financial interest in the account."
+ },
+ {
+  "id": "31 CFR 1010.350 p32",
+  "marker": "(iii)",
+  "label": "exception",
+  "requirement": "An officer or employee of an Authorized Service Provider (an SEC-registered and SEC-examined entity serving a registered investment company) does not have to report signature or other authority over a foreign financial account of an SEC-registered investment company if he has no financial interest in the account.",
+  "text": "(iii) An officer or employee of an Authorized Service Provider need not report that he has signature or other authority over a foreign financial account owned or maintained by an investment company that is registered with the Securities and Exchange Commission if the officer or employee has no financial interest in the account. “Authorized Service Provider” means an entity that is registered with and examined by the Securities and Exchange Commission and that provides services to an investment company registered under the Investment Company Act of 1940."
+ },
+ {
+  "id": "31 CFR 1010.350 p33",
+  "marker": "(iv)",
+  "label": "exception",
+  "requirement": "An officer or employee of an entity with equity securities or ADRs listed on a US national securities exchange, or of its US subsidiary that is included in the parent's consolidated report, does not have to report signature or other authority over the entity's or subsidiary's foreign financial account if he has no financial interest in the account.",
+  "text": "(iv) An officer or employee of an entity with a class of equity securities listed (or American depository receipts listed) on any United States national securities exchange need not report that he has signature or other authority over a foreign financial account of such entity if the officer or employee has no financial interest in the account. An officer or employee of a United States subsidiary of a United States entity with a class of equity securities listed on a United States national securities exchange need not file a report concerning signature or other authority over a foreign financial account of the subsidiary if he has no financial interest in the account and the United States subsidiary is included in a consolidated report of the parent filed under this section."
+ },
+ {
+  "id": "31 CFR 1010.350 p34",
+  "marker": "(v)",
+  "label": "exception",
+  "requirement": "An officer or employee of an entity with equity securities (or ADRs) registered under section 12(g) of the Securities Exchange Act does not have to report signature or other authority over the entity's foreign financial accounts if he has no financial interest in them.",
+  "text": "(v) An officer or employee of an entity that has a class of equity securities registered (or American depository receipts in respect of equity securities registered) under section 12(g) of the Securities Exchange Act need not report that he has signature or other authority over the foreign financial accounts of such entity or if he has no financial interest in the accounts."
+ },
+ {
+  "id": "31 CFR 1010.350 p35",
+  "marker": "(g)",
+  "label": "exception",
+  "requirement": "A United States person with a financial interest in 25 or more foreign financial accounts need only report the number of accounts and certain other basic information, but must give detailed information on each account when the Secretary or his delegate asks for it.",
+  "text": "(g) Special rules—(1) Financial interest in 25 or more foreign financial accounts. A United States person having a financial interest in 25 or more foreign financial accounts need only provide the number of financial accounts and certain other basic information on the report, but will be required to provide detailed information concerning each account when so requested by the Secretary or his delegate."
+ },
+ {
+  "id": "31 CFR 1010.350 p36",
+  "marker": "(2)",
+  "label": "exception",
+  "requirement": "A United States person with signature or other authority over 25 or more foreign financial accounts need only report the number of accounts and certain other basic information, but must give detailed information on each account when the Secretary or his delegate asks for it.",
+  "text": "(2) Signature or other authority over 25 or more foreign financial accounts. A United States person having signature or other authority over 25 or more foreign financial accounts need only provide the number of financial accounts and certain other basic information on the report, but will be required to provide detailed information concerning each account when so requested by the Secretary or his delegate."
+ },
+ {
+  "id": "31 CFR 1010.350 p37",
+  "marker": "(3)",
+  "label": "exception",
+  "requirement": "A United States entity that owns directly or indirectly more than 50 percent of one or more other entities required to report may file a consolidated report for itself and those entities.",
+  "text": "(3) Consolidated reports. An entity that is a United States person and which owns directly or indirectly more than a 50 percent interest in one or more other entities required to report under this section will be permitted to file a consolidated report on behalf of itself and such other entities."
+ },
+ {
+  "id": "31 CFR 1010.350 p38",
+  "marker": "(4)",
+  "label": "exception",
+  "requirement": "Participants and beneficiaries of retirement plans under IRC sections 401(a), 403(a) or 403(b), and owners and beneficiaries of IRAs under section 408 or Roth IRAs under section 408A, do not have to file an FBAR for a foreign financial account held by or for the plan or IRA.",
+  "text": "(4) Participants and beneficiaries in certain retirement plans. Participants and beneficiaries in retirement plans under sections 401(a), 403(a) or 403(b) of the Internal Revenue Code as well as owners and beneficiaries of individual retirement accounts under section 408 of the Internal Revenue Code or Roth IRAs under section 408A of the Internal Revenue Code are not required to file an FBAR with respect to a foreign financial account held by or on behalf of the retirement plan or IRA."
+ },
+ {
+  "id": "31 CFR 1010.350 p39",
+  "marker": "(5)",
+  "label": "exception",
+  "requirement": "A beneficiary of a trust described in paragraph (e)(2)(iv) does not have to report the trust's foreign financial accounts if the trust, its trustee or its agent is a United States person that files a report under this section disclosing those accounts.",
+  "text": "(5) Certain trust beneficiaries. A beneficiary of a trust described in paragraph (e)(2)(iv) of this section is not required to report the trust's foreign financial accounts if the trust, trustee of the trust, or agent of the trust is a United States person that files a report under this section disclosing the trust's foreign financial accounts."
+ },
+ {
+  "id": "31 CFR 1010.410 p1",
+  "marker": "",
+  "label": "duty",
+  "requirement": "Each financial institution must retain the original, a copy or a reproduction of each of the records listed in paragraphs (a) through (d).",
+  "text": "Each financial institution shall retain either the original or a copy or reproduction of each of the following:"
+ },
+ {
+  "id": "31 CFR 1010.410 p2",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "The institution must retain a record of each extension of credit over $10,000, other than credit secured by an interest in real property, showing the borrower's name and address, the amount, the nature or purpose, and the date.",
+  "text": "(a) A record of each extension of credit in an amount in excess of $10,000, except an extension of credit secured by an interest in real property, which record shall contain the name and address of the person to whom the extension of credit is made, the amount thereof, the nature or purpose thereof, and the date thereof;"
+ },
+ {
+  "id": "31 CFR 1010.410 p3",
+  "marker": "(b)",
+  "label": "duty",
+  "requirement": "The institution must retain a record of each advice, request or instruction received or given about any transaction that results, or was intended to result and was later canceled where such a record is normally made, in a transfer of more than $10,000 in currency, monetary instruments, funds, checks, investment securities or credit to or from any person, account or place outside the United States.",
+  "text": "(b) A record of each advice, request, or instruction received or given regarding any transaction resulting (or intended to result and later canceled if such a record is normally made) in the transfer of currency or other monetary instruments, funds, checks, investment securities, or credit, of more than $10,000 to or from any person, account, or place outside the United States."
+ },
+ {
+  "id": "31 CFR 1010.410 p4",
+  "marker": "(c)",
+  "label": "duty",
+  "requirement": "The institution must retain a record of each advice, request or instruction given to another financial institution or person, inside or outside the United States, about a transaction intended to transfer more than $10,000 in funds, currency, monetary instruments, checks, investment securities or credit to a person, account or place outside the United States.",
+  "text": "(c) A record of each advice, request, or instruction given to another financial institution or other person located within or without the United States, regarding a transaction intended to result in the transfer of funds, or of currency, other monetary instruments, checks, investment securities, or credit, of more than $10,000 to a person, account or place outside the United States."
+ },
+ {
+  "id": "31 CFR 1010.410 p5",
+  "marker": "(d)",
+  "label": "duty",
+  "requirement": "The institution must retain records of the information the Secretary requires in an order issued under § 1010.370(a), for the period the order sets, which may not exceed five years.",
+  "text": "(d) A record of such information for such period of time as the Secretary may require in an order issued under § 1010.370(a), not to exceed five years."
+ },
+ {
+  "id": "31 CFR 1010.410 p42",
+  "marker": "(f)",
+  "label": "duty",
+  "requirement": "Any transmittor's or intermediary financial institution located in the United States must include the information required by paragraph (f) in every transmittal order for a transmittal of funds of $3,000 or more.",
+  "text": "(f) Any transmittor's financial institution or intermediary financial institution located within the United States shall include in any transmittal order for a transmittal of funds in the amount of $3,000 or more, information as required in this paragraph (f):"
+ },
+ {
+  "id": "31 CFR 1010.410 p43",
+  "marker": "(1)",
+  "label": "duty",
+  "requirement": "A transmittor's financial institution must include the information listed in paragraph (f)(1) in a transmittal order when it sends the order to a receiving financial institution.",
+  "text": "(1) A transmittor's financial institution shall include in a transmittal order, at the time it is sent to a receiving financial institution, the following information:"
+ },
+ {
+  "id": "31 CFR 1010.410 p50",
+  "marker": "",
+  "label": "exception",
+  "requirement": "For Fedwire transmittals of funds, a financial institution needs to include only one of the recipient items, if it was received with the sender's order, until the bank that sends the order to the Federal Reserve Bank completes its conversion to the expanded Fedwire message format.",
+  "text": "2 For transmittals of funds effected through the Federal Reserve's Fedwire funds transfer system by a financial institution, only one of the items is required to be included in the transmittal order, if received with the sender's transmittal order, until such time as the bank that sends the order to the Federal Reserve Bank completes its conversion to the expanded Fedwire message format."
+ },
+ {
+  "id": "31 CFR 1010.410 p55",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "An intermediary financial institution that accepts a transmittal order must include the information listed in paragraph (f)(2), if it received that information from the sender, in the corresponding transmittal order when it sends it to the next receiving financial institution.",
+  "text": "(2) A receiving financial institution that acts as an intermediary financial institution, if it accepts a transmittal order, shall include in a corresponding transmittal order at the time it is sent to the next receiving financial institution, the following information, if received from the sender:"
+ },
+ {
+  "id": "31 CFR 1010.410 p62",
+  "marker": "",
+  "label": "exception",
+  "requirement": "For Fedwire transmittals of funds, an intermediary institution needs to include only one of the recipient items, if it was received with the sender's order, until the bank that sends the order to the Federal Reserve Bank completes its conversion to the expanded Fedwire message format.",
+  "text": "3 For transmittals of funds effected through the Federal Reserve's Fedwire funds transfer system by a financial institution, only one of the items is required to be included in the transmittal order, if received with the sender's transmittal order, until such time as the bank that sends the order to the Federal Reserve Bank completes its conversion to the expanded Fedwire message format."
+ },
+ {
+  "id": "31 CFR 1010.410 p67",
+  "marker": "(3)",
+  "label": "exception",
+  "requirement": "A safe harbor applies to transmittals of funds, through Fedwire or otherwise, made before the bank that sends the order to the Federal Reserve Bank completes its conversion to the expanded Fedwire message format.",
+  "text": "(3) Safe harbor for transmittals of funds prior to conversion to the expanded Fedwire message format. The following provisions apply to transmittals of funds effected through the Federal Reserve's Fedwire funds transfer system or otherwise by a financial institution before the bank that sends the order to the Federal Reserve Bank or otherwise completes its conversion to the expanded Fedwire message format."
+ },
+ {
+  "id": "31 CFR 1010.410 p68",
+  "marker": "(i)",
+  "label": "exception",
+  "requirement": "Before the Fedwire conversion, a transmittor's financial institution is deemed to comply with paragraph (f)(1) if it meets the conditions in paragraphs (f)(3)(i)(A) and (B).",
+  "text": "(i) Transmittor's financial institution. A transmittor's financial institution will be deemed to be in compliance with the provisions of paragraph (f)(1) of this section if it:"
+ },
+ {
+  "id": "31 CFR 1010.410 p69",
+  "marker": "(A)",
+  "label": "exception",
+  "requirement": "To use the safe harbor, a transmittor's institution must include in the transmittal order, when it is sent, the amount, the execution date, the identity of the recipient's institution, and whatever recipient items it has received.",
+  "text": "(A) Includes in the transmittal order, at the time it is sent to the receiving financial institution, the information specified in paragraphs (f)(1)(iii) through (v), and the information specified in paragraph (f)(1)(vi) of this section to the extent that such information has been received by the financial institution, and"
+ },
+ {
+  "id": "31 CFR 1010.410 p70",
+  "marker": "(B)",
+  "label": "exception",
+  "requirement": "To use the safe harbor, a transmittor's institution must give the transmittor's name, account number and address and its own name and address or numerical identifier to an intermediary or recipient's institution within a reasonable time after that institution asks for them, either because it received a lawful request from a Federal, State or local law enforcement or financial regulatory agency or for its own Bank Secrecy Act compliance program.",
+  "text": "(B) Provides the information specified in paragraphs (f)(1)(i), (ii) and (vii) of this section to a financial institution that acted as an intermediary financial institution or recipient's financial institution in connection with the transmittal order, within a reasonable time after any such financial institution makes a request therefor in connection with the requesting financial institution's receipt of a lawful request for such information from a Federal, State, or local law enforcement or financial regulatory agency, or in connection with the requesting financial institution's own Bank Secrecy Act compliance program."
+ },
+ {
+  "id": "31 CFR 1010.410 p71",
+  "marker": "(ii)",
+  "label": "exception",
+  "requirement": "Before the Fedwire conversion, an intermediary financial institution is deemed to comply with paragraph (f)(2) if it meets the conditions in paragraphs (f)(3)(ii)(A) and (B).",
+  "text": "(ii) Intermediary financial institution. An intermediary financial institution will be deemed to be in compliance with the provisions of paragraph (f)(2) of this section if it:"
+ },
+ {
+  "id": "31 CFR 1010.410 p72",
+  "marker": "(A)",
+  "label": "exception",
+  "requirement": "To use the safe harbor, an intermediary institution must include in the transmittal order, when it is sent, the amount, the execution date, the identity of the recipient's institution and the recipient items, to the extent it has received them.",
+  "text": "(A) Includes in the transmittal order, at the time it is sent to the receiving financial institution, the information specified in paragraphs (f)(2)(iii) through (f)(2)(vi) of this section, to the extent that such information has been received by the intermediary financial institution; and"
+ },
+ {
+  "id": "31 CFR 1010.410 p73",
+  "marker": "(B)",
+  "label": "exception",
+  "requirement": "To use the safe harbor, an intermediary institution must give the transmittor's name, account number and address and the transmittor's institution's name and address or numerical identifier, to the extent it has received them, to an intermediary or recipient's institution within a reasonable time after that institution asks for them, either because of a lawful request from a Federal, State or local law enforcement or regulatory agency or for its own Bank Secrecy Act compliance program.",
+  "text": "(B) Provides the information specified in paragraphs (f)(2)(i), (ii) and (vii) of this section, to the extent that such information has been received by the intermediary financial institution, to a financial institution that acted as an intermediary financial institution or recipient's financial institution in connection with the transmittal order, within a reasonable time after any such financial institution makes a request therefor in connection with the requesting financial institution's receipt of a lawful request for such information from a Federal, State, or local law enforcement or regulatory agency, or in connection with the requesting financial institution's own Bank Secrecy Act compliance program."
+ },
+ {
+  "id": "31 CFR 1010.410 p74",
+  "marker": "(iii)",
+  "label": "duty",
+  "requirement": "Once a requesting institution receives information it asked for under paragraph (f)(3)(i)(B) or (f)(3)(ii)(B), it must treat that information as if it had been included in the related transmittal order.",
+  "text": "(iii) Obligation of requesting financial institution. Any information requested under paragraph (f)(3)(i)(B) or (f)(3)(ii)(B) of this section shall be treated by the requesting institution, once received, as if it had been included in the transmittal order to which such information relates."
+ },
+ {
+  "id": "31 CFR 1010.410 p75",
+  "marker": "(4)",
+  "label": "exception",
+  "requirement": "The transmittal order information requirements of paragraph (f) do not apply to the transmittals of funds listed in paragraph (e)(6) or § 1020.410(a)(6).",
+  "text": "(4) Exceptions. The requirements of this paragraph (f) shall not apply to transmittals of funds that are listed in paragraph (e)(6) of this section or § 1020.410(a)(6) of this chapter."
+ },
+ {
+  "id": "31 CFR 1010.415 p1",
+  "marker": "(a)",
+  "label": "prohibition",
+  "requirement": "A credit union must not issue or sell a bank check or draft, cashier's check, money order or traveler's check for $3,000 or more in currency unless it obtains and keeps the specified records for each sale to an individual purchaser involving $3,000 to $10,000 in currency, inclusive.",
+  "text": "(a) No financial institution may issue or sell a bank check or draft, cashier's check, money order or traveler's check for $3,000 or more in currency unless it maintains records of the following information, which must be obtained for each issuance or sale of one or more of these instruments to any individual purchaser which involves currency in amounts of $3,000-$10,000 inclusive:"
+ },
+ {
+  "id": "31 CFR 1010.415 p8",
+  "marker": "(ii)",
+  "label": "duty",
+  "requirement": "For a purchaser with a deposit account, the credit union must verify that the person is an accountholder or verify their identity, either from a signature card or file holding a previously verified name and address, or from an ID document normally accepted for cashing checks for nondepositors that shows name and address; if the accountholder's identity was not verified before, it must check such a document and record the identifying details, such as the state of issuance and number of the driver's license.",
+  "text": "(ii) In addition, the financial institution must verify that the individual is a deposit accountholder or must verify the individual's identity. Verification may be either through a signature card or other file or record at the financial institution provided the deposit accountholder's name and address were verified previously and that information was recorded on the signature card or other file or record; or by examination of a document which is normally acceptable within the banking community as a means of identification when cashing checks for nondepositors and which contains the name and address of the purchaser. If the deposit accountholder's identity has not been verified previously, the financial institution shall verify the deposit accountholder's identity by examination of a document which is normally acceptable within the banking community as a means of identification when cashing checks for nondepositors and which contains the name and address of the purchaser, and shall record the specific identifying information (e.g., State of issuance and number of driver's license)."
+ },
+ {
+  "id": "31 CFR 1010.415 p17",
+  "marker": "(ii)",
+  "label": "duty",
+  "requirement": "For a purchaser without a deposit account, the credit union must verify the purchaser's name and address from an ID document normally accepted for cashing checks for nondepositors that shows name and address, and must record the identifying details, such as the state of issuance and number of the driver's license.",
+  "text": "(ii) In addition, the financial institution shall verify the purchaser's name and address by examination of a document which is normally acceptable within the banking community as a means of identification when cashing checks for nondepositors and which contains the name and address of the purchaser, and shall record the specific identifying information (e.g., State of issuance and number of driver's license)."
+ },
+ {
+  "id": "31 CFR 1010.415 p18",
+  "marker": "(b)",
+  "label": "duty",
+  "requirement": "The credit union must treat purchases of instruments made at the same time that total $3,000 or more as one purchase, and must treat multiple purchases in one business day that total $3,000 or more as one purchase if any employee, director, officer or partner knows of them.",
+  "text": "(b) Contemporaneous purchases of the same or different types of instruments totaling $3,000 or more shall be treated as one purchase. Multiple purchases during one business day totaling $3,000 or more shall be treated as one purchase if an individual employee, director, officer, or partner of the financial institution has knowledge that these purchases have occurred."
+ },
+ {
+  "id": "31 CFR 1010.415 p19",
+  "marker": "(c)",
+  "label": "duty",
+  "requirement": "The credit union must keep the required records for five years and make them available to the Secretary on request at any time.",
+  "text": "(c) Records required to be kept shall be retained by the financial institution for a period of five years and shall be made available to the Secretary upon request at any time."
+ },
+ {
+  "id": "31 CFR 1010.430 p1",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "Wherever the original or a copy of a check, draft, monetary instrument, investment security or similar instrument must be retained, the institution must keep a copy of both the front and the back of each one, except that no copy of the back is needed if it is entirely blank or contains only standardized printed information of which a copy is on file.",
+  "text": "(a) Wherever it is required that there be retained either the original or a copy or reproduction of a check, draft, monetary instrument, investment security, or other similar instrument, there shall be retained a copy of both front and back of each such instrument or document, except that no copy need be retained of the back of any instrument or document which is entirely blank or which contains only standardized printed information, a copy of which is on file."
+ },
+ {
+  "id": "31 CFR 1010.430 p2",
+  "marker": "(b)",
+  "label": "duty",
+  "requirement": "Required records may be those made in the ordinary course of business, but if no such record is made of a transaction for which records must be retained, the financial institution must prepare a written record of it.",
+  "text": "(b) Records required by this chapter to be retained by financial institutions may be those made in the ordinary course of business by a financial institution. If no record is made in the ordinary course of business of any transaction with respect to which records are required to be retained by this chapter, then such a record shall be prepared in writing by the financial institution."
+ },
+ {
+  "id": "31 CFR 1010.430 p4",
+  "marker": "(d)",
+  "label": "duty",
+  "requirement": "All records required to be retained by this chapter must be kept for five years, or for the period set in a § 1010.370 order (not more than five years), and must be filed or stored so they can be accessed within a reasonable time given the nature and age of the record.",
+  "text": "(d) All records that are required to be retained by this chapter shall be retained for a period of five years. Records or reports required to be kept pursuant to an order issued under § 1010.370 of this chapter shall be retained for the period of time specified in such order, not to exceed five years. All such records shall be filed or stored in such a way as to be accessible within a reasonable period of time, taking into consideration the nature of the record, and the amount of time expired since the record was made."
+ },
+ {
+  "id": "31 CFR 1010.520 p6",
+  "marker": "(3)",
+  "label": "duty",
+  "requirement": "On receiving a FinCEN information request, the credit union must promptly search its records for any account or transaction with each named individual, entity or organization. It may contact the named agency, FinCEN, Treasury or attaché contact with questions about the request. Unless the request says otherwise, the search is limited to the listed categories.",
+  "text": "(3) Obligations of a financial institution receiving an information request—(i) Record search. Upon receiving an information request from FinCEN under this section, a financial institution shall expeditiously search its records to determine whether it maintains or has maintained any account for, or has engaged in any transaction with, each individual, entity, or organization named in FinCEN's request. A financial institution may contact the law enforcement agency, FinCEN or requesting Treasury component representative, or U.S. law enforcement attaché in the case of a request by a foreign law enforcement agency, which has been named in the information request provided to the institution by FinCEN with any questions relating to the scope or terms of the request. Except as otherwise provided in the information request, a financial institution shall only be required to search its records for:"
+ },
+ {
+  "id": "31 CFR 1010.520 p10",
+  "marker": "(ii)",
+  "label": "duty",
+  "requirement": "If the credit union finds an account or transaction linked to a named individual, entity or organization, it must report the specified information to FinCEN in the manner and time frame stated in FinCEN's request.",
+  "text": "(ii) Report to FinCEN. If a financial institution identifies an account or transaction identified with any individual, entity, or organization named in a request from FinCEN, it shall report to FinCEN, in the manner and in the time frame specified in FinCEN's request, the following information:"
+ },
+ {
+  "id": "31 CFR 1010.520 p14",
+  "marker": "(iii)",
+  "label": "duty",
+  "requirement": "On receiving an information request, the credit union must designate one point-of-contact person for that request and future requests. When FinCEN asks, it must give FinCEN that person's name, title, mailing address, e-mail address, telephone number and fax number in the form FinCEN prescribes. It must promptly notify FinCEN of any changes to that contact information.",
+  "text": "(iii) Designation of contact person. Upon receiving an information request under this section, a financial institution shall designate one person to be the point of contact at the institution regarding the request and to receive similar requests for information from FinCEN in the future. When requested by FinCEN, a financial institution shall provide FinCEN with the name, title, mailing address, e-mail address, telephone number, and facsimile number of such person, in such manner as FinCEN may prescribe. A financial institution that has provided FinCEN with contact information must promptly notify FinCEN of any changes to such information."
+ },
+ {
+  "id": "31 CFR 1010.520 p15",
+  "marker": "(iv)",
+  "label": "prohibition",
+  "requirement": "The credit union must not use information FinCEN provides under this section for any purpose other than the listed permitted purposes.",
+  "text": "(iv) Use and security of information request. (A) A financial institution shall not use information provided by FinCEN pursuant to this section for any purpose other than:"
+ },
+ {
+  "id": "31 CFR 1010.520 p16",
+  "marker": "(1)",
+  "label": "exception",
+  "requirement": "The credit union may use FinCEN-provided information to report to FinCEN as provided in this section.",
+  "text": "(1) Reporting to FinCEN as provided in this section;"
+ },
+ {
+  "id": "31 CFR 1010.520 p17",
+  "marker": "(2)",
+  "label": "exception",
+  "requirement": "The credit union may use FinCEN-provided information to decide whether to open or maintain an account or to engage in a transaction.",
+  "text": "(2) Determining whether to establish or maintain an account, or to engage in a transaction; or"
+ },
+ {
+  "id": "31 CFR 1010.520 p18",
+  "marker": "(3)",
+  "label": "exception",
+  "requirement": "The credit union may use FinCEN-provided information to help it comply with any requirement of this chapter.",
+  "text": "(3) Assisting the financial institution in complying with any requirement of this chapter."
+ },
+ {
+  "id": "31 CFR 1010.520 p19",
+  "marker": "(B)(1)",
+  "label": "prohibition",
+  "requirement": "The credit union must not disclose that FinCEN has requested or obtained information under this section to anyone other than FinCEN, the requesting Treasury component, the requesting law enforcement agency, or the named U.S. law enforcement attaché, except as necessary to comply with the request.",
+  "text": "(B)(1) A financial institution shall not disclose to any person, other than FinCEN or the requesting Treasury component, the law enforcement agency on whose behalf FinCEN is requesting information, or U.S. law enforcement attaché in the case of a request by a foreign law enforcement agency, which has been named in the information request, the fact that FinCEN has requested or has obtained information under this section, except to the extent necessary to comply with such an information request."
+ },
+ {
+  "id": "31 CFR 1010.520 p20",
+  "marker": "(2)",
+  "label": "exception",
+  "requirement": "A credit union authorized to share information under § 1010.540 may share information about a person named in a FinCEN request under that section's requirements, but must not disclose that FinCEN requested information about that person.",
+  "text": "(2) Notwithstanding paragraph (b)(3)(iv)(B)(1) of this section, a financial institution authorized to share information under § 1010.540 may share information concerning an individual, entity, or organization named in a request from FinCEN in accordance with the requirements of such section. However, such sharing shall not disclose the fact that FinCEN has requested information concerning such individual, entity, or organization."
+ },
+ {
+  "id": "31 CFR 1010.520 p21",
+  "marker": "(C)",
+  "label": "duty",
+  "requirement": "The credit union must maintain adequate procedures to protect the security and confidentiality of FinCEN information requests. Applying its Gramm-Leach-Bliley Act section 501 customer-information safeguard procedures to these requests satisfies this requirement.",
+  "text": "(C) Each financial institution shall maintain adequate procedures to protect the security and confidentiality of requests from FinCEN for information under this section. The requirements of this paragraph (b)(3)(iv)(C) shall be deemed satisfied to the extent that a financial institution applies to such information procedures that the institution has established to satisfy the requirements of section 501 of the Gramm-Leach-Bliley Act (15 U.S.C. 6801), and applicable regulations issued thereunder, with regard to the protection of its customers' nonpublic personal information."
+ },
+ {
+  "id": "31 CFR 1010.520 p22",
+  "marker": "(v)",
+  "label": "exception",
+  "requirement": "A FinCEN request does not require the credit union to take or decline any action on accounts or transactions with named persons, or to refuse to open accounts or transact with them. Unless the request says otherwise, it also does not require reporting on future account openings or transactions, or treating the suspect list as a government list under section 326 of Public Law 107-56.",
+  "text": "(v) No other action required. Nothing in this section shall be construed to require a financial institution to take any action, or to decline to take any action, with respect to an account established for, or a transaction engaged in with, an individual, entity, or organization named in a request from FinCEN, or to decline to establish an account for, or to engage in a transaction with, any such individual, entity, or organization. Except as otherwise provided in an information request under this section, such a request shall not require a financial institution to report on future account opening activity or transactions or to treat a suspect list received under this section as a government list for purposes of section 326 of Public Law 107-56."
+ },
+ {
+  "id": "31 CFR 1010.520 p23",
+  "marker": "(4)",
+  "label": "exception",
+  "requirement": "Information the credit union reports to FinCEN under paragraph (b)(3)(ii) counts as information required to be reported under federal law for purposes of 12 U.S.C. 3413(d) (Right to Financial Privacy Act) and 15 U.S.C. 6802(e)(8) (Gramm-Leach-Bliley Act).",
+  "text": "(4) Relation to the Right to Financial Privacy Act and the Gramm-Leach-Bliley Act. The information that a financial institution is required to report pursuant to paragraph (b)(3)(ii) of this section is information required to be reported in accordance with a Federal statute or rule promulgated thereunder, for purposes of subsection 3413(d) of the Right to Financial Privacy Act (12 U.S.C. 3413(d)) and subsection 502(e)(8) of the Gramm-Leach-Bliley Act (15 U.S.C. 6802(e)(8))."
+ },
+ {
+  "id": "31 CFR 1010.540 p5",
+  "marker": "(b)",
+  "label": "exception",
+  "requirement": "Subject to the notice, verification and use-and-security conditions, a financial institution or association of financial institutions may share information with other financial institutions or associations about individuals, entities, organizations and countries to identify and, where appropriate, report suspected terrorist activity or money laundering, under the safe harbor from liability.",
+  "text": "(b) Voluntary information sharing among financial institutions—(1) In general. Subject to paragraphs (b)(2), (b)(3), and (b)(4) of this section, a financial institution or an association of financial institutions may, under the protection of the safe harbor from liability described in paragraph (b)(5) of this section, transmit, receive, or otherwise share information with any other financial institution or association of financial institutions regarding individuals, entities, organizations, and countries for purposes of identifying and, where appropriate, reporting activities that the financial institution or association suspects may involve possible terrorist activity or money laundering."
+ },
+ {
+  "id": "31 CFR 1010.540 p6",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "A financial institution or association that intends to share information must first submit a notice to FinCEN; the notice is effective for one year from its date, and a new notice must be submitted to continue sharing after that year.",
+  "text": "(2) Notice requirement. A financial institution or association of financial institutions that intends to share information as described in paragraph (b)(1) of this section shall submit to FinCEN a notice described on FinCEN's Internet Web site, http://www.fincen.gov. Each notice provided pursuant to this paragraph (b)(2) shall be effective for the one year period beginning on the date of the notice. In order to continue to engage in the sharing of information after the end of the one year period, a financial institution or association of financial institutions must submit a new notice. Completed notices may be submitted to FinCEN by accessing FinCEN's Internet Web site, http://www.fincen.gov., and entering the appropriate information as directed, or, if a financial institution does not have Internet access, by mail to: FinCEN, P.O. Box 39, Vienna, VA 22183."
+ },
+ {
+  "id": "31 CFR 1010.540 p7",
+  "marker": "(3)",
+  "label": "duty",
+  "requirement": "Before sharing information, a financial institution or association must take reasonable steps to verify that the other party has submitted the required notice to FinCEN, for example by checking FinCEN's periodic list or by confirming directly with the other party.",
+  "text": "(3) Verification requirement. Prior to sharing information as described in paragraph (b)(1) of this section, a financial institution or an association of financial institutions must take reasonable steps to verify that the other financial institution or association of financial institutions with which it intends to share information has submitted to FinCEN the notice required by paragraph (b)(2) of this section. A financial institution or an association of financial institutions may satisfy this paragraph (b)(3) by confirming that the other financial institution or association of financial institutions appears on a list that FinCEN will periodically make available to financial institutions or associations of financial institutions that have filed a notice with it, or by confirming directly with the other financial institution or association of financial institutions that the requisite notice has been filed."
+ },
+ {
+  "id": "31 CFR 1010.540 p8",
+  "marker": "(4)",
+  "label": "prohibition",
+  "requirement": "A financial institution or association must not use information received under this section for any purpose other than the permitted purposes listed.",
+  "text": "(4) Use and security of information. (i) Information received by a financial institution or an association of financial institutions pursuant to this section shall not be used for any purpose other than:"
+ },
+ {
+  "id": "31 CFR 1010.540 p9",
+  "marker": "(A)",
+  "label": "exception",
+  "requirement": "Information received may be used to identify and, where appropriate, report on money laundering or terrorist activities.",
+  "text": "(A) Identifying and, where appropriate, reporting on money laundering or terrorist activities;"
+ },
+ {
+  "id": "31 CFR 1010.540 p10",
+  "marker": "(B)",
+  "label": "exception",
+  "requirement": "Information received may be used to decide whether to establish or maintain an account or to engage in a transaction.",
+  "text": "(B) Determining whether to establish or maintain an account, or to engage in a transaction; or"
+ },
+ {
+  "id": "31 CFR 1010.540 p11",
+  "marker": "(C)",
+  "label": "exception",
+  "requirement": "Information received may be used to help the financial institution comply with any requirement of this chapter.",
+  "text": "(C) Assisting the financial institution in complying with any requirement of this chapter."
+ },
+ {
+  "id": "31 CFR 1010.540 p12",
+  "marker": "(ii)",
+  "label": "duty",
+  "requirement": "Each financial institution or association that shares information under this section must maintain adequate procedures to protect the security and confidentiality of that information; applying its Gramm-Leach-Bliley Act section 501 customer-information safeguards satisfies this requirement.",
+  "text": "(ii) Each financial institution or association of financial institutions that engages in the sharing of information pursuant to this section shall maintain adequate procedures to protect the security and confidentiality of such information. The requirements of this paragraph (b)(4)(ii) shall be deemed satisfied to the extent that a financial institution applies to such information procedures that the institution has established to satisfy the requirements of section 501 of the Gramm-Leach-Bliley Act (15 U.S.C. 6801), and applicable regulations issued thereunder, with regard to the protection of its customers' nonpublic personal information."
+ },
+ {
+  "id": "31 CFR 1010.540 p13",
+  "marker": "(5)",
+  "label": "exception",
+  "requirement": "A financial institution or association that shares information under this section is protected from liability to the identified individual, entity or organization for the sharing, or for not giving notice of it, to the full extent provided in section 314(b) of Public Law 107-56.",
+  "text": "(5) Safe harbor from certain liability—(i) In general. A financial institution or association of financial institutions that shares information pursuant to paragraph (b) of this section shall be protected from liability for such sharing, or for any failure to provide notice of such sharing, to an individual, entity, or organization that is identified in such sharing, to the full extent provided in subsection 314(b) of Public Law 107-56."
+ },
+ {
+  "id": "31 CFR 1010.540 p14",
+  "marker": "(ii)",
+  "label": "exception",
+  "requirement": "The safe harbor from liability does not apply to a financial institution or association to the extent it fails to comply with the notice, verification, or use-and-security requirements.",
+  "text": "(ii) Limitation. Paragraph (b)(5)(i) of this section shall not apply to a financial institution or association of financial institutions to the extent such institution or association fails to comply with paragraphs (b)(2), (b)(3), or (b)(4) of this section."
+ },
+ {
+  "id": "31 CFR 1010.540 p15",
+  "marker": "(c)",
+  "label": "duty",
+  "requirement": "A financial institution subject to suspicious activity reporting that, because of shared information, knows, suspects or has reason to suspect terrorist activity or money laundering must file a Suspicious Activity Report, and for violations requiring immediate attention, such as terrorist activity or an ongoing violation, must immediately notify an appropriate law enforcement authority and its supervisory authorities by telephone in addition to filing a timely Suspicious Activity Report; institutions not subject to suspicious activity reporting are not required to file but are encouraged to report voluntarily to FinCEN.",
+  "text": "(c) Information sharing between financial institutions and the Federal Government. If, as a result of information shared pursuant to this section, a financial institution knows, suspects, or has reason to suspect that an individual, entity, or organization is involved in, or may be involved in terrorist activity or money laundering, and such institution is subject to a suspicious activity reporting requirement under this chapter or other applicable regulations, the institution shall file a Suspicious Activity Report in accordance with those regulations. In situations involving violations requiring immediate attention, such as when a reportable violation involves terrorist activity or is ongoing, the financial institution shall immediately notify, by telephone, an appropriate law enforcement authority and financial institution supervisory authorities in addition to filing timely a Suspicious Activity Report. A financial institution that is not subject to a suspicious activity reporting requirement is not required to file a Suspicious Activity Report or otherwise to notify law enforcement of suspicious activity that is detected as a result of information shared pursuant to this section. Such a financial institution is encouraged, however, to voluntarily report such activity to FinCEN."
+ },
+ {
+  "id": "31 CFR 1020.210 p1",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "A bank regulated by a Federal functional regulator, including a federally insured credit union, must implement and maintain an anti-money laundering program that meets the requirements listed in this paragraph to satisfy 31 U.S.C. 5318(h)(1).",
+  "text": "(a) Anti-money laundering program requirements for banks regulated by a Federal functional regulator, including banks, savings associations, and credit unions. A bank regulated by a Federal functional regulator shall be deemed to satisfy the requirements of 31 U.S.C. 5318(h)(1) if it implements and maintains an anti-money laundering program that:"
+ },
+ {
+  "id": "31 CFR 1020.210 p12",
+  "marker": "(b)",
+  "label": "duty",
+  "requirement": "A bank lacking a Federal functional regulator, such as a private bank, non-federally insured credit union or certain trust company, must establish and maintain a written anti-money laundering program that meets the requirements listed in this paragraph to satisfy 31 U.S.C. 5318(h)(1).",
+  "text": "(b) Anti-money laundering program requirements for banks lacking a Federal functional regulator including, but not limited to, private banks, non-federally insured credit unions, and certain trust companies. A bank lacking a Federal functional regulator shall be deemed to satisfy the requirements of 31 U.S.C. 5318(h)(1) if the bank establishes and maintains a written anti-money laundering program that:"
+ },
+ {
+  "id": "31 CFR 1020.210 p22",
+  "marker": "(3)",
+  "label": "duty",
+  "requirement": "A bank lacking a Federal functional regulator must have its anti-money laundering program approved by its board of directors, or by an equivalent governing body if it has no board, and must give a copy of the program to FinCEN or its designee upon request.",
+  "text": "(3) Is approved by the board of directors or, if the bank does not have a board of directors, an equivalent governing body within the bank. The bank shall make a copy of its anti-money laundering program available to the Financial Crimes Enforcement Network or its designee upon request."
+ },
+ {
+  "id": "31 CFR 1020.220 p1",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "A bank required to have an anti-money laundering compliance program must implement a written Customer Identification Program (CIP) suited to its size and type of business, meeting at least the requirements of paragraphs (a)(1) through (5), as part of that program.",
+  "text": "(a) Customer Identification Program: minimum requirements—(1) In general. A bank required to have an anti-money laundering compliance program under the regulations implementing 31 U.S.C. 5318(h), 12 U.S.C. 1818(s), or 12 U.S.C. 1786(q)(1) must implement a written Customer Identification Program (CIP) appropriate for the bank's size and type of business that, at a minimum, includes each of the requirements of paragraphs (a)(1) through (5) of this section. The CIP must be a part of the anti-money laundering compliance program."
+ },
+ {
+  "id": "31 CFR 1020.220 p2",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "The CIP must include risk-based procedures, based on the bank's assessment of the relevant risks, for verifying each customer's identity as far as reasonable and practicable, so that the bank can form a reasonable belief that it knows each customer's true identity.",
+  "text": "(2) Identity verification procedures. The CIP must include risk-based procedures for verifying the identity of each customer to the extent reasonable and practicable. The procedures must enable the bank to form a reasonable belief that it knows the true identity of each customer. These procedures must be based on the bank's assessment of the relevant risks, including those presented by the various types of accounts maintained by the bank, the various methods of opening accounts provided by the bank, the various types of identifying information available, and the bank's size, location, and customer base. At a minimum, these procedures must contain the elements described in this paragraph (a)(2)."
+ },
+ {
+  "id": "31 CFR 1020.220 p3",
+  "marker": "(i)",
+  "label": "duty",
+  "requirement": "Unless an exception applies, the CIP must specify the identifying information to be obtained, and the bank must obtain at least the listed information from each customer before opening an account.",
+  "text": "(i) Customer information required—(A) In general. The CIP must contain procedures for opening an account that specify the identifying information that will be obtained from each customer. Except as permitted by paragraphs (a)(2)(i)(B) and (C) of this section, the bank must obtain, at a minimum, the following information from the customer prior to opening an account:"
+ },
+ {
+  "id": "31 CFR 1020.220 p13",
+  "marker": "",
+  "label": "duty",
+  "requirement": "When opening an account for a foreign business or enterprise that has no identification number, the bank must request alternative government-issued documentation certifying that the business or enterprise exists.",
+  "text": "When opening an account for a foreign business or enterprise that does not have an identification number, the bank must request alternative government-issued documentation certifying the existence of the business or enterprise."
+ },
+ {
+  "id": "31 CFR 1020.220 p14",
+  "marker": "(B)",
+  "label": "exception",
+  "requirement": "The bank may open an account for a customer who has applied for but not yet received a taxpayer identification number, provided the CIP confirms the application was filed before the customer opens the account and obtains the number within a reasonable time after opening.",
+  "text": "(B) Exception for persons applying for a taxpayer identification number. Instead of obtaining a taxpayer identification number from a customer prior to opening the account, the CIP may include procedures for opening an account for a customer that has applied for, but has not received, a taxpayer identification number. In this case, the CIP must include procedures to confirm that the application was filed before the customer opens the account and to obtain the taxpayer identification number within a reasonable period of time after the account is opened."
+ },
+ {
+  "id": "31 CFR 1020.220 p15",
+  "marker": "(C)",
+  "label": "exception",
+  "requirement": "For a credit card account, the bank may obtain the required identifying information from a third-party source before extending credit to the customer.",
+  "text": "(C) Credit card accounts. In connection with a customer who opens a credit card account, a bank may obtain the identifying information about a customer required under paragraph (a)(2)(i)(A) by acquiring it from a third-party source prior to extending credit to the customer."
+ },
+ {
+  "id": "31 CFR 1020.220 p16",
+  "marker": "(ii)",
+  "label": "duty",
+  "requirement": "The CIP must contain procedures for verifying the customer's identity within a reasonable time after the account is opened, and must describe when the bank will use documents, non-documentary methods, or both.",
+  "text": "(ii) Customer verification. The CIP must contain procedures for verifying the identity of the customer, using information obtained in accordance with paragraph (a)(2)(i) of this section, within a reasonable time after the account is opened. The procedures must describe when the bank will use documents, non-documentary methods, or a combination of both methods as described in this paragraph (a)(2)(ii)."
+ },
+ {
+  "id": "31 CFR 1020.220 p17",
+  "marker": "(A)",
+  "label": "duty",
+  "requirement": "A bank that relies on documents for verification must have CIP procedures that set out the documents it will use.",
+  "text": "(A) Verification through documents. For a bank relying on documents, the CIP must contain procedures that set forth the documents that the bank will use. These documents may include:"
+ },
+ {
+  "id": "31 CFR 1020.220 p20",
+  "marker": "(B)",
+  "label": "duty",
+  "requirement": "A bank that relies on non-documentary methods for verification must have CIP procedures that describe the methods it will use.",
+  "text": "(B) Verification through non-documentary methods. For a bank relying on non-documentary methods, the CIP must contain procedures that describe the non-documentary methods the bank will use."
+ },
+ {
+  "id": "31 CFR 1020.220 p22",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "The bank's non-documentary procedures must address cases where an individual cannot present unexpired government photo ID, the bank is unfamiliar with the documents, the account is opened without documents, the customer does not appear in person, or other circumstances increase the risk that documents cannot verify the customer's identity.",
+  "text": "(2) The bank's non-documentary procedures must address situations where an individual is unable to present an unexpired government-issued identification document that bears a photograph or similar safeguard; the bank is not familiar with the documents presented; the account is opened without obtaining documents; the customer opens the account without appearing in person at the bank; and where the bank is otherwise presented with circumstances that increase the risk that the bank will be unable to verify the true identity of a customer through documents."
+ },
+ {
+  "id": "31 CFR 1020.220 p23",
+  "marker": "(C)",
+  "label": "duty",
+  "requirement": "The CIP must address when, based on its risk assessment of a new account opened by a non-individual customer, the bank will obtain information about individuals with authority or control over the account, including signatories, to verify the customer's identity; this applies only when documentary and non-documentary methods cannot verify the customer's identity.",
+  "text": "(C) Additional verification for certain customers. The CIP must address situations where, based on the bank's risk assessment of a new account opened by a customer that is not an individual, the bank will obtain information about individuals with authority or control over such account, including signatories, in order to verify the customer's identity. This verification method applies only when the bank cannot verify the customer's true identity using the verification methods described in paragraphs (a)(2)(ii)(A) and (B) of this section."
+ },
+ {
+  "id": "31 CFR 1020.220 p24",
+  "marker": "(iii)",
+  "label": "duty",
+  "requirement": "The CIP must include procedures for responding when the bank cannot form a reasonable belief that it knows a customer's true identity.",
+  "text": "(iii) Lack of verification. The CIP must include procedures for responding to circumstances in which the bank cannot form a reasonable belief that it knows the true identity of a customer. These procedures should describe:"
+ },
+ {
+  "id": "31 CFR 1020.220 p29",
+  "marker": "(3)",
+  "label": "duty",
+  "requirement": "The CIP must include procedures for making and keeping a record of all information obtained under the CIP procedures.",
+  "text": "(3) Recordkeeping. The CIP must include procedures for making and maintaining a record of all information obtained under the procedures implementing paragraph (a) of this section."
+ },
+ {
+  "id": "31 CFR 1020.220 p35",
+  "marker": "(ii)",
+  "label": "duty",
+  "requirement": "The bank must keep customer identifying information for five years after the account is closed (for credit card accounts, five years after the account is closed or becomes dormant), and must keep document descriptions, verification method and result records, and discrepancy resolution records for five years after each record is made.",
+  "text": "(ii) Retention of records. The bank must retain the information in paragraph (a)(3)(i)(A) of this section for five years after the date the account is closed or, in the case of credit card accounts, five years after the account is closed or becomes dormant. The bank must retain the information in paragraphs (a)(3)(i)(B), (C), and (D) of this section for five years after the record is made."
+ },
+ {
+  "id": "31 CFR 1020.220 p36",
+  "marker": "(4)",
+  "label": "duty",
+  "requirement": "The CIP must include procedures to determine, within a reasonable time after the account is opened (or earlier if another Federal law, regulation or directive requires), whether the customer appears on any Treasury-designated Federal list of known or suspected terrorists or terrorist organizations, and to follow all Federal directives issued in connection with such lists.",
+  "text": "(4) Comparison with government lists. The CIP must include procedures for determining whether the customer appears on any list of known or suspected terrorists or terrorist organizations issued by any Federal government agency and designated as such by Treasury in consultation with the Federal functional regulators. The procedures must require the bank to make such a determination within a reasonable period of time after the account is opened, or earlier, if required by another Federal law or regulation or Federal directive issued in connection with the applicable list. The procedures must also require the bank to follow all Federal directives issued in connection with such lists."
+ },
+ {
+  "id": "31 CFR 1020.220 p37",
+  "marker": "(5)(i)",
+  "label": "duty",
+  "requirement": "The CIP must include procedures for giving customers adequate notice that the bank is requesting information to verify their identities.",
+  "text": "(5)(i) Customer notice. The CIP must include procedures for providing bank customers with adequate notice that the bank is requesting information to verify their identities."
+ },
+ {
+  "id": "31 CFR 1020.220 p39",
+  "marker": "(iii)",
+  "label": "exception",
+  "requirement": "Where appropriate, a bank may use the sample language provided in the regulation to give customers notice.",
+  "text": "(iii) Sample notice. If appropriate, a bank may use the following sample language to provide notice to its customers:"
+ },
+ {
+  "id": "31 CFR 1020.220 p42",
+  "marker": "(6)",
+  "label": "exception",
+  "requirement": "The CIP may provide for the bank to rely on another financial institution, including an affiliate, to perform any CIP procedures for a shared customer, if the reliance is reasonable, the other institution is subject to a rule implementing 31 U.S.C. 5318(h) and is regulated by a Federal functional regulator, and it contracts to certify annually to the bank that it has implemented its AML program and will perform the specified CIP requirements.",
+  "text": "(6) Reliance on another financial institution. The CIP may include procedures specifying when a bank will rely on the performance by another financial institution (including an affiliate) of any procedures of the bank's CIP, with respect to any customer of the bank that is opening, or has opened, an account or has established a similar formal banking or business relationship with the other financial institution to provide or engage in services, dealings, or other financial transactions, provided that:"
+ },
+ {
+  "id": "31 CFR 1020.220 p47",
+  "marker": "(c)",
+  "label": "duty",
+  "requirement": "The bank must still comply with all other provisions of this chapter, including those on information that must be obtained, verified or kept for any account or transaction.",
+  "text": "(c) Other requirements unaffected. Nothing in this section relieves a bank of its obligation to comply with any other provision in this chapter, including provisions concerning information that must be obtained, verified, or maintained in connection with any account or transaction."
+ },
+ {
+  "id": "31 CFR 1020.320 p1",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "A bank must file a report with the Treasury Department of any suspicious transaction relevant to a possible violation of law or regulation, and may also voluntarily report suspicious transactions it believes are relevant to a possible violation even when reporting is not required.",
+  "text": "(a) General. (1) Every bank shall file with the Treasury Department, to the extent and in the manner required by this section, a report of any suspicious transaction relevant to a possible violation of law or regulation. A bank may also file with the Treasury Department by using the Suspicious Activity Report specified in paragraph (b)(1) of this section or otherwise, a report of any suspicious transaction that it believes is relevant to the possible violation of any law or regulation but whose reporting is not required by this section."
+ },
+ {
+  "id": "31 CFR 1020.320 p2",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "A bank must report any transaction conducted or attempted by, at, or through the bank that involves or aggregates at least $5,000 in funds or other assets when the bank knows, suspects, or has reason to suspect one of the listed conditions.",
+  "text": "(2) A transaction requires reporting under the terms of this section if it is conducted or attempted by, at, or through the bank, it involves or aggregates at least $5,000 in funds or other assets, and the bank knows, suspects, or has reason to suspect that:"
+ },
+ {
+  "id": "31 CFR 1020.320 p8",
+  "marker": "(3)",
+  "label": "duty",
+  "requirement": "A bank must file a SAR no later than 30 calendar days after initial detection of facts that may support a filing, may delay up to an additional 30 calendar days if no suspect was identified but never more than 60 calendar days after initial detection, and must immediately notify appropriate law enforcement by telephone for violations requiring immediate attention, such as ongoing money laundering, in addition to filing a timely SAR.",
+  "text": "(3) When to file. A bank is required to file a SAR no later than 30 calendar days after the date of initial detection by the bank of facts that may constitute a basis for filing a SAR. If no suspect was identified on the date of the detection of the incident requiring the filing, a bank may delay filing a SAR for an additional 30 calendar days to identify a suspect. In no case shall reporting be delayed more than 60 calendar days after the date of initial detection of a reportable transaction. In situations involving violations that require immediate attention, such as, for example, ongoing money laundering schemes, the bank shall immediately notify, by telephone, an appropriate law enforcement authority in addition to filing timely a SAR."
+ },
+ {
+  "id": "31 CFR 1020.320 p9",
+  "marker": "(c)",
+  "label": "exception",
+  "requirement": "A bank need not file a SAR for a committed or attempted robbery or burglary that is reported to appropriate law enforcement, or for lost, missing, counterfeit, or stolen securities for which the bank files a report under 17 CFR 240.17f-1.",
+  "text": "(c) Exceptions. A bank is not required to file a SAR for a robbery or burglary committed or attempted that is reported to appropriate law enforcement authorities, or for lost, missing, counterfeit, or stolen securities with respect to which the bank files a report pursuant to the reporting requirements of 17 CFR 240.17f-1."
+ },
+ {
+  "id": "31 CFR 1020.320 p10",
+  "marker": "(d)",
+  "label": "duty",
+  "requirement": "A bank must keep a copy of each SAR filed and the original or business record equivalent of the supporting documentation for five years from the filing date, identify and maintain that documentation as such, and make it available on request to FinCEN, law enforcement, and federal or state regulators that examine the bank for Bank Secrecy Act compliance.",
+  "text": "(d) Retention of records. A bank shall maintain a copy of any SAR filed and the original or business record equivalent of any supporting documentation for a period of five years from the date of filing the SAR. Supporting documentation shall be identified, and maintained by the bank as such, and shall be deemed to have been filed with the SAR. A bank shall make all supporting documentation available to FinCEN or any Federal, State, or local law enforcement agency, or any Federal regulatory authority that examines the bank for compliance with the Bank Secrecy Act, or any State regulatory authority administering a State law that requires the bank to comply with the Bank Secrecy Act or otherwise authorizes the State authority to ensure that the institution complies with the Bank Secrecy Act, upon request."
+ },
+ {
+  "id": "31 CFR 1020.320 p11",
+  "marker": "(e)",
+  "label": "prohibition",
+  "requirement": "A SAR, and any information that would reveal the existence of a SAR, including any suspicious activity report filed with FinCEN under this chapter, must be kept confidential and must not be disclosed except as authorized in paragraph (e).",
+  "text": "(e) Confidentiality of SARs. A SAR, and any information that would reveal the existence of a SAR, are confidential and shall not be disclosed except as authorized in this paragraph (e). For purposes of this paragraph (e) only, a SAR shall include any suspicious activity report filed with FinCEN pursuant to any regulation in this chapter."
+ },
+ {
+  "id": "31 CFR 1020.320 p12",
+  "marker": "(1)",
+  "label": "prohibition",
+  "requirement": "A bank and its directors, officers, employees, and agents must not disclose a SAR or information revealing its existence, and if subpoenaed or otherwise asked to disclose one, must decline, citing this section and 31 U.S.C. 5318(g)(2)(A)(i), and must notify FinCEN of the request and the response.",
+  "text": "(1) Prohibition on disclosures by banks—(i) General rule. No bank, and no director, officer, employee, or agent of any bank, shall disclose a SAR or any information that would reveal the existence of a SAR. Any bank, and any director, officer, employee, or agent of any bank that is subpoenaed or otherwise requested to disclose a SAR or any information that would reveal the existence of a SAR, shall decline to produce the SAR or such information, citing this section and 31 U.S.C. 5318(g)(2)(A)(i), and shall notify FinCEN of any such request and the response thereto."
+ },
+ {
+  "id": "31 CFR 1020.320 p13",
+  "marker": "(ii)",
+  "label": "exception",
+  "requirement": "The disclosure prohibition does not bar the disclosures listed below, provided no person involved in the reported transaction is notified that it has been reported.",
+  "text": "(ii) Rules of Construction. Provided that no person involved in any reported suspicious transaction is notified that the transaction has been reported, this paragraph (e)(1) shall not be construed as prohibiting:"
+ },
+ {
+  "id": "31 CFR 1020.320 p14",
+  "marker": "(A)",
+  "label": "exception",
+  "requirement": "A bank and its directors, officers, employees, or agents may make the disclosures listed below without violating the SAR disclosure prohibition.",
+  "text": "(A) The disclosure by a bank, or any director, officer, employee, or agent of a bank, of:"
+ },
+ {
+  "id": "31 CFR 1020.320 p15",
+  "marker": "(1)",
+  "label": "exception",
+  "requirement": "A bank may disclose a SAR, or information revealing its existence, to FinCEN, any federal, state, or local law enforcement agency, or any federal or state regulatory authority that examines or enforces the bank's Bank Secrecy Act compliance.",
+  "text": "(1) A SAR, or any information that would reveal the existence of a SAR, to FinCEN or any Federal, State, or local law enforcement agency, or any Federal regulatory authority that examines the bank for compliance with the Bank Secrecy Act, or any State regulatory authority administering a State law that requires the bank to comply with the Bank Secrecy Act or otherwise authorizes the State authority to ensure that the bank complies with the Bank Secrecy Act; or"
+ },
+ {
+  "id": "31 CFR 1020.320 p16",
+  "marker": "(2)",
+  "label": "exception",
+  "requirement": "A bank may disclose the underlying facts, transactions, and documents on which a SAR is based.",
+  "text": "(2) The underlying facts, transactions, and documents upon which a SAR is based, including but not limited to, disclosures:"
+ },
+ {
+  "id": "31 CFR 1020.320 p17",
+  "marker": "(i)",
+  "label": "exception",
+  "requirement": "A bank may disclose the underlying facts of a SAR to another financial institution, or its directors, officers, employees, or agents, to prepare a joint SAR.",
+  "text": "(i) To another financial institution, or any director, officer, employee, or agent of a financial institution, for the preparation of a joint SAR; or"
+ },
+ {
+  "id": "31 CFR 1020.320 p18",
+  "marker": "(ii)",
+  "label": "exception",
+  "requirement": "A bank may disclose the underlying facts of a SAR in certain employment references or termination notices to the full extent authorized by 31 U.S.C. 5318(g)(2)(B).",
+  "text": "(ii) In connection with certain employment references or termination notices, to the full extent authorized in 31 U.S.C. 5318(g)(2)(B); or"
+ },
+ {
+  "id": "31 CFR 1020.320 p19",
+  "marker": "(B)",
+  "label": "exception",
+  "requirement": "A bank may share a SAR, or information revealing its existence, within its corporate organizational structure for purposes consistent with Title II of the Bank Secrecy Act as determined by regulation or guidance.",
+  "text": "(B) The sharing by a bank, or any director, officer, employee, or agent of the bank, of a SAR, or any information that would reveal the existence of a SAR, within the bank's corporate organizational structure for purposes consistent with Title II of the Bank Secrecy Act as determined by regulation or in guidance."
+ },
+ {
+  "id": "31 CFR 1020.320 p21",
+  "marker": "(f)",
+  "label": "exception",
+  "requirement": "A bank and its directors, officers, employees, and agents that make a voluntary disclosure of a possible violation to a government agency, or a disclosure under this section or other authority, including a joint disclosure, are protected from liability to any person for the disclosure or for not notifying any person identified in it, to the full extent provided by 31 U.S.C. 5318(g)(3).",
+  "text": "(f) Limitation on liability. A bank, and any director, officer, employee, or agent of any bank, that makes a voluntary disclosure of any possible violation of law or regulation to a government agency or makes a disclosure pursuant to this section or any other authority, including a disclosure made jointly with another institution, shall be protected from liability to any person for any such disclosure, or for failure to provide notice of such disclosure to any person identified in the disclosure, or both, to the full extent provided by 31 U.S.C. 5318(g)(3)."
+ },
+ {
+  "id": "31 CFR 501.601 p1",
+  "marker": "",
+  "label": "duty",
+  "requirement": "Unless otherwise provided, anyone engaging in a transaction subject to this chapter must keep a full and accurate record of each transaction, whether licensed or not, available for examination for at least 10 years after the transaction date, and anyone holding blocked property or funds transfers retained under § 596.504(b) must keep a full and accurate record of that property, available for examination while it is blocked and for at least 10 years after it is unblocked.",
+  "text": "Except as otherwise provided, every person engaging in any transaction subject to the provisions of this chapter shall keep a full and accurate record of each such transaction engaged in, regardless of whether such transaction is effected pursuant to license or otherwise, and such record shall be available for examination for at least 10 years after the date of such transaction. Except as otherwise provided, every person holding property blocked pursuant to the provisions of this chapter or funds transfers retained pursuant to § 596.504(b) of this chapter shall keep a full and accurate record of such property, and such record shall be available for examination for the period of time that such property is blocked and for at least 10 years after the date such property is unblocked."
+ },
+ {
+  "id": "31 CFR 501.603 p1",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "Any U.S. person, including a financial institution, that holds, unblocks or transfers property blocked under this chapter must submit the relevant reports to OFAC. This includes institutions that receive and block payments or transfers.",
+  "text": "(a) Who must report—(1) Persons holding, unblocking, or transferring blocked property. Any U.S. person (or person subject to U.S. jurisdiction in the case of part 515 of this chapter), including a financial institution, holding, unblocking, or transferring property blocked pursuant to this chapter shall submit the relevant reports described in this section to the Office of Foreign Assets Control (OFAC). This requirement applies to all U.S. persons (or persons subject to U.S. jurisdiction in the case of part 515 of this chapter), who have in their possession or control any property blocked pursuant to this chapter, including financial institutions that receive and block payments or transfers, or who have had in their possession or control such property that is unblocked or transferred, as set out in paragraph (b) of this section."
+ },
+ {
+  "id": "31 CFR 501.603 p2",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "Primary responsibility to report blocked property rests with its actual holder, transferrer or releaser, or with whoever controls it outside the United States; for trust assets it rests with the trustee, and for real property with any U.S. co-owner, legal representative, agent or property manager. An attorney or agent may file on the holder's behalf, but no one is excused from reporting because another person has reported the same property, unless they actually know that report was filed.",
+  "text": "(2) Primary responsibility to report. A report may be filed on behalf of a person who holds, transfers, or releases blocked property by an attorney, agent, or other person. Primary responsibility for reporting, however, rests with the actual holder, transferrer, or releaser of the property, or the person exercising control over property located outside the United States, with the following exceptions: primary responsibility for reporting any trust assets rests with the trustee; and primary responsibility for reporting real property rests with any U.S. co-owner, legal representative, agent, or property manager in the United States. No person is excused from filing a report by reason of the fact that another person has submitted a report with regard to the same property, except upon actual knowledge of the report filed by such other person."
+ },
+ {
+  "id": "31 CFR 501.603 p4",
+  "marker": "(b)",
+  "label": "duty",
+  "requirement": "An initial blocking report must be filed with OFAC within 10 business days from the date the property becomes blocked.",
+  "text": "(b) What must be reported—(1) Initial blocking reports—(i) When reports are due. Reports shall be filed within 10 business days from the date that property becomes blocked."
+ },
+ {
+  "id": "31 CFR 501.603 p15",
+  "marker": "(2)",
+  "label": "duty",
+  "requirement": "Each year, a report on all blocked property held as of June 30 must be filed with OFAC by September 30.",
+  "text": "(2) Annual reports of blocked property—(i) When reports are due. A report on all blocked property held as of June 30 of the current year shall be filed annually by September 30."
+ },
+ {
+  "id": "31 CFR 501.603 p24",
+  "marker": "(3)",
+  "label": "duty",
+  "requirement": "A report must be submitted to OFAC within 10 business days from the date blocked property is unblocked or transferred, apart from the listed exceptions. This includes unblocking or transfer under a valid U.S. government agency or court order, such as a Terrorism Risk Insurance Act section 201(a) judicial order or a forfeiture order.",
+  "text": "(3) Reports of blocked property that is unblocked or transferred—(i) When reports are due. Except as provided in paragraphs (b)(3)(i)(A) through (D) of this section, reports shall be submitted to OFAC within 10 business days from the date blocked property is unblocked or transferred. For example, such reports must be filed when blocked property is unblocked or transferred pursuant to a valid order from a U.S. Government agency or U.S. court, including pursuant to a valid judicial order issued pursuant to section 201(a) of the Terrorism Risk Insurance Act (Pub. L. 107-297, 116 Stat. 2322, 28 U.S.C. 1610 note) or a valid order of forfeiture by any U.S. Government agency or U.S. court. Reports do not need to be filed under this section for:"
+ },
+ {
+  "id": "31 CFR 501.603 p25",
+  "marker": "(A)",
+  "label": "exception",
+  "requirement": "No unblocking or transfer report is needed for authorized debits to blocked accounts for normal service charges.",
+  "text": "(A) Authorized debits to blocked accounts for normal service charges;"
+ },
+ {
+  "id": "31 CFR 501.603 p26",
+  "marker": "(B)",
+  "label": "exception",
+  "requirement": "No unblocking or transfer report is needed for authorized transfers of funds or credit by a financial institution between blocked accounts in its own branches or offices.",
+  "text": "(B) Authorized transfers of funds or credit by a financial institution between blocked accounts in its branches or offices;"
+ },
+ {
+  "id": "31 CFR 501.603 p27",
+  "marker": "(C)",
+  "label": "exception",
+  "requirement": "No unblocking or transfer report is needed when a specific or general license explicitly authorizes the unblocking or transfer, unless that license requires a separate unblocking report.",
+  "text": "(C) Unblocking or transfer of blocked property that is explicitly authorized by a specific or general license, unless the specific or general license includes a condition requiring the submission of a separate unblocking report; or"
+ },
+ {
+  "id": "31 CFR 501.603 p28",
+  "marker": "(D)",
+  "label": "exception",
+  "requirement": "No unblocking report is needed when property is unblocked because OFAC removed a person from the SDN List.",
+  "text": "(D) Unblocking of blocked property pursuant to OFAC's removal of a person from OFAC's List of Specially Designated Nationals and Blocked Persons (SDN List)."
+ },
+ {
+  "id": "31 CFR 501.603 p37",
+  "marker": "",
+  "label": "duty",
+  "requirement": "The duty to report unblocked or transferred property applies in addition to the § 501.605 duty on litigants to notify OFAC of proceedings that may affect blocked property or retained funds.",
+  "text": "The reporting requirement set forth in this paragraph (b)(3) applies in addition to the reporting requirement set forth in § 501.605 of this part, which requires litigants to notify OFAC of proceedings that may affect blocked property or retained funds."
+ },
+ {
+  "id": "31 CFR 501.603 p38",
+  "marker": "(c)",
+  "label": "duty",
+  "requirement": "Anyone retaining funds under § 596.504(b), or releasing such funds, must meet the reporting requirements of this section.",
+  "text": "(c) Reports on retained funds pursuant to § 596.504(b) of this chapter. The reporting requirements set forth in this section are applicable to any person retaining funds pursuant to § 596.504(b) or releasing such funds."
+ },
+ {
+  "id": "31 CFR 501.603 p39",
+  "marker": "(d)",
+  "label": "duty",
+  "requirement": "Initial blocking reports and annual reports must be filed electronically through the OFAC Reporting System unless otherwise provided. Annual reports must list each blocked asset held in an omnibus account separately, and the submitter must keep a copy of each report. A submitter facing unique and extraordinary circumstances, such as no internet access, may ask to file another way by calling 202/622-2490; such requests are presumed denied and are granted only in writing.",
+  "text": "(d) How to report. (1) Except as otherwise provided, all initial reports of blocked property required under § 501.603(b)(1) and the Annual Reports of Blocked Property required under § 501.603(b)(2) must be filed electronically through the OFAC Reporting System (ORS), available on OFAC's website, https://ofac.treasury.gov/ofac-reporting-system. While blocked funds may be maintained in omnibus accounts, the Annual Reports of Blocked Property must contain a disaggregated list showing each blocked asset contained within the omnibus account. A copy of reports submitted pursuant to this section shall be retained for the submitter's records. If a submitter can provide evidence of unique and extraordinary circumstances that would not allow the submitter to use ORS, such as lack of access to the internet, the submitter may request to submit reports in an alternative manner by calling 202/622-2490. Such requests will be subject to a presumption of denial and granted only in writing."
+ },
+ {
+  "id": "31 CFR 501.604 p1",
+  "marker": "(a)",
+  "label": "duty",
+  "requirement": "A financial institution that rejects a transaction that is not blocked, but where processing or engaging in it would violate an OFAC regulation in this chapter, must submit a report to OFAC.",
+  "text": "(a) Who must report—(1) Persons rejecting transactions. Any U.S. person (or person subject to U.S. jurisdiction in the case of part 515 of this chapter), including a financial institution, that rejects a transaction that is not blocked under the provisions of this chapter, but where processing or engaging in the transaction would nonetheless violate a provision contained in this chapter, shall submit a report to the Office of Foreign Assets Control (OFAC)."
+ },
+ {
+  "id": "31 CFR 501.604 p12",
+  "marker": "(c)",
+  "label": "duty",
+  "requirement": "Reports of rejected transactions must be filed with OFAC within 10 business days of the rejected transaction.",
+  "text": "(c) When reports are due. Reports shall be filed within 10 business days of the rejected transaction prohibited by the provisions of this chapter."
+ }
+]

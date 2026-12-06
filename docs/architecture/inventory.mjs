@@ -176,7 +176,7 @@ export function inventory(sys,traced={}){
     [G('Operations it handles',[...ops.map(N.op),...more('ops',opRest,'operations')])],
     // The module's gate checks are part of it, so they are drawn inside its box.
     x.gate.length?{frame:`${m}.ts · this module · ${plural(x.exports.length,'exported function')} · gate checks it implements`,id:me,
-      rows:[[P(x.gate.map(g=>({id:'cg:'+g.id,kind:'Gate control · crosswalk claim',title:g.id,sub:first(g.behaviour),tone:'decision',tech:'crosswalk.json'})))]]}
+      rows:[[P(x.gate.map(g=>({id:'cg:'+g.id,kind:'Gate check',title:g.id,sub:first(g.behaviour),tone:'decision',tech:'proof.json · crosswalk.json'})))]]}
      :[P([N.module(m,{tone:'current',href:'',sub:first(x.about)||`${plural(x.exports.length,'exported function')} · ${x.lines} lines`,tech:x.exports.join(', ')})])],
     [G('Calls into',[...deps.map(i=>N.module(i)),...x.crossImports.map(f=>({id:'x:'+f,kind:'Other function',title:f,sub:box[f.split('/')[0]]?.title||'',href:files[f]?'#/file/'+enc(f):(box[f.split('/')[0]]?.href||''),tech:f})),...more('deps',depRest,'modules')]),G('Tables it references',[...tabs.map(t=>N.table(t)),...more('tabs',tabRest,'tables')])],
     [G('Event codes it emits',[...evs.map(e=>N.event(e)),...more('evs',evRest,'event codes')]),G('Controls its events and gates serve',[...ctl.map(u=>N.control(u)),...gateCtl.map(u=>N.control(u)),...more('ctl',ctlRest,'controls')])],
@@ -217,7 +217,7 @@ export function inventory(sys,traced={}){
    const gateMods=[...new Set(c.gate.map(([,m])=>m))].filter(m=>!trigMods.includes(m));
    return D(`${c.id} flow`,[
     [G('Modules that emit its triggers',[...trigMods,...gateMods].map(m=>N.module(m)))],
-    [G('Triggering events',c.triggers.map(([code])=>N.event(code))),G('Gate checks claimed · crosswalk',c.gate.map(([g,m])=>({id:'cg:'+g,kind:`Gate control in ${m}.ts`,title:g,tone:'decision',tech:'crosswalk.json'})))],
+    [G('Triggering events',c.triggers.map(([code])=>N.event(code))),G('Gate checks that serve it',c.gate.map(([g,m])=>({id:'cg:'+g,kind:`Gate control in ${m}.ts`,title:g,tone:'decision',tech:'proof.json · crosswalk.json'})))],
     c.traced&&traced.processes?{frame:`${c.id} · ${c.title} · inside, traced by hand`,id:me,rows:traced.processes.map(x=>[P([{...x,href:'#/process/'+x.id,tone:'traced'}])])}
      :[P([{id:me,kind:`Control · ${c.id} · ${c.scope==='in'?'In scope':'Scoped out'}`,title:c.title,sub:first(c.behavior),tone:'current decision',tech:r.id}])],
     [G('Produced events',c.produced.map(([code])=>N.event(code))),G('Evidence',[{id:'herm',kind:'Hermetic tier · fake database',title:`Hermetic: ${c.hermetic||'not run'}`,sub:c.blockedOn?'blocked on '+JSON.stringify(c.blockedOn):'',href:'#/container/drill',tech:'control-tests.json'},{id:'live',kind:'Live tier · the real core',title:`Live: ${c.live||'not run'}`,sub:c.reachability?'reachability '+c.reachability:'',tech:'control-tests-live.json'}])],

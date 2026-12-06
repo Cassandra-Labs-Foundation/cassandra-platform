@@ -52,4 +52,6 @@ Flow short names:
 
 Counts: flow 8, added 19, contract 0, drop 2.
 
+The flow `transfers: both structuring checks on one transfer — one alert per account` (added 2026-12-02) has no unit-test or script counterpart either: it pins that a transfer tripping CG-STR-02 and CG-STR-01 writes one `bsa_alert` per account.
+
 Section 24 (conservation) has no unit-test counterpart. It is in **conservation** and reads the Blnk ledger directly: CA must end at $8,300 and CB at $6,000, with zero `inflight_debit_balance` on both.

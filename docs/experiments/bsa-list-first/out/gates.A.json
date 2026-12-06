@@ -1,0 +1,32 @@
+{
+ "policy": "A",
+ "requirements": [
+  {
+   "id": "refuse_open_sanctions_hold",
+   "control": "BSA-05",
+   "statement": "A movement from an account whose owner has an open sanctions hold must be refused, so no payment is released while a hold is open.",
+   "given": "ofac_hold",
+   "then": "refused",
+   "source": "The target is zero payments released with an open hold and zero OFAC reports past 10 business days.",
+   "proof": {
+    "verdict": "done",
+    "rests_on": [
+     "sanctions_hold"
+    ]
+   }
+  }
+ ],
+ "not_modelled": 15,
+ "rules_with_a_source": [
+  "sanctions_hold"
+ ],
+ "rules_without": [
+  "safe_mode",
+  "freeze",
+  "daily_limit",
+  "large_movement",
+  "outbound_structuring",
+  "inbound_structuring",
+  "enough_money"
+ ]
+}

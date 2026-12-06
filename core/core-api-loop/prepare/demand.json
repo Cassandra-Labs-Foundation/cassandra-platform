@@ -1,11 +1,11 @@
 {
   "meta": {
     "generator": "core-api-loop/prepare/control_oracle.py::extract_demand",
-    "extracted_at": "2026-06-20T00:59:52+00:00",
-    "repo_root": "pynthia-policies-and-procedures",
-    "policies": 26,
-    "controls": 313,
-    "unique_codes": 2954
+    "extracted_at": "2026-12-05T20:01:32+00:00",
+    "repo_root": "cassandra-platform",
+    "policies": 27,
+    "controls": 333,
+    "unique_codes": 2933
   },
   "codes": {
     "aan.issued": {
@@ -58,6 +58,22 @@
         "privacy"
       ]
     },
+    "access.breakglass.reviewed": {
+      "controls": [
+        "IS-06"
+      ],
+      "policies": [
+        "information-security"
+      ]
+    },
+    "access.breakglass.used": {
+      "controls": [
+        "IS-06"
+      ],
+      "policies": [
+        "information-security"
+      ]
+    },
     "access.breakglass_id": {
       "controls": [
         "IS-06"
@@ -74,23 +90,7 @@
         "information-security"
       ]
     },
-    "access.breakglass_reviewed": {
-      "controls": [
-        "IS-06"
-      ],
-      "policies": [
-        "information-security"
-      ]
-    },
-    "access.breakglass_used": {
-      "controls": [
-        "IS-06"
-      ],
-      "policies": [
-        "information-security"
-      ]
-    },
-    "access.deprovision_due_at": {
+    "access.deprovision.due_at": {
       "controls": [
         "EC-02",
         "IC-05",
@@ -182,7 +182,7 @@
         "privacy"
       ]
     },
-    "access.poa_artifact_id": {
+    "access.poa.validated": {
       "controls": [
         "PR-04"
       ],
@@ -190,7 +190,7 @@
         "privacy"
       ]
     },
-    "access.poa_validated": {
+    "access.poa_artifact_id": {
       "controls": [
         "PR-04"
       ],
@@ -236,6 +236,26 @@
         "privacy"
       ]
     },
+    "access.review.due": {
+      "controls": [
+        "IC-05"
+      ],
+      "policies": [
+        "internal-controls"
+      ]
+    },
+    "access.review.due_at": {
+      "controls": [
+        "EC-02",
+        "IS-06",
+        "PR-06"
+      ],
+      "policies": [
+        "e-commerce",
+        "information-security",
+        "privacy"
+      ]
+    },
     "access.review_attestation": {
       "controls": [
         "EC-02",
@@ -245,26 +265,6 @@
       "policies": [
         "e-commerce",
         "internal-controls",
-        "privacy"
-      ]
-    },
-    "access.review_due": {
-      "controls": [
-        "IC-05"
-      ],
-      "policies": [
-        "internal-controls"
-      ]
-    },
-    "access.review_due_at": {
-      "controls": [
-        "EC-02",
-        "IS-06",
-        "PR-06"
-      ],
-      "policies": [
-        "e-commerce",
-        "information-security",
         "privacy"
       ]
     },
@@ -491,6 +491,14 @@
         "member"
       ]
     },
+    "account.maturity.notice.due_at": {
+      "controls": [
+        "TIS-04"
+      ],
+      "policies": [
+        "truth-in-savings"
+      ]
+    },
     "account.maturity_date": {
       "controls": [
         "TIS-04"
@@ -500,14 +508,6 @@
       ]
     },
     "account.maturity_disposition": {
-      "controls": [
-        "TIS-04"
-      ],
-      "policies": [
-        "truth-in-savings"
-      ]
-    },
-    "account.maturity_notice_due_at": {
       "controls": [
         "TIS-04"
       ],
@@ -851,7 +851,7 @@
         "truth-in-savings"
       ]
     },
-    "advertising.reach_review.completed": {
+    "advertising.reach.review.due": {
       "controls": [
         "FL-07"
       ],
@@ -859,7 +859,7 @@
         "fair-lending"
       ]
     },
-    "advertising.reach_review_due": {
+    "advertising.reach_review.completed": {
       "controls": [
         "FL-07"
       ],
@@ -1029,7 +1029,7 @@
         "director-fiduciary-duties"
       ]
     },
-    "affiliate.transaction_file_archived": {
+    "affiliate.transaction_file.archived": {
       "controls": [
         "DF-06",
         "DF-09"
@@ -1102,7 +1102,7 @@
         "information-security"
       ]
     },
-    "ai.register.updated": {
+    "ai.register.update.due_at": {
       "controls": [
         "IS-13"
       ],
@@ -1110,7 +1110,7 @@
         "information-security"
       ]
     },
-    "ai.register_update_due_at": {
+    "ai.register.updated": {
       "controls": [
         "IS-13"
       ],
@@ -1291,7 +1291,7 @@
         "liquidity"
       ]
     },
-    "alm.irr_simulation.completed": {
+    "alm.irr.simulation.due_at": {
       "controls": [
         "IP-04"
       ],
@@ -1299,7 +1299,7 @@
         "investment"
       ]
     },
-    "alm.irr_simulation_due_at": {
+    "alm.irr_simulation.completed": {
       "controls": [
         "IP-04"
       ],
@@ -1414,7 +1414,7 @@
         "lending"
       ]
     },
-    "analytics.method_review.completed": {
+    "analytics.method.review.due_at": {
       "controls": [
         "PR-13"
       ],
@@ -1422,7 +1422,7 @@
         "privacy"
       ]
     },
-    "analytics.method_review_due_at": {
+    "analytics.method_review.completed": {
       "controls": [
         "PR-13"
       ],
@@ -1503,7 +1503,7 @@
         "e-commerce"
       ]
     },
-    "antivirus.log_review.completed": {
+    "antivirus.log.review.due": {
       "controls": [
         "EC-08"
       ],
@@ -1511,7 +1511,7 @@
         "e-commerce"
       ]
     },
-    "antivirus.log_review_due": {
+    "antivirus.log_review.completed": {
       "controls": [
         "EC-08"
       ],
@@ -1631,7 +1631,7 @@
         "fair-lending"
       ]
     },
-    "application.notice_due_at": {
+    "application.notice.due_at": {
       "controls": [
         "FL-05"
       ],
@@ -1723,7 +1723,7 @@
         "lending"
       ]
     },
-    "appraisal.delivery_due_at": {
+    "appraisal.delivery.due_at": {
       "controls": [
         "FL-04",
         "LP-06"
@@ -1802,6 +1802,14 @@
         "information-security"
       ]
     },
+    "asset.cmdb.update.due_at": {
+      "controls": [
+        "IS-03"
+      ],
+      "policies": [
+        "information-security"
+      ]
+    },
     "asset.cmdb.updated": {
       "controls": [
         "IS-03"
@@ -1813,14 +1821,6 @@
     "asset.cmdb_snapshot": {
       "controls": [
         "IS-02",
-        "IS-03"
-      ],
-      "policies": [
-        "information-security"
-      ]
-    },
-    "asset.cmdb_update_due_at": {
-      "controls": [
         "IS-03"
       ],
       "policies": [
@@ -1975,7 +1975,7 @@
         "audit"
       ]
     },
-    "audit.compliance_audit_due_at": {
+    "audit.compliance.audit.due_at": {
       "controls": [
         "CM-07"
       ],
@@ -2121,14 +2121,6 @@
         "audit"
       ]
     },
-    "audit.legal_hold_status": {
-      "controls": [
-        "AU-10"
-      ],
-      "policies": [
-        "audit"
-      ]
-    },
     "audit.management_responses": {
       "controls": [
         "AU-02",
@@ -2209,15 +2201,7 @@
         "bsa"
       ]
     },
-    "audit.records.destroyed": {
-      "controls": [
-        "AU-10"
-      ],
-      "policies": [
-        "audit"
-      ]
-    },
-    "audit.remediation_due": {
+    "audit.remediation.due": {
       "controls": [
         "BSA-16"
       ],
@@ -2225,7 +2209,7 @@
         "bsa"
       ]
     },
-    "audit.remediation_timer": {
+    "audit.remediation.timer": {
       "controls": [
         "AU-08",
         "BSA-16"
@@ -2327,7 +2311,7 @@
         "audit"
       ]
     },
-    "audit.retention_expires_at": {
+    "audit.retention.expires_at": {
       "controls": [
         "AU-10"
       ],
@@ -2343,7 +2327,7 @@
         "audit"
       ]
     },
-    "audit.scope_change_documented": {
+    "audit.scope_change.documented": {
       "controls": [
         "AU-04",
         "AU-05"
@@ -2352,7 +2336,7 @@
         "audit"
       ]
     },
-    "audit.scope_change_identified": {
+    "audit.scope_change.identified": {
       "controls": [
         "AU-04"
       ],
@@ -2401,7 +2385,7 @@
         "audit"
       ]
     },
-    "auditor.access_denial_detail": {
+    "auditor.access.denied": {
       "controls": [
         "AU-03"
       ],
@@ -2409,7 +2393,7 @@
         "audit"
       ]
     },
-    "auditor.access_denied": {
+    "auditor.access_denial_detail": {
       "controls": [
         "AU-03"
       ],
@@ -2579,20 +2563,20 @@
         "information-security"
       ]
     },
+    "backup.restore.test.due": {
+      "controls": [
+        "BC-07"
+      ],
+      "policies": [
+        "business-continuity-plan"
+      ]
+    },
     "backup.restore.verified": {
       "controls": [
         "IS-08"
       ],
       "policies": [
         "information-security"
-      ]
-    },
-    "backup.restore_test_due": {
-      "controls": [
-        "BC-07"
-      ],
-      "policies": [
-        "business-continuity-plan"
       ]
     },
     "backup.rpo_monitor": {
@@ -2637,7 +2621,7 @@
         "truth-in-savings"
       ]
     },
-    "bcp.annual_review_due": {
+    "bcp.annual.review.due": {
       "controls": [
         "BC-01"
       ],
@@ -2703,7 +2687,7 @@
         "bsa"
       ]
     },
-    "bia.annual_update_due": {
+    "bia.annual.update.due": {
       "controls": [
         "BC-03",
         "EC-11"
@@ -2713,7 +2697,7 @@
         "e-commerce"
       ]
     },
-    "bia.certification_due": {
+    "bia.certification.due": {
       "controls": [
         "BC-03"
       ],
@@ -2747,7 +2731,7 @@
         "e-commerce"
       ]
     },
-    "bia.review_due": {
+    "bia.review.due": {
       "controls": [
         "EC-11"
       ],
@@ -2805,7 +2789,7 @@
     },
     "board.cash_summary.delivered": {
       "controls": [
-        "CP-01"
+        "CA-01"
       ],
       "policies": [
         "cash"
@@ -2823,20 +2807,20 @@
         "reimbursement-insurance-indemnification"
       ]
     },
+    "board.meeting.held": {
+      "controls": [
+        "BC-01"
+      ],
+      "policies": [
+        "business-continuity-plan"
+      ]
+    },
     "board.meeting_date": {
       "controls": [
         "CM-04"
       ],
       "policies": [
         "compliance"
-      ]
-    },
-    "board.meeting_held": {
-      "controls": [
-        "BC-01"
-      ],
-      "policies": [
-        "business-continuity-plan"
       ]
     },
     "board.minutes": {
@@ -2883,11 +2867,11 @@
     },
     "board.resolution_id": {
       "controls": [
+        "CA-02",
+        "CA-03",
+        "CA-10",
         "CDA-01",
-        "CM-03",
-        "CP-02",
-        "CP-03",
-        "CP-10"
+        "CM-03"
       ],
       "policies": [
         "cash",
@@ -2946,7 +2930,7 @@
     "bsa_alert.created": {
       "controls": [
         "BSA-06",
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "bsa",
@@ -2993,7 +2977,7 @@
         "bsa"
       ]
     },
-    "bsa_alert.triage_timer": {
+    "bsa_alert.triage.timer": {
       "controls": [
         "BSA-06"
       ],
@@ -3033,7 +3017,7 @@
         "information-security"
       ]
     },
-    "cap.approval_timer": {
+    "cap.approval.timer": {
       "controls": [
         "BC-13"
       ],
@@ -3669,6 +3653,14 @@
         "basel-ii-standardized-approach-framework"
       ]
     },
+    "capital.plan.due_at": {
+      "controls": [
+        "CP-05"
+      ],
+      "policies": [
+        "capitalization"
+      ]
+    },
     "capital.plan.presented": {
       "controls": [
         "CP-05"
@@ -3686,14 +3678,6 @@
       ]
     },
     "capital.plan.updated": {
-      "controls": [
-        "CP-05"
-      ],
-      "policies": [
-        "capitalization"
-      ]
-    },
-    "capital.plan_due_at": {
       "controls": [
         "CP-05"
       ],
@@ -3795,6 +3779,14 @@
         "basel-ii-standardized-approach-framework"
       ]
     },
+    "capital.quarterly.report.due_at": {
+      "controls": [
+        "CP-07"
+      ],
+      "policies": [
+        "capitalization"
+      ]
+    },
     "capital.quarterly_report.issued": {
       "controls": [
         "BA-01",
@@ -3806,14 +3798,6 @@
       ]
     },
     "capital.quarterly_report.reviewed": {
-      "controls": [
-        "CP-07"
-      ],
-      "policies": [
-        "capitalization"
-      ]
-    },
-    "capital.quarterly_report_due_at": {
       "controls": [
         "CP-07"
       ],
@@ -3953,7 +3937,7 @@
         "capitalization"
       ]
     },
-    "capital.remediation_plan_due_at": {
+    "capital.remediation.plan.due_at": {
       "controls": [
         "BA-07"
       ],
@@ -4000,6 +3984,16 @@
         "basel-ii-standardized-approach-framework"
       ]
     },
+    "capital.stress.report.due_at": {
+      "controls": [
+        "BA-07",
+        "CP-06"
+      ],
+      "policies": [
+        "basel-ii-standardized-approach-framework",
+        "capitalization"
+      ]
+    },
     "capital.stress_assumptions": {
       "controls": [
         "BA-07",
@@ -4035,16 +4029,6 @@
         "CP-06"
       ],
       "policies": [
-        "capitalization"
-      ]
-    },
-    "capital.stress_report_due_at": {
-      "controls": [
-        "BA-07",
-        "CP-06"
-      ],
-      "policies": [
-        "basel-ii-standardized-approach-framework",
         "capitalization"
       ]
     },
@@ -4247,7 +4231,7 @@
         "bsa"
       ]
     },
-    "case.sar_decision_timer": {
+    "case.sar.decision.timer": {
       "controls": [
         "BSA-06"
       ],
@@ -4281,10 +4265,10 @@
     },
     "cash.asset.balance": {
       "controls": [
-        "CP-01",
-        "CP-04",
-        "CP-06",
-        "CP-09"
+        "CA-01",
+        "CA-04",
+        "CA-06",
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -4292,7 +4276,7 @@
     },
     "cash.asset.count": {
       "controls": [
-        "CP-09"
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -4300,9 +4284,9 @@
     },
     "cash.asset.id": {
       "controls": [
-        "CP-02",
-        "CP-04",
-        "CP-08"
+        "CA-02",
+        "CA-04",
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4310,7 +4294,7 @@
     },
     "cash.asset.limit": {
       "controls": [
-        "CP-04"
+        "CA-04"
       ],
       "policies": [
         "cash"
@@ -4318,15 +4302,15 @@
     },
     "cash.counter.user_id": {
       "controls": [
-        "CP-04"
+        "CA-04"
       ],
       "policies": [
         "cash"
       ]
     },
-    "cash.coverage.attestation_due_at": {
+    "cash.coverage.attestation.due_at": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4334,7 +4318,7 @@
     },
     "cash.coverage.attested": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4342,7 +4326,7 @@
     },
     "cash.coverage.registry": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4350,7 +4334,7 @@
     },
     "cash.coverage.updated": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4358,7 +4342,7 @@
     },
     "cash.coverage_change.requested": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4366,9 +4350,9 @@
     },
     "cash.custodian.user_id": {
       "controls": [
-        "CP-03",
-        "CP-04",
-        "CP-07"
+        "CA-03",
+        "CA-04",
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4376,7 +4360,7 @@
     },
     "cash.custody.revoked": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4384,7 +4368,7 @@
     },
     "cash.custody.rotation_due_at": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4392,7 +4376,7 @@
     },
     "cash.deviation.approved": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4400,7 +4384,7 @@
     },
     "cash.deviation.expired": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4408,7 +4392,7 @@
     },
     "cash.deviation.period": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4416,7 +4400,7 @@
     },
     "cash.deviation.reason": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4424,7 +4408,7 @@
     },
     "cash.deviation.requested": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4432,7 +4416,7 @@
     },
     "cash.deviation.sunset_at": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4440,7 +4424,7 @@
     },
     "cash.deviation_board.decided": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4448,7 +4432,7 @@
     },
     "cash.device_service.logged": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4456,8 +4440,8 @@
     },
     "cash.dual_control": {
       "controls": [
-        "CP-04",
-        "CP-08"
+        "CA-04",
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4465,9 +4449,9 @@
     },
     "cash.dual_control.completed": {
       "controls": [
-        "CP-04",
-        "CP-05",
-        "CP-08"
+        "CA-04",
+        "CA-05",
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4475,8 +4459,8 @@
     },
     "cash.dual_control.initiated": {
       "controls": [
-        "CP-04",
-        "CP-08"
+        "CA-04",
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4484,7 +4468,7 @@
     },
     "cash.enterprise_limit.breached": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -4492,7 +4476,7 @@
     },
     "cash.enterprise_limit.pct": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -4500,15 +4484,15 @@
     },
     "cash.enterprise_limit.remediated": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
       ]
     },
-    "cash.enterprise_limit.remediation_due_at": {
+    "cash.enterprise_limit.remediation.due_at": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -4516,7 +4500,7 @@
     },
     "cash.enterprise_limit.warning": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -4524,8 +4508,8 @@
     },
     "cash.enterprise_position": {
       "controls": [
-        "CP-01",
-        "CP-03"
+        "CA-01",
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -4533,7 +4517,7 @@
     },
     "cash.enterprise_position.excess": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -4541,7 +4525,7 @@
     },
     "cash.enterprise_position.headroom": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -4549,7 +4533,7 @@
     },
     "cash.enterprise_position.posted": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -4557,8 +4541,8 @@
     },
     "cash.evidence.created": {
       "controls": [
-        "CP-05",
-        "CP-12"
+        "CA-05",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4566,7 +4550,7 @@
     },
     "cash.evidence.type": {
       "controls": [
-        "CP-12"
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4574,10 +4558,10 @@
     },
     "cash.exception.logged": {
       "controls": [
-        "CP-01",
-        "CP-04",
-        "CP-10",
-        "CP-12"
+        "CA-01",
+        "CA-04",
+        "CA-10",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4585,8 +4569,8 @@
     },
     "cash.exception_register": {
       "controls": [
-        "CP-01",
-        "CP-12"
+        "CA-01",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4594,8 +4578,8 @@
     },
     "cash.exception_register.summary": {
       "controls": [
-        "CP-01",
-        "CP-12"
+        "CA-01",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4603,9 +4587,9 @@
     },
     "cash.exception_ticket.id": {
       "controls": [
-        "CP-03",
-        "CP-04",
-        "CP-08"
+        "CA-03",
+        "CA-04",
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4613,7 +4597,7 @@
     },
     "cash.governance_quarter.closed": {
       "controls": [
-        "CP-01"
+        "CA-01"
       ],
       "policies": [
         "cash"
@@ -4621,7 +4605,7 @@
     },
     "cash.keybox": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4629,7 +4613,7 @@
     },
     "cash.keybox.opened": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4637,7 +4621,7 @@
     },
     "cash.keybox.reason": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4645,7 +4629,7 @@
     },
     "cash.keybox_access.logged": {
       "controls": [
-        "CP-05"
+        "CA-05"
       ],
       "policies": [
         "cash"
@@ -4653,17 +4637,17 @@
     },
     "cash.kri": {
       "controls": [
-        "CP-01",
-        "CP-12"
+        "CA-01",
+        "CA-12"
       ],
       "policies": [
         "cash"
       ]
     },
-    "cash.kri.publish_due_at": {
+    "cash.kri.publish.due_at": {
       "controls": [
-        "CP-01",
-        "CP-12"
+        "CA-01",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4671,8 +4655,8 @@
     },
     "cash.kri.published": {
       "controls": [
-        "CP-01",
-        "CP-12"
+        "CA-01",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4680,7 +4664,7 @@
     },
     "cash.kri.trend": {
       "controls": [
-        "CP-01"
+        "CA-01"
       ],
       "policies": [
         "cash"
@@ -4688,9 +4672,9 @@
     },
     "cash.kri_month.closed": {
       "controls": [
-        "CP-01",
-        "CP-07",
-        "CP-12"
+        "CA-01",
+        "CA-07",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4698,7 +4682,7 @@
     },
     "cash.limit_block.alerted": {
       "controls": [
-        "CP-04"
+        "CA-04"
       ],
       "policies": [
         "cash"
@@ -4706,7 +4690,7 @@
     },
     "cash.limits_schedule": {
       "controls": [
-        "CP-04"
+        "CA-04"
       ],
       "policies": [
         "cash"
@@ -4714,8 +4698,8 @@
     },
     "cash.limits_schedule.effective": {
       "controls": [
-        "CP-03",
-        "CP-04"
+        "CA-03",
+        "CA-04"
       ],
       "policies": [
         "cash"
@@ -4723,9 +4707,9 @@
     },
     "cash.limits_schedule.updated": {
       "controls": [
-        "CP-03",
-        "CP-04",
-        "CP-10"
+        "CA-03",
+        "CA-04",
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4733,8 +4717,8 @@
     },
     "cash.limits_whitelist.activated": {
       "controls": [
-        "CP-04",
-        "CP-10"
+        "CA-04",
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4742,7 +4726,7 @@
     },
     "cash.limits_whitelist.entry": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -4750,8 +4734,8 @@
     },
     "cash.load.amount": {
       "controls": [
-        "CP-04",
-        "CP-08"
+        "CA-04",
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4759,7 +4743,7 @@
     },
     "cash.load.decided": {
       "controls": [
-        "CP-04"
+        "CA-04"
       ],
       "policies": [
         "cash"
@@ -4767,7 +4751,7 @@
     },
     "cash.load.overage": {
       "controls": [
-        "CP-04"
+        "CA-04"
       ],
       "policies": [
         "cash"
@@ -4775,7 +4759,7 @@
     },
     "cash.load.requested": {
       "controls": [
-        "CP-04"
+        "CA-04"
       ],
       "policies": [
         "cash"
@@ -4783,8 +4767,8 @@
     },
     "cash.location.id": {
       "controls": [
-        "CP-02",
-        "CP-07"
+        "CA-02",
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4792,7 +4776,7 @@
     },
     "cash.nightdrop.retrieved": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4800,7 +4784,7 @@
     },
     "cash.nightdrop.verified": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4808,8 +4792,8 @@
     },
     "cash.overshort.amount": {
       "controls": [
-        "CP-01",
-        "CP-07"
+        "CA-01",
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4817,15 +4801,15 @@
     },
     "cash.overshort.cumulative": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
       ]
     },
-    "cash.overshort.investigation_due_at": {
+    "cash.overshort.investigation.due_at": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4833,9 +4817,9 @@
     },
     "cash.overshort.monthly_summary": {
       "controls": [
-        "CP-01",
-        "CP-07",
-        "CP-12"
+        "CA-01",
+        "CA-07",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -4843,7 +4827,7 @@
     },
     "cash.overshort.pattern": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4851,7 +4835,7 @@
     },
     "cash.overshort.posted": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4859,7 +4843,7 @@
     },
     "cash.overshort.recorded": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4867,7 +4851,7 @@
     },
     "cash.overshort.research_notes": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4875,8 +4859,8 @@
     },
     "cash.overshort.resolved": {
       "controls": [
-        "CP-07",
-        "CP-09"
+        "CA-07",
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -4884,7 +4868,7 @@
     },
     "cash.overshort.threshold_crossed": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4892,7 +4876,7 @@
     },
     "cash.overshort.thresholds": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4900,7 +4884,7 @@
     },
     "cash.overshort_anomaly.detected": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4908,8 +4892,8 @@
     },
     "cash.overshort_investigation.opened": {
       "controls": [
-        "CP-07",
-        "CP-09"
+        "CA-07",
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -4917,7 +4901,7 @@
     },
     "cash.overshort_report.issued": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -4925,7 +4909,7 @@
     },
     "cash.recon": {
       "controls": [
-        "CP-06",
+        "CA-06",
         "IC-04"
       ],
       "policies": [
@@ -4935,7 +4919,7 @@
     },
     "cash.recon.completed": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -4943,7 +4927,7 @@
     },
     "cash.recon.due_at": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -4951,7 +4935,7 @@
     },
     "cash.recon.research_notes": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -4959,7 +4943,7 @@
     },
     "cash.recon.variance": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -4967,7 +4951,7 @@
     },
     "cash.recon.variance_found": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -4975,7 +4959,7 @@
     },
     "cash.recon_day.closed": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -4983,7 +4967,7 @@
     },
     "cash.seal.expected": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4991,7 +4975,7 @@
     },
     "cash.seal.found": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -4999,7 +4983,7 @@
     },
     "cash.seal.mismatch": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -5007,7 +4991,7 @@
     },
     "cash.shipment.amount": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -5015,15 +4999,15 @@
     },
     "cash.shipment.received": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
       ]
     },
-    "cash.shipment.verification_due_at": {
+    "cash.shipment.verification.due_at": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -5031,7 +5015,7 @@
     },
     "cash.shipment.verified": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -5039,7 +5023,7 @@
     },
     "cash.surprise_count.completed": {
       "controls": [
-        "CP-09"
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -5047,7 +5031,7 @@
     },
     "cash.surprise_count.due": {
       "controls": [
-        "CP-09"
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -5055,7 +5039,7 @@
     },
     "cash.surprise_count.schedule": {
       "controls": [
-        "CP-09"
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -5063,7 +5047,7 @@
     },
     "cash.surprise_count.variance": {
       "controls": [
-        "CP-09"
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -5143,17 +5127,17 @@
         "liquidity"
       ]
     },
-    "cda.account_789h_mapping": {
+    "cda.account.closed": {
       "controls": [
-        "CDA-09"
+        "CDA-12"
       ],
       "policies": [
         "charitable-donation-accounts"
       ]
     },
-    "cda.account_closed": {
+    "cda.account_789h_mapping": {
       "controls": [
-        "CDA-12"
+        "CDA-09"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -5167,7 +5151,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.actions_blocked": {
+    "cda.actions.blocked": {
       "controls": [
         "CDA-01"
       ],
@@ -5184,7 +5168,23 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.agreement_amendment_proposed": {
+    "cda.agreement.submitted": {
+      "controls": [
+        "CDA-05"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.agreement.validated": {
+      "controls": [
+        "CDA-05"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.agreement_amendment.proposed": {
       "controls": [
         "CDA-05"
       ],
@@ -5224,22 +5224,6 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.agreement_submitted": {
-      "controls": [
-        "CDA-05"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.agreement_validated": {
-      "controls": [
-        "CDA-05"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
     "cda.approver_id": {
       "controls": [
         "CDA-11"
@@ -5256,17 +5240,17 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.audit_cycle_opened": {
+    "cda.audit.due_at": {
       "controls": [
-        "CDA-01",
         "CDA-11"
       ],
       "policies": [
         "charitable-donation-accounts"
       ]
     },
-    "cda.audit_due_at": {
+    "cda.audit_cycle.opened": {
       "controls": [
+        "CDA-01",
         "CDA-11"
       ],
       "policies": [
@@ -5281,7 +5265,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.audit_finding_logged": {
+    "cda.audit_finding.logged": {
       "controls": [
         "CDA-11"
       ],
@@ -5289,7 +5273,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.audit_report_issued": {
+    "cda.audit_report.issued": {
       "controls": [
         "CDA-11"
       ],
@@ -5297,7 +5281,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.board_decision_recorded": {
+    "cda.board_decision.recorded": {
       "controls": [
         "CDA-01",
         "CDA-05"
@@ -5306,11 +5290,20 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.board_escalation_issued": {
+    "cda.board_escalation.issued": {
       "controls": [
         "CDA-01",
         "CDA-04",
         "CDA-10"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.board_packet.issued": {
+      "controls": [
+        "CDA-01",
+        "CDA-09"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -5326,16 +5319,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.board_packet_issued": {
-      "controls": [
-        "CDA-01",
-        "CDA-09"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.call_report_cycle_opened": {
+    "cda.call_report.mapped": {
       "controls": [
         "CDA-09"
       ],
@@ -5343,9 +5327,33 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.call_report_mapped": {
+    "cda.call_report_cycle.opened": {
       "controls": [
         "CDA-09"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.cap.breached": {
+      "controls": [
+        "CDA-06"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.cap.certified": {
+      "controls": [
+        "CDA-06"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.cap.test.due_at": {
+      "controls": [
+        "CDA-06"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -5359,23 +5367,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.cap_breached": {
-      "controls": [
-        "CDA-06"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
     "cda.cap_buffer_pct": {
-      "controls": [
-        "CDA-06"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.cap_certified": {
       "controls": [
         "CDA-06"
       ],
@@ -5399,7 +5391,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.cap_test_completed": {
+    "cda.cap_test.completed": {
       "controls": [
         "CDA-06"
       ],
@@ -5407,7 +5399,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.cap_test_due_at": {
+    "cda.cap_test.scheduled": {
       "controls": [
         "CDA-06"
       ],
@@ -5415,15 +5407,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.cap_test_scheduled": {
-      "controls": [
-        "CDA-06"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.closing_distribution_executed": {
+    "cda.closing_distribution.executed": {
       "controls": [
         "CDA-12"
       ],
@@ -5431,7 +5415,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.communication_approved": {
+    "cda.communication.approved": {
       "controls": [
         "CDA-14"
       ],
@@ -5439,7 +5423,23 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.communication_archived": {
+    "cda.communication.archived": {
+      "controls": [
+        "CDA-14"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.communication.drafted": {
+      "controls": [
+        "CDA-14"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.communication.published": {
       "controls": [
         "CDA-14"
       ],
@@ -5455,17 +5455,19 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.communication_drafted": {
+    "cda.conflict.escalated": {
       "controls": [
-        "CDA-14"
+        "CDA-13"
       ],
       "policies": [
         "charitable-donation-accounts"
       ]
     },
-    "cda.communication_published": {
+    "cda.conflict.escalation.due_at": {
       "controls": [
-        "CDA-14"
+        "CDA-04",
+        "CDA-10",
+        "CDA-13"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -5473,24 +5475,6 @@
     },
     "cda.conflict_details": {
       "controls": [
-        "CDA-13"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.conflict_escalated": {
-      "controls": [
-        "CDA-13"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.conflict_escalation_due_at": {
-      "controls": [
-        "CDA-04",
-        "CDA-10",
         "CDA-13"
       ],
       "policies": [
@@ -5530,6 +5514,31 @@
         "charitable-donation-accounts"
       ]
     },
+    "cda.distribution.due_at": {
+      "controls": [
+        "CDA-08"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.distribution.executed": {
+      "controls": [
+        "CDA-08"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.distribution.proposed": {
+      "controls": [
+        "CDA-08",
+        "CDA-11"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
     "cda.distribution_amount": {
       "controls": [
         "CDA-08",
@@ -5539,34 +5548,9 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.distribution_cycle_opened": {
+    "cda.distribution_cycle.opened": {
       "controls": [
         "CDA-08"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.distribution_due_at": {
-      "controls": [
-        "CDA-08"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.distribution_executed": {
-      "controls": [
-        "CDA-08"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.distribution_proposed": {
-      "controls": [
-        "CDA-08",
-        "CDA-11"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -5581,7 +5565,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.distribution_window_alert": {
+    "cda.distribution_window.alert": {
       "controls": [
         "CDA-08"
       ],
@@ -5590,6 +5574,14 @@
       ]
     },
     "cda.distributions_cumulative": {
+      "controls": [
+        "CDA-08"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.donee.validated": {
       "controls": [
         "CDA-08"
       ],
@@ -5613,15 +5605,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.donee_validated": {
-      "controls": [
-        "CDA-08"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.dual_approval_recorded": {
+    "cda.dual_approval.recorded": {
       "controls": [
         "CDA-11"
       ],
@@ -5629,7 +5613,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.evidence_packet_filed": {
+    "cda.evidence_packet.filed": {
       "controls": [
         "CDA-03"
       ],
@@ -5645,7 +5629,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.fee_conflict_flagged": {
+    "cda.fee_conflict.flagged": {
       "controls": [
         "CDA-13"
       ],
@@ -5661,7 +5645,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.fee_payment_proposed": {
+    "cda.fee_payment.proposed": {
       "controls": [
         "CDA-13"
       ],
@@ -5669,7 +5653,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.fee_review_completed": {
+    "cda.fee_review.completed": {
       "controls": [
         "CDA-13"
       ],
@@ -5677,7 +5661,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.fee_screen_completed": {
+    "cda.fee_screen.completed": {
       "controls": [
         "CDA-13"
       ],
@@ -5688,6 +5672,16 @@
     "cda.final_accounting": {
       "controls": [
         "CDA-12"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.funding.requested": {
+      "controls": [
+        "CDA-03",
+        "CDA-05",
+        "CDA-06"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -5711,16 +5705,6 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.funding_requested": {
-      "controls": [
-        "CDA-03",
-        "CDA-05",
-        "CDA-06"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
     "cda.gl_balances": {
       "controls": [
         "CDA-09"
@@ -5729,7 +5713,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.glossary_attested": {
+    "cda.glossary.attested": {
       "controls": [
         "CDA-02"
       ],
@@ -5737,7 +5721,15 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.glossary_change_proposed": {
+    "cda.glossary.updated": {
+      "controls": [
+        "CDA-02"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.glossary_change.proposed": {
       "controls": [
         "CDA-02"
       ],
@@ -5761,14 +5753,6 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.glossary_updated": {
-      "controls": [
-        "CDA-02"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
     "cda.glossary_version": {
       "controls": [
         "CDA-02"
@@ -5785,6 +5769,14 @@
         "charitable-donation-accounts"
       ]
     },
+    "cda.inkind_transfer.proposed": {
+      "controls": [
+        "CDA-12"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
     "cda.inkind_transfer_evaluated": {
       "controls": [
         "CDA-12"
@@ -5793,15 +5785,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.inkind_transfer_proposed": {
-      "controls": [
-        "CDA-12"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.month_closed": {
+    "cda.month.closed": {
       "controls": [
         "CDA-09"
       ],
@@ -5834,9 +5818,18 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.policy_expired": {
+    "cda.policy.expired": {
       "controls": [
         "CDA-01"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
+    "cda.policy.review.due": {
+      "controls": [
+        "CDA-01",
+        "CDA-02"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -5845,15 +5838,6 @@
     "cda.policy_expiry_at": {
       "controls": [
         "CDA-01"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.policy_review_due": {
-      "controls": [
-        "CDA-01",
-        "CDA-02"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -5885,7 +5869,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.posttrade_check_completed": {
+    "cda.posttrade_check.completed": {
       "controls": [
         "CDA-07"
       ],
@@ -5893,7 +5877,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.posttrade_check_scheduled": {
+    "cda.posttrade_check.scheduled": {
       "controls": [
         "CDA-07"
       ],
@@ -5918,7 +5902,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.pretrade_check_completed": {
+    "cda.pretrade_check.completed": {
       "controls": [
         "CDA-07"
       ],
@@ -5926,7 +5910,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.quarter_closed": {
+    "cda.quarter.closed": {
       "controls": [
         "CDA-01",
         "CDA-09",
@@ -5937,7 +5921,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.reconciliation_completed": {
+    "cda.reconciliation.completed": {
       "controls": [
         "CDA-09"
       ],
@@ -5945,7 +5929,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.reconciliation_due_at": {
+    "cda.reconciliation.due_at": {
       "controls": [
         "CDA-09"
       ],
@@ -5953,7 +5937,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.remediation_closed": {
+    "cda.remediation.closed": {
       "controls": [
         "CDA-11"
       ],
@@ -5961,7 +5945,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.remediation_due_at": {
+    "cda.remediation.due_at": {
       "controls": [
         "CDA-11"
       ],
@@ -6001,7 +5985,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.termination_approved": {
+    "cda.termination.approved": {
       "controls": [
         "CDA-12"
       ],
@@ -6009,7 +5993,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.termination_report_due_at": {
+    "cda.termination.report.due_at": {
       "controls": [
         "CDA-12"
       ],
@@ -6017,7 +6001,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.termination_report_issued": {
+    "cda.termination_report.issued": {
       "controls": [
         "CDA-12"
       ],
@@ -6034,6 +6018,14 @@
         "charitable-donation-accounts"
       ]
     },
+    "cda.trade.proposed": {
+      "controls": [
+        "CDA-07"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
     "cda.trade_details": {
       "controls": [
         "CDA-07"
@@ -6042,17 +6034,17 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.trade_proposed": {
+    "cda.valuation_review.completed": {
       "controls": [
-        "CDA-07"
+        "CDA-11"
       ],
       "policies": [
         "charitable-donation-accounts"
       ]
     },
-    "cda.valuation_review_completed": {
+    "cda.vendor.review.due": {
       "controls": [
-        "CDA-11"
+        "CDA-04"
       ],
       "policies": [
         "charitable-donation-accounts"
@@ -6066,7 +6058,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.vendor_contract_drafted": {
+    "cda.vendor_contract.drafted": {
       "controls": [
         "CDA-10"
       ],
@@ -6074,7 +6066,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.vendor_contract_validated": {
+    "cda.vendor_contract.validated": {
       "controls": [
         "CDA-10"
       ],
@@ -6082,7 +6074,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.vendor_dd_completed": {
+    "cda.vendor_dd.completed": {
       "controls": [
         "CDA-10"
       ],
@@ -6114,6 +6106,15 @@
         "charitable-donation-accounts"
       ]
     },
+    "cda.vendor_issue.flagged": {
+      "controls": [
+        "CDA-04",
+        "CDA-10"
+      ],
+      "policies": [
+        "charitable-donation-accounts"
+      ]
+    },
     "cda.vendor_issue_details": {
       "controls": [
         "CDA-04",
@@ -6123,16 +6124,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.vendor_issue_flagged": {
-      "controls": [
-        "CDA-04",
-        "CDA-10"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.vendor_onboarding_started": {
+    "cda.vendor_onboarding.started": {
       "controls": [
         "CDA-04"
       ],
@@ -6188,15 +6180,7 @@
         "charitable-donation-accounts"
       ]
     },
-    "cda.vendor_review_completed": {
-      "controls": [
-        "CDA-04"
-      ],
-      "policies": [
-        "charitable-donation-accounts"
-      ]
-    },
-    "cda.vendor_review_due": {
+    "cda.vendor_review.completed": {
       "controls": [
         "CDA-04"
       ],
@@ -6296,7 +6280,7 @@
         "record-retention"
       ]
     },
-    "cdd.refresh_due": {
+    "cdd.refresh.due": {
       "controls": [
         "BSA-04",
         "RR-08"
@@ -6334,7 +6318,15 @@
         "liquidity"
       ]
     },
-    "cfp.execution_plan_documented": {
+    "cfp.execution.plan.due_at": {
+      "controls": [
+        "IP-17"
+      ],
+      "policies": [
+        "investment"
+      ]
+    },
+    "cfp.execution_plan.documented": {
       "controls": [
         "BA-05",
         "IP-17"
@@ -6344,25 +6336,17 @@
         "investment"
       ]
     },
-    "cfp.execution_plan_due_at": {
+    "cfp.investment.test.due_at": {
       "controls": [
+        "BA-05",
         "IP-17"
       ],
       "policies": [
+        "basel-ii-standardized-approach-framework",
         "investment"
       ]
     },
     "cfp.investment_test.completed": {
-      "controls": [
-        "BA-05",
-        "IP-17"
-      ],
-      "policies": [
-        "basel-ii-standardized-approach-framework",
-        "investment"
-      ]
-    },
-    "cfp.investment_test_due_at": {
       "controls": [
         "BA-05",
         "IP-17"
@@ -6409,7 +6393,7 @@
         "investment"
       ]
     },
-    "cfp.transition.started": {
+    "cfp.transition.due_at": {
       "controls": [
         "BA-05",
         "LQ-10"
@@ -6419,7 +6403,7 @@
         "liquidity"
       ]
     },
-    "cfp.transition_due_at": {
+    "cfp.transition.started": {
       "controls": [
         "BA-05",
         "LQ-10"
@@ -6450,7 +6434,7 @@
         "internal-controls"
       ]
     },
-    "change.cab_decision.recorded": {
+    "change.cab.review.due_at": {
       "controls": [
         "EC-05",
         "IC-05",
@@ -6462,7 +6446,7 @@
         "internal-controls"
       ]
     },
-    "change.cab_review_due_at": {
+    "change.cab_decision.recorded": {
       "controls": [
         "EC-05",
         "IC-05",
@@ -6515,7 +6499,7 @@
         "internal-controls"
       ]
     },
-    "change.post_review.completed": {
+    "change.post.review.due_at": {
       "controls": [
         "IC-05",
         "IS-04"
@@ -6525,7 +6509,7 @@
         "internal-controls"
       ]
     },
-    "change.post_review_due_at": {
+    "change.post_review.completed": {
       "controls": [
         "IC-05",
         "IS-04"
@@ -6590,7 +6574,7 @@
         "internal-controls"
       ]
     },
-    "claim.carrier_notice_due_at": {
+    "claim.carrier.notice.due_at": {
       "controls": [
         "RII-08"
       ],
@@ -6630,7 +6614,7 @@
         "bsa"
       ]
     },
-    "cmir.filing_timer": {
+    "cmir.filing.timer": {
       "controls": [
         "BSA-12"
       ],
@@ -6641,7 +6625,7 @@
     "cmir.reportable.identified": {
       "controls": [
         "BSA-12",
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "bsa",
@@ -6727,7 +6711,7 @@
         "investment"
       ]
     },
-    "coi.conflict_identified": {
+    "coi.conflict.identified": {
       "controls": [
         "DF-02",
         "DF-03",
@@ -6904,7 +6888,7 @@
         "director-fiduciary-duties"
       ]
     },
-    "collateral.compute_due_at": {
+    "collateral.compute.due_at": {
       "controls": [
         "LQ-09"
       ],
@@ -7001,7 +6985,7 @@
         "liquidity"
       ]
     },
-    "collections.annual_review_due_at": {
+    "collections.annual.review.due_at": {
       "controls": [
         "CO-01"
       ],
@@ -7009,7 +6993,7 @@
         "collections"
       ]
     },
-    "collections.attorney_flag_due_at": {
+    "collections.attorney.flag.due_at": {
       "controls": [
         "CO-05"
       ],
@@ -7017,23 +7001,23 @@
         "collections"
       ]
     },
-    "collections.attorney_identified": {
+    "collections.attorney.identified": {
       "controls": [
         "CO-05"
+      ],
+      "policies": [
+        "collections"
+      ]
+    },
+    "collections.board.report.due_at": {
+      "controls": [
+        "CO-01"
       ],
       "policies": [
         "collections"
       ]
     },
     "collections.board_report.issued": {
-      "controls": [
-        "CO-01"
-      ],
-      "policies": [
-        "collections"
-      ]
-    },
-    "collections.board_report_due_at": {
       "controls": [
         "CO-01"
       ],
@@ -7049,7 +7033,7 @@
         "collections"
       ]
     },
-    "collections.cease_flag_due_at": {
+    "collections.cease.flag.due_at": {
       "controls": [
         "CO-05"
       ],
@@ -7129,7 +7113,7 @@
         "collections"
       ]
     },
-    "collections.past_due_note_retained": {
+    "collections.past_due_note.retained": {
       "controls": [
         "CO-02"
       ],
@@ -7271,7 +7255,7 @@
     "comms.holding_statement": {
       "controls": [
         "BC-11",
-        "EC-10",
+        "EC-13",
         "LQ-12"
       ],
       "policies": [
@@ -7460,6 +7444,16 @@
         "collections"
       ]
     },
+    "complaint.final.response.due_at": {
+      "controls": [
+        "CO-06",
+        "MP-04"
+      ],
+      "policies": [
+        "collections",
+        "member"
+      ]
+    },
     "complaint.final_response.sent": {
       "controls": [
         "CO-06",
@@ -7470,25 +7464,7 @@
         "member"
       ]
     },
-    "complaint.final_response_due_at": {
-      "controls": [
-        "CO-06",
-        "MP-04"
-      ],
-      "policies": [
-        "collections",
-        "member"
-      ]
-    },
-    "complaint.initial_response.sent": {
-      "controls": [
-        "CO-06"
-      ],
-      "policies": [
-        "collections"
-      ]
-    },
-    "complaint.initial_response_due_at": {
+    "complaint.initial.response.due_at": {
       "controls": [
         "CO-06",
         "FL-13",
@@ -7500,6 +7476,14 @@
         "fair-lending",
         "member",
         "privacy"
+      ]
+    },
+    "complaint.initial_response.sent": {
+      "controls": [
+        "CO-06"
+      ],
+      "policies": [
+        "collections"
       ]
     },
     "complaint.investigation.completed": {
@@ -7636,7 +7620,7 @@
         "member"
       ]
     },
-    "complaint.resolution_due_at": {
+    "complaint.resolution.due_at": {
       "controls": [
         "CM-08",
         "CO-06"
@@ -7684,7 +7668,7 @@
         "privacy"
       ]
     },
-    "complaint.trend_review_due": {
+    "complaint.trend.review.due": {
       "controls": [
         "CM-08",
         "CO-06",
@@ -7720,7 +7704,7 @@
         "member"
       ]
     },
-    "compliance.board_report.delivered": {
+    "compliance.board.report.due_at": {
       "controls": [
         "CM-01",
         "FL-01",
@@ -7732,7 +7716,7 @@
         "fair-lending"
       ]
     },
-    "compliance.board_report_due_at": {
+    "compliance.board_report.delivered": {
       "controls": [
         "CM-01",
         "FL-01",
@@ -7805,7 +7789,7 @@
         "compliance"
       ]
     },
-    "compliance.risk_assessment.completed": {
+    "compliance.risk.assessment.due_at": {
       "controls": [
         "CM-04"
       ],
@@ -7813,7 +7797,7 @@
         "compliance"
       ]
     },
-    "compliance.risk_assessment_due_at": {
+    "compliance.risk_assessment.completed": {
       "controls": [
         "CM-04"
       ],
@@ -7838,7 +7822,7 @@
         "compliance"
       ]
     },
-    "concentration.compute_due_at": {
+    "concentration.compute.due_at": {
       "controls": [
         "LQ-06"
       ],
@@ -8031,7 +8015,7 @@
         "privacy"
       ]
     },
-    "connection.token_revoked": {
+    "connection.token.revoked": {
       "controls": [
         "PR-15"
       ],
@@ -8048,7 +8032,7 @@
         "internal-controls"
       ]
     },
-    "control.framework_review_due_at": {
+    "control.framework.review.due_at": {
       "controls": [
         "IC-01",
         "IC-03"
@@ -8212,7 +8196,7 @@
         "privacy"
       ]
     },
-    "correction.propagation_due_at": {
+    "correction.propagation.due_at": {
       "controls": [
         "PR-05"
       ],
@@ -8222,7 +8206,7 @@
     },
     "courier.receipt.id": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -8310,7 +8294,7 @@
         "lending"
       ]
     },
-    "credit_box.review_due": {
+    "credit_box.review.due": {
       "controls": [
         "LP-02"
       ],
@@ -8447,9 +8431,8 @@
         "investment"
       ]
     },
-    "credit_package.retention.started": {
+    "credit_package.retention.expires_at": {
       "controls": [
-        "LP-03",
         "LP-06",
         "LP-09"
       ],
@@ -8457,8 +8440,9 @@
         "lending"
       ]
     },
-    "credit_package.retention_expires_at": {
+    "credit_package.retention.started": {
       "controls": [
+        "LP-03",
         "LP-06",
         "LP-09"
       ],
@@ -8644,6 +8628,22 @@
         "bsa"
       ]
     },
+    "ctr.exemption.review.due": {
+      "controls": [
+        "BSA-08"
+      ],
+      "policies": [
+        "bsa"
+      ]
+    },
+    "ctr.exemption.review.timer": {
+      "controls": [
+        "BSA-08"
+      ],
+      "policies": [
+        "bsa"
+      ]
+    },
     "ctr.exemption.reviewed": {
       "controls": [
         "BSA-08"
@@ -8660,22 +8660,6 @@
         "bsa"
       ]
     },
-    "ctr.exemption_review_due": {
-      "controls": [
-        "BSA-08"
-      ],
-      "policies": [
-        "bsa"
-      ]
-    },
-    "ctr.exemption_review_timer": {
-      "controls": [
-        "BSA-08"
-      ],
-      "policies": [
-        "bsa"
-      ]
-    },
     "ctr.filed": {
       "controls": [
         "BSA-08"
@@ -8684,7 +8668,7 @@
         "bsa"
       ]
     },
-    "ctr.filing_timer": {
+    "ctr.filing.timer": {
       "controls": [
         "BSA-08"
       ],
@@ -8771,7 +8755,7 @@
         "internal-controls"
       ]
     },
-    "deficiency.plan_timer": {
+    "deficiency.plan.timer": {
       "controls": [
         "BSA-16",
         "IC-07"
@@ -8821,25 +8805,42 @@
     },
     "destruction_log.entry.created": {
       "controls": [
-        "BSA-21",
         "IS-18",
-        "RR-03"
+        "RR-03",
+        "SC-02"
       ],
       "policies": [
+        "audit",
         "bsa",
+        "fair-lending",
         "information-security",
-        "record-retention"
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "destruction_log.entry_id": {
       "controls": [
         "PR-08",
         "RR-03",
-        "RR-04"
+        "RR-04",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "destruction_log.mismatch": {
@@ -8857,11 +8858,20 @@
         "IS-18",
         "RR-03",
         "RR-04",
-        "RR-11"
+        "RR-11",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
         "information-security",
-        "record-retention"
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "destruction_log.mismatch.resolved": {
@@ -8965,6 +8975,14 @@
         "truth-in-savings"
       ]
     },
+    "disclosure.error.escalation.due_at": {
+      "controls": [
+        "TIS-10"
+      ],
+      "policies": [
+        "truth-in-savings"
+      ]
+    },
     "disclosure.error.remediated": {
       "controls": [
         "TIS-10"
@@ -8974,14 +8992,6 @@
       ]
     },
     "disclosure.error_description": {
-      "controls": [
-        "TIS-10"
-      ],
-      "policies": [
-        "truth-in-savings"
-      ]
-    },
-    "disclosure.error_escalation_due_at": {
       "controls": [
         "TIS-10"
       ],
@@ -9079,21 +9089,41 @@
     "disposal.batch_manifest_id": {
       "controls": [
         "PR-08",
-        "RR-03"
+        "RR-03",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "disposal.certificate": {
       "controls": [
         "PR-08",
-        "RR-03"
+        "RR-03",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "disposal.certificate.recorded": {
@@ -9106,34 +9136,64 @@
         "privacy"
       ]
     },
-    "disposal.clock_resumed": {
+    "disposal.clock.resumed": {
       "controls": [
         "PR-08",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "disposal.executed": {
       "controls": [
         "PR-08",
-        "RR-03"
+        "RR-03",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "disposal.held": {
       "controls": [
         "PR-08",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "disposal.method": {
@@ -9147,11 +9207,21 @@
     "disposal.scheduled": {
       "controls": [
         "PR-08",
-        "RR-03"
+        "RR-03",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "dispute.basis": {
@@ -9256,7 +9326,7 @@
         "member"
       ]
     },
-    "dispute.response.sent": {
+    "dispute.response.due_at": {
       "controls": [
         "MP-04"
       ],
@@ -9264,7 +9334,7 @@
         "member"
       ]
     },
-    "dispute.response_due_at": {
+    "dispute.response.sent": {
       "controls": [
         "MP-04"
       ],
@@ -9302,16 +9372,6 @@
       ],
       "policies": [
         "investment"
-      ]
-    },
-    "document.legal_hold_flag": {
-      "controls": [
-        "FL-12",
-        "LP-09"
-      ],
-      "policies": [
-        "fair-lending",
-        "lending"
       ]
     },
     "document.required_set": {
@@ -9386,7 +9446,7 @@
         "liquidity"
       ]
     },
-    "dr.exercise_due": {
+    "dr.exercise.due": {
       "controls": [
         "BC-04"
       ],
@@ -9394,7 +9454,7 @@
         "business-continuity-plan"
       ]
     },
-    "dr.exercise_due_at": {
+    "dr.exercise.due_at": {
       "controls": [
         "EC-11",
         "IS-08"
@@ -9502,7 +9562,7 @@
         "liquidity"
       ]
     },
-    "drill.remediation_due_at": {
+    "drill.remediation.due_at": {
       "controls": [
         "BC-04",
         "LQ-14"
@@ -9642,7 +9702,7 @@
         "e-commerce"
       ]
     },
-    "ecommerce.risk_assessment.completed": {
+    "ecommerce.risk.assessment.due": {
       "controls": [
         "EC-01"
       ],
@@ -9650,7 +9710,7 @@
         "e-commerce"
       ]
     },
-    "ecommerce.risk_assessment_due": {
+    "ecommerce.risk_assessment.completed": {
       "controls": [
         "EC-01"
       ],
@@ -9745,7 +9805,7 @@
         "bsa"
       ]
     },
-    "edd.refresh_due": {
+    "edd.refresh.due": {
       "controls": [
         "BSA-04",
         "BSA-17"
@@ -9837,7 +9897,7 @@
         "record-retention"
       ]
     },
-    "email_archive.test_due": {
+    "email_archive.test.due": {
       "controls": [
         "RR-06"
       ],
@@ -9848,8 +9908,8 @@
     "employee.hired": {
       "controls": [
         "BSA-15",
+        "CA-11",
         "CM-05",
-        "CP-11",
         "EC-12",
         "EPS-09",
         "FL-11",
@@ -9874,11 +9934,11 @@
     },
     "employee.id": {
       "controls": [
+        "CA-05",
+        "CA-11",
         "CM-01",
         "CM-03",
         "CM-05",
-        "CP-05",
-        "CP-11",
         "IC-05",
         "PR-06"
       ],
@@ -9913,7 +9973,7 @@
     },
     "employee.separated": {
       "controls": [
-        "CP-05",
+        "CA-05",
         "EC-12",
         "IC-05",
         "IS-06",
@@ -10159,7 +10219,7 @@
         "electronic-payment-systems"
       ]
     },
-    "eps.auth.failure_threshold_reached": {
+    "eps.auth.risk_tier": {
       "controls": [
         "EPS-05"
       ],
@@ -10167,7 +10227,7 @@
         "electronic-payment-systems"
       ]
     },
-    "eps.auth.risk_tier": {
+    "eps.auth_failure_threshold.reached": {
       "controls": [
         "EPS-05"
       ],
@@ -10183,17 +10243,17 @@
         "electronic-payment-systems"
       ]
     },
-    "eps.bcp_test.completed": {
+    "eps.bcp.test.due_at": {
       "controls": [
-        "EPS-02"
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
       ]
     },
-    "eps.bcp_test.due_at": {
+    "eps.bcp_test.completed": {
       "controls": [
-        "EPS-02"
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -10201,7 +10261,7 @@
     },
     "eps.bcp_test.scenario": {
       "controls": [
-        "EPS-02"
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -10209,7 +10269,7 @@
     },
     "eps.bcp_test.scheduled": {
       "controls": [
-        "EPS-02"
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -10346,6 +10406,14 @@
         "electronic-payment-systems"
       ]
     },
+    "eps.control.review.due_at": {
+      "controls": [
+        "EPS-03"
+      ],
+      "policies": [
+        "electronic-payment-systems"
+      ]
+    },
     "eps.control_review.checklist": {
       "controls": [
         "EPS-03"
@@ -10364,16 +10432,8 @@
     },
     "eps.control_review.deficiency_found": {
       "controls": [
-        "EPS-02",
-        "EPS-03"
-      ],
-      "policies": [
-        "electronic-payment-systems"
-      ]
-    },
-    "eps.control_review.due_at": {
-      "controls": [
-        "EPS-03"
+        "EPS-03",
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -10435,7 +10495,7 @@
         "electronic-payment-systems"
       ]
     },
-    "eps.deficiency.remediation_due_at": {
+    "eps.deficiency.remediation.due_at": {
       "controls": [
         "EPS-03"
       ],
@@ -10501,23 +10561,7 @@
     },
     "eps.incident.detected": {
       "controls": [
-        "EPS-02"
-      ],
-      "policies": [
-        "electronic-payment-systems"
-      ]
-    },
-    "eps.incident.impact": {
-      "controls": [
-        "EPS-02"
-      ],
-      "policies": [
-        "electronic-payment-systems"
-      ]
-    },
-    "eps.incident.ncua_due_at": {
-      "controls": [
-        "EPS-02"
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -10525,15 +10569,7 @@
     },
     "eps.incident.opened": {
       "controls": [
-        "EPS-02"
-      ],
-      "policies": [
-        "electronic-payment-systems"
-      ]
-    },
-    "eps.incident.reportable_determined": {
-      "controls": [
-        "EPS-02"
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -10541,7 +10577,7 @@
     },
     "eps.incident.severity": {
       "controls": [
-        "EPS-02"
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -10549,21 +10585,13 @@
     },
     "eps.incident.vendor_linked": {
       "controls": [
-        "EPS-02"
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
       ]
     },
-    "eps.incident_ncua.notified": {
-      "controls": [
-        "EPS-02"
-      ],
-      "policies": [
-        "electronic-payment-systems"
-      ]
-    },
-    "eps.it_audit.due_at": {
+    "eps.it.audit.due_at": {
       "controls": [
         "EPS-04"
       ],
@@ -10627,7 +10655,7 @@
         "electronic-payment-systems"
       ]
     },
-    "eps.pospay.decision_due_at": {
+    "eps.pospay.decision.due_at": {
       "controls": [
         "EPS-06",
         "EPS-07"
@@ -10741,9 +10769,9 @@
     "eps.service.id": {
       "controls": [
         "EPS-01",
-        "EPS-02",
         "EPS-05",
-        "EPS-10"
+        "EPS-10",
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -10775,8 +10803,8 @@
     },
     "eps.test.defects": {
       "controls": [
-        "EPS-02",
-        "EPS-10"
+        "EPS-10",
+        "EPS-11"
       ],
       "policies": [
         "electronic-payment-systems"
@@ -11163,7 +11191,7 @@
         "bsa"
       ]
     },
-    "escalation.plan_timer": {
+    "escalation.plan.timer": {
       "controls": [
         "BSA-14"
       ],
@@ -11221,7 +11249,7 @@
         "member"
       ]
     },
-    "estate.claim.submitted": {
+    "estate.claim.documented": {
       "controls": [
         "MP-07"
       ],
@@ -11229,7 +11257,7 @@
         "member"
       ]
     },
-    "estate.claim_documented": {
+    "estate.claim.submitted": {
       "controls": [
         "MP-07"
       ],
@@ -11358,7 +11386,7 @@
         "resolution"
       ]
     },
-    "ewi.sweep_due_at": {
+    "ewi.sweep.due_at": {
       "controls": [
         "RS-02"
       ],
@@ -11374,7 +11402,7 @@
         "resolution"
       ]
     },
-    "ewi.threshold_recovered": {
+    "ewi.threshold.recovered": {
       "controls": [
         "RS-02"
       ],
@@ -11411,7 +11439,7 @@
     },
     "exam.export.delivered": {
       "controls": [
-        "CP-12"
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -11419,8 +11447,8 @@
     },
     "exam.export.requested": {
       "controls": [
-        "CP-09",
-        "CP-12"
+        "CA-09",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -11428,8 +11456,8 @@
     },
     "exam.export.scope": {
       "controls": [
-        "CP-09",
-        "CP-12"
+        "CA-09",
+        "CA-12"
       ],
       "policies": [
         "cash"
@@ -11459,7 +11487,7 @@
         "internal-controls"
       ]
     },
-    "exception.expiry_timer": {
+    "exception.expiry.timer": {
       "controls": [
         "IC-06"
       ],
@@ -11469,8 +11497,8 @@
     },
     "exception.rationale": {
       "controls": [
-        "CP-01",
-        "CP-10",
+        "CA-01",
+        "CA-10",
         "IC-06"
       ],
       "policies": [
@@ -11496,8 +11524,8 @@
     },
     "exception.risk_acceptance": {
       "controls": [
-        "CP-01",
-        "CP-10",
+        "CA-01",
+        "CA-10",
         "IC-06"
       ],
       "policies": [
@@ -11513,7 +11541,7 @@
         "internal-controls"
       ]
     },
-    "exercise.board.reported": {
+    "exercise.board.report.due": {
       "controls": [
         "BC-04"
       ],
@@ -11521,7 +11549,7 @@
         "business-continuity-plan"
       ]
     },
-    "exercise.board_report_due": {
+    "exercise.board.reported": {
       "controls": [
         "BC-04"
       ],
@@ -11602,7 +11630,7 @@
         "reimbursement-insurance-indemnification"
       ]
     },
-    "expense.review_due_at": {
+    "expense.review.due_at": {
       "controls": [
         "RII-01"
       ],
@@ -11706,7 +11734,7 @@
         "information-security"
       ]
     },
-    "facility.annual_test_due": {
+    "facility.annual.test.due": {
       "controls": [
         "IS-12",
         "LQ-09"
@@ -11785,7 +11813,7 @@
         "liquidity"
       ]
     },
-    "facility.test_due_at": {
+    "facility.test.due_at": {
       "controls": [
         "IS-12",
         "LQ-09"
@@ -11921,6 +11949,15 @@
         "lending"
       ]
     },
+    "fair_lending.remediation.due_at": {
+      "controls": [
+        "LP-12",
+        "LP-13"
+      ],
+      "policies": [
+        "lending"
+      ]
+    },
     "fair_lending.remediation.opened": {
       "controls": [
         "FL-13",
@@ -11929,15 +11966,6 @@
       ],
       "policies": [
         "fair-lending",
-        "lending"
-      ]
-    },
-    "fair_lending.remediation_due_at": {
-      "controls": [
-        "LP-12",
-        "LP-13"
-      ],
-      "policies": [
         "lending"
       ]
     },
@@ -11957,7 +11985,7 @@
         "bsa"
       ]
     },
-    "fbar.filing_timer": {
+    "fbar.filing.timer": {
       "controls": [
         "BSA-13"
       ],
@@ -12183,7 +12211,7 @@
         "compliance"
       ]
     },
-    "finding.escalation_due_at": {
+    "finding.escalation.due_at": {
       "controls": [
         "AU-07"
       ],
@@ -12219,17 +12247,17 @@
         "audit"
       ]
     },
-    "finding.monthly_review.recorded": {
+    "finding.monthly.review.due": {
       "controls": [
-        "AU-02",
         "AU-07"
       ],
       "policies": [
         "audit"
       ]
     },
-    "finding.monthly_review_due": {
+    "finding.monthly_review.recorded": {
       "controls": [
+        "AU-02",
         "AU-07"
       ],
       "policies": [
@@ -12276,7 +12304,7 @@
         "truth-in-savings"
       ]
     },
-    "finding.quarterly_report.delivered": {
+    "finding.quarterly.report.due": {
       "controls": [
         "AU-07"
       ],
@@ -12284,7 +12312,7 @@
         "audit"
       ]
     },
-    "finding.quarterly_report_due": {
+    "finding.quarterly_report.delivered": {
       "controls": [
         "AU-07"
       ],
@@ -12325,7 +12353,7 @@
         "internal-controls"
       ]
     },
-    "finding.response_due_at": {
+    "finding.response.due_at": {
       "controls": [
         "AU-08"
       ],
@@ -12410,7 +12438,7 @@
         "compliance"
       ]
     },
-    "firewall.independent_review.completed": {
+    "firewall.independent.review.due": {
       "controls": [
         "EC-05"
       ],
@@ -12418,7 +12446,7 @@
         "e-commerce"
       ]
     },
-    "firewall.independent_review_due": {
+    "firewall.independent_review.completed": {
       "controls": [
         "EC-05"
       ],
@@ -12434,7 +12462,7 @@
         "e-commerce"
       ]
     },
-    "firewall.review_due": {
+    "firewall.review.due": {
       "controls": [
         "EC-05"
       ],
@@ -12525,7 +12553,7 @@
         "privacy"
       ]
     },
-    "furnishing.correction_identified": {
+    "furnishing.correction.identified": {
       "controls": [
         "CO-07"
       ],
@@ -12693,7 +12721,7 @@
     },
     "gl.balances": {
       "controls": [
-        "CP-06",
+        "CA-06",
         "IC-04",
         "LQ-02"
       ],
@@ -12705,7 +12733,7 @@
     },
     "gl.cash_in_transit.entry": {
       "controls": [
-        "CP-08"
+        "CA-08"
       ],
       "policies": [
         "cash"
@@ -12713,7 +12741,7 @@
     },
     "gl.cash_suspense.aged": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -12721,7 +12749,7 @@
     },
     "gl.cash_suspense.aging_timer": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -12729,7 +12757,7 @@
     },
     "gl.cash_suspense.cleared": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -12737,7 +12765,7 @@
     },
     "gl.cash_suspense.escalated": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -12745,7 +12773,7 @@
     },
     "gl.cash_suspense.item": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -12753,7 +12781,7 @@
     },
     "gl.cash_suspense.posted": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -12761,7 +12789,7 @@
     },
     "gl.correction.txn_id": {
       "controls": [
-        "CP-06"
+        "CA-06"
       ],
       "policies": [
         "cash"
@@ -12798,8 +12826,8 @@
     "gl.total_assets": {
       "controls": [
         "BA-03",
-        "CP-02",
-        "CP-03"
+        "CA-03",
+        "CP-02"
       ],
       "policies": [
         "basel-ii-standardized-approach-framework",
@@ -12891,7 +12919,7 @@
         "third-party-risk"
       ]
     },
-    "governance.policy_review_due": {
+    "governance.policy.review.due": {
       "controls": [
         "BSA-01"
       ],
@@ -12911,7 +12939,7 @@
         "internal-controls"
       ]
     },
-    "handover.access.updated": {
+    "handover.access.expiry.due": {
       "controls": [
         "RS-07"
       ],
@@ -12919,7 +12947,7 @@
         "resolution"
       ]
     },
-    "handover.access_expiry_due": {
+    "handover.access.updated": {
       "controls": [
         "RS-07"
       ],
@@ -13100,7 +13128,7 @@
         "fair-lending"
       ]
     },
-    "hmda.submission_due_at": {
+    "hmda.submission.due_at": {
       "controls": [
         "FL-06",
         "LP-13"
@@ -13120,7 +13148,7 @@
     },
     "hr.coaching.recorded": {
       "controls": [
-        "CP-07"
+        "CA-07"
       ],
       "policies": [
         "cash"
@@ -13160,7 +13188,7 @@
         "basel-ii-standardized-approach-framework"
       ]
     },
-    "icaap.material_risk_identified": {
+    "icaap.material_risk.identified": {
       "controls": [
         "BA-07",
         "CP-10"
@@ -13180,7 +13208,7 @@
         "capitalization"
       ]
     },
-    "imt.roster.verified": {
+    "imt.roster.review.due": {
       "controls": [
         "BC-01"
       ],
@@ -13188,7 +13216,7 @@
         "business-continuity-plan"
       ]
     },
-    "imt.roster_review_due": {
+    "imt.roster.verified": {
       "controls": [
         "BC-01"
       ],
@@ -13198,25 +13226,17 @@
     },
     "incident.assessment.completed": {
       "controls": [
-        "EC-10"
+        "EC-13"
       ],
       "policies": [
         "e-commerce"
       ]
     },
-    "incident.cco_signoff": {
-      "controls": [
-        "CO-08"
-      ],
-      "policies": [
-        "collections"
-      ]
-    },
     "incident.classified": {
       "controls": [
         "BC-05",
-        "CO-08",
-        "PR-09"
+        "CO-11",
+        "PR-18"
       ],
       "policies": [
         "business-continuity-plan",
@@ -13227,7 +13247,7 @@
     "incident.closed": {
       "controls": [
         "BC-13",
-        "IS-09"
+        "IS-19"
       ],
       "policies": [
         "business-continuity-plan",
@@ -13236,7 +13256,7 @@
     },
     "incident.collections": {
       "controls": [
-        "CO-08"
+        "CO-11"
       ],
       "policies": [
         "collections"
@@ -13244,7 +13264,7 @@
     },
     "incident.collections.logged": {
       "controls": [
-        "CO-08"
+        "CO-11"
       ],
       "policies": [
         "collections"
@@ -13253,7 +13273,7 @@
     "incident.comms_plan": {
       "controls": [
         "BC-05",
-        "EC-10"
+        "EC-13"
       ],
       "policies": [
         "business-continuity-plan",
@@ -13263,16 +13283,20 @@
     "incident.contained": {
       "controls": [
         "BC-06",
-        "PR-09"
+        "PR-18",
+        "SC-03"
       ],
       "policies": [
         "business-continuity-plan",
-        "privacy"
+        "e-commerce",
+        "information-security",
+        "privacy",
+        "shared-controls"
       ]
     },
     "incident.containment.started": {
       "controls": [
-        "BC-10"
+        "BC-15"
       ],
       "policies": [
         "business-continuity-plan"
@@ -13280,7 +13304,7 @@
     },
     "incident.containment_timer": {
       "controls": [
-        "BC-10"
+        "BC-15"
       ],
       "policies": [
         "business-continuity-plan"
@@ -13290,15 +13314,15 @@
       "controls": [
         "BC-05",
         "BC-09",
-        "BC-10",
-        "CO-08",
-        "CP-08",
+        "BC-15",
+        "CA-08",
+        "CO-11",
         "EC-09",
-        "EC-10",
-        "EPS-02",
+        "EC-13",
+        "EPS-11",
         "ERM-04",
-        "PR-09",
-        "TR-08"
+        "PR-18",
+        "TR-11"
       ],
       "policies": [
         "business-continuity-plan",
@@ -13313,7 +13337,7 @@
     },
     "incident.criminal_suspected": {
       "controls": [
-        "PR-09"
+        "PR-18"
       ],
       "policies": [
         "privacy"
@@ -13321,11 +13345,11 @@
     },
     "incident.data_scope": {
       "controls": [
-        "BC-10",
-        "CO-08",
-        "EC-10",
+        "BC-15",
+        "CO-11",
+        "EC-13",
         "IS-13",
-        "PR-09"
+        "PR-18"
       ],
       "policies": [
         "business-continuity-plan",
@@ -13339,35 +13363,34 @@
       "controls": [
         "BC-06",
         "BC-11",
-        "EC-10",
-        "IS-09"
+        "EC-13",
+        "SC-03"
       ],
       "policies": [
         "business-continuity-plan",
         "e-commerce",
-        "information-security"
+        "information-security",
+        "shared-controls"
       ]
     },
     "incident.description": {
       "controls": [
-        "BC-10",
-        "CO-08",
-        "EPS-02",
-        "IS-09",
-        "PR-09"
+        "BC-15",
+        "CO-11",
+        "EPS-11",
+        "PR-18"
       ],
       "policies": [
         "business-continuity-plan",
         "collections",
         "electronic-payment-systems",
-        "information-security",
         "privacy"
       ]
     },
     "incident.detected": {
       "controls": [
-        "EC-10",
-        "PR-09"
+        "EC-13",
+        "PR-18"
       ],
       "policies": [
         "e-commerce",
@@ -13376,24 +13399,22 @@
     },
     "incident.detection_source": {
       "controls": [
-        "BC-10",
-        "CO-08",
+        "BC-15",
+        "CO-11",
         "EC-09",
-        "EC-10",
-        "IS-09",
-        "PR-09"
+        "EC-13",
+        "PR-18"
       ],
       "policies": [
         "business-continuity-plan",
         "collections",
         "e-commerce",
-        "information-security",
         "privacy"
       ]
     },
     "incident.external_comms.recorded": {
       "controls": [
-        "EC-10"
+        "EC-13"
       ],
       "policies": [
         "e-commerce"
@@ -13401,7 +13422,7 @@
     },
     "incident.external_comms.started": {
       "controls": [
-        "EC-10"
+        "EC-13"
       ],
       "policies": [
         "e-commerce"
@@ -13409,7 +13430,7 @@
     },
     "incident.facts": {
       "controls": [
-        "EC-10"
+        "EC-13"
       ],
       "policies": [
         "e-commerce"
@@ -13418,11 +13439,13 @@
     "incident.first_hour.completed": {
       "controls": [
         "BC-06",
-        "IS-09"
+        "SC-03"
       ],
       "policies": [
         "business-continuity-plan",
-        "information-security"
+        "e-commerce",
+        "information-security",
+        "shared-controls"
       ]
     },
     "incident.ic.assigned": {
@@ -13430,13 +13453,13 @@
         "BC-05",
         "BC-06",
         "BC-09",
-        "EC-10",
-        "IS-09"
+        "SC-03"
       ],
       "policies": [
         "business-continuity-plan",
         "e-commerce",
-        "information-security"
+        "information-security",
+        "shared-controls"
       ]
     },
     "incident.ic_assignment_timer": {
@@ -13450,7 +13473,7 @@
     },
     "incident.id": {
       "controls": [
-        "PR-09"
+        "PR-18"
       ],
       "policies": [
         "privacy"
@@ -13466,209 +13489,141 @@
     },
     "incident.legal_review": {
       "controls": [
-        "BC-10",
-        "EC-10"
+        "EC-13"
       ],
       "policies": [
-        "business-continuity-plan",
         "e-commerce"
       ]
     },
     "incident.material": {
       "controls": [
-        "PR-09",
-        "PR-10"
+        "PR-10",
+        "PR-18"
       ],
       "policies": [
         "privacy"
-      ]
-    },
-    "incident.member.notified": {
-      "controls": [
-        "EC-10"
-      ],
-      "policies": [
-        "e-commerce"
       ]
     },
     "incident.member_impact": {
       "controls": [
         "BC-09",
-        "BC-10",
-        "CO-08",
-        "EC-10",
-        "IS-09",
-        "PR-09"
+        "BC-15",
+        "CO-11",
+        "EC-13",
+        "PR-18",
+        "SC-01"
       ],
       "policies": [
         "business-continuity-plan",
         "collections",
         "e-commerce",
+        "electronic-payment-systems",
         "information-security",
-        "privacy"
+        "privacy",
+        "shared-controls",
+        "third-party-risk"
       ]
     },
     "incident.member_impact.confirmed": {
       "controls": [
-        "IS-09",
-        "TR-08"
-      ],
-      "policies": [
-        "information-security",
-        "third-party-risk"
-      ]
-    },
-    "incident.member_notice_required": {
-      "controls": [
-        "BC-10",
-        "CO-08",
-        "EC-10",
-        "IS-09",
-        "PR-09"
+        "SC-01"
       ],
       "policies": [
         "business-continuity-plan",
         "collections",
         "e-commerce",
+        "electronic-payment-systems",
         "information-security",
-        "privacy"
+        "privacy",
+        "shared-controls",
+        "third-party-risk"
       ]
     },
     "incident.member_notice_template": {
       "controls": [
-        "CO-08",
-        "EC-10",
-        "IS-09"
+        "SC-01"
       ],
       "policies": [
+        "business-continuity-plan",
         "collections",
         "e-commerce",
-        "information-security"
-      ]
-    },
-    "incident.member_notices": {
-      "controls": [
-        "EC-10",
-        "PR-09"
-      ],
-      "policies": [
-        "e-commerce",
-        "privacy"
+        "electronic-payment-systems",
+        "information-security",
+        "shared-controls",
+        "third-party-risk"
       ]
     },
     "incident.member_notices.sent": {
       "controls": [
-        "CO-08",
-        "EC-10",
-        "IS-09",
-        "PR-09",
-        "TR-08"
+        "SC-01"
       ],
       "policies": [
+        "business-continuity-plan",
         "collections",
         "e-commerce",
+        "electronic-payment-systems",
         "information-security",
         "privacy",
+        "shared-controls",
         "third-party-risk"
       ]
     },
-    "incident.misuse_determined": {
+    "incident.ncua.notice.due_at": {
       "controls": [
-        "CO-08"
+        "SC-01"
       ],
       "policies": [
-        "collections"
-      ]
-    },
-    "incident.misuse_likelihood": {
-      "controls": [
-        "CO-08"
-      ],
-      "policies": [
-        "collections"
+        "business-continuity-plan",
+        "collections",
+        "e-commerce",
+        "electronic-payment-systems",
+        "information-security",
+        "privacy",
+        "shared-controls",
+        "third-party-risk"
       ]
     },
     "incident.ncua.notified": {
       "controls": [
-        "BC-10",
-        "CO-08",
-        "EC-10",
-        "IS-09",
-        "PR-09",
-        "TR-08"
+        "SC-01"
       ],
       "policies": [
         "business-continuity-plan",
         "collections",
         "e-commerce",
+        "electronic-payment-systems",
         "information-security",
         "privacy",
+        "shared-controls",
         "third-party-risk"
-      ]
-    },
-    "incident.ncua_notice_due_at": {
-      "controls": [
-        "BC-10",
-        "CO-08",
-        "EC-10",
-        "IS-09",
-        "PR-09",
-        "TR-08"
-      ],
-      "policies": [
-        "business-continuity-plan",
-        "collections",
-        "e-commerce",
-        "information-security",
-        "privacy",
-        "third-party-risk"
-      ]
-    },
-    "incident.notice_content": {
-      "controls": [
-        "CO-08",
-        "EC-10",
-        "PR-09"
-      ],
-      "policies": [
-        "collections",
-        "e-commerce",
-        "privacy"
       ]
     },
     "incident.notice_template_id": {
       "controls": [
-        "PR-09"
+        "SC-01"
       ],
       "policies": [
         "privacy"
-      ]
-    },
-    "incident.notification_determined": {
-      "controls": [
-        "BC-10"
-      ],
-      "policies": [
-        "business-continuity-plan"
       ]
     },
     "incident.notification_due_at": {
       "controls": [
-        "CO-08",
-        "EC-10",
-        "IS-09",
-        "PR-09"
+        "SC-01"
       ],
       "policies": [
+        "business-continuity-plan",
         "collections",
         "e-commerce",
+        "electronic-payment-systems",
         "information-security",
-        "privacy"
+        "privacy",
+        "shared-controls",
+        "third-party-risk"
       ]
     },
     "incident.postmortem.completed": {
       "controls": [
-        "IS-09"
+        "IS-19"
       ],
       "policies": [
         "information-security"
@@ -13676,66 +13631,57 @@
     },
     "incident.recovered": {
       "controls": [
-        "IS-09"
+        "IS-19"
       ],
       "policies": [
         "information-security"
       ]
     },
-    "incident.regulator.notified": {
+    "incident.reportability_assessment": {
       "controls": [
-        "EC-10"
+        "CO-11",
+        "EC-13"
       ],
       "policies": [
+        "collections",
         "e-commerce"
       ]
     },
-    "incident.reportability_assessment": {
+    "incident.reportability_determination": {
       "controls": [
-        "BC-10",
-        "CO-08",
-        "EC-10",
-        "EPS-02"
+        "CO-11",
+        "SC-01"
       ],
       "policies": [
         "business-continuity-plan",
         "collections",
         "e-commerce",
-        "electronic-payment-systems"
-      ]
-    },
-    "incident.reportability_determination": {
-      "controls": [
-        "CO-08",
-        "IS-09"
-      ],
-      "policies": [
-        "collections",
-        "information-security"
+        "electronic-payment-systems",
+        "information-security",
+        "privacy",
+        "shared-controls",
+        "third-party-risk"
       ]
     },
     "incident.reportability_rationale": {
       "controls": [
-        "CO-08",
-        "IS-09"
+        "SC-01"
       ],
       "policies": [
+        "business-continuity-plan",
         "collections",
-        "information-security"
-      ]
-    },
-    "incident.reportable_determined": {
-      "controls": [
-        "EC-10"
-      ],
-      "policies": [
-        "e-commerce"
+        "e-commerce",
+        "electronic-payment-systems",
+        "information-security",
+        "privacy",
+        "shared-controls",
+        "third-party-risk"
       ]
     },
     "incident.root_cause": {
       "controls": [
         "BC-13",
-        "IS-09"
+        "IS-19"
       ],
       "policies": [
         "business-continuity-plan",
@@ -13744,7 +13690,7 @@
     },
     "incident.sar_referred": {
       "controls": [
-        "PR-09"
+        "PR-18"
       ],
       "policies": [
         "privacy"
@@ -13753,37 +13699,28 @@
     "incident.scope": {
       "controls": [
         "BC-06",
-        "EPS-02",
-        "IS-08"
+        "IS-08",
+        "SC-03"
       ],
       "policies": [
         "business-continuity-plan",
-        "electronic-payment-systems",
-        "information-security"
+        "e-commerce",
+        "information-security",
+        "shared-controls"
       ]
     },
     "incident.scope_initial": {
       "controls": [
         "BC-05",
-        "CO-08",
-        "EC-10",
-        "IS-09",
-        "PR-09"
+        "CO-11",
+        "EC-13",
+        "PR-18"
       ],
       "policies": [
         "business-continuity-plan",
         "collections",
         "e-commerce",
-        "information-security",
         "privacy"
-      ]
-    },
-    "incident.security.confirmed": {
-      "controls": [
-        "IS-09"
-      ],
-      "policies": [
-        "information-security"
       ]
     },
     "incident.sev1.detected": {
@@ -13801,16 +13738,17 @@
       "controls": [
         "BC-05",
         "BC-06",
-        "BC-10",
-        "CO-08",
-        "EC-10",
-        "IS-09"
+        "BC-15",
+        "CO-11",
+        "EC-13",
+        "SC-03"
       ],
       "policies": [
         "business-continuity-plan",
         "collections",
         "e-commerce",
-        "information-security"
+        "information-security",
+        "shared-controls"
       ]
     },
     "incident.severity.assigned": {
@@ -13833,7 +13771,7 @@
       "controls": [
         "BC-13",
         "EC-09",
-        "IS-09"
+        "IS-19"
       ],
       "policies": [
         "business-continuity-plan",
@@ -13841,10 +13779,10 @@
         "information-security"
       ]
     },
-    "incident.triage_due_at": {
+    "incident.triage.due_at": {
       "controls": [
-        "CO-08",
-        "PR-09"
+        "CO-11",
+        "PR-18"
       ],
       "policies": [
         "collections",
@@ -14082,7 +14020,7 @@
         "reimbursement-insurance-indemnification"
       ]
     },
-    "indemnification.payment_due_at": {
+    "indemnification.payment.due_at": {
       "controls": [
         "RII-03",
         "RII-04"
@@ -14213,7 +14151,7 @@
         "director-fiduciary-duties"
       ]
     },
-    "insider.credit_extended": {
+    "insider.credit.extended": {
       "controls": [
         "DF-05"
       ],
@@ -14247,7 +14185,7 @@
         "director-fiduciary-duties"
       ]
     },
-    "insider.loc_approval_expires_at": {
+    "insider.loc.approval.expires_at": {
       "controls": [
         "DF-05"
       ],
@@ -14281,7 +14219,7 @@
         "director-fiduciary-duties"
       ]
     },
-    "insider.public_request_retention_expires_at": {
+    "insider.public_request.retention.expires_at": {
       "controls": [
         "DF-09"
       ],
@@ -14367,7 +14305,7 @@
         "resolution"
       ]
     },
-    "institution_freeze.activation_due_at": {
+    "institution_freeze.activation.due_at": {
       "controls": [
         "RS-05"
       ],
@@ -14399,7 +14337,7 @@
         "resolution"
       ]
     },
-    "institution_freeze.notice.published": {
+    "institution_freeze.notice.due_at": {
       "controls": [
         "RS-05"
       ],
@@ -14407,7 +14345,7 @@
         "resolution"
       ]
     },
-    "institution_freeze.notice_due_at": {
+    "institution_freeze.notice.published": {
       "controls": [
         "RS-05"
       ],
@@ -14471,7 +14409,7 @@
         "investment"
       ]
     },
-    "instrument_list.review_due_at": {
+    "instrument_list.review.due_at": {
       "controls": [
         "IP-03"
       ],
@@ -14489,7 +14427,7 @@
     },
     "insurance.bond.adjustment": {
       "controls": [
-        "CP-10"
+        "CA-10"
       ],
       "policies": [
         "cash"
@@ -14578,7 +14516,7 @@
         "reimbursement-insurance-indemnification"
       ]
     },
-    "insurance.review.opened": {
+    "insurance.review.due_at": {
       "controls": [
         "RII-02"
       ],
@@ -14586,7 +14524,7 @@
         "reimbursement-insurance-indemnification"
       ]
     },
-    "insurance.review_due_at": {
+    "insurance.review.opened": {
       "controls": [
         "RII-02"
       ],
@@ -14664,7 +14602,7 @@
         "investment"
       ]
     },
-    "intermediary.review_due_at": {
+    "intermediary.review.due_at": {
       "controls": [
         "IP-02",
         "IP-08"
@@ -14870,7 +14808,7 @@
         "liquidity"
       ]
     },
-    "lar.compute_due_at": {
+    "lar.compute.due_at": {
       "controls": [
         "LQ-03"
       ],
@@ -14923,7 +14861,7 @@
     },
     "legal.consult_timer": {
       "controls": [
-        "BC-10"
+        "BC-15"
       ],
       "policies": [
         "business-continuity-plan"
@@ -14931,7 +14869,7 @@
     },
     "legal.consulted": {
       "controls": [
-        "BC-10"
+        "BC-15"
       ],
       "policies": [
         "business-continuity-plan"
@@ -14955,41 +14893,55 @@
     },
     "legal.hold.placed": {
       "controls": [
-        "LQ-15",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
         "liquidity",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal.hold.released": {
       "controls": [
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
-        "record-retention"
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal.hold_scope": {
       "controls": [
-        "LQ-15",
         "RII-08",
         "RII-09"
       ],
       "policies": [
-        "liquidity",
         "reimbursement-insurance-indemnification"
       ]
     },
     "legal.matter_id": {
       "controls": [
-        "LQ-15",
         "RII-08",
         "RII-09"
       ],
       "policies": [
-        "liquidity",
         "reimbursement-insurance-indemnification"
       ]
     },
@@ -15019,104 +14971,170 @@
     },
     "legal_hold.clear.confirmed": {
       "controls": [
-        "IS-18",
         "PR-08",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
         "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal_hold.created": {
       "controls": [
-        "BSA-21",
-        "IS-18",
-        "LP-09",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
         "bsa",
+        "fair-lending",
         "information-security",
+        "internal-controls",
+        "investment",
         "lending",
-        "record-retention"
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal_hold.hold_scope": {
       "controls": [
-        "BSA-21",
-        "IS-18",
-        "LP-09",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
         "bsa",
+        "fair-lending",
         "information-security",
+        "internal-controls",
+        "investment",
         "lending",
-        "record-retention"
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal_hold.matter_id": {
       "controls": [
-        "BSA-21",
-        "IS-18",
-        "LP-09",
         "PR-08",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
         "bsa",
+        "fair-lending",
         "information-security",
+        "internal-controls",
+        "investment",
         "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal_hold.matter_ref": {
       "controls": [
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
-        "record-retention"
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal_hold.placed_at": {
       "controls": [
-        "IS-18",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
         "information-security",
-        "record-retention"
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal_hold.release_approved_by": {
       "controls": [
-        "IS-18",
         "PR-08",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
         "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "legal_hold.released_at": {
       "controls": [
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
-        "record-retention"
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
-    "legal_hold.schedule_resumed": {
+    "legal_hold.schedule.resumed": {
       "controls": [
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
-        "record-retention"
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "lending_program.activated": {
@@ -15186,7 +15204,7 @@
         "investment"
       ]
     },
-    "limit_set.review_due_at": {
+    "limit_set.review.due_at": {
       "controls": [
         "IP-07"
       ],
@@ -15220,7 +15238,7 @@
         "investment"
       ]
     },
-    "liquidity.cfp_activation_due_at": {
+    "liquidity.cfp.activation.due_at": {
       "controls": [
         "BA-05"
       ],
@@ -15370,7 +15388,7 @@
         "investment"
       ]
     },
-    "liquidity.report.published": {
+    "liquidity.report.due_at": {
       "controls": [
         "BA-05",
         "IP-06"
@@ -15380,7 +15398,7 @@
         "investment"
       ]
     },
-    "liquidity.report_due_at": {
+    "liquidity.report.published": {
       "controls": [
         "BA-05",
         "IP-06"
@@ -15490,7 +15508,7 @@
         "collections"
       ]
     },
-    "loan.bankruptcy_case_id": {
+    "loan.bankruptcy.chargeoff.due_at": {
       "controls": [
         "CO-03"
       ],
@@ -15498,7 +15516,7 @@
         "collections"
       ]
     },
-    "loan.bankruptcy_chargeoff_due_at": {
+    "loan.bankruptcy_case_id": {
       "controls": [
         "CO-03"
       ],
@@ -15554,7 +15572,7 @@
         "collections"
       ]
     },
-    "loan.classification_due_at": {
+    "loan.classification.due_at": {
       "controls": [
         "CO-03"
       ],
@@ -15587,7 +15605,7 @@
         "collections"
       ]
     },
-    "loan.courtesy_notice_due_at": {
+    "loan.courtesy.notice.due_at": {
       "controls": [
         "CO-02"
       ],
@@ -15739,7 +15757,7 @@
         "collections"
       ]
     },
-    "loan.fraud.confirmed": {
+    "loan.fraud.chargeoff.due_at": {
       "controls": [
         "CO-03"
       ],
@@ -15747,7 +15765,7 @@
         "collections"
       ]
     },
-    "loan.fraud_chargeoff_due_at": {
+    "loan.fraud.confirmed": {
       "controls": [
         "CO-03"
       ],
@@ -15850,6 +15868,15 @@
         "collections"
       ]
     },
+    "loan.nonaccrual.placed": {
+      "controls": [
+        "CO-01",
+        "CO-09"
+      ],
+      "policies": [
+        "collections"
+      ]
+    },
     "loan.nonaccrual.triggered": {
       "controls": [
         "CO-09"
@@ -15860,15 +15887,6 @@
     },
     "loan.nonaccrual_due_at": {
       "controls": [
-        "CO-09"
-      ],
-      "policies": [
-        "collections"
-      ]
-    },
-    "loan.nonaccrual_placed": {
-      "controls": [
-        "CO-01",
         "CO-09"
       ],
       "policies": [
@@ -15900,6 +15918,14 @@
         "collections"
       ]
     },
+    "loan.rating.review.due_at": {
+      "controls": [
+        "CO-09"
+      ],
+      "policies": [
+        "collections"
+      ]
+    },
     "loan.rating_review.completed": {
       "controls": [
         "CO-03",
@@ -15909,15 +15935,7 @@
         "collections"
       ]
     },
-    "loan.rating_review_due_at": {
-      "controls": [
-        "CO-09"
-      ],
-      "policies": [
-        "collections"
-      ]
-    },
-    "loan.re_valuation_due": {
+    "loan.re.valuation.due": {
       "controls": [
         "CO-03"
       ],
@@ -15985,7 +16003,7 @@
         "collections"
       ]
     },
-    "loan.well_secured_documented": {
+    "loan.well_secured.documented": {
       "controls": [
         "CO-02",
         "CO-03"
@@ -16182,7 +16200,7 @@
         "lending"
       ]
     },
-    "loan_application.decision_due_at": {
+    "loan_application.decision.due_at": {
       "controls": [
         "LP-03"
       ],
@@ -16663,7 +16681,7 @@
         "member"
       ]
     },
-    "member.address_change_disputed": {
+    "member.address.hold.expires_at": {
       "controls": [
         "MP-02"
       ],
@@ -16671,7 +16689,7 @@
         "member"
       ]
     },
-    "member.address_hold_expires_at": {
+    "member.address_change_disputed": {
       "controls": [
         "MP-02"
       ],
@@ -16813,23 +16831,23 @@
         "truth-in-savings"
       ]
     },
+    "member.eligibility.denied": {
+      "controls": [
+        "MP-01"
+      ],
+      "policies": [
+        "member"
+      ]
+    },
+    "member.eligibility.determined": {
+      "controls": [
+        "MP-01"
+      ],
+      "policies": [
+        "member"
+      ]
+    },
     "member.eligibility_basis": {
-      "controls": [
-        "MP-01"
-      ],
-      "policies": [
-        "member"
-      ]
-    },
-    "member.eligibility_denied": {
-      "controls": [
-        "MP-01"
-      ],
-      "policies": [
-        "member"
-      ]
-    },
-    "member.eligibility_determined": {
       "controls": [
         "MP-01"
       ],
@@ -16853,7 +16871,7 @@
         "member"
       ]
     },
-    "member.esign_consent_captured": {
+    "member.esign_consent.captured": {
       "controls": [
         "MP-03",
         "PR-11"
@@ -17016,7 +17034,7 @@
         "collections"
       ]
     },
-    "member_credential.expiry_due": {
+    "member_credential.expiry.due": {
       "controls": [
         "EC-04"
       ],
@@ -17173,7 +17191,7 @@
         "bsa"
       ]
     },
-    "mi.consolidation_timer": {
+    "mi.consolidation.timer": {
       "controls": [
         "BSA-09"
       ],
@@ -17245,7 +17263,7 @@
         "liquidity"
       ]
     },
-    "mismatch.compute_due_at": {
+    "mismatch.compute.due_at": {
       "controls": [
         "LQ-02"
       ],
@@ -17302,7 +17320,7 @@
         "liquidity"
       ]
     },
-    "model.review_due_at": {
+    "model.review.due_at": {
       "controls": [
         "LQ-08"
       ],
@@ -17326,7 +17344,7 @@
         "compliance"
       ]
     },
-    "monitoring.coverage_review_due": {
+    "monitoring.coverage.review.due": {
       "controls": [
         "CM-06"
       ],
@@ -17372,7 +17390,7 @@
         "truth-in-savings"
       ]
     },
-    "monitoring.review_due_at": {
+    "monitoring.review.due_at": {
       "controls": [
         "CM-06",
         "IC-07"
@@ -17513,15 +17531,13 @@
     },
     "notification.decision.recorded": {
       "controls": [
-        "BC-10",
-        "PR-09"
+        "PR-18"
       ],
       "policies": [
-        "business-continuity-plan",
         "privacy"
       ]
     },
-    "ofac.annual_report.filed": {
+    "ofac.annual.report.due": {
       "controls": [
         "BSA-05"
       ],
@@ -17529,7 +17545,7 @@
         "bsa"
       ]
     },
-    "ofac.annual_report_due": {
+    "ofac.annual_report.filed": {
       "controls": [
         "BSA-05"
       ],
@@ -17607,7 +17623,7 @@
         "bsa"
       ]
     },
-    "ofac.report_timer": {
+    "ofac.report.timer": {
       "controls": [
         "BSA-05"
       ],
@@ -17704,7 +17720,7 @@
         "business-continuity-plan"
       ]
     },
-    "ops.critical_resumed": {
+    "ops.critical.resumed": {
       "controls": [
         "BC-08"
       ],
@@ -17862,7 +17878,7 @@
         "collections"
       ]
     },
-    "overdraft.review_due_at": {
+    "overdraft.review.due_at": {
       "controls": [
         "CO-10"
       ],
@@ -17910,7 +17926,7 @@
         "internal-controls"
       ]
     },
-    "override.escalation_timer": {
+    "override.escalation.timer": {
       "controls": [
         "IC-06"
       ],
@@ -18192,11 +18208,27 @@
         "investment"
       ]
     },
+    "policy.board.approval.due_at": {
+      "controls": [
+        "AU-01",
+        "CM-01",
+        "CM-09",
+        "IP-01",
+        "IP-18",
+        "IS-01"
+      ],
+      "policies": [
+        "audit",
+        "compliance",
+        "information-security",
+        "investment"
+      ]
+    },
     "policy.board.approved": {
       "controls": [
         "AU-01",
+        "CA-01",
         "CM-09",
-        "CP-01",
         "EC-01",
         "IP-01",
         "IP-02",
@@ -18217,22 +18249,6 @@
         "record-retention"
       ]
     },
-    "policy.board_approval_due_at": {
-      "controls": [
-        "AU-01",
-        "CM-01",
-        "CM-09",
-        "IP-01",
-        "IP-18",
-        "IS-01"
-      ],
-      "policies": [
-        "audit",
-        "compliance",
-        "information-security",
-        "investment"
-      ]
-    },
     "policy.board_approved_at": {
       "controls": [
         "AU-01",
@@ -18249,9 +18265,9 @@
     "policy.board_review.started": {
       "controls": [
         "AU-01",
+        "CA-01",
+        "CA-02",
         "CM-09",
-        "CP-01",
-        "CP-02",
         "EC-01",
         "IP-18",
         "IS-01"
@@ -18332,8 +18348,8 @@
     "policy.document_version": {
       "controls": [
         "AU-01",
+        "CA-01",
         "CM-09",
-        "CP-01",
         "DF-10",
         "EC-01",
         "IP-01",
@@ -18512,10 +18528,10 @@
         "lending"
       ]
     },
-    "policy.review_due_at": {
+    "policy.review.due_at": {
       "controls": [
+        "CA-01",
         "CM-09",
-        "CP-01",
         "EC-01",
         "IP-01",
         "LP-01",
@@ -18558,8 +18574,8 @@
     },
     "policy.revision.published": {
       "controls": [
+        "CA-01",
         "CM-09",
-        "CP-01",
         "IP-01",
         "IP-18",
         "LQ-01",
@@ -18642,7 +18658,7 @@
         "bsa"
       ]
     },
-    "portfolio.board_report.issued": {
+    "portfolio.board.report.due_at": {
       "controls": [
         "IP-02",
         "IP-12"
@@ -18651,7 +18667,7 @@
         "investment"
       ]
     },
-    "portfolio.board_report_due_at": {
+    "portfolio.board_report.issued": {
       "controls": [
         "IP-02",
         "IP-12"
@@ -18688,9 +18704,19 @@
         "investment"
       ]
     },
-    "portfolio.report_due_at": {
+    "portfolio.report.due_at": {
       "controls": [
         "IP-02",
+        "IP-12"
+      ],
+      "policies": [
+        "investment"
+      ]
+    },
+    "portfolio.stress.test.due_at": {
+      "controls": [
+        "IP-04",
+        "IP-10",
         "IP-12"
       ],
       "policies": [
@@ -18706,16 +18732,6 @@
         "investment"
       ]
     },
-    "portfolio.stress_test_due_at": {
-      "controls": [
-        "IP-04",
-        "IP-10",
-        "IP-12"
-      ],
-      "policies": [
-        "investment"
-      ]
-    },
     "position.amortized_cost": {
       "controls": [
         "IP-04",
@@ -18725,18 +18741,18 @@
         "investment"
       ]
     },
-    "position.analytics.updated": {
+    "position.analytics.update.due": {
       "controls": [
-        "IP-04",
-        "IP-10"
+        "IP-04"
       ],
       "policies": [
         "investment"
       ]
     },
-    "position.analytics_update_due": {
+    "position.analytics.updated": {
       "controls": [
-        "IP-04"
+        "IP-04",
+        "IP-10"
       ],
       "policies": [
         "investment"
@@ -18821,6 +18837,14 @@
         "investment"
       ]
     },
+    "position.liquidity.classification.due": {
+      "controls": [
+        "IP-06"
+      ],
+      "policies": [
+        "investment"
+      ]
+    },
     "position.liquidity.classified": {
       "controls": [
         "IP-06"
@@ -18833,14 +18857,6 @@
       "controls": [
         "IP-06",
         "IP-17"
-      ],
-      "policies": [
-        "investment"
-      ]
-    },
-    "position.liquidity_classification_due": {
-      "controls": [
-        "IP-06"
       ],
       "policies": [
         "investment"
@@ -18923,6 +18939,16 @@
         "lending"
       ]
     },
+    "pricing.exception.review.due_at": {
+      "controls": [
+        "FL-03",
+        "LP-10"
+      ],
+      "policies": [
+        "fair-lending",
+        "lending"
+      ]
+    },
     "pricing.exception_approver": {
       "controls": [
         "FL-03",
@@ -18977,16 +19003,6 @@
         "lending"
       ]
     },
-    "pricing.exception_review_due_at": {
-      "controls": [
-        "FL-03",
-        "LP-10"
-      ],
-      "policies": [
-        "fair-lending",
-        "lending"
-      ]
-    },
     "pricing.proposed_price": {
       "controls": [
         "FL-03"
@@ -19011,7 +19027,7 @@
         "privacy"
       ]
     },
-    "privacy.age_gate_blocked": {
+    "privacy.age_gate.blocked": {
       "controls": [
         "PR-17"
       ],
@@ -19027,6 +19043,14 @@
         "privacy"
       ]
     },
+    "privacy.annual.notice.due_at": {
+      "controls": [
+        "PR-01"
+      ],
+      "policies": [
+        "privacy"
+      ]
+    },
     "privacy.annual_exemption_status": {
       "controls": [
         "PR-01"
@@ -19035,9 +19059,9 @@
         "privacy"
       ]
     },
-    "privacy.annual_notice_due_at": {
+    "privacy.board.report.due_at": {
       "controls": [
-        "PR-01"
+        "PR-10"
       ],
       "policies": [
         "privacy"
@@ -19052,14 +19076,6 @@
       ]
     },
     "privacy.board_report.delivered": {
-      "controls": [
-        "PR-10"
-      ],
-      "policies": [
-        "privacy"
-      ]
-    },
-    "privacy.board_report_due_at": {
       "controls": [
         "PR-10"
       ],
@@ -19228,7 +19244,25 @@
         "privacy"
       ]
     },
+    "privacy.optout.propagation.due_at": {
+      "controls": [
+        "MP-03",
+        "PR-02"
+      ],
+      "policies": [
+        "member",
+        "privacy"
+      ]
+    },
     "privacy.optout.received": {
+      "controls": [
+        "PR-02"
+      ],
+      "policies": [
+        "privacy"
+      ]
+    },
+    "privacy.optout.revoked": {
       "controls": [
         "PR-02"
       ],
@@ -19262,24 +19296,6 @@
         "privacy"
       ]
     },
-    "privacy.optout_propagation_due_at": {
-      "controls": [
-        "MP-03",
-        "PR-02"
-      ],
-      "policies": [
-        "member",
-        "privacy"
-      ]
-    },
-    "privacy.optout_revoked": {
-      "controls": [
-        "PR-02"
-      ],
-      "policies": [
-        "privacy"
-      ]
-    },
     "privacy.optout_scope": {
       "controls": [
         "MP-03",
@@ -19298,7 +19314,7 @@
         "privacy"
       ]
     },
-    "privacy.sharing_blocked": {
+    "privacy.sharing.blocked": {
       "controls": [
         "PR-03"
       ],
@@ -19532,7 +19548,7 @@
         "lending"
       ]
     },
-    "rate_sheet.refresh_due_at": {
+    "rate_sheet.refresh.due_at": {
       "controls": [
         "LP-10"
       ],
@@ -19727,32 +19743,42 @@
     },
     "record.destroyed": {
       "controls": [
-        "CP-12",
+        "CA-12",
         "PR-08",
-        "RR-03"
+        "RR-03",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
         "cash",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
-        "record-retention"
+        "record-retention",
+        "shared-controls"
       ]
     },
     "record.destruction.certified": {
       "controls": [
-        "IC-08",
-        "RR-03"
+        "RR-03",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
         "internal-controls",
-        "record-retention"
-      ]
-    },
-    "record.destruction.initiated": {
-      "controls": [
-        "LP-09"
-      ],
-      "policies": [
-        "lending"
+        "investment",
+        "lending",
+        "liquidity",
+        "record-retention",
+        "shared-controls"
       ]
     },
     "record.destruction_due_at": {
@@ -19763,7 +19789,7 @@
         "privacy"
       ]
     },
-    "record.disposal_due_at": {
+    "record.disposal.due_at": {
       "controls": [
         "IS-07"
       ],
@@ -19773,17 +19799,24 @@
     },
     "record.disposal_eligible": {
       "controls": [
-        "FL-12",
         "IS-18",
         "RII-09",
         "RR-03",
-        "RR-11"
+        "RR-11",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
         "fair-lending",
         "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "record-retention",
-        "reimbursement-insurance-indemnification"
+        "reimbursement-insurance-indemnification",
+        "shared-controls"
       ]
     },
     "record.disposal_method": {
@@ -19800,19 +19833,13 @@
     "record.disposed": {
       "controls": [
         "FL-12",
-        "IC-08",
         "IS-14",
-        "LP-09",
-        "LQ-15",
         "RR-07",
         "TIS-09"
       ],
       "policies": [
         "fair-lending",
         "information-security",
-        "internal-controls",
-        "lending",
-        "liquidity",
         "record-retention",
         "truth-in-savings"
       ]
@@ -19843,80 +19870,82 @@
     },
     "record.hold.applied": {
       "controls": [
-        "LQ-15",
         "RR-05",
+        "SC-02",
         "TIS-09"
       ],
       "policies": [
+        "audit",
+        "bsa",
+        "fair-lending",
+        "information-security",
+        "internal-controls",
+        "investment",
+        "lending",
         "liquidity",
         "record-retention",
+        "shared-controls",
         "truth-in-savings"
       ]
     },
     "record.hold.placed": {
       "controls": [
-        "FL-12",
-        "IC-08",
-        "IP-15",
-        "IS-18",
         "MP-08",
         "RII-08",
         "RII-09",
         "RR-05",
+        "SC-02",
         "TIS-09"
       ],
       "policies": [
+        "audit",
+        "bsa",
         "fair-lending",
         "information-security",
         "internal-controls",
         "investment",
+        "lending",
+        "liquidity",
         "member",
         "record-retention",
         "reimbursement-insurance-indemnification",
+        "shared-controls",
         "truth-in-savings"
       ]
     },
     "record.hold.released": {
       "controls": [
-        "FL-12",
-        "IC-08",
-        "IS-18",
         "MP-08",
         "RII-08",
         "RII-09",
-        "RR-05"
+        "RR-05",
+        "SC-02"
       ],
       "policies": [
+        "audit",
+        "bsa",
         "fair-lending",
         "information-security",
         "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "member",
         "record-retention",
-        "reimbursement-insurance-indemnification"
+        "reimbursement-insurance-indemnification",
+        "shared-controls"
       ]
     },
     "record.hold_authorizer": {
       "controls": [
-        "IC-08",
         "MP-08",
         "RII-09",
         "TIS-09"
       ],
       "policies": [
-        "internal-controls",
         "member",
         "reimbursement-insurance-indemnification",
         "truth-in-savings"
-      ]
-    },
-    "record.hold_matter": {
-      "controls": [
-        "FL-12",
-        "IC-08"
-      ],
-      "policies": [
-        "fair-lending",
-        "internal-controls"
       ]
     },
     "record.hold_matter_id": {
@@ -19925,14 +19954,6 @@
       ],
       "policies": [
         "member"
-      ]
-    },
-    "record.hold_registry": {
-      "controls": [
-        "IC-08"
-      ],
-      "policies": [
-        "internal-controls"
       ]
     },
     "record.hold_release_auth": {
@@ -19947,24 +19968,18 @@
     },
     "record.hold_scope": {
       "controls": [
-        "FL-12",
-        "IC-08",
         "MP-08"
       ],
       "policies": [
-        "fair-lending",
-        "internal-controls",
         "member"
       ]
     },
     "record.hold_status": {
       "controls": [
-        "FL-12",
         "RR-03",
         "RR-05"
       ],
       "policies": [
-        "fair-lending",
         "record-retention"
       ]
     },
@@ -19996,7 +20011,7 @@
         "liquidity"
       ]
     },
-    "record.integrity_test.completed": {
+    "record.integrity.test.due": {
       "controls": [
         "IC-08",
         "RR-02"
@@ -20006,7 +20021,7 @@
         "record-retention"
       ]
     },
-    "record.integrity_test_due": {
+    "record.integrity_test.completed": {
       "controls": [
         "IC-08",
         "RR-02"
@@ -20018,10 +20033,8 @@
     },
     "record.legal_hold_flag": {
       "controls": [
-        "BSA-21",
-        "CP-12",
-        "IC-08",
-        "IP-15",
+        "CA-12",
+        "FL-12",
         "IS-07",
         "IS-14",
         "IS-18",
@@ -20029,18 +20042,24 @@
         "PR-08",
         "RII-09",
         "RR-05",
+        "SC-02",
         "TIS-09"
       ],
       "policies": [
+        "audit",
         "bsa",
         "cash",
+        "fair-lending",
         "information-security",
         "internal-controls",
         "investment",
+        "lending",
+        "liquidity",
         "member",
         "privacy",
         "record-retention",
         "reimbursement-insurance-indemnification",
+        "shared-controls",
         "truth-in-savings"
       ]
     },
@@ -20103,26 +20122,57 @@
     },
     "record.retention.expired": {
       "controls": [
-        "CP-12",
-        "FL-12",
-        "IP-15",
+        "CA-12",
         "IS-07",
         "IS-14",
-        "LP-09",
-        "LQ-15",
         "RR-03",
         "RR-07",
         "TIS-09"
       ],
       "policies": [
         "cash",
+        "information-security",
+        "record-retention",
+        "truth-in-savings"
+      ]
+    },
+    "record.retention.expires_at": {
+      "controls": [
+        "BSA-03",
+        "BSA-19",
+        "BSA-21",
+        "CA-12",
+        "FL-12",
+        "PR-08",
+        "RR-01",
+        "RR-03",
+        "RR-07",
+        "RR-11",
+        "SC-02",
+        "TIS-09"
+      ],
+      "policies": [
+        "audit",
+        "bsa",
+        "cash",
         "fair-lending",
         "information-security",
+        "internal-controls",
         "investment",
         "lending",
         "liquidity",
+        "privacy",
         "record-retention",
+        "shared-controls",
         "truth-in-savings"
+      ]
+    },
+    "record.retention.timer": {
+      "controls": [
+        "IS-18"
+      ],
+      "policies": [
+        "information-security"
       ]
     },
     "record.retention_anchor": {
@@ -20143,7 +20193,7 @@
     "record.retention_class": {
       "controls": [
         "BSA-21",
-        "CP-12",
+        "CA-12",
         "IC-08",
         "IS-07",
         "IS-14",
@@ -20152,15 +20202,22 @@
         "RR-03",
         "RR-07",
         "RR-11",
+        "SC-02",
         "TIS-09"
       ],
       "policies": [
+        "audit",
         "bsa",
         "cash",
+        "fair-lending",
         "information-security",
         "internal-controls",
+        "investment",
+        "lending",
+        "liquidity",
         "privacy",
         "record-retention",
+        "shared-controls",
         "truth-in-savings"
       ]
     },
@@ -20168,7 +20225,7 @@
       "controls": [
         "BSA-03",
         "BSA-21",
-        "CP-12",
+        "CA-12",
         "FL-12",
         "IC-08",
         "IS-18",
@@ -20187,41 +20244,6 @@
         "record-retention",
         "reimbursement-insurance-indemnification",
         "truth-in-savings"
-      ]
-    },
-    "record.retention_expires_at": {
-      "controls": [
-        "BSA-03",
-        "BSA-19",
-        "BSA-21",
-        "CP-12",
-        "FL-12",
-        "IC-08",
-        "LQ-15",
-        "PR-08",
-        "RR-01",
-        "RR-03",
-        "RR-07",
-        "RR-11",
-        "TIS-09"
-      ],
-      "policies": [
-        "bsa",
-        "cash",
-        "fair-lending",
-        "internal-controls",
-        "liquidity",
-        "privacy",
-        "record-retention",
-        "truth-in-savings"
-      ]
-    },
-    "record.retention_timer": {
-      "controls": [
-        "IS-18"
-      ],
-      "policies": [
-        "information-security"
       ]
     },
     "record.storage_medium": {
@@ -20250,7 +20272,7 @@
         "record-retention"
       ]
     },
-    "records.annual_review_due_at": {
+    "records.annual.review.due_at": {
       "controls": [
         "RR-04",
         "RR-09",
@@ -20358,8 +20380,8 @@
     },
     "records_package.completed": {
       "controls": [
-        "CP-09",
-        "CP-12",
+        "CA-09",
+        "CA-12",
         "RS-08"
       ],
       "policies": [
@@ -20485,7 +20507,7 @@
         "information-security"
       ]
     },
-    "redflag.review_due_at": {
+    "redflag.review.due_at": {
       "controls": [
         "IS-10"
       ],
@@ -20549,6 +20571,14 @@
         "member"
       ]
     },
+    "regulation.inventory.review.due_at": {
+      "controls": [
+        "CM-02"
+      ],
+      "policies": [
+        "compliance"
+      ]
+    },
     "regulation.inventory.reviewed": {
       "controls": [
         "CM-02"
@@ -20558,14 +20588,6 @@
       ]
     },
     "regulation.inventory.updated": {
-      "controls": [
-        "CM-02"
-      ],
-      "policies": [
-        "compliance"
-      ]
-    },
-    "regulation.inventory_review_due_at": {
       "controls": [
         "CM-02"
       ],
@@ -20601,7 +20623,7 @@
         "compliance"
       ]
     },
-    "regulator.contact_verification_due": {
+    "regulator.contact.verification.due": {
       "controls": [
         "LQ-13"
       ],
@@ -20638,12 +20660,10 @@
     },
     "regulator.ncua.notified": {
       "controls": [
-        "BC-11",
-        "EC-10"
+        "BC-11"
       ],
       "policies": [
-        "business-continuity-plan",
-        "e-commerce"
+        "business-continuity-plan"
       ]
     },
     "regulator.request.received": {
@@ -20664,15 +20684,7 @@
         "liquidity"
       ]
     },
-    "regulator.response.sent": {
-      "controls": [
-        "LQ-13"
-      ],
-      "policies": [
-        "liquidity"
-      ]
-    },
-    "regulator.response_due_at": {
+    "regulator.response.due_at": {
       "controls": [
         "BSA-11",
         "LQ-13"
@@ -20682,7 +20694,7 @@
         "liquidity"
       ]
     },
-    "regulator.verification_due_at": {
+    "regulator.response.sent": {
       "controls": [
         "LQ-13"
       ],
@@ -20690,13 +20702,35 @@
         "liquidity"
       ]
     },
-    "regulatory.analysis_due_at": {
+    "regulator.verification.due_at": {
+      "controls": [
+        "LQ-13"
+      ],
+      "policies": [
+        "liquidity"
+      ]
+    },
+    "regulatory.analysis.due_at": {
       "controls": [
         "BSA-19",
         "CM-08"
       ],
       "policies": [
         "bsa",
+        "compliance"
+      ]
+    },
+    "regulatory.change.identified": {
+      "controls": [
+        "AU-05",
+        "BC-02",
+        "BSA-19",
+        "CM-02"
+      ],
+      "policies": [
+        "audit",
+        "bsa",
+        "business-continuity-plan",
         "compliance"
       ]
     },
@@ -20728,20 +20762,6 @@
         "business-continuity-plan",
         "compliance",
         "investment"
-      ]
-    },
-    "regulatory.change_identified": {
-      "controls": [
-        "AU-05",
-        "BC-02",
-        "BSA-19",
-        "CM-02"
-      ],
-      "policies": [
-        "audit",
-        "bsa",
-        "business-continuity-plan",
-        "compliance"
       ]
     },
     "regulatory.change_implemented": {
@@ -21020,6 +21040,14 @@
         "resolution"
       ]
     },
+    "resolution_policy.change.identified": {
+      "controls": [
+        "RS-10"
+      ],
+      "policies": [
+        "resolution"
+      ]
+    },
     "resolution_policy.change_description": {
       "controls": [
         "RS-10"
@@ -21028,15 +21056,7 @@
         "resolution"
       ]
     },
-    "resolution_policy.change_identified": {
-      "controls": [
-        "RS-10"
-      ],
-      "policies": [
-        "resolution"
-      ]
-    },
-    "resolution_policy.update_due_at": {
+    "resolution_policy.update.due_at": {
       "controls": [
         "RS-10"
       ],
@@ -21135,7 +21155,7 @@
         "resolution"
       ]
     },
-    "resolution_test.remediation_due_at": {
+    "resolution_test.remediation.due_at": {
       "controls": [
         "RS-09"
       ],
@@ -21151,7 +21171,7 @@
         "resolution"
       ]
     },
-    "resolution_test.report.published": {
+    "resolution_test.report.due_at": {
       "controls": [
         "RS-09"
       ],
@@ -21159,7 +21179,7 @@
         "resolution"
       ]
     },
-    "resolution_test.report_due_at": {
+    "resolution_test.report.published": {
       "controls": [
         "RS-09"
       ],
@@ -21209,7 +21229,7 @@
         "business-continuity-plan"
       ]
     },
-    "restore.point_validated": {
+    "restore.point.validated": {
       "controls": [
         "BC-07"
       ],
@@ -21265,8 +21285,7 @@
         "BSA-09",
         "BSA-10",
         "BSA-12",
-        "BSA-19",
-        "BSA-21"
+        "BSA-19"
       ],
       "policies": [
         "bsa"
@@ -21292,20 +21311,20 @@
         "information-security"
       ]
     },
+    "risk.assessment.due_at": {
+      "controls": [
+        "BSA-02"
+      ],
+      "policies": [
+        "bsa"
+      ]
+    },
     "risk.assessment.published": {
       "controls": [
         "ERM-04"
       ],
       "policies": [
         "enterprise-risk-management"
-      ]
-    },
-    "risk.assessment_due_at": {
-      "controls": [
-        "BSA-02"
-      ],
-      "policies": [
-        "bsa"
       ]
     },
     "risk.assessment_results": {
@@ -21430,7 +21449,7 @@
         "information-security"
       ]
     },
-    "risk.product_assessment.completed": {
+    "risk.product.assessment.due_at": {
       "controls": [
         "IS-02"
       ],
@@ -21438,7 +21457,7 @@
         "information-security"
       ]
     },
-    "risk.product_assessment_due_at": {
+    "risk.product_assessment.completed": {
       "controls": [
         "IS-02"
       ],
@@ -21516,7 +21535,7 @@
         "information-security"
       ]
     },
-    "risk.review_overdue": {
+    "risk.review.overdue": {
       "controls": [
         "ERM-04"
       ],
@@ -21550,7 +21569,7 @@
         "enterprise-risk-management"
       ]
     },
-    "risk_acceptance.decision_due_at": {
+    "risk_acceptance.decision.due_at": {
       "controls": [
         "ERM-07"
       ],
@@ -21559,6 +21578,14 @@
       ]
     },
     "risk_acceptance.expired": {
+      "controls": [
+        "ERM-07"
+      ],
+      "policies": [
+        "enterprise-risk-management"
+      ]
+    },
+    "risk_acceptance.expiry.warning": {
       "controls": [
         "ERM-07"
       ],
@@ -21586,14 +21613,6 @@
       "controls": [
         "ERM-07",
         "ERM-08"
-      ],
-      "policies": [
-        "enterprise-risk-management"
-      ]
-    },
-    "risk_acceptance.expiry_warning": {
-      "controls": [
-        "ERM-07"
       ],
       "policies": [
         "enterprise-risk-management"
@@ -21686,7 +21705,7 @@
         "enterprise-risk-management"
       ]
     },
-    "risk_appetite.review.flagged": {
+    "risk_appetite.review.due_at": {
       "controls": [
         "ERM-01"
       ],
@@ -21694,7 +21713,7 @@
         "enterprise-risk-management"
       ]
     },
-    "risk_appetite.review_due_at": {
+    "risk_appetite.review.flagged": {
       "controls": [
         "ERM-01"
       ],
@@ -21825,7 +21844,7 @@
         "enterprise-risk-management"
       ]
     },
-    "risk_breach.review_due_at": {
+    "risk_breach.review.due_at": {
       "controls": [
         "ERM-06"
       ],
@@ -21849,7 +21868,7 @@
         "enterprise-risk-management"
       ]
     },
-    "risk_breach.triage_due_at": {
+    "risk_breach.triage.due_at": {
       "controls": [
         "ERM-06"
       ],
@@ -21977,7 +21996,7 @@
         "enterprise-risk-management"
       ]
     },
-    "risk_scale.review_due_at": {
+    "risk_scale.review.due_at": {
       "controls": [
         "ERM-03"
       ],
@@ -22146,7 +22165,7 @@
         "resolution"
       ]
     },
-    "safe_mode.activation_due_at": {
+    "safe_mode.activation.due_at": {
       "controls": [
         "RS-03"
       ],
@@ -22194,7 +22213,7 @@
         "resolution"
       ]
     },
-    "safe_mode.propagation_due_at": {
+    "safe_mode.propagation.due_at": {
       "controls": [
         "RS-03"
       ],
@@ -22234,7 +22253,7 @@
         "investment"
       ]
     },
-    "safekeeping.reconciliation_due_at": {
+    "safekeeping.reconciliation.due_at": {
       "controls": [
         "IP-08"
       ],
@@ -22285,7 +22304,7 @@
     "sar.decision_no_file": {
       "controls": [
         "BSA-06",
-        "TR-08"
+        "TR-11"
       ],
       "policies": [
         "bsa",
@@ -22313,12 +22332,20 @@
         "BSA-06",
         "BSA-07",
         "IS-10",
-        "TR-08"
+        "TR-11"
       ],
       "policies": [
         "bsa",
         "information-security",
         "third-party-risk"
+      ]
+    },
+    "sar.filing.timer": {
+      "controls": [
+        "BSA-07"
+      ],
+      "policies": [
+        "bsa"
       ]
     },
     "sar.filing_id": {
@@ -22327,14 +22354,6 @@
       ],
       "policies": [
         "information-security"
-      ]
-    },
-    "sar.filing_timer": {
-      "controls": [
-        "BSA-07"
-      ],
-      "policies": [
-        "bsa"
       ]
     },
     "sar.narrative": {
@@ -22412,9 +22431,9 @@
         "resolution"
       ]
     },
-    "scope_registry.attestation_due": {
+    "scope_registry.attestation.due": {
       "controls": [
-        "CP-02",
+        "CA-02",
         "RS-01"
       ],
       "policies": [
@@ -22424,7 +22443,7 @@
     },
     "scope_registry.attested": {
       "controls": [
-        "CP-02",
+        "CA-02",
         "RS-01"
       ],
       "policies": [
@@ -22434,7 +22453,7 @@
     },
     "scope_registry.change.detected": {
       "controls": [
-        "CP-02",
+        "CA-02",
         "RS-01"
       ],
       "policies": [
@@ -22453,7 +22472,7 @@
     "scope_registry.entry.updated": {
       "controls": [
         "BC-03",
-        "CP-02",
+        "CA-02",
         "RS-01"
       ],
       "policies": [
@@ -22478,7 +22497,7 @@
         "resolution"
       ]
     },
-    "scope_registry.publish_due_at": {
+    "scope_registry.publish.due_at": {
       "controls": [
         "RS-01"
       ],
@@ -22488,7 +22507,7 @@
     },
     "scope_registry.published": {
       "controls": [
-        "CP-02",
+        "CA-02",
         "RS-01"
       ],
       "policies": [
@@ -22496,7 +22515,7 @@
         "resolution"
       ]
     },
-    "scope_registry.update_due_at": {
+    "scope_registry.update.due_at": {
       "controls": [
         "RS-01"
       ],
@@ -22506,7 +22525,7 @@
     },
     "scope_registry.version.approved": {
       "controls": [
-        "CP-02",
+        "CA-02",
         "RS-01"
       ],
       "policies": [
@@ -22516,7 +22535,7 @@
     },
     "scope_registry.version_id": {
       "controls": [
-        "CP-02",
+        "CA-02",
         "RS-01",
         "RS-03",
         "RS-07",
@@ -22527,6 +22546,14 @@
         "resolution"
       ]
     },
+    "security.board.report.due_at": {
+      "controls": [
+        "IS-01"
+      ],
+      "policies": [
+        "information-security"
+      ]
+    },
     "security.board_report.issued": {
       "controls": [
         "IS-01"
@@ -22535,15 +22562,7 @@
         "information-security"
       ]
     },
-    "security.board_report_due_at": {
-      "controls": [
-        "IS-01"
-      ],
-      "policies": [
-        "information-security"
-      ]
-    },
-    "security.downgrade.reviewed": {
+    "security.downgrade.review.due_at": {
       "controls": [
         "IP-05"
       ],
@@ -22551,7 +22570,7 @@
         "investment"
       ]
     },
-    "security.downgrade_review_due_at": {
+    "security.downgrade.reviewed": {
       "controls": [
         "IP-05"
       ],
@@ -22567,7 +22586,7 @@
         "investment"
       ]
     },
-    "security.fair_value.updated": {
+    "security.fair_value.update.due_at": {
       "controls": [
         "IP-10"
       ],
@@ -22575,7 +22594,7 @@
         "investment"
       ]
     },
-    "security.fair_value_update_due_at": {
+    "security.fair_value.updated": {
       "controls": [
         "IP-10"
       ],
@@ -22650,7 +22669,7 @@
         "member"
       ]
     },
-    "service.first_response.sent": {
+    "service.first.response.due_at": {
       "controls": [
         "MP-09"
       ],
@@ -22658,7 +22677,7 @@
         "member"
       ]
     },
-    "service.first_response_due_at": {
+    "service.first_response.sent": {
       "controls": [
         "MP-09"
       ],
@@ -22691,7 +22710,7 @@
         "member"
       ]
     },
-    "service.resolution_due_at": {
+    "service.resolution.due_at": {
       "controls": [
         "MP-09"
       ],
@@ -22725,6 +22744,16 @@
         "information-security"
       ]
     },
+    "siem.alert.review.due_at": {
+      "controls": [
+        "EC-09",
+        "IS-14"
+      ],
+      "policies": [
+        "e-commerce",
+        "information-security"
+      ]
+    },
     "siem.alert_critical": {
       "controls": [
         "EC-09",
@@ -22736,16 +22765,6 @@
       ]
     },
     "siem.alert_detail": {
-      "controls": [
-        "EC-09",
-        "IS-14"
-      ],
-      "policies": [
-        "e-commerce",
-        "information-security"
-      ]
-    },
-    "siem.alert_review_due_at": {
       "controls": [
         "EC-09",
         "IS-14"
@@ -22791,7 +22810,7 @@
         "information-security"
       ]
     },
-    "site.capacity_test_due": {
+    "site.capacity.test.due": {
       "controls": [
         "BC-08"
       ],
@@ -22799,7 +22818,7 @@
         "business-continuity-plan"
       ]
     },
-    "site.capacity_validated": {
+    "site.capacity.validated": {
       "controls": [
         "BC-08"
       ],
@@ -22825,26 +22844,38 @@
     },
     "sitrep.cadence_timer": {
       "controls": [
-        "BC-06"
+        "BC-06",
+        "SC-03"
       ],
       "policies": [
-        "business-continuity-plan"
+        "business-continuity-plan",
+        "e-commerce",
+        "information-security",
+        "shared-controls"
       ]
     },
     "sitrep.issued": {
       "controls": [
-        "BC-06"
+        "BC-06",
+        "SC-03"
       ],
       "policies": [
-        "business-continuity-plan"
+        "business-continuity-plan",
+        "e-commerce",
+        "information-security",
+        "shared-controls"
       ]
     },
     "sitrep.v1_timer": {
       "controls": [
-        "BC-06"
+        "BC-06",
+        "SC-03"
       ],
       "policies": [
-        "business-continuity-plan"
+        "business-continuity-plan",
+        "e-commerce",
+        "information-security",
+        "shared-controls"
       ]
     },
     "socialmedia.approver": {
@@ -22988,7 +23019,7 @@
         "investment"
       ]
     },
-    "sod.grant_blocked": {
+    "sod.grant.blocked": {
       "controls": [
         "IC-02"
       ],
@@ -23006,7 +23037,7 @@
         "investment"
       ]
     },
-    "sod.review_timer": {
+    "sod.review.timer": {
       "controls": [
         "IC-02"
       ],
@@ -23032,7 +23063,7 @@
         "investment"
       ]
     },
-    "staffing.activation_timer": {
+    "staffing.activation.timer": {
       "controls": [
         "BC-12"
       ],
@@ -23048,7 +23079,7 @@
         "business-continuity-plan"
       ]
     },
-    "staffing.readiness_review_due": {
+    "staffing.readiness.review.due": {
       "controls": [
         "BC-12"
       ],
@@ -23363,7 +23394,7 @@
     },
     "supervisory.count_results.delivered": {
       "controls": [
-        "CP-09"
+        "CA-09"
       ],
       "policies": [
         "cash"
@@ -23437,7 +23468,7 @@
         "enterprise-risk-management"
       ]
     },
-    "taxonomy.review_due_at": {
+    "taxonomy.review.due_at": {
       "controls": [
         "ERM-02"
       ],
@@ -23470,7 +23501,7 @@
         "enterprise-risk-management"
       ]
     },
-    "tdr.quarterly_review.completed": {
+    "tdr.quarterly.review.due": {
       "controls": [
         "CO-04"
       ],
@@ -23478,7 +23509,7 @@
         "collections"
       ]
     },
-    "tdr.quarterly_review_due": {
+    "tdr.quarterly_review.completed": {
       "controls": [
         "CO-04"
       ],
@@ -23502,7 +23533,7 @@
         "business-continuity-plan"
       ]
     },
-    "threat_register.refresh_due": {
+    "threat_register.refresh.due": {
       "controls": [
         "BC-02"
       ],
@@ -23558,12 +23589,22 @@
         "e-commerce"
       ]
     },
-    "tls.assessment_due": {
+    "tls.assessment.due": {
       "controls": [
         "EC-06"
       ],
       "policies": [
         "e-commerce"
+      ]
+    },
+    "tls.certificate.expiry.due": {
+      "controls": [
+        "EC-06",
+        "IS-07"
+      ],
+      "policies": [
+        "e-commerce",
+        "information-security"
       ]
     },
     "tls.certificate.renewed": {
@@ -23577,16 +23618,6 @@
       ]
     },
     "tls.certificate_expires_at": {
-      "controls": [
-        "EC-06",
-        "IS-07"
-      ],
-      "policies": [
-        "e-commerce",
-        "information-security"
-      ]
-    },
-    "tls.certificate_expiry_due": {
       "controls": [
         "EC-06",
         "IS-07"
@@ -23724,7 +23755,7 @@
         "investment"
       ]
     },
-    "trade.intermediary_blocked": {
+    "trade.intermediary.blocked": {
       "controls": [
         "IP-08"
       ],
@@ -23740,7 +23771,7 @@
         "investment"
       ]
     },
-    "trade.limit_blocked": {
+    "trade.limit.blocked": {
       "controls": [
         "IP-02",
         "IP-03",
@@ -23794,7 +23825,7 @@
         "investment"
       ]
     },
-    "trade.reconciliation_due_at": {
+    "trade.reconciliation.due_at": {
       "controls": [
         "IP-14"
       ],
@@ -23810,7 +23841,7 @@
         "investment"
       ]
     },
-    "trade.sod_blocked": {
+    "trade.sod.blocked": {
       "controls": [
         "IP-14"
       ],
@@ -23853,8 +23884,8 @@
     "training.annual.assigned": {
       "controls": [
         "BSA-15",
+        "CA-11",
         "CM-05",
-        "CP-11",
         "DF-01",
         "DF-10",
         "EPS-09",
@@ -23880,8 +23911,8 @@
     "training.annual_cycle.opened": {
       "controls": [
         "BSA-15",
+        "CA-11",
         "CM-05",
-        "CP-11",
         "DF-01",
         "DF-10",
         "FL-11",
@@ -23912,8 +23943,8 @@
       "controls": [
         "BA-08",
         "BSA-15",
+        "CA-11",
         "CM-05",
-        "CP-11",
         "DF-01",
         "DF-10",
         "EC-12",
@@ -23948,7 +23979,7 @@
     "training.assessment_score": {
       "controls": [
         "BSA-15",
-        "CP-11",
+        "CA-11",
         "DF-01",
         "DF-10",
         "EC-12",
@@ -23994,9 +24025,9 @@
       "controls": [
         "BA-08",
         "BSA-15",
+        "CA-11",
         "CM-05",
         "CM-08",
-        "CP-11",
         "EC-12",
         "EPS-09",
         "FL-11",
@@ -24070,11 +24101,27 @@
         "truth-in-savings"
       ]
     },
-    "training.completion.recorded": {
+    "training.completion.due_at": {
       "controls": [
         "BSA-15",
         "CM-05",
-        "CP-11",
+        "DF-01",
+        "EC-12",
+        "TIS-10"
+      ],
+      "policies": [
+        "bsa",
+        "compliance",
+        "director-fiduciary-duties",
+        "e-commerce",
+        "truth-in-savings"
+      ]
+    },
+    "training.completion.recorded": {
+      "controls": [
+        "BSA-15",
+        "CA-11",
+        "CM-05",
         "DF-01",
         "DF-10",
         "EC-12",
@@ -24095,27 +24142,11 @@
         "truth-in-savings"
       ]
     },
-    "training.completion_due_at": {
-      "controls": [
-        "BSA-15",
-        "CM-05",
-        "DF-01",
-        "EC-12",
-        "TIS-10"
-      ],
-      "policies": [
-        "bsa",
-        "compliance",
-        "director-fiduciary-duties",
-        "e-commerce",
-        "truth-in-savings"
-      ]
-    },
     "training.completion_status": {
       "controls": [
         "BSA-15",
+        "CA-11",
         "CM-01",
-        "CP-11",
         "DF-01",
         "EC-12",
         "FL-11",
@@ -24143,7 +24174,7 @@
     },
     "training.content_version": {
       "controls": [
-        "CP-11",
+        "CA-11",
         "FL-11"
       ],
       "policies": [
@@ -24153,9 +24184,9 @@
     },
     "training.coverage_pct": {
       "controls": [
+        "CA-12",
         "CM-01",
         "CM-05",
-        "CP-12",
         "FL-11"
       ],
       "policies": [
@@ -24190,8 +24221,8 @@
     "training.hire_date": {
       "controls": [
         "BSA-15",
+        "CA-11",
         "CM-05",
-        "CP-11",
         "DF-01",
         "FL-11",
         "IS-17",
@@ -24209,7 +24240,7 @@
     },
     "training.initial.completed": {
       "controls": [
-        "CP-11"
+        "CA-11"
       ],
       "policies": [
         "cash"
@@ -24225,8 +24256,8 @@
     },
     "training.module_id": {
       "controls": [
+        "CA-11",
         "CM-05",
-        "CP-11",
         "DF-01",
         "DF-10",
         "EC-12",
@@ -24255,7 +24286,7 @@
     "training.newhire_due_at": {
       "controls": [
         "BSA-15",
-        "CP-11",
+        "CA-11",
         "DF-01",
         "EC-12",
         "EPS-09",
@@ -24284,7 +24315,7 @@
         "information-security"
       ]
     },
-    "training.onboarding_due_at": {
+    "training.onboarding.due_at": {
       "controls": [
         "CM-05",
         "IS-17",
@@ -24298,7 +24329,7 @@
     },
     "training.proficiency.failed": {
       "controls": [
-        "CP-11"
+        "CA-11"
       ],
       "policies": [
         "cash"
@@ -24314,8 +24345,8 @@
     },
     "training.refresher.completed": {
       "controls": [
+        "CA-11",
         "CM-05",
-        "CP-11",
         "IS-17"
       ],
       "policies": [
@@ -24334,9 +24365,9 @@
     },
     "training.remedial.assigned": {
       "controls": [
+        "CA-11",
         "CM-05",
         "CM-06",
-        "CP-11",
         "IS-17"
       ],
       "policies": [
@@ -24358,7 +24389,7 @@
     "training.required_curriculum": {
       "controls": [
         "BA-08",
-        "CP-11",
+        "CA-11",
         "EC-12",
         "IP-16",
         "IS-17"
@@ -24374,8 +24405,8 @@
     "training.role_curriculum": {
       "controls": [
         "BSA-15",
+        "CA-11",
         "CM-05",
-        "CP-11",
         "FL-11",
         "IP-16",
         "IS-17",
@@ -24501,7 +24532,7 @@
     },
     "treasury.invest_excess.notified": {
       "controls": [
-        "CP-03"
+        "CA-03"
       ],
       "policies": [
         "cash"
@@ -24546,7 +24577,7 @@
     },
     "user.role": {
       "controls": [
-        "CP-11",
+        "CA-11",
         "EC-02",
         "EC-12",
         "EPS-09",
@@ -24664,7 +24695,7 @@
         "privacy"
       ]
     },
-    "vendor.annual_review_due": {
+    "vendor.annual.review.due": {
       "controls": [
         "BSA-20"
       ],
@@ -24672,7 +24703,7 @@
         "bsa"
       ]
     },
-    "vendor.annual_review_due_at": {
+    "vendor.annual.review.due_at": {
       "controls": [
         "FL-09",
         "IS-11",
@@ -24692,6 +24723,14 @@
         "business-continuity-plan"
       ]
     },
+    "vendor.board.report.due": {
+      "controls": [
+        "TR-07"
+      ],
+      "policies": [
+        "third-party-risk"
+      ]
+    },
     "vendor.board_approval.recorded": {
       "controls": [
         "TR-01"
@@ -24703,14 +24742,6 @@
     "vendor.board_report.delivered": {
       "controls": [
         "TR-06",
-        "TR-07"
-      ],
-      "policies": [
-        "third-party-risk"
-      ]
-    },
-    "vendor.board_report_due": {
-      "controls": [
         "TR-07"
       ],
       "policies": [
@@ -24825,7 +24856,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.clause_library.updated": {
+    "vendor.clause_library.review.due": {
       "controls": [
         "TR-05"
       ],
@@ -24833,7 +24864,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.clause_library_review_due": {
+    "vendor.clause_library.updated": {
       "controls": [
         "TR-05"
       ],
@@ -24920,6 +24951,14 @@
         "privacy"
       ]
     },
+    "vendor.core.review.due": {
+      "controls": [
+        "TR-06"
+      ],
+      "policies": [
+        "third-party-risk"
+      ]
+    },
     "vendor.core_function.flagged": {
       "controls": [
         "TR-03"
@@ -24946,14 +24985,6 @@
       ]
     },
     "vendor.core_review.completed": {
-      "controls": [
-        "TR-06"
-      ],
-      "policies": [
-        "third-party-risk"
-      ]
-    },
-    "vendor.core_review_due": {
       "controls": [
         "TR-06"
       ],
@@ -25060,6 +25091,14 @@
         "information-security"
       ]
     },
+    "vendor.dr.attestation.due": {
+      "controls": [
+        "EC-11"
+      ],
+      "policies": [
+        "e-commerce"
+      ]
+    },
     "vendor.dr.confirmed": {
       "controls": [
         "BC-14",
@@ -25067,14 +25106,6 @@
       ],
       "policies": [
         "business-continuity-plan",
-        "e-commerce"
-      ]
-    },
-    "vendor.dr_attestation_due": {
-      "controls": [
-        "EC-11"
-      ],
-      "policies": [
         "e-commerce"
       ]
     },
@@ -25128,7 +25159,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.edd_refresh_due": {
+    "vendor.edd.refresh.due": {
       "controls": [
         "TR-04"
       ],
@@ -25144,7 +25175,7 @@
         "fair-lending"
       ]
     },
-    "vendor.evidence_refreshed": {
+    "vendor.evidence.refreshed": {
       "controls": [
         "BC-14"
       ],
@@ -25178,6 +25209,22 @@
         "business-continuity-plan"
       ]
     },
+    "vendor.exit.plan.due": {
+      "controls": [
+        "TR-09"
+      ],
+      "policies": [
+        "third-party-risk"
+      ]
+    },
+    "vendor.exit.test.due": {
+      "controls": [
+        "TR-06"
+      ],
+      "policies": [
+        "third-party-risk"
+      ]
+    },
     "vendor.exit_plan.approved": {
       "controls": [
         "TR-09"
@@ -25186,7 +25233,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.exit_plan_due": {
+    "vendor.exit_plan.refreshed": {
       "controls": [
         "TR-09"
       ],
@@ -25205,23 +25252,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.exit_plan_refreshed": {
-      "controls": [
-        "TR-09"
-      ],
-      "policies": [
-        "third-party-risk"
-      ]
-    },
     "vendor.exit_test.completed": {
-      "controls": [
-        "TR-06"
-      ],
-      "policies": [
-        "third-party-risk"
-      ]
-    },
-    "vendor.exit_test_due": {
       "controls": [
         "TR-06"
       ],
@@ -25309,6 +25340,14 @@
         "privacy"
       ]
     },
+    "vendor.governance.review.due": {
+      "controls": [
+        "TR-01"
+      ],
+      "policies": [
+        "third-party-risk"
+      ]
+    },
     "vendor.governance_map": {
       "controls": [
         "TR-01"
@@ -25325,18 +25364,10 @@
         "third-party-risk"
       ]
     },
-    "vendor.governance_review_due": {
-      "controls": [
-        "TR-01"
-      ],
-      "policies": [
-        "third-party-risk"
-      ]
-    },
     "vendor.id": {
       "controls": [
-        "BC-10",
         "BC-14",
+        "BC-15",
         "PR-03",
         "PR-07"
       ],
@@ -25355,12 +25386,12 @@
     },
     "vendor.incident.logged": {
       "controls": [
-        "BC-10",
         "BC-14",
+        "BC-15",
         "BSA-20",
         "IS-11",
         "PR-07",
-        "TR-08"
+        "TR-11"
       ],
       "policies": [
         "bsa",
@@ -25372,16 +25403,26 @@
     },
     "vendor.incident.reported": {
       "controls": [
-        "TR-08"
+        "TR-11"
       ],
       "policies": [
         "third-party-risk"
       ]
     },
+    "vendor.incident.triage.due": {
+      "controls": [
+        "IS-11",
+        "TR-11"
+      ],
+      "policies": [
+        "information-security",
+        "third-party-risk"
+      ]
+    },
     "vendor.incident_containment_status": {
       "controls": [
-        "BC-10",
-        "TR-08"
+        "BC-15",
+        "TR-11"
       ],
       "policies": [
         "business-continuity-plan",
@@ -25390,7 +25431,7 @@
     },
     "vendor.incident_history": {
       "controls": [
-        "TR-08"
+        "TR-11"
       ],
       "policies": [
         "third-party-risk"
@@ -25398,7 +25439,7 @@
     },
     "vendor.incident_member_count": {
       "controls": [
-        "TR-08"
+        "TR-11"
       ],
       "policies": [
         "third-party-risk"
@@ -25406,9 +25447,9 @@
     },
     "vendor.incident_scope": {
       "controls": [
-        "BC-10",
+        "BC-15",
         "IS-11",
-        "TR-08"
+        "TR-11"
       ],
       "policies": [
         "business-continuity-plan",
@@ -25418,21 +25459,11 @@
     },
     "vendor.incident_tracks_dispatched": {
       "controls": [
-        "BC-10",
-        "TR-08"
+        "BC-15",
+        "TR-11"
       ],
       "policies": [
         "business-continuity-plan",
-        "third-party-risk"
-      ]
-    },
-    "vendor.incident_triage_due": {
-      "controls": [
-        "IS-11",
-        "TR-08"
-      ],
-      "policies": [
-        "information-security",
         "third-party-risk"
       ]
     },
@@ -25452,7 +25483,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.inventory_id": {
+    "vendor.inventory.reconciliation.due": {
       "controls": [
         "TR-02"
       ],
@@ -25460,7 +25491,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.inventory_reconciliation_due": {
+    "vendor.inventory_id": {
       "controls": [
         "TR-02"
       ],
@@ -25487,7 +25518,7 @@
     "vendor.issue_severity": {
       "controls": [
         "TR-07",
-        "TR-08"
+        "TR-11"
       ],
       "policies": [
         "third-party-risk"
@@ -25574,7 +25605,7 @@
         "business-continuity-plan"
       ]
     },
-    "vendor.monitoring_alert": {
+    "vendor.monitoring.alert": {
       "controls": [
         "BSA-20",
         "PR-07"
@@ -25584,7 +25615,7 @@
         "privacy"
       ]
     },
-    "vendor.monitoring_review.completed": {
+    "vendor.monitoring.review.due": {
       "controls": [
         "TR-07"
       ],
@@ -25592,7 +25623,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.monitoring_review_due": {
+    "vendor.monitoring_review.completed": {
       "controls": [
         "TR-07"
       ],
@@ -25648,7 +25679,7 @@
         "privacy"
       ]
     },
-    "vendor.privacy_blocked": {
+    "vendor.privacy.blocked": {
       "controls": [
         "PR-07"
       ],
@@ -25656,7 +25687,7 @@
         "privacy"
       ]
     },
-    "vendor.program_audit.completed": {
+    "vendor.program.audit.due": {
       "controls": [
         "TR-01"
       ],
@@ -25664,7 +25695,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.program_audit_due": {
+    "vendor.program_audit.completed": {
       "controls": [
         "TR-01"
       ],
@@ -25685,6 +25716,14 @@
       ]
     },
     "vendor.provisional.flagged": {
+      "controls": [
+        "TR-03"
+      ],
+      "policies": [
+        "third-party-risk"
+      ]
+    },
+    "vendor.provisional.review.due": {
       "controls": [
         "TR-03"
       ],
@@ -25716,15 +25755,15 @@
         "third-party-risk"
       ]
     },
-    "vendor.provisional_review_due": {
+    "vendor.raci.assigned": {
       "controls": [
-        "TR-03"
+        "TR-10"
       ],
       "policies": [
         "third-party-risk"
       ]
     },
-    "vendor.raci.assigned": {
+    "vendor.raci.review.due": {
       "controls": [
         "TR-10"
       ],
@@ -25740,14 +25779,6 @@
         "third-party-risk"
       ]
     },
-    "vendor.raci_review_due": {
-      "controls": [
-        "TR-10"
-      ],
-      "policies": [
-        "third-party-risk"
-      ]
-    },
     "vendor.reconciliation.completed": {
       "controls": [
         "TR-02"
@@ -25756,7 +25787,7 @@
         "third-party-risk"
       ]
     },
-    "vendor.remediation_due": {
+    "vendor.remediation.due": {
       "controls": [
         "FL-09",
         "TR-07"
@@ -25898,6 +25929,22 @@
         "privacy"
       ]
     },
+    "verification.biometric.declined": {
+      "controls": [
+        "PR-16"
+      ],
+      "policies": [
+        "privacy"
+      ]
+    },
+    "verification.biometric.purge.due_at": {
+      "controls": [
+        "PR-16"
+      ],
+      "policies": [
+        "privacy"
+      ]
+    },
     "verification.biometric.started": {
       "controls": [
         "PR-16"
@@ -25907,22 +25954,6 @@
       ]
     },
     "verification.biometric_consent_id": {
-      "controls": [
-        "PR-16"
-      ],
-      "policies": [
-        "privacy"
-      ]
-    },
-    "verification.biometric_declined": {
-      "controls": [
-        "PR-16"
-      ],
-      "policies": [
-        "privacy"
-      ]
-    },
-    "verification.biometric_purge_due_at": {
       "controls": [
         "PR-16"
       ],
@@ -26081,7 +26112,7 @@
         "information-security"
       ]
     },
-    "vuln.remediation_due_at": {
+    "vuln.remediation.due_at": {
       "controls": [
         "EC-09",
         "IS-05"
@@ -26119,7 +26150,7 @@
         "information-security"
       ]
     },
-    "vuln.triage_due_at": {
+    "vuln.triage.due_at": {
       "controls": [
         "IS-05"
       ],
@@ -26250,7 +26281,7 @@
         "privacy"
       ]
     },
-    "wholesale.compute_due_at": {
+    "wholesale.compute.due_at": {
       "controls": [
         "LQ-17"
       ],
@@ -26307,7 +26338,7 @@
         "liquidity"
       ]
     },
-    "wholesale.monthly_review_due": {
+    "wholesale.monthly.review.due": {
       "controls": [
         "LQ-17"
       ],
@@ -26370,7 +26401,7 @@
         "bsa"
       ]
     },
-    "wire_transfer.record_retained": {
+    "wire_transfer.record.retained": {
       "controls": [
         "BSA-10"
       ],

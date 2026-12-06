@@ -1,7 +1,7 @@
 {
  "note": "Spec-vs-migrations divergence inherited at gate creation. The gate fails on NEW findings only. Shrink this; never grow it by hand.",
  "generated_from": "check_schema_parity.py --update",
- "total": 466,
+ "total": 465,
  "findings": [
   "missing-in-spec: account_number.created_at",
   "missing-in-spec: account_number.updated_at",
@@ -24,7 +24,6 @@
   "missing-in-spec: card_authorization.blnk_committed_amount",
   "missing-in-spec: card_authorization.blnk_inflight_id",
   "missing-in-spec: card_authorization.blnk_reference",
-  "missing-in-spec: card_authorization.blnk_status",
   "missing-in-spec: card_authorization.created_at",
   "missing-in-spec: card_authorization.originator",
   "missing-in-spec: card_authorization.partner_id",

@@ -1,0 +1,32 @@
+{
+ "policy": "C",
+ "requirements": [
+  {
+   "id": "ofac_hold_refuses_movement",
+   "control": "BSA-05",
+   "statement": "A money movement from an account whose owner has an open OFAC sanctions hold is refused.",
+   "given": "ofac_hold",
+   "then": "refused",
+   "source": "On a potential match, the system places an automatic hold (`ofac.hold.placed`) and routes to a Sanctions Analyst for adjudication within 1 business day.",
+   "proof": {
+    "verdict": "done",
+    "rests_on": [
+     "sanctions_hold"
+    ]
+   }
+  }
+ ],
+ "not_modelled": 10,
+ "rules_with_a_source": [
+  "sanctions_hold"
+ ],
+ "rules_without": [
+  "safe_mode",
+  "freeze",
+  "daily_limit",
+  "large_movement",
+  "outbound_structuring",
+  "inbound_structuring",
+  "enough_money"
+ ]
+}

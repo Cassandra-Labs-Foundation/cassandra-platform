@@ -1,8 +1,8 @@
 # Cassandra Banking Core Architecture Decision Log
 
 **Prepared for:** Pynthia Credit Union  
-**Date:** February 20, 2026  
-**Version:** 1.1
+**Date:** December 5, 2026  
+**Version:** 1.2
 
 ---
 
@@ -182,6 +182,17 @@ Fintech calls POST /transfers
 
 **Affected Controls:** CDD (CD-01 to CD-12), BSA (BA-03, BA-04), Fair Lending (FL-01 to FL-14), Collections (LC-03)
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+object: entity  # Unified entity namespace (person/business/trust/joint discriminator).
+endpoint: GET /entities
+endpoint: POST /entities/person
+endpoint: POST /entities/business
+endpoint: POST /entities/trust
+endpoint: POST /entities/joint
+```
+
 ---
 
 ### Decision 2: Account ↔ Account Number
@@ -202,6 +213,16 @@ Account (regulatory reporting)
 **Rationale:** BaaS/FBO use case—one master account for 5300 reporting, dedicated account numbers per partner for reconciliation; transaction monitoring aggregates at Account level, attributes at Account Number level.
 
 **Affected Controls:** BSA/AML (BA-05 to BA-10), 5300 reporting, CDD (CD-06 to CD-09)
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+object: account  # Ledger account (regulatory reporting unit).
+object: account_number  # Routing/account-number pair; 1:Many to account; FBO attribution.
+events: account  # Ledger-level events (distinct from account_number.*).
+events: account_number  # Routing/external events (distinct from account.*).
+field: account_number.informational_entity_id  # FBO attribution on account number.
+```
 
 ---
 
@@ -225,6 +246,12 @@ Account (regulatory reporting)
 **Implementation:** On every Blnk transaction webhook, write to `bookkeeping_entries` table with 5300 attribution.
 
 **Rationale:** Blnk gap—no native FBO segregation or 5300 tagging; bookkeeping layer enables real-time 5300 dashboard and cross-schedule validations.
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Ledger internals. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
 
 ---
 
@@ -306,6 +333,12 @@ COMMIT;
 
 **Revisit trigger:** When the number of independent consumers exceeds what a read replica can serve, or when operational burden of partition management becomes significant.
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+events: transaction [also D21]  # Canonical transaction events (transaction.created, etc.).
+```
+
 ---
 
 ### Decision 5: Auth Model
@@ -318,6 +351,12 @@ COMMIT;
 - Internal roles (compliance_officer, etc.) handled separately
 
 **Rationale:** Simpler launch; most BaaS partners proxy requests; delegation adds complexity deferred to Phase 2.
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Auth phasing. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
 
 ---
 
@@ -345,6 +384,12 @@ CREATE TABLE idempotency_keys (
 );
 ```
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+convention: idempotency_key  # Idempotency-Key header / idempotency_keys.
+```
+
 ---
 
 ### Decision 7: State Machines
@@ -364,6 +409,15 @@ ACH Transfer:  PENDING_APPROVAL → SUBMITTED → SETTLED → RETURNED
 - Events emitted on transitions for control triggers
 
 **Rationale:** "Controls are the primitive" philosophy; state machines are dumb, intelligence in controls; avoids encoding business logic in states.
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+states: Entity = pending, active, disabled, archived
+states: Account = open, frozen, closed
+states: AccountNumber = active, disabled, canceled
+events: entity  # Entity transition events.
+```
 
 ---
 
@@ -385,6 +439,15 @@ Partner Request → PENDING_APPROVAL → Control Engine → SUBMITTED → SETTLE
 
 **Response includes:** `effective_date`, `expected_settlement`, `window` (standard/same_day), `control_results`
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+object: ach_transfer  # Semi-transparent ACH with explicit approval.
+states: AchTransfer = pending_approval, submitted, settled, returned, rejected, canceled
+endpoint: GET /transfers [also D16]  # Instance plane: transfer collection (book/internal).
+endpoint: POST /transfers  # Instance plane: create transfer.
+```
+
 ---
 
 ### Decision 9: Wire Transfer
@@ -402,6 +465,13 @@ PENDING_APPROVAL → SUBMITTED → COMPLETED
 ```
 
 **Return request reasons:** `FRAUD`, `DUPLICATE`, `INCORRECT_AMOUNT`, `INCORRECT_BENEFICIARY`
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+object: wire_transfer  # Domestic Fed wire with return requests.
+states: WireTransfer = pending_approval, submitted, completed, return_requested, returned, rejected, canceled
+```
 
 ---
 
@@ -429,6 +499,12 @@ interface CardProcessorAdapter {
 }
 ```
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+object: card  # BIN-sponsored issued card.
+```
+
 ---
 
 ### Decision 11: KYC/KYB
@@ -447,6 +523,12 @@ partner:
 ```
 
 **Flow:** Partner verifies with their KYC → sends attestation to Cassandra → control engine evaluates trust level → always run OFAC regardless.
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: KYC provider choice. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
 
 ---
 
@@ -480,6 +562,13 @@ partner:
 }
 ```
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+convention: request_id  # Increase-style error correlation id.
+convention: doc_url  # Increase-style error doc link.
+```
+
 ---
 
 ### Decision 13: API Versioning
@@ -491,6 +580,12 @@ partner:
 - Breaking changes increment MAJOR with migration notice
 - Response header: `X-API-Version: 2.1.3`
 - Programmatic changelog endpoint: `GET /changelog`
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+todo: Nobody has decided what API versioning requires of the spec.
+```
 
 ---
 
@@ -515,6 +610,12 @@ X-RateLimit-Tier: write
 X-RateLimit-Warning: approaching_limit  # at 80%
 ```
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Rate limits. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
+
 ---
 
 ### Decision 15: Webhook Delivery
@@ -526,6 +627,12 @@ X-RateLimit-Warning: approaching_limit  # at 80%
 **After 24 hours:** Drop event, alert partner, provide backfill endpoint `GET /events?after=...&before=...`
 
 **Signature:** `X-Cassandra-Signature: t=1706043600,v1=<hmac-sha256>`
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+endpoint: GET /events  # Event backfill/list (append-only log).
+```
 
 ---
 
@@ -545,6 +652,12 @@ X-RateLimit-Warning: approaching_limit  # at 80%
     "limit": 100
   }
 }
+```
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+convention: next_after  # Transparent cursor pagination.
 ```
 
 ---
@@ -573,6 +686,22 @@ POST /sandbox/simulate/card/authorize
 POST /sandbox/simulate/card/settle
 POST /sandbox/simulate/time/advance
 POST /sandbox/reset
+```
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+endpoint: POST /sandbox/simulate/kyc/approve
+endpoint: POST /sandbox/simulate/kyc/deny
+endpoint: POST /sandbox/simulate/ach/receive
+endpoint: POST /sandbox/simulate/ach/settle
+endpoint: POST /sandbox/simulate/ach/return
+endpoint: POST /sandbox/simulate/wire/receive
+endpoint: POST /sandbox/simulate/wire/settle
+endpoint: POST /sandbox/simulate/card/authorize
+endpoint: POST /sandbox/simulate/card/settle
+endpoint: POST /sandbox/simulate/time/advance
+endpoint: POST /sandbox/reset
 ```
 
 ---
@@ -608,6 +737,12 @@ DuckDB (analytical layer)
 
 **Rationale:** Limits blast radius (fintech issues don't affect others), simplifies compliance isolation, enables per-fintech scaling. Blnk Deploy becomes a pure ledger service — all intelligence (controls, analytics, reporting, compliance) runs against your own data in Supabase.
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
+
 ---
 
 ### Decision 19: Aggregator API Design
@@ -635,6 +770,22 @@ GET    /inbound/{instance_id}
 POST   /auth/token
 ```
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+object: fbo_position  # Aggregator FBO position (Payment Hub state).
+object: inbound_payment  # Aggregator inbound routing record.
+endpoint: POST /payments/ach/originate  # Aggregator plane.
+endpoint: POST /payments/wire/originate
+endpoint: POST /payments/wire/prepare
+endpoint: POST /payments/wire/confirm
+endpoint: POST /payments/rtp/originate
+endpoint: GET /fbo/{instance_id}/position
+endpoint: GET /fbo/{instance_id}/available_balance
+endpoint: GET /inbound/{instance_id}
+endpoint: POST /auth/token
+```
+
 ---
 
 ### Decision 20: Account Number Allocation
@@ -652,6 +803,12 @@ Position:    1  2  3  │  4  5  6  7  8  9 10 11  │ 12
 - Fintechs per credit union: 999 (001-999, 000 reserved for CU direct)
 - Accounts per fintech: 100 million
 - Total accounts per credit union: ~100 billion
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+todo: Nobody has decided what account number allocation requires of the spec beyond the D2 lines.
+```
 
 ---
 
@@ -687,6 +844,12 @@ Position:    1  2  3  │  4  5  6  7  8  9 10 11  │ 12
 
 **Storage:** Events stored in append-only PostgreSQL table at aggregator (see Decision 4). `sequence_id BIGSERIAL` provides global ordering. Consumers query by `entity_hash` for per-entity views. Monthly partitions archived to S3 as Parquet for 7-10 year BSA retention; DuckDB queries both hot partitions and cold S3 storage seamlessly.
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+object: transaction  # Canonical transaction mirror.
+```
+
 ---
 
 ### Decision 22: Control Engine Distribution
@@ -718,6 +881,12 @@ control:
       max: 50000
 ```
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+todo: The compliance_floor field binding is documented but not yet checked.
+```
+
 ---
 
 ### Decision 23: Instance-to-Instance Isolation
@@ -735,6 +904,12 @@ control:
 
 **Cross-fintech search:** Via aggregator only (which has full PII from event stream).
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
+
 ---
 
 ### Decision 24: Credit Union Admin Console
@@ -742,6 +917,12 @@ control:
 **Choice:** Deferred
 
 **Notes:** Will need to address single pane of glass vs. separate apps, instance drill-down UX, and authentication flow (aggregator as SSO provider vs. external IdP).
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Admin console. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
 
 ---
 
@@ -776,6 +957,12 @@ control:
 **Rationale:** Eliminates operational burden of managing PostgreSQL, Redis, Typesense, backup configuration, WAL archiving, and HA standby setup. Team focuses on DuckDB sync layer and application logic. Supabase is standard PostgreSQL underneath, so migration to self-managed RDS is straightforward if needed at scale.
 
 **Concern to monitor:** Supabase is designed for application backends, not financial infrastructure. Validate HA failover SLA, SOC 2 Type II compliance posture for NCUA examiners, connection limits under multiple concurrent workers, and egress bandwidth for DuckDB sync volume.
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
 
 ---
 
@@ -832,6 +1019,12 @@ CREATE TABLE bsa_alerts (
 **Rationale:** The Approver and Reporter have fundamentally different reliability requirements. Coupling them means the stricter requirement governs both. If the lookback query crashes, a single combined BSA Engine restarts from its cursor — real-time alerting reprocesses events it already handled successfully. Splitting them gives independent failure modes and prevents analytical queries from bottlenecking real-time alerting.
 
 This mirrors how BSA actually works operationally: automated screens flag suspicious activity (Approver), then analysts investigate flags in depth (Reporter).
+
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Consumer design. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
 
 ---
 
@@ -908,6 +1101,12 @@ CREATE TABLE fbo_positions (
 
 **Rationale:** Every component is independently restartable. Every consumer resumes from its last cursor. Every write is idempotent. The only shared dependency is Supabase PostgreSQL, which is managed with automatic failover. No Kafka, no message broker, no coordination between consumers.
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Consumer design. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
+
 ---
 
 ### Decision 28: Origination API Pattern
@@ -973,6 +1172,12 @@ WHERE instance_id = ?;
 
 **Rationale:** This separation is why the PostgreSQL approach works and Kafka isn't needed. The consumers are just materializing state into tables. The decision maker queries those tables with SQL. The whole system is: append events, materialize views, query views at decision time. Decision logic is testable in isolation — set up specific `fbo_positions` and `bsa_alerts` rows and verify the origination API makes the right call, without running any consumers or processing any events.
 
+**Requires** (checked on every build; see Appendix C)
+
+```requires
+none: Origination internals. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review).
+```
+
 ---
 
 ## Appendix A: BaaS Provider Patterns Adopted
@@ -1005,9 +1210,52 @@ WHERE instance_id = ?;
 
 ---
 
+## Appendix C: Requirements checked on every build
+
+Each decision above ends with a `requires` block. `scripts/gen_architecture_checklist.py` turns
+those blocks into `core/core-api-loop/prepare/architecture-spec.json` by code, with no model, so
+the same document always gives the same checklist. `scripts/check_spec_architecture.py` then holds
+`core/core-api.yaml` to it on every build.
+
+To change what the spec must do: edit the decision and its `requires` lines here, add a row to the
+revision history saying why, and run `./scripts/rebuild_artifacts.sh`. Never edit the generated
+checklist.
+
+Line kinds: `object` (a schema exists), `states` (a state machine with these states), `events` (at
+least one event under the prefix), `field`, `endpoint` (built, or declared under
+`x-proposed-paths`), `convention` (a token that appears somewhere in the spec), `none` (the decision
+asks nothing of the spec, with the reason), `todo` (requirements not written yet). `[also D16]`
+marks a line that serves a second decision.
+
+Two rules are applied by code on top of the lines, and need no line of their own: every object
+with a state machine has its list, create, read and action endpoints; and every operation
+describes its shapes (a request body for writes, a response schema).
+
+Settings for those rules:
+
+```requires-settings
+derive-endpoints: stateful  # only objects with a state machine get derived endpoints; `all` would demand them for every object
+exempt-prefix: sandbox
+exempt-prefix: payments
+exempt-prefix: fbo
+exempt-prefix: inbound
+exempt-prefix: auth
+exempt-prefix: events
+exempt-prefix: changelog
+unbuilt: Loan  # Pynthia is a narrow bank: lending is deliberately unrouted (repo CLAUDE.md, 'One standing exception'). Its derived endpoints are not required.
+unbuilt: LoanApplication  # Same exception as Loan.
+```
+
+`exempt-prefix` names first path segments that are not backed by an object (payment hub, sandbox
+simulators, aggregator reads, auth, event log, changelog). `unbuilt` names objects whose derived
+endpoints are skipped on purpose.
+
+---
+
 ## Revision History
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | January 26, 2026 | Architecture Team | Initial version with 24 decisions |
 | 1.1 | February 20, 2026 | Architecture Team | 7 amendments: Kafka → PostgreSQL event logs (Decision 4), Blnk Deploy + Supabase managed infrastructure (Decision 25), BSA Engine split into Approver + Reporter (Decision 26), four independent aggregator consumers (Decision 27), Origination API as stateless decision maker (Decision 28), updated Multi-Tenancy for new stack (Decision 18), updated Aggregator Event Schema for PostgreSQL (Decision 21). Core insight: consumers are state builders, Origination API is the decision maker. |
+| 1.2 | December 5, 2026 | Claude, approved by Lorenzo | No decision changed. Added a `requires` block to every decision and Appendix C, so the build's checklist is generated from this document. This file is the living source. |

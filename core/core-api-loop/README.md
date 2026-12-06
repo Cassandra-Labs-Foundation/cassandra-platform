@@ -35,6 +35,19 @@ best.json, moves.jsonl        inner-loop working state (gitignored)
 .regen/                       outer-loop working state: generated md + demand snapshots (gitignored)
 ```
 
+## The architecture check also runs in the build (2026-12-05)
+
+`prepare/architecture_oracle.py` is no longer used only by the loop.
+`scripts/check_spec_architecture.py --check` runs it on every build and fails on any finding not in
+the repo-root `architecture-baseline.json` (shrink-only). A required endpoint declared under
+`x-proposed-paths` counts as planned, not missing; resources under `deliberately_unbuilt_resources`
+in `prepare/architecture-spec.json` (lending) are skipped. The loop's own scorer still reports the
+spec infeasible: see `core/discussion-log.md`, 2026-12-05.
+
+`prepare/architecture-spec.json` is generated. Its source is the `requires` block under each
+decision in `core/architecture-decisions.md`, the living document (Appendix C there
+explains the line kinds). `scripts/gen_architecture_checklist.py` builds it with no model.
+
 ## Setup
 
 ```bash
@@ -266,3 +279,19 @@ hard 0 in `score-config.json`; set a provisional budget there or via
 `scripts/extract_controls.py` `EXCLUDE_PATH_PARTS` now also excludes `core-api-loop` — otherwise
 the harness's own Markdown (e.g. a generated policy staged in `.regen/`) would be miscounted as a
 policy and inflate both the demand and the repo's committed `controls.json`.
+
+## Endpoints the controls depend on are protected (2026-12-05)
+
+`prepare/endpoint_backing_oracle.py` adds a fourth violation kind to the score, `backing`: an event
+the controls cite and the endpoint code emits must be listed in `x-emits` by some operation under
+`paths:`. `x-emits` is stamped by `scripts/gen_endpoint_events.py`. Deleting an endpoint that is the
+only producer of such an event now costs one violation per event.
+
+## Self-contained runs (2026-12-05)
+
+`python3 run_isolated.py --name <label> --backend greedy|api|cli [--model <id>] --max-moves N` runs the
+inner loop in its own folder under `runs/` and never edits the live spec or commits. `run.json`
+records the model, a sha256 of every input and the start and end score, so two runs are comparable
+when their `inputs_fingerprint` matches. `python3 run_isolated.py --list` shows them side by side.
+Use this, not `run_loop.py`, for any new run.
+

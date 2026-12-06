@@ -25,3 +25,6 @@ node_modules/
 
 # Impeccable runtime cache (shared artifacts like design.json and surfaces/ are committed)
 .impeccable/hook.cache.json
+# Codex agent config (the Claude equivalent, .claude/, is ignored above)
+.agents/
+.codex/

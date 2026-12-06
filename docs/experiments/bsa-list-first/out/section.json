@@ -1,0 +1,95 @@
+{
+ "missing_duties": 31,
+ "unplaced": [],
+ "sections": {
+  "BSA-21": {
+   "duties": 4,
+   "attempts": 1,
+   "kept": true,
+   "lines_added": 4,
+   "words_added": 176
+  },
+  "BSA-10": {
+   "duties": 2,
+   "attempts": 1,
+   "kept": true,
+   "lines_added": 2,
+   "words_added": 82
+  },
+  "BSA-09": {
+   "duties": 1,
+   "attempts": 1,
+   "kept": true,
+   "lines_added": 1,
+   "words_added": 32
+  },
+  "SC-02": {
+   "duties": 2,
+   "attempts": 1,
+   "kept": true,
+   "lines_added": 2,
+   "words_added": 100
+  },
+  "BSA-11": {
+   "duties": 5,
+   "attempts": 1,
+   "kept": true,
+   "lines_added": 6,
+   "words_added": 245
+  },
+  "BSA-03": {
+   "duties": 7,
+   "attempts": 1,
+   "kept": true,
+   "lines_added": 6,
+   "words_added": 328
+  },
+  "BSA-07": {
+   "duties": 4,
+   "attempts": 1,
+   "kept": true,
+   "lines_added": 4,
+   "words_added": 291
+  },
+  "BSA-05": {
+   "duties": 6,
+   "attempts": 1,
+   "kept": true,
+   "lines_added": 6,
+   "words_added": 370
+  }
+ },
+ "assignment": {
+  "31 CFR 1010.410 p1": "BSA-21",
+  "31 CFR 1010.410 p2": "BSA-21",
+  "31 CFR 1010.410 p3": "BSA-21",
+  "31 CFR 1010.410 p4": "BSA-21",
+  "31 CFR 1010.410 p55": "BSA-10",
+  "31 CFR 1010.410 p74": "BSA-10",
+  "31 CFR 1010.415 p18": "BSA-09",
+  "31 CFR 1010.430 p1": "SC-02",
+  "31 CFR 1010.430 p2": "SC-02",
+  "31 CFR 1010.520 p14": "BSA-11",
+  "31 CFR 1010.520 p15": "BSA-11",
+  "31 CFR 1010.520 p19": "BSA-11",
+  "31 CFR 1010.540 p8": "BSA-11",
+  "31 CFR 1010.540 p12": "BSA-11",
+  "31 CFR 1020.220 p2": "BSA-03",
+  "31 CFR 1020.220 p13": "BSA-03",
+  "31 CFR 1020.220 p16": "BSA-03",
+  "31 CFR 1020.220 p22": "BSA-03",
+  "31 CFR 1020.220 p23": "BSA-03",
+  "31 CFR 1020.220 p36": "BSA-03",
+  "31 CFR 1020.220 p37": "BSA-03",
+  "31 CFR 1020.320 p2": "BSA-07",
+  "31 CFR 1020.320 p10": "BSA-07",
+  "31 CFR 1020.320 p11": "BSA-07",
+  "31 CFR 1020.320 p12": "BSA-07",
+  "31 CFR 501.601 p1": "BSA-05",
+  "31 CFR 501.603 p2": "BSA-05",
+  "31 CFR 501.603 p24": "BSA-05",
+  "31 CFR 501.603 p37": "BSA-05",
+  "31 CFR 501.603 p38": "BSA-05",
+  "31 CFR 501.603 p39": "BSA-05"
+ }
+}

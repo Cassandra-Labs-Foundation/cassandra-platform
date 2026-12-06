@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cassandra Explorer</title>
+<link rel="stylesheet" href="ladder.css">
+</head>
+<body>
+<div class="shell">
+  <header class="mast">
+    <a class="brand" href="#/">CASSANDRA · EXPLORER</a>
+    <span class="mastright"><a href="#/runs">Where this runs</a><a href="index.html">Architecture map</a></span>
+  </header>
+  <nav class="rail" id="rail" aria-label="Levels"></nav>
+  <div class="head">
+    <nav class="crumbs" id="crumbs" aria-label="Path"></nav>
+    <p class="lvl" id="lvl"></p>
+    <h1 id="title">Loading…</h1>
+    <p class="question" id="question"></p>
+  </div>
+  <div class="work">
+    <main class="map" id="map"></main>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <footer class="foot" id="foot"></footer>
+</div>
+<script type="module" src="ladder.mjs"></script>
+</body>
+</html>
