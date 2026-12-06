@@ -49120,7 +49120,7 @@
  "pages": {
   "accounting.jsx": {
    "file": "ui/src/pages/accounting.jsx",
-   "lines": 689,
+   "lines": 693,
    "about": "src/pages/accounting.jsx The credit union's financial statements — the pro-forma's four blocks, LIVE: Statement of Financial Condition, Income Statement, Key Ratios, and Growth & Productivity. Every cell the live core can source is a real number that moves as transactions settle; every cell it cannot is shown as its regulatory TARGET or a plain \"—\", never faked and never dropped. Pure actuals — no projection overlay, no bounce to the Call Report. What the deposit ledger actually sources (and therefore what is live): - the whole liability/deposit side: member shares by product, totals; - the po",
    "ops": [
     "GET /accounts/{id}"
