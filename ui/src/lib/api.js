@@ -46,7 +46,42 @@ async function get(path, params = {}) {
  * it means the result is truncated, so callers that must not lie about
  * completeness should check `hitCap` rather than assume they saw everything.
  */
-async function getAll(path, params = {}, { pageSize = 200, cap = 5000 } = {}) {
+const BOOK_LISTS = new Set(["accounts", "entities", "transfers"]);
+
+/**
+ * A whole unfiltered list from /api/book, which walks the pages on the server
+ * and is cached by the CDN (pages/api/book/[resource].js): one request from
+ * here instead of thirty, and usually answered from the cache. `fresh` skips
+ * the cache. The rows carry `readAt`, when the server read them, which can be
+ * up to a few minutes ago for a cached answer.
+ */
+// One request per list for every caller on the page, kept for a minute:
+// the dashboard and the teller ask for the same list from several places.
+const BOOK_TTL_MS = 60_000;
+const bookCache = new Map();
+
+function getBook(path, { fresh = false } = {}) {
+  const hit = bookCache.get(path);
+  if (!fresh && hit && Date.now() - hit.at < BOOK_TTL_MS) return hit.promise;
+  const promise = readBook(path, { fresh });
+  bookCache.set(path, { at: Date.now(), promise });
+  promise.catch(() => { if (bookCache.get(path)?.promise === promise) bookCache.delete(path); });
+  return promise;
+}
+
+async function readBook(path, { fresh }) {
+  const res = await fetch(`/api/book/${path}${fresh ? "?fresh=1" : ""}`);
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.detail || body?.title || `request failed (${res.status})`);
+  const rows = body.data ?? [];
+  rows.hitCap = Boolean(body.truncated);
+  rows.readAt = body.readAt ?? null;
+  return rows;
+}
+
+async function getAll(path, params = {}, { pageSize = 200, cap = 5000, fresh = false } = {}) {
+  const unfiltered = Object.values(params).every((v) => v === undefined || v === null || v === "");
+  if (BOOK_LISTS.has(path) && unfiltered) return getBook(path, { fresh });
   const rows = [];
   const seen = new Set();
   let after;
@@ -348,13 +383,14 @@ function toAccount(account, nameByEntityId) {
  * Reading every entity turns the fallback back into the rare case it describes.
  */
 export async function fetchAccounts({ limit = 50, entityId, status } = {}) {
-  const [accountsBody, members] = await Promise.all([
-    get("accounts", { limit, entity_id: entityId, status }),
-    getAll("entities")
-      .then((rows) => rows.map(toMember))
-      .catch(() => []),
-  ]);
-  const nameByEntityId = new Map(members.map((m) => [m.id, m.name]));
+  const accountsBody = await get("accounts", { limit, entity_id: entityId, status });
+  // Only the holders of these accounts, one GET each: reading every entity
+  // (5,000+ in the demo core) to name a dozen accounts made the dashboard
+  // wait seconds for its first paint.
+  const names = await fetchEntityNames(accountsBody.data.map((a) => a.entity_id)).catch(() => ({}));
+  const nameByEntityId = new Map(
+    Object.entries(names).filter(([, e]) => e?.name).map(([id, e]) => [id, e.name]),
+  );
   return accountsBody.data.map((a) => toAccount(a, nameByEntityId));
 }
 
@@ -949,19 +985,24 @@ export async function flagEvent(payload) {
  * of 1,829 is not a balance sheet, and unlike a preview table there is no
  * reading of it that is merely incomplete rather than wrong.
  */
-export async function fetch5300Inputs() {
+export async function fetch5300Inputs({ fresh = false } = {}) {
   const [accounts, report] = await Promise.all([
     // Above the instance's size: the default 5,000 cap silently filed a
     // subset once the demo book passed 6,000 accounts. `truncated` still
     // reports a hit, and the page then sources nothing rather than a part.
-    getAll("accounts", {}, { cap: 50000 }),
+    // `fresh` skips the server's cache (a Refresh, or the ledger moved).
+    getAll("accounts", {}, { cap: 50000, fresh }),
     fetchReport5300().catch(() => null),
   ]);
 
   return {
     accounts,
     truncated: Boolean(accounts.hitCap),
-    readAt: new Date().toISOString(),
+    // When the accounts were read, which a cached answer puts in the past.
+    readAt: accounts.readAt ?? new Date().toISOString(),
+    // Read past the cache: never followed by another read for staleness,
+    // whatever the clocks say.
+    fresh,
     fboPositionCents: report?.current?.fbo_position_cents ?? null,
     memberShareCents: report?.memberShareCents ?? null,
     fboDiffCents: report?.fboDiffCents ?? null,
@@ -992,22 +1033,24 @@ export function fetchDepositBook({ fresh = false } = {}) {
   if (!fresh && depositBookCache && Date.now() - depositBookCache.at < DEPOSIT_BOOK_TTL_MS) {
     return depositBookCache.promise;
   }
-  const promise = readDepositBook();
+  const promise = readDepositBook({ fresh });
   depositBookCache = { at: Date.now(), promise };
   promise.catch(() => { depositBookCache = null; });
   return promise;
 }
 
-async function readDepositBook() {
+async function readDepositBook({ fresh = false } = {}) {
   const [entities, accounts] = await Promise.all([
-    getAll("entities", {}, { cap: 50000 }),
-    getAll("accounts", {}, { cap: 50000 }),
+    getAll("entities", {}, { cap: 50000, fresh }),
+    getAll("accounts", {}, { cap: 50000, fresh }),
   ]);
+  // The older of the two reads: the book is as of then, at the latest.
+  const times = [entities.readAt, accounts.readAt].filter(Boolean).sort();
   return {
     entities,
     accounts,
     truncated: Boolean(entities.hitCap || accounts.hitCap),
-    readAt: new Date().toISOString(),
+    readAt: times[0] ?? new Date().toISOString(),
   };
 }
 

@@ -169,6 +169,23 @@ page/component
 `src/components/live/Live.jsx` is the wrapper that renders live-vs-fallback
 states consistently.
 
+Whole lists (every account, entity or transfer, unfiltered) come from
+`src/pages/api/book/[resource].js` instead of page by page. The core serves
+200 rows a page with a created_at cursor, so a full read was ~30 requests in
+a row, 8-10 seconds, paid again on every page view; the dashboard, Call
+Report, insurance and business pages waited on it. The book route reads the
+pages on the server, in time slices side by side (about five requests at
+once, what the core answers without queuing), and Vercel's CDN keeps the
+result: fresh 30 seconds, then served for up to a day while a new read runs
+behind it (`Vercel-CDN-Cache-Control`; browsers get `no-cache`). Every answer
+carries `readAt`, and pages show it. `?fresh=1` skips the cache: the Call
+Report uses it for Refresh, when the ledger moves, and right after opening on
+a cached read older than 15 seconds. In the browser, callers share one
+request per list for a minute (`getBook` in `lib/api.js`). The dashboard
+names its 12 accounts with one GET per holder instead of reading every
+entity, and shows its accounts and transactions as each arrives. A cold read
+(empty CDN) still takes several seconds, set by the core's throughput.
+
 ## Layout (actual)
 
 ```

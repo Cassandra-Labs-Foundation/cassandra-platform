@@ -15,7 +15,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Briefcase, Info, KeyRound, Search } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
 import { EntityLink, StatusChip, TabRow, TypeChip } from '../components/coverage/CoverageParts';
-import { fetchDepositBook, formatCents } from '../lib/api';
+import { fetchDepositBook, formatCents, formatWhen } from '../lib/api';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../lib/coverage';
 import { useCharter } from '../lib/context/CharterContext';
 
@@ -209,7 +209,7 @@ export default function BusinessBanking() {
           </div>
 
           <p className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Info size={12} /> Read-only. Ownership percentages are as the core holds them; a
+            <Info size={12} /> Read-only, as of {formatWhen(book.readAt)}. Ownership percentages are as the core holds them; a
             beneficial-ownership certification below 100% is normal (only owners of 25% or more are named).
           </p>
         </div>

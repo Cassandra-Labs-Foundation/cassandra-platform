@@ -37,6 +37,8 @@ import { fieldKind, kindHint, lineLabel, noteQuarters, readKeyed } from '../lib/
 
 const PREFS_KEY = 'callReport.myView.v1';
 const INSTANCE_KEY = 'callReport.lastInstance.v1';
+// A first read from the server's cache older than this is followed by a fresh one.
+const FRESH_MS = 15_000;
 
 function formatDay(iso) {
   if (!iso) return '—';
@@ -125,10 +127,13 @@ function CallReportWorkspace({ form }) {
     });
   };
 
-  const load = useCallback(async (isPoll) => {
+  // The first read may come from the server's cache (a few seconds to a few
+  // minutes old) so the page opens at once; a stale one is then replaced by a
+  // fresh read. A Refresh, or the ledger moving, always reads fresh.
+  const load = useCallback(async (isPoll, fresh = isPoll) => {
     if (isPoll) setIsRefreshing(true);
     try {
-      let next = await fetch5300Inputs();
+      let next = await fetch5300Inputs({ fresh });
       // The instance comes from the report read, which can fail on its own
       // while the accounts load. Without it the drafts would open under a
       // different key, so fall back to the instance last read here.
@@ -155,6 +160,11 @@ function CallReportWorkspace({ form }) {
   }, []);
 
   useEffect(() => { load(false); }, [load]);
+  // A cached first read older than FRESH_MS is followed by a fresh one.
+  useEffect(() => {
+    if (!data?.readAt || data.readFailed || data.fresh) return;
+    if (Date.now() - Date.parse(data.readAt) > FRESH_MS) load(true, true);
+  }, [data, load]);
 
   const { live, polledAt, lastAdvanceAt, error: liveError } = useLiveCore({
     onAdvance: () => load(true),

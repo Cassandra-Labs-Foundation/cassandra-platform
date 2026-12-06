@@ -51,31 +51,32 @@ export default function Dashboard() {
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  // The transactions name both sides of each transfer from the whole book,
+  // which takes longer than the accounts on a cold read; each list shows as
+  // soon as it is in, rather than both waiting for the slower one.
+  const [txLoading, setTxLoading] = useState(true);
   const [error, setError] = useState('');
   // The real one. Replaces a hardcoded "Today at 3:45 PM".
   const [loadedAt, setLoadedAt] = useState(null);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [accountsData, transactionsData] = await Promise.all([
-          fetchAccounts({ limit: 12 }),
-          fetchTransactions({ limit: 25 }),
-        ]);
-        setAccounts(accountsData);
-        setTransactions(transactionsData);
-        setLoadedAt(new Date().toISOString());
-      } catch (err) {
-        // Shown, not just logged: an empty dashboard and a dashboard that
-        // could not reach the core look identical, and only one of them is
-        // something to act on.
-        console.error('Error loading dashboard data:', err);
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadData();
+    let cancelled = false;
+    // Shown, not just logged: an empty dashboard and a dashboard that could
+    // not reach the core look identical, and only one of them is something
+    // to act on.
+    const fail = (err) => {
+      console.error('Error loading dashboard data:', err);
+      if (!cancelled) setError(err.message);
+    };
+    fetchAccounts({ limit: 12 })
+      .then((rows) => { if (!cancelled) { setAccounts(rows); setLoadedAt(new Date().toISOString()); } })
+      .catch(fail)
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    fetchTransactions({ limit: 25 })
+      .then((rows) => { if (!cancelled) setTransactions(rows); })
+      .catch(fail)
+      .finally(() => { if (!cancelled) setTxLoading(false); });
+    return () => { cancelled = true; };
   }, []);
 
   /**
@@ -102,7 +103,7 @@ export default function Dashboard() {
     <>
       <button
         onClick={exportCsv}
-        disabled={isLoading || (accounts.length === 0 && transactions.length === 0)}
+        disabled={isLoading || txLoading || (accounts.length === 0 && transactions.length === 0)}
         className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-md hover:border-blue-500 flex items-center disabled:opacity-50 disabled:hover:border-slate-200"
       >
         <Download size={16} className="mr-1.5" />
@@ -218,7 +219,7 @@ export default function Dashboard() {
         </div>
 
         <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-          {isLoading ? (
+          {txLoading ? (
             <div className="p-6 text-center">
               <div className="animate-spin inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mb-2"></div>
               <div>Loading transactions...</div>
