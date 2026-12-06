@@ -98,7 +98,7 @@ export default function Coverage() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <Tile label={t.deposits} cents={totals.balanceCents}
-              note={`${totals.depositors.toLocaleString()} depositors${totals.holderlessAccounts ? `, ${totals.holderlessAccounts} accounts with none` : ''}`} />
+              note={`${totals.depositors.toLocaleString()} depositors${totals.holderlessAccounts ? `; ${formatCents(totals.holderlessCents)} in ${totals.holderlessAccounts} accounts with no depositor, in none of the three figures` : ''}`} />
             <Tile label="Insured" cents={totals.insuredCents} tone="text-emerald-700"
               note="Determined rows only" />
             <Tile label="Uninsured" cents={totals.uninsuredCents} tone={totals.uninsuredCents ? 'text-rose-700' : 'text-slate-900'}

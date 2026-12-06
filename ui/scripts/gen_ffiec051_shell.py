@@ -91,16 +91,29 @@ SU_SECTIONS = [
     ("Credit Card Lending Specialized Items", [
         ("8.", "Does the institution, together with affiliated institutions, have outstanding credit card receivables that exceed $500 million as of the report date, or is the institution a credit card specialty bank as defined for Uniform Bank Performance Report purposes?", "RCONFT16"),
         ("8.a.", "Outstanding credit card fees and finance charges included in credit cards to individuals for household, family, and other personal expenditures (retail credit cards)", "RCONC391"),
-        ("8.b.", "Separate valuation allowance for uncollectible retail credit card fees and finance charges", "RCONC389"),
-        ("8.c.", "Amount of allowance for credit losses on loans and leases attributable to retail credit card fees and finance charges", "RCONC390"),
+        ("8.b.", "Separate valuation allowance for uncollectible retail credit card fees and finance charges", "RIADC389"),
+        ("8.c.", "Amount of allowance for credit losses on loans and leases attributable to retail credit card fees and finance charges", "RIADC390"),
         ("8.d.", "Uncollectible retail credit card fees and finance charges reversed against year-to-date income", "RIADC388"),
     ]),
 ]
 
 # Boxes that are not dollar amounts. Ratios on RC-R are percentages; an
-# indicator question is a Yes or a No.
+# indicator question is a Yes or a No; a "number of" box is a count. SU 8.b and
+# 8.c are RIAD on the form (page 65) and in the FFIEC mapping.
 PERCENT_CODES = {"RCOA7204", "RCOAP793", "RCOA7206", "RCOA7205", "RCOAH311"}
-QUESTION_RE = re.compile(r"\b(Does|Did|Has|Is|Do)\b[^?]*\?|enter .1. for Yes", re.I)
+QUESTION_RE = re.compile(r"\b(Does|Did|Has|Is|Do)\b[^?]*\?|enter .1. for Yes|^Indicate in the appropriate box", re.I)
+COUNT_LABEL_RE = re.compile(r"^(Estimated )?number of\b|^Indicate in the box at the right the number", re.I)
+# Multi-column sections where a whole column counts something, by column
+# index (0 = A), from the form's column headings.
+COUNT_COLUMNS = {
+    ("RC-T", "Fiduciary and Related Services"): {2, 3},   # number of managed / non-managed accounts
+    ("RC-C", "Part II. Loans to Small Businesses and Small Farms"): {0},  # number of loans
+}
+COUNT_ITEM_COLUMNS = {
+    ("RC-T", "Memoranda", "M.1."): {1},  # column B, number of managed accounts
+    ("RC-T", "Memoranda", "M.2."): {0},  # column A, number of issues
+    ("RC-T", "Memoranda", "M.3."): {0},  # column A, number of funds
+}
 
 PREFIXES = ("RCON", "RIAD", "RCOA", "RCOW", "RCFD", "TEXT")
 SCHED_RE = re.compile(r"^Schedule (R[CI](?:-[A-Z])?)—(.*)$")
@@ -395,10 +408,10 @@ def main(path):
             if not toks:
                 continue
             if l["item"] == "7.":
-                # A Yes/No (RIAD4769) and the 750-character explanation
-                # (TEXT4769). The console keys the text; Yes is having any.
-                l["codes"] = ["TEXT4769", None]
-                l["label"] = "Other explanations (optional, 750 characters; Comments? RIAD4769 is Yes when this has text)"
+                # The 750-character explanation (TEXT4769) and its own
+                # Comments? Yes/No box (RIAD4769).
+                l["codes"] = ["TEXT4769", "RIAD4769"]
+                l["label"] = "Other explanations: Comments? (Yes or No) and the explanation (750 characters)"
                 continue
             if len(toks) >= 2 and len(set(toks)) == 1:
                 l["codes"] = [f"TEXT{toks[0]}", f"RIAD{toks[0]}"]
@@ -430,17 +443,23 @@ def main(path):
         for title, rows in SU_SECTIONS
     ]
     # What kind of box each code is, where it is not a dollar amount.
-    kinds = {}
-    for v in shell.values():
+    kinds = {"RIAD4769": "yesno"}
+    for sid, v in shell.items():
         for sec in v:
+            cols = COUNT_COLUMNS.get((sid, sec["title"]), set())
             for l in sec["lines"]:
-                for c in l["codes"]:
-                    if not c or c.startswith(("TEXT", "TE0", "TE1")):
+                item_cols = next((cs for (s2, t2, pre), cs in COUNT_ITEM_COLUMNS.items()
+                                  if s2 == sid and t2 == sec["title"] and (l["item"] or "").startswith(pre)), set())
+                question = bool(QUESTION_RE.search(l["label"]))
+                for i, c in enumerate(l["codes"]):
+                    if not c or c.startswith(("TEXT", "TE0", "TE1")) or c in kinds:
                         continue
                     if c in PERCENT_CODES:
                         kinds[c] = "percent"
-                    elif QUESTION_RE.search(l["label"]) and c == l["codes"][0]:
+                    elif question and c == l["codes"][0]:
                         kinds[c] = "yesno"
+                    elif i in cols or i in item_cols or (sum(1 for x in l["codes"] if x) == 1 and COUNT_LABEL_RE.search(l["label"])):
+                        kinds[c] = "count"
     n_lines = sum(1 for v in shell.values() for s in v for l in s["lines"] if l["codes"])
     n_codes = len({c for v in shell.values() for s in v for l in s["lines"] for c in l["codes"] if c})
     print("// GENERATED by ui/scripts/gen_ffiec051_shell.py — do not hand-edit.")

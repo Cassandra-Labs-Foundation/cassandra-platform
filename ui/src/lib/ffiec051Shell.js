@@ -4,7 +4,7 @@
 // September 30, 2026 (form revised 09/2026, approval expires January 31, 2027).
 // Each schedule carries its sections; each line its item number, label, indent
 // level, and the MDRM code in each column (null where the form has no box).
-// Coverage: 790 line items, 1400 MDRM codes across 19 schedules.
+// Coverage: 790 line items, 1401 MDRM codes across 19 schedules.
 
 export const SHELL_FORM = {
   "name": "FFIEC 051",
@@ -13,7 +13,7 @@ export const SHELL_FORM = {
   "sha256": "5e0f19d9347d5ca2386a958616c4f88efc4d746f8b5130ff622156c28fa1e3bd"
 };
 
-export const SHELL_COUNTS = {"lines": 790, "codes": 1400, "schedules": 19};
+export const SHELL_COUNTS = {"lines": 790, "codes": 1401, "schedules": 19};
 
 // Boxes that are not dollar amounts: 'percent' (a ratio) or 'yesno' (an
 // indicator question). Text boxes are told apart by their TEXT/TEnn prefix.
@@ -27,10 +27,60 @@ export const SHELL_KINDS = {
   "RCOANC99": "yesno",
   "RCOAP793": "percent",
   "RCOAP838": "yesno",
+  "RCON5562": "count",
+  "RCON5563": "count",
+  "RCON5564": "count",
+  "RCON5566": "count",
+  "RCON5568": "count",
+  "RCON5570": "count",
+  "RCON5572": "count",
+  "RCON5574": "count",
+  "RCON5576": "count",
+  "RCON5577": "count",
+  "RCON5578": "count",
+  "RCON5580": "count",
+  "RCON5582": "count",
+  "RCON5584": "count",
+  "RCON5586": "count",
+  "RCON5588": "count",
+  "RCON6165": "count",
+  "RCON6724": "count",
+  "RCON6860": "yesno",
+  "RCON6999": "yesno",
   "RCONA345": "yesno",
   "RCONA346": "yesno",
   "RCONB569": "yesno",
   "RCONB867": "yesno",
+  "RCONB870": "count",
+  "RCONB871": "count",
+  "RCONB874": "count",
+  "RCONB875": "count",
+  "RCONB878": "count",
+  "RCONB879": "count",
+  "RCONB882": "count",
+  "RCONB883": "count",
+  "RCONB888": "count",
+  "RCONB892": "count",
+  "RCONB893": "count",
+  "RCONB896": "count",
+  "RCONB897": "count",
+  "RCONB899": "count",
+  "RCONB927": "count",
+  "RCONB929": "count",
+  "RCONB931": "count",
+  "RCONB933": "count",
+  "RCONB935": "count",
+  "RCONB937": "count",
+  "RCONB939": "count",
+  "RCONB941": "count",
+  "RCONB943": "count",
+  "RCONB945": "count",
+  "RCONC001": "count",
+  "RCONC002": "count",
+  "RCONF046": "count",
+  "RCONF048": "count",
+  "RCONF050": "count",
+  "RCONF052": "count",
   "RCONFT00": "yesno",
   "RCONFT03": "yesno",
   "RCONFT06": "yesno",
@@ -41,11 +91,42 @@ export const SHELL_KINDS = {
   "RCONFT16": "yesno",
   "RCONG463": "yesno",
   "RCONG464": "yesno",
+  "RCONJ254": "count",
+  "RCONJ257": "count",
+  "RCONJ258": "count",
+  "RCONJ261": "count",
+  "RCONJ262": "count",
+  "RCONJ264": "count",
+  "RCONJ267": "count",
+  "RCONJ270": "count",
+  "RCONJ273": "count",
+  "RCONJ276": "count",
+  "RCONJ279": "count",
+  "RCONJ282": "count",
+  "RCONJ285": "count",
+  "RCONJ288": "count",
+  "RCONJ291": "count",
+  "RCONJ294": "count",
+  "RCONJ297": "count",
+  "RCONJ300": "count",
+  "RCONJ303": "count",
+  "RCONJ306": "count",
+  "RCONJ309": "count",
+  "RCONJ312": "count",
+  "RCONJ313": "count",
   "RCONK656": "yesno",
   "RCONK659": "yesno",
   "RCONL133": "yesno",
   "RCONL135": "yesno",
+  "RCONLG24": "count",
+  "RCONLG26": "count",
+  "RCONMM07": "count",
+  "RCONMQ52": "count",
+  "RCONN523": "count",
   "RCONP752": "yesno",
+  "RCONPR05": "count",
+  "RIAD4150": "count",
+  "RIAD4769": "yesno",
   "RIADA530": "yesno"
 };
 
@@ -1553,11 +1634,11 @@ export const SHELL_SECTIONS = {
         },
         {
           "item": "7.",
-          "label": "Other explanations (optional, 750 characters; Comments? RIAD4769 is Yes when this has text)",
+          "label": "Other explanations: Comments? (Yes or No) and the explanation (750 characters)",
           "level": 1,
           "codes": [
             "TEXT4769",
-            null
+            "RIAD4769"
           ]
         }
       ]
@@ -9012,7 +9093,7 @@ export const SHELL_SECTIONS = {
           "label": "Separate valuation allowance for uncollectible retail credit card fees and finance charges",
           "level": 2,
           "codes": [
-            "RCONC389"
+            "RIADC389"
           ]
         },
         {
@@ -9020,7 +9101,7 @@ export const SHELL_SECTIONS = {
           "label": "Amount of allowance for credit losses on loans and leases attributable to retail credit card fees and finance charges",
           "level": 2,
           "codes": [
-            "RCONC390"
+            "RIADC390"
           ]
         },
         {

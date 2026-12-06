@@ -163,3 +163,11 @@ Still to do: migrate the policy/control pages and other pages' panels to the new
   - F9: long labels on multi-column PDF rows were clipped. PDF labels wrap.
   - Also fixed: Clear now empties the inputs (they follow the saved draft), the pre-existing issue noted above.
   - Live check on a local production build against the live core (2026-12-05): SU shows 27 codes with 8 Yes/No pickers; "abc" in RIADC017 is flagged and RI-E reads "2 of 52 filled · 1 to fix"; the PDF prints 9.85%, Yes/No, "NOT VALID: abc" and wrapped labels; Olivia Hart (ent_1) is insured on her 47 open accounts ($692,300), not her 40 closed ones; Refresh fits at 390px; Business banking loads under the credit-union charter.
+- Replay of 0d9d41e (2026-12-05, independent Codex verifier): FAIL, otherwise R1a–R20 passed or were blocked only by missing data. The core, bank Call Report, PDF and insurance page agreed at $124,269,444.74. Fixed in the fourth commit:
+  - Blocker: SU items 8.b and 8.c are RIADC389 and RIADC390 (form page 65 and the FFIEC mapping), not RCON.
+  - Major: when only the report read failed, the drafts opened under a fallback key and looked empty. The page now uses the instance it last read.
+  - Major: count boxes (RC-T accounts, issues and funds; RC-C Part II number of loans; "number of" lines) accepted fractions and printed as dollars. The generator now marks them as counts (whole numbers).
+  - Major: RI-E item 7's Comments? box (RIAD4769) was missing. It is now a Yes/No beside the explanation.
+  - Minor: the insurance page now gives the dollar amount ($5,000) of the accounts with no depositor, which are in none of the three figures.
+  - Not fixed, Minor, owner Lorenzo: on a phone the Business banking page opens with two explanation panels before the table, and the table scrolls sideways. A design question for the fork.
+  - Live check (local production build, live core): SU shows RIADC389/RIADC390; 1.5 in RCONJ312 is flagged and 12 accepted; RIAD4769 is a Yes/No picker; a Q3 draft survived a refresh with the report read blocked; the PDF prints counts as numbers and RIAD4769 as Yes.

@@ -128,7 +128,15 @@ function CallReportWorkspace({ form }) {
   const load = useCallback(async (isPoll) => {
     if (isPoll) setIsRefreshing(true);
     try {
-      const next = await fetch5300Inputs();
+      let next = await fetch5300Inputs();
+      // The instance comes from the report read, which can fail on its own
+      // while the accounts load. Without it the drafts would open under a
+      // different key, so fall back to the instance last read here.
+      if (!next?.instanceId) {
+        let remembered = null;
+        try { remembered = window.localStorage.getItem(INSTANCE_KEY); } catch { /* private mode */ }
+        if (remembered) next = { ...next, instanceId: remembered };
+      }
       setData(next);
       setError('');
       // The draft is keyed by instance; remember it so a later failed read
