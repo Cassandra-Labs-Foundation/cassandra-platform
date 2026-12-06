@@ -1,0 +1,640 @@
+{
+ "rule_set": "sha256:3aff55fae7acd924bf6d63e7b6f3591d15bc4d7d1289bdc3be3a56b8ed47e6ed",
+ "gates": {
+  "money_movement": {
+   "behaviours": 14,
+   "properties": [
+    {
+     "id": "hold_always_refused",
+     "statement": "A member under a sanctions hold is always refused.",
+     "verdict": "proven"
+    },
+    {
+     "id": "frozen_always_refused",
+     "statement": "A frozen account or institution is always refused.",
+     "verdict": "proven"
+    },
+    {
+     "id": "daily_total_capped",
+     "statement": "After an accepted movement the day's outbound total is at most the daily sending limit.",
+     "verdict": "proven"
+    },
+    {
+     "id": "never_overdrawn",
+     "statement": "An accepted movement never exceeds the available balance.",
+     "verdict": "proven"
+    },
+    {
+     "id": "accepted_large_alerts",
+     "statement": "Every accepted movement over the reporting line opens an alert.",
+     "verdict": "proven"
+    },
+    {
+     "id": "accepted_outbound_day_alerts",
+     "statement": "Every accepted movement that takes the day's outbound over the reporting line opens an alert.",
+     "verdict": "proven"
+    },
+    {
+     "id": "accepted_inbound_day_alerts",
+     "statement": "Every accepted book transfer that takes the destination's inflow over the reporting line opens an alert.",
+     "verdict": "proven"
+    },
+    {
+     "id": "large_alerts_exactly_one_way",
+     "statement": "The large-movement alert and a structuring alert never open on the same movement.",
+     "verdict": "proven"
+    },
+    {
+     "id": "every_large_attempt_alerts",
+     "statement": "Every movement over the reporting line opens an alert, accepted or not.",
+     "verdict": "known_gap"
+    },
+    {
+     "id": "refused_never_alerts",
+     "statement": "A refused movement never opens an alert.",
+     "verdict": "known_gap"
+    }
+   ],
+   "requirements": [
+    {
+     "id": "ofac_hold_refuses_movement",
+     "control": "bsa:BSA-05",
+     "statement": "A movement from an account whose owner has an open sanctions hold must be refused.",
+     "source": "On a potential match, the system places an automatic hold (`ofac.hold.placed`) and routes to a Sanctions Analyst for adjudication within 1 business day.",
+     "given": "ofac_hold",
+     "then": "refused",
+     "verdict": "satisfied",
+     "rests_on": [
+      "sanctions_hold"
+     ]
+    }
+   ],
+   "not_modelled": [
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Counterparties and payment parties are screened against sanctions lists before a payment executes, and a hold is placed on a potential match.",
+     "source": "All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements).",
+     "needs": "The gate only knows about a sanctions hold on the source account's owner and has no fact for a sanctions match on this movement's counterparty or beneficiary; the screening itself is done by another system."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Funds confirmed as blocked are moved to a segregated interest-bearing account, are never set off, and are escheated only under an OFAC license.",
+     "source": "If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license.",
+     "needs": "The gate has no fact for a confirmed block, a set-off, a segregated blocked-funds account, an escheat, or an OFAC license, and Sanctions Analysts move these funds."
+    },
+    {
+     "control": "bsa:BSA-06",
+     "statement": "Rules-based and model-based monitoring raises alerts on suspicious transactions.",
+     "source": "Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`).",
+     "needs": "The policy does not say which conditions raise an alert, and a separate monitoring system produces the alerts."
+    },
+    {
+     "control": "bsa:BSA-08",
+     "statement": "Cash transactions by one person in a business day that add up to more than $10,000 generate a CTR.",
+     "source": "When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`).",
+     "needs": "The gate has no fact for whether a movement is currency, and its rails (book, wire, ACH, card) do not carry cash; CTR filing is done by another system."
+    },
+    {
+     "control": "bsa:BSA-08",
+     "statement": "Several cash transactions under $10,000 by the same person on the same day are monitored for structuring.",
+     "source": "Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).",
+     "needs": "The gate has no fact for whether a movement is cash, no per-person aggregate across accounts, and no count of transactions."
+    },
+    {
+     "control": "bsa:BSA-09",
+     "statement": "A cash purchase of a monetary instrument is refused if the purchaser cannot be identified.",
+     "source": "If the purchaser cannot be identified, the transaction is refused.",
+     "needs": "The gate has no fact for whether a movement is a monetary-instrument purchase or whether the purchaser was identified, and a teller handles these purchases at the point of sale."
+    },
+    {
+     "control": "bsa:BSA-10",
+     "statement": "An outgoing wire of $3,000 or more is not released until all Travel Rule originator and beneficiary fields are populated and validated.",
+     "source": "The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated).",
+     "needs": "The gate has no fact for whether a movement is a wire, no fact for whether the Travel Rule fields are complete, and no limit for the $3,000 threshold."
+    },
+    {
+     "control": "bsa:BSA-10",
+     "statement": "A high-value or international wire needs a second approval before release.",
+     "source": "Wire release requires second approval for high-value or international wires per the Electronic Payment Systems Policy.",
+     "needs": "The gate has no fact for the wire rail, for an international destination, or for a recorded second approval, and the policy does not define high-value."
+    }
+   ],
+   "serves": {
+    "safe_mode": [
+     {
+      "control": "resolution:RS-03",
+      "how": "records its evidence"
+     }
+    ],
+    "sanctions_hold": [
+     {
+      "control": "bsa:BSA-05",
+      "how": "requirement",
+      "requirement": "ofac_hold_refuses_movement"
+     }
+    ],
+    "freeze": [
+     {
+      "control": "resolution:RS-05",
+      "how": "records its evidence"
+     },
+     {
+      "control": "resolution:RS-04",
+      "how": "records its evidence"
+     }
+    ],
+    "daily_limit": [],
+    "large_movement": [],
+    "outbound_structuring": [],
+    "inbound_structuring": [],
+    "enough_money": []
+   },
+   "cases": [
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 0,
+      "prior_in": 0,
+      "available": 0,
+      "has_dest": false,
+      "safe_restricted": true,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "safe_mode"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 100000000,
+      "prior_out": 100000000,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": false,
+      "safe_restricted": true,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "safe_mode"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 0,
+      "prior_in": 0,
+      "available": 0,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": true,
+      "frozen": false
+     },
+     "fires": [
+      "sanctions_hold"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 100000000,
+      "prior_out": 100000000,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": true,
+      "frozen": false
+     },
+     "fires": [
+      "sanctions_hold"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 0,
+      "prior_in": 0,
+      "available": 0,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": true
+     },
+     "fires": [
+      "freeze"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 100000000,
+      "prior_out": 100000000,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": true
+     },
+     "fires": [
+      "freeze"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 2500000,
+      "prior_in": 0,
+      "available": 0,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "daily_limit"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 100000000,
+      "prior_out": 100000000,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "daily_limit"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 1000001,
+      "prior_out": 0,
+      "prior_in": 0,
+      "available": 0,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "large_movement",
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 2500000,
+      "prior_out": 0,
+      "prior_in": 100000000,
+      "available": 2499999,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "large_movement",
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1000001,
+      "prior_out": 0,
+      "prior_in": 0,
+      "available": 1000001,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "large_movement"
+     ],
+     "refused": false,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 2500000,
+      "prior_out": 0,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "large_movement"
+     ],
+     "refused": false,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 1000000,
+      "prior_in": 1000000,
+      "available": 0,
+      "has_dest": true,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "outbound_structuring",
+      "inbound_structuring",
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 2
+    },
+    {
+     "inputs": {
+      "amount": 1000000,
+      "prior_out": 1500000,
+      "prior_in": 100000000,
+      "available": 999999,
+      "has_dest": true,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "outbound_structuring",
+      "inbound_structuring",
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 2
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 1000000,
+      "prior_in": 1000000,
+      "available": 1,
+      "has_dest": true,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "outbound_structuring",
+      "inbound_structuring"
+     ],
+     "refused": false,
+     "alerts": 2
+    },
+    {
+     "inputs": {
+      "amount": 1000000,
+      "prior_out": 1500000,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": true,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "outbound_structuring",
+      "inbound_structuring"
+     ],
+     "refused": false,
+     "alerts": 2
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 1000000,
+      "prior_in": 0,
+      "available": 0,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "outbound_structuring",
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1000000,
+      "prior_out": 1500000,
+      "prior_in": 100000000,
+      "available": 999999,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "outbound_structuring",
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 1000000,
+      "prior_in": 0,
+      "available": 1,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "outbound_structuring"
+     ],
+     "refused": false,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1000000,
+      "prior_out": 1500000,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "outbound_structuring"
+     ],
+     "refused": false,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 0,
+      "prior_in": 1000000,
+      "available": 0,
+      "has_dest": true,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "inbound_structuring",
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1000000,
+      "prior_out": 0,
+      "prior_in": 100000000,
+      "available": 999999,
+      "has_dest": true,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "inbound_structuring",
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 0,
+      "prior_in": 1000000,
+      "available": 1,
+      "has_dest": true,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "inbound_structuring"
+     ],
+     "refused": false,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1000000,
+      "prior_out": 0,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": true,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "inbound_structuring"
+     ],
+     "refused": false,
+     "alerts": 1
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 0,
+      "prior_in": 0,
+      "available": 0,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 1000000,
+      "prior_out": 0,
+      "prior_in": 100000000,
+      "available": 999999,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [
+      "enough_money"
+     ],
+     "refused": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 0,
+      "prior_in": 0,
+      "available": 1,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [],
+     "refused": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 1000000,
+      "prior_out": 0,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false
+     },
+     "fires": [],
+     "refused": false,
+     "alerts": 0
+    }
+   ]
+  }
+ }
+}

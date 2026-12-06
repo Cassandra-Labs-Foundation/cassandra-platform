@@ -31,6 +31,7 @@ import {
 import { scopeToPartner } from "./ownership.ts";
 import { type PartnerContext } from "./auth.ts";
 import { safeModeGate } from "./member_protection.ts";
+import { GATE_RULE_SET, MONEY_MOVEMENT as G } from "./gate_rules.gen.ts";
 
 export interface TransferRow {
   id: string;
@@ -148,6 +149,9 @@ async function freezeGate(
   return null;
 }
 
+/** "$25,000" from 2500000: the limits are whole dollars, and flows assert the wording. */
+const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US")}`;
+
 export async function runGate(
   db: SupabaseClient,
   cfg: BlnkConfig,
@@ -170,7 +174,7 @@ export async function runGate(
   const safeMode = await safeModeGate(
     db, amountCents, SAFE_MODE_TXN_TYPE[resource.table] ?? resource.type, transferId, ctx,
   );
-  if (safeMode.restricted) {
+  if (safeMode.restricted && G.when.safe_mode({ safe_restricted: true })) {
     const { error: rejErr } = await db.schema("core").from(resource.table)
       .update({ status: resource.rejectedStatus })
       .eq("id", transferId);
@@ -211,11 +215,12 @@ export async function runGate(
       .is("hold_released_at", null)
       .limit(1);
     if (holdErr) throw new Error(`ofac_screen lookup: ${holdErr.message}`);
-    if ((holds ?? []).length) {
+    if (G.when.sanctions_hold({ ofac_hold: (holds ?? []).length > 0 })) {
       const { error: crErr } = await db.schema("core").from("control_result").insert({
         id: `cr_${crypto.randomUUID()}`,
         provenance: provenanceFor("core", ctx),
         control_id: "CG-OFAC-01",
+        rule_set: GATE_RULE_SET,
         decision: "block",
         event: transferId,
         subject_ref: sourceAccountId,
@@ -250,11 +255,12 @@ export async function runGate(
   // institution — NOT a garnishment or levy, which must let payroll land)
   // refuses a movement INTO the destination when the rail names one.
   const frozen = await freezeGate(db, sourceAccountId, destAccount?.id ?? null);
-  if (frozen) {
+  if (frozen && G.when.freeze({ frozen: true })) {
     const { error: crErr } = await db.schema("core").from("control_result").insert({
       id: `cr_${crypto.randomUUID()}`,
       provenance: provenanceFor("core", ctx),
       control_id: frozen.controlId,
+      rule_set: GATE_RULE_SET,
       decision: "block",
       event: transferId,
       subject_ref: frozen.subjectRef,
@@ -325,7 +331,7 @@ export async function runGate(
     (sum, row) => sum + (row as { amount: number }).amount,
     0,
   );
-  if (priorSum + amountCents > 2_500_000) {
+  if (G.when.daily_limit({ prior_out: priorSum, amount: amountCents })) {
     const crId = `cr_${crypto.randomUUID()}`;
     const { error: crErr } = await db.schema("core").from("control_result").insert({
       id: crId,
@@ -333,6 +339,7 @@ export async function runGate(
       // `demo`: real evaluation of manufactured traffic (seed.sh)
       provenance: provenanceFor("core", ctx),
       control_id: "CG-VEL-01",
+      rule_set: GATE_RULE_SET,
       decision: "block",
       event: transferId,
       subject_ref: sourceAccountId,
@@ -353,7 +360,7 @@ export async function runGate(
         status: 422,
         type: "velocity_limit_exceeded",
         title: "Velocity Limit Exceeded",
-        detail: "Daily outbound transfer volume exceeds $25,000",
+        detail: `Daily outbound transfer volume exceeds ${usd(G.limits.daily_outbound_limit)}`,
         doc_url: "https://api.cassandra.bank/docs/errors/velocity-limit-exceeded",
         resource_id: transferId,
         resource_type: resource.type,
@@ -361,7 +368,7 @@ export async function runGate(
     };
   }
 
-  if (amountCents > 1_000_000) {
+  if (G.when.large_movement({ amount: amountCents })) {
     const crId = `cr_${crypto.randomUUID()}`;
     const entityHash = await sha256Hex(sourceAccountId);
 
@@ -371,6 +378,7 @@ export async function runGate(
       // `demo`: real evaluation of manufactured traffic (seed.sh)
       provenance: provenanceFor("core", ctx),
       control_id: "CG-LGTXN-01",
+      rule_set: GATE_RULE_SET,
       decision: "pass",
       event: transferId,
       subject_ref: sourceAccountId,
@@ -386,7 +394,7 @@ export async function runGate(
       entityHash,
       causeType: resource.type,
       causeId: transferId,
-      details: `${resource.label} over $10,000 (${resource.type}_id=${transferId}, amount_cents=${amountCents})`,
+      details: `${resource.label} over ${usd(G.limits.reporting_line)} (${resource.type}_id=${transferId}, amount_cents=${amountCents})`,
     });
   }
 
@@ -400,7 +408,7 @@ export async function runGate(
   // Reuses priorSum — the cross-rail daily outflow velocity already computed —
   // so this costs no extra query. Only evaluated when the per-transaction gate
   // stayed silent, and never on a blocked payment (velocity returns above).
-  if (amountCents <= 1_000_000 && priorSum + amountCents > 1_000_000) {
+  if (G.when.outbound_structuring({ amount: amountCents, prior_out: priorSum })) {
     const crId = `cr_${crypto.randomUUID()}`;
     const outflow = priorSum + amountCents;
 
@@ -410,6 +418,7 @@ export async function runGate(
       // `demo`: real evaluation of manufactured traffic (seed.sh)
       provenance: provenanceFor("core", ctx),
       control_id: "CG-STR-02",
+      rule_set: GATE_RULE_SET,
       decision: "pass",
       event: transferId,
       subject_ref: sourceAccountId,
@@ -423,8 +432,9 @@ export async function runGate(
       entityHash: await sha256Hex(sourceAccountId),
       causeType: resource.type,
       causeId: transferId,
+      key: "CG-STR-02",
       details:
-        `aggregate OUTBOUND over $10,000 with no single transaction above it ` +
+        `aggregate OUTBOUND over ${usd(G.limits.reporting_line)} with no single transaction above it ` +
         `(account_id=${sourceAccountId}, daily_outflow_cents=${outflow}, ` +
         `this_${resource.type}_id=${transferId})`,
     });
@@ -441,7 +451,8 @@ export async function runGate(
   //
   // Wires have no destination account row (funds leave for @FedWire), so this
   // is inherently book-side; outbound structuring is a separate control.
-  if (destAccount && amountCents <= 1_000_000) {
+  // the outer guard only saves the inflow query; the rule itself decides below
+  if (destAccount && amountCents <= G.limits.reporting_line) {
     const { data: inflowRows, error: inErr } = await db.schema("core").from("transfer")
       .select("amount")
       .contains("beneficiary", { account_id: destAccount.id })
@@ -456,7 +467,7 @@ export async function runGate(
     );
     const aggregate = priorInflow + amountCents;
 
-    if (aggregate > 1_000_000) {
+    if (G.when.inbound_structuring({ has_dest: true, amount: amountCents, prior_in: priorInflow })) {
       const crId = `cr_${crypto.randomUUID()}`;
       const { error: crErr } = await db.schema("core").from("control_result").insert({
         id: crId,
@@ -464,6 +475,7 @@ export async function runGate(
         // `demo`: real evaluation of manufactured traffic (seed.sh)
         provenance: provenanceFor("core", ctx),
         control_id: "CG-STR-01",
+        rule_set: GATE_RULE_SET,
         decision: "pass",
         event: transferId,
         subject_ref: destAccount.id,
@@ -477,8 +489,9 @@ export async function runGate(
         entityHash: await sha256Hex(destAccount.id),
         causeType: resource.type,
         causeId: transferId,
+        key: "CG-STR-01",
         details:
-          `aggregate inflow over $10,000 with no single transfer above it ` +
+          `aggregate inflow over ${usd(G.limits.reporting_line)} with no single transfer above it ` +
           `(account_id=${destAccount.id}, daily_inflow_cents=${aggregate}, ` +
           `this_${resource.type}_id=${transferId})`,
       });
@@ -495,7 +508,7 @@ export async function runGate(
     ? blnkBal.balance - (blnkBal.inflight_debit_balance ?? 0)
     : 0;
 
-  if (available < amountCents) {
+  if (G.when.enough_money({ available, amount: amountCents })) {
     const crId = `cr_${crypto.randomUUID()}`;
     const { error: crErr } = await db.schema("core").from("control_result").insert({
       id: crId,
@@ -503,6 +516,7 @@ export async function runGate(
       // `demo`: real evaluation of manufactured traffic (seed.sh)
       provenance: provenanceFor("core", ctx),
       control_id: "CG-NSF-01",
+      rule_set: GATE_RULE_SET,
       decision: "reject",
       event: transferId,
       subject_ref: sourceAccountId,

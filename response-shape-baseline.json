@@ -1,0 +1,5 @@
+{
+ "findings": [
+  "no response shape: GET /changelog (flows read data, data.version)"
+ ]
+}

@@ -1,0 +1,83 @@
+{
+ "paragraphs": 355,
+ "run1": {
+  "neither": 85,
+  "duty": 68,
+  "detail": 132,
+  "exception": 64,
+  "prohibition": 6
+ },
+ "run2": {
+  "neither": 74,
+  "duty": 66,
+  "detail": 130,
+  "exception": 79,
+  "prohibition": 6
+ },
+ "labels_differ": 17,
+ "in_list_in_one_run_only": 17,
+ "kinds_of_difference": [
+  [
+   "neither / exception",
+   13
+  ],
+  [
+   "detail / exception",
+   2
+  ],
+  [
+   "duty / neither",
+   2
+  ]
+ ],
+ "examples": [
+  {
+   "id": "31 CFR 1010.410 p29",
+   "run1": "neither",
+   "run2": "exception",
+   "text": "(6) Exceptions. The following transmittals of funds are not subject to the requirements of this section:"
+  },
+  {
+   "id": "31 CFR 1010.410 p30",
+   "run1": "neither",
+   "run2": "exception",
+   "text": "(i) Transmittals of funds where the transmittor and the recipient are any of the following:"
+  },
+  {
+   "id": "31 CFR 1010.410 p31",
+   "run1": "neither",
+   "run2": "exception",
+   "text": "(A) A bank;"
+  },
+  {
+   "id": "31 CFR 1010.410 p32",
+   "run1": "neither",
+   "run2": "exception",
+   "text": "(B) A wholly-owned domestic subsidiary of a bank chartered in the United States;"
+  },
+  {
+   "id": "31 CFR 1010.410 p33",
+   "run1": "neither",
+   "run2": "exception",
+   "text": "(C) A broker or dealer in securities;"
+  },
+  {
+   "id": "31 CFR 1010.410 p34",
+   "run1": "neither",
+   "run2": "exception",
+   "text": "(D) A wholly-owned domestic subsidiary of a broker or dealer in securities;"
+  },
+  {
+   "id": "31 CFR 1010.410 p35",
+   "run1": "neither",
+   "run2": "exception",
+   "text": "(E) A futures commission merchant or an introducing broker in commodities;"
+  },
+  {
+   "id": "31 CFR 1010.410 p36",
+   "run1": "neither",
+   "run2": "exception",
+   "text": "(F) A wholly-owned domestic subsidiary of a futures commission merchant or an introducing broker in commodities;"
+  }
+ ]
+}

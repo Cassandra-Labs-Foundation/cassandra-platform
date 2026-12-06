@@ -29,3 +29,10 @@ If `cassandra-core` updates its architecture, re-copy deliberately and bump this
   references "Kafka", "openapi.yaml", "vocabulary.json", all superseded. Per D4, Kafka was
   eliminated in favor of PostgreSQL append-only event logs. Never reintroduce these dead concepts.
 - `fair-lending-openapi.yaml` is the reference sub-spec for the phase-1 fair-lending overfit.
+
+## 2026-12-05: the snapshot here is not the living document
+
+`architecture-decisions.md` in this folder stays the June snapshot (version 1.1), for the record.
+The living document is `core/architecture-decisions.md` (version 1.2 onward). Each decision there
+carries a `requires` block, and `scripts/gen_architecture_checklist.py` builds
+`../prepare/architecture-spec.json` from those blocks. Nothing reads the snapshot.

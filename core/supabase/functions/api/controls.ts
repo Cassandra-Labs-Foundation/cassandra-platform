@@ -68,7 +68,7 @@ export async function getControlResults(
 
   // over-fetch by one: the probe row answers has_more without a second query
   let query = db.schema("core").from("control_result")
-    .select("id, control_id, decision, event, subject_ref, score, created_at")
+    .select("id, control_id, decision, event, subject_ref, score, rule_set, created_at")
     .order("created_at", { ascending: false })
     .limit(limit + 1);
   for (const f of FILTERS) {

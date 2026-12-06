@@ -1,0 +1,75 @@
+{
+ "note": "Fields a live flow sends that the handler does not read. Each was checked against the handler. An entry no flow sends any more fails the build.",
+ "sent_but_not_read": [
+  {
+   "endpoint": "POST /cash-ops/kri",
+   "field": "overshort_monthly_summary_cents",
+   "reason": "computed by the handler from stored records; a supplied value is ignored"
+  },
+  {
+   "endpoint": "POST /cash-ops/kri",
+   "field": "training_coverage_pct",
+   "reason": "not read by the handler"
+  },
+  {
+   "endpoint": "POST /cda/glossary",
+   "field": "version",
+   "reason": "derived from the prior active term; the flow sends 99 to prove it is not taken"
+  },
+  {
+   "endpoint": "POST /cda/vendors",
+   "field": "qualified",
+   "reason": "derived from regulator, registration status and evidence; a supplied true is ignored on purpose"
+  },
+  {
+   "endpoint": "POST /complaints/trends",
+   "field": "total",
+   "reason": "computed by the handler from stored records; a supplied value is ignored"
+  },
+  {
+   "endpoint": "POST /deposits/interest-config",
+   "field": "apy_bp",
+   "reason": "computed from rate_bp and compounding"
+  },
+  {
+   "endpoint": "POST /eps/ach-control-results",
+   "field": "passed",
+   "reason": "not read by the handler; the verdict is derived"
+  },
+  {
+   "endpoint": "POST /investment/intermediaries",
+   "field": "approved",
+   "reason": "derived from regulator and registration status"
+  },
+  {
+   "endpoint": "POST /investment/liquidity/report",
+   "field": "level_1_cents",
+   "reason": "computed by the handler from stored records; a supplied value is ignored"
+  },
+  {
+   "endpoint": "POST /liquidity/packs",
+   "field": "lar_value_bp",
+   "reason": "assembled from positions"
+  },
+  {
+   "endpoint": "POST /primitives/attestations",
+   "field": "attested_by",
+   "reason": "taken from the caller's token, never from the body"
+  },
+  {
+   "endpoint": "POST /records/policy-reviews",
+   "field": "schedule_entries_amended",
+   "reason": "computed by the handler from stored records; a supplied value is ignored"
+  },
+  {
+   "endpoint": "POST /retention/holds",
+   "field": "reason",
+   "reason": "named in the handler's comment but never read or stored"
+  },
+  {
+   "endpoint": "POST /retention/holds/{id}/release",
+   "field": "reason",
+   "reason": "named in the handler's comment but never read or stored"
+  }
+ ]
+}

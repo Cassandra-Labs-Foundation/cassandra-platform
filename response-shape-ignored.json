@@ -1,0 +1,10 @@
+{
+ "note": "Fields a live flow reads that the endpoint does not return. Each was checked against the handler. An entry no flow reads any more fails the build.",
+ "read_but_not_returned": [
+  {
+   "endpoint": "POST /bsa/ofac/screens",
+   "field": "data.list_version",
+   "reason": "the flow reads it only if present, to prove it is null; the handler returns id and verdict and stores list_version as null"
+  }
+ ]
+}

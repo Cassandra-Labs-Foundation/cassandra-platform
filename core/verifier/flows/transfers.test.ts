@@ -13,6 +13,7 @@
 // what an earlier flow (or an earlier run) moved today.
 import { parse as parseYaml } from "jsr:@std/yaml@1";
 import { actor, type Any, api, assert, assertEq, core, flow, personaName } from "./helpers.ts";
+import { GATE_RULE_SET, MONEY_MOVEMENT } from "../../supabase/functions/api/gate_rules.gen.ts";
 
 const $ = (dollars: number) => Math.round(dollars * 100);
 
@@ -322,6 +323,98 @@ flow("transfers: structuring — 3 × $4k into one account flags CG-STR-01; one 
           `${c.control_id} served by GET`);
       }
     }
+  });
+});
+
+// ===========================================================================
+// 2b. One transfer that trips BOTH structuring checks alerts on BOTH accounts
+// ===========================================================================
+//
+// CG-STR-02 is about the SENDING account and CG-STR-01 about the RECEIVING
+// one: different members, so each needs its own alert for an investigator to
+// triage. Both alerts are type `structuring` for the same transfer, and the
+// alert id used to be built from transfer + type alone, so the second insert
+// collided with the first and was dropped as a duplicate: two control_result
+// rows, one alert (found 2026-12-02 by docs/experiments/gate-solver/).
+
+flow("transfers: both structuring checks on one transfer — one alert per account", async (t) => {
+  let partner = "";
+  let a = "";
+  let b = "";
+
+  await t.step("fixtures: one funded sender, one receiving member", async () => {
+    partner = await actor("partner");
+    a = (await member(partner, $(50_000))).account;
+    b = (await member(partner, $(100))).account;
+  });
+
+  await t.step("first $6k A to B: both daily aggregates at $6k, silent", async () => {
+    const r = await transfer(partner, a, b, $(6_000), "flow: both-struct 1");
+    assertEq(r.status, 201, `first leg (${JSON.stringify(r.body).slice(0, 300)})`);
+    assertEq(inline(r).length, 0, `no control under $10k (${inline(r)})`);
+  });
+
+  await t.step("second $6k A to B: A is $12k out and B is $12k in, so both controls and BOTH alerts", async () => {
+    const r = await transfer(partner, a, b, $(6_000), "flow: both-struct 2");
+    assertEq(r.status, 201, `second leg (${JSON.stringify(r.body).slice(0, 300)})`);
+    assertEq(r.body.status, "settled", "structuring is alert-only");
+    assertEq(JSON.stringify(inline(r)), JSON.stringify(["CG-STR-01", "CG-STR-02"]), "both structuring controls fire");
+    const id = String(r.body.id);
+    const cr = await persisted(id);
+    assert(cr.some((c) => c.control_id === "CG-STR-02" && c.subject_ref === a), "CG-STR-02 against the sender");
+    assert(cr.some((c) => c.control_id === "CG-STR-01" && c.subject_ref === b), "CG-STR-01 against the receiver");
+    const alerts = await core().from("bsa_alert").select("id, alert_type, details, entity_hash, event_id")
+      .eq("alert_type", "structuring").like("details", `%${id}%`);
+    assert(!alerts.error, `bsa_alert read: ${alerts.error?.message}`);
+    const rows = alerts.data ?? [];
+    assertEq(rows.length, 2, "two structuring alerts for this transfer, one per account");
+    const out = rows.find((x) => String(x.details).includes(`account_id=${a}`));
+    const inn = rows.find((x) => String(x.details).includes(`account_id=${b}`));
+    assert(!!out && String(out.details).includes("daily_outflow_cents=1200000"), "outbound alert names the sender and its $12k");
+    assert(!!inn && String(inn.details).includes("daily_inflow_cents=1200000"), "inbound alert names the receiver and its $12k");
+    assert(out!.entity_hash !== inn!.entity_hash, "the two alerts are about different accounts");
+    assert(!!out!.event_id && !!inn!.event_id && out!.event_id !== inn!.event_id, "each alert points at its own causing event");
+  });
+});
+
+// ===========================================================================
+// 2c. Evidence names the rules that decided it (x-gates -> gate_rules.gen.ts)
+// ===========================================================================
+
+flow("transfers: gate evidence carries the fingerprint of the rule set that decided it", async (t) => {
+  let partner = "";
+  let a = "";
+  let b = "";
+  const line = MONEY_MOVEMENT.limits.reporting_line;
+
+  await t.step("fixtures", async () => {
+    partner = await actor("partner");
+    a = (await member(partner, $(50_000))).account;
+    b = (await member(partner, $(100))).account;
+  });
+
+  await t.step("exactly the reporting line is silent; one cent over records CG-LGTXN-01 stamped with the rule set", async () => {
+    const at = await transfer(partner, a, b, line, "flow: rule-set at the line");
+    assertEq(at.status, 201, `at the line (${JSON.stringify(at.body).slice(0, 300)})`);
+    assert(!inline(at).includes("CG-LGTXN-01"), "the rule is `amount > reporting_line`, so the line itself does not fire it");
+
+    const over = await transfer(partner, b, a, line + 1, "flow: rule-set over the line");
+    assertEq(over.status, 201, `over the line (${JSON.stringify(over.body).slice(0, 300)})`);
+    assert(inline(over).includes("CG-LGTXN-01"), `one cent over fires it (${inline(over)})`);
+    const id = String(over.body.id);
+
+    const rows = await core().from("control_result").select("control_id, rule_set").eq("event", id);
+    assert(!rows.error, `control_result read: ${rows.error?.message}`);
+    assert((rows.data ?? []).length > 0, "the gate wrote evidence for this transfer");
+    for (const r of rows.data ?? []) {
+      assertEq(r.rule_set, GATE_RULE_SET, `${r.control_id} names the rule set the deployed gate was built from`);
+    }
+
+    // and an examiner reads the same fingerprint through the API
+    const viaApi = await api("GET", `/control-results?event=${id}`, undefined, { key: partner });
+    assertEq(viaApi.status, 200, `GET /control-results (${JSON.stringify(viaApi.body).slice(0, 200)})`);
+    const got = (viaApi.body.data ?? []) as Any[];
+    assert(got.length > 0 && got.every((r) => r.rule_set === GATE_RULE_SET), "the API returns rule_set on each result");
   });
 });
 

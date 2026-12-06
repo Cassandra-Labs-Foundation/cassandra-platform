@@ -2,7 +2,7 @@
   "meta": {
     "generator": "scripts/build_crosswalk.py",
     "controls_source": "controls.json",
-    "controls_generated_at": "2026-11-10T22:06:39+00:00",
+    "controls_generated_at": "2026-12-06T01:25:24+00:00",
     "mappings_source": "crosswalk-mappings.json",
     "emitted_source": "crosswalk-emitted-events.json",
     "under_claim_policy": "'discharges' asserts no further work is needed and is enforced to carry zero gaps. Claims are proposals until reviewed_by is set."
@@ -12,17 +12,16 @@
     "catalogue_controls": 316,
     "id_collisions": {},
     "policies": 27,
-    "cg_controls": 10,
+    "cg_controls": 4,
     "emitted_events": 810,
     "demanded_triggers": 787,
     "verdicts": {
-      "related": 4,
-      "partially_discharges": 8,
-      "no_catalogue_counterpart": 2
+      "partially_discharges": 4,
+      "related": 1
     },
-    "total_claims": 14,
+    "total_claims": 5,
     "needs_review": 0,
-    "reviewed": 14,
+    "reviewed": 5,
     "reach": {
       "reachable": 77,
       "partially_reachable": 121,
@@ -321,215 +320,6 @@
       "is filled in \u2014 an unreviewed row is a proposal, not a finding."
     ],
     "mappings": [
-      {
-        "cg_control": "CG-LGTXN-01",
-        "implementation": {
-          "source": "core/supabase/functions/api/transfers.ts",
-          "behaviour": "On any single money movement above $10,000 (1_000_000 cents) on any of the four rails, writes a control_result (decision 'pass') and opens a bsa_alert of type 'ctr_threshold' with requires_lookback=true. Does not block.",
-          "threshold_cents": 1000000
-        },
-        "claims": [
-          {
-            "catalogue_control": "BSA-08",
-            "catalogue_title": "Currency Transaction Reporting (CTR)",
-            "verdict": "related",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "Shares the $10,000 threshold and the name, but is not the same control. A CTR obligation under 31 CFR 1010.311 attaches to CURRENCY transactions \u2014 physical cash in or out. CG-LGTXN-01 fires on book transfers, wires, ACH and card authorizations, none of which are currency transactions, so a CTR is not owed on any event it detects. Treating this as CTR coverage would claim a filing obligation is met that was never triggered, while leaving actual cash handling unmonitored.",
-            "gaps": [
-              "wrong transaction class: BSA-08 aggregates ctr.cash_in_total / ctr.cash_out_total; the core has no cash-handling surface at all",
-              "wrong aggregation unit: BSA-08 aggregates per person per business day; CG-LGTXN-01 evaluates a single transaction against one account",
-              "no filing: BSA-08 requires e-filing to FinCEN within 15 calendar days (ctr.filing_timer); nothing files",
-              "no exemptions: Phase I/II exemption handling, DOEP (FinCEN Form 110), annual exemption review are all absent",
-              "required inputs unavailable: entity.tin and entity.name are not joined to the transaction"
-            ],
-            "would_discharge_if": "the core gains a cash-handling surface, per-person aggregation via entity linkage, and a FinCEN filing path. That is BSA-08 being implemented, not CG-LGTXN-01 being extended.",
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          },
-          {
-            "catalogue_control": "BSA-06",
-            "catalogue_title": "Transaction Monitoring & Case Management",
-            "verdict": "partially_discharges",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "BSA-06's first rule triggers on bsa_alert.created with inputs alert_type, entity_hash, event_id and requires_lookback. CG-LGTXN-01 writes exactly that row shape, so it genuinely performs the rules-based detection half of BSA-06 for one alert class. Everything downstream of the alert is absent. UPDATED: the downstream half now exists \u2014 alerts carry a 2-business-day triage deadline, escalate to a real core.case, and reach a documented SAR/no-SAR decision, with a sweep that surfaces breached timers. bsa_alert.event_id is populated (OQ-05 resolved), so the alert joins back to its causing event as BSA-06 requires. Still not a full discharge: see gaps.",
-            "gaps": [
-              "covers three alert typologies (CTR threshold, inbound and outbound structuring) plus OFAC and unauthorized-ACH-return; BSA-06 expects monitoring across all typologies",
-              "model-based monitoring is absent \u2014 detection is rules-based only",
-              "no SAR committee: BSA-06 names BSA Officer + Compliance + counsel as the deciding body, and the actor model has no such roles (see OQ-08)",
-              "covers one alert_type only; BSA-06 expects monitoring across all typologies"
-            ],
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          }
-        ]
-      },
-      {
-        "cg_control": "CG-STR-01",
-        "implementation": {
-          "source": "core/supabase/functions/api/transfers.ts",
-          "behaviour": "Sums same-day INBOUND book transfers to a destination account; when the aggregate crosses $10,000 with no single transfer above it, writes a control_result and opens a bsa_alert of type 'structuring'. Book transfers only \u2014 wires/ACH/card have no destination account row.",
-          "threshold_cents": 1000000
-        },
-        "claims": [
-          {
-            "catalogue_control": "BSA-06",
-            "catalogue_title": "Transaction Monitoring & Case Management",
-            "verdict": "partially_discharges",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "Same basis as CG-LGTXN-01: it is genuine rules-based detection producing a conforming bsa_alert row, which is BSA-06's trigger. It adds an aggregation typology the per-transaction gate structurally cannot see. UPDATED: the downstream half now exists \u2014 alerts carry a 2-business-day triage deadline, escalate to a real core.case, and reach a documented SAR/no-SAR decision, with a sweep that surfaces breached timers. bsa_alert.event_id is populated (OQ-05 resolved), so the alert joins back to its causing event as BSA-06 requires. Still not a full discharge: see gaps.",
-            "gaps": [
-              "covers three alert typologies (CTR threshold, inbound and outbound structuring) plus OFAC and unauthorized-ACH-return; BSA-06 expects monitoring across all typologies",
-              "model-based monitoring is absent \u2014 detection is rules-based only",
-              "no SAR committee: BSA-06 names BSA Officer + Compliance + counsel as the deciding body, and the actor model has no such roles (see OQ-08)",
-              "inbound book transfers only: a member receiving structured deposits by ACH is not seen, because ACH has no destination account row in this core",
-              "single-day window only; BSA-06 monitoring typically spans multi-day patterns",
-              "per-account, not per-person: splitting across two accounts owned by the same member evades it entirely"
-            ],
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          },
-          {
-            "catalogue_control": "BSA-07",
-            "catalogue_title": "SAR Filing & Confidentiality",
-            "verdict": "partially_discharges",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "UPGRADED from 'related'. The filing DECISION now exists: a case reaches file or no_file, both require a documented rationale (an undocumented no-file is refused rather than stored, which is BSA-07's retention requirement), the 30/60-day clock runs from detection rather than triage, and a late decision is recorded as late instead of silently accepted. Confidentiality is enforced structurally: case management is closed to partner actors and returns 404 rather than 403, so the existence of a case is not disclosed.",
-            "gaps": [
-              "no actual FinCEN filing: sar.filed records the DECISION to file, not a submission",
-              "no continuing-activity SAR timer (sar.continuing_timer) \u2014 90-day continuing reviews absent",
-              "no 314(a)/(b) disclosure-request handling (sar.disclosure_request.received)",
-              "no SAR committee composition or Board reporting of filings",
-              "retention of SAR records and supporting documentation is not implemented"
-            ],
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          }
-        ]
-      },
-      {
-        "cg_control": "CG-STR-02",
-        "implementation": {
-          "source": "core/supabase/functions/api/transfers.ts",
-          "behaviour": "Same as CG-STR-01 but on OUTBOUND daily volume, reusing the cross-rail velocity sum. Covers all four rails, since it keys on the source account.",
-          "threshold_cents": 1000000
-        },
-        "claims": [
-          {
-            "catalogue_control": "BSA-06",
-            "catalogue_title": "Transaction Monitoring & Case Management",
-            "verdict": "partially_discharges",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "As CG-STR-01. Broader than its inbound twin because it aggregates across all four rails rather than book transfers only. UPDATED: the downstream half now exists \u2014 alerts carry a 2-business-day triage deadline, escalate to a real core.case, and reach a documented SAR/no-SAR decision, with a sweep that surfaces breached timers. bsa_alert.event_id is populated (OQ-05 resolved), so the alert joins back to its causing event as BSA-06 requires. Still not a full discharge: see gaps.",
-            "gaps": [
-              "covers three alert typologies (CTR threshold, inbound and outbound structuring) plus OFAC and unauthorized-ACH-return; BSA-06 expects monitoring across all typologies",
-              "model-based monitoring is absent \u2014 detection is rules-based only",
-              "no SAR committee: BSA-06 names BSA Officer + Compliance + counsel as the deciding body, and the actor model has no such roles (see OQ-08)",
-              "single-day window only",
-              "per-account, not per-person"
-            ],
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          }
-        ]
-      },
-      {
-        "cg_control": "CG-OFAC-01",
-        "implementation": {
-          "source": "core/supabase/functions/api/kyc.ts",
-          "behaviour": "Runs first on every verification path and is decisive \u2014 no attestation, forced simulation outcome or provider choice can override it. Writes a control_result on EVERY run including clean passes. On a hit: denies the verification and opens a bsa_alert of type 'ofac'.",
-          "screening_function": "/\\bSDN\\b/i tested against entity.name"
-        },
-        "claims": [
-          {
-            "catalogue_control": "BSA-05",
-            "catalogue_title": "OFAC Screening & Holds",
-            "verdict": "related",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "This is the mapping most at risk of being over-claimed, so it is stated bluntly: the enforcement MECHANISM is real and well built \u2014 always-on, unbypassable, evidence on every run \u2014 but the SCREEN is a sandbox stub. It matches the literal token 'SDN' in a name against no list at all. A control whose comparison set is empty cannot discharge a screening obligation no matter how sound the plumbing around it is. The mechanism is worth crediting; the coverage is zero.",
-            "gaps": [
-              "no sanctions list: matches a name marker, not SDN/CONS/NS-PLC or any other list; ofac.list_version is never recorded",
-              "not run on payments: BSA-05 triggers on wire_transfer.submitted for beneficiary and originator screening; CG-OFAC-01 runs only on verification, so no wire, ACH or card payment is screened at all",
-              "no 50% rule: entities 50%+ owned by a blocked person are not derived, though core.entity.owners holds the ownership data that would allow it",
-              "no hold: BSA-05 requires ofac.hold.placed and segregation of blocked funds; the verification is denied but no funds are held",
-              "no adjudication: no Sanctions Analyst routing, no 1-business-day SLA, no false-positive clearing with documented rationale",
-              "no reporting: OFAC Reporting System filing within 10 business days and the annual blocked-property report (by Sept 30) are absent",
-              "beneficial owners and counterparties are not screened, only the entity itself"
-            ],
-            "would_discharge_if": "a real list with version tracking is wired into ofacScreen(), screening is added at payment submission, and the hold/adjudication/reporting workflow exists. The always-on floor design means the first of those is a genuinely small change with a large coverage effect.",
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          },
-          {
-            "catalogue_control": "LP-11",
-            "catalogue_title": "OFAC & Sanctions Gate (lending)",
-            "verdict": "related",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "LP-11 gates loan origination on sanctions screening. The lending subsystem does not exist \u2014 core.loan and core.loan_application are schema-only with no writer \u2014 so there is no origination path for this control to gate. Listed so the mapping is not silently forgotten when lending is built.",
-            "gaps": [
-              "no lending subsystem: no writer for loan or loan_application",
-              "same screening-stub limitation as BSA-05"
-            ],
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          }
-        ]
-      },
-      {
-        "cg_control": "CG-VEL-01",
-        "implementation": {
-          "source": "core/supabase/functions/api/transfers.ts",
-          "behaviour": "Blocks any money movement that would push the source account's same-day outbound volume above $25,000, aggregated across all four rails. The only CG-* control that BLOCKS rather than observes.",
-          "threshold_cents": 2500000
-        },
-        "claims": [
-          {
-            "catalogue_control": null,
-            "verdict": "no_catalogue_counterpart",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "No control among the 333 imposes a per-account daily transaction cap. Searching the catalogue for velocity / daily limit / transaction limit returns only MP-05 (Account Restrictions and Closures, which is about restricting an account after a member-conduct decision, not a standing volume ceiling) and TIS-02 (Pre-Opening Account Disclosures, which is about disclosing limits, not enforcing them). CG-VEL-01 is a safety-and-soundness engineering control the institution chose, not a policy obligation the corpus demands.",
-            "candidates_examined": [
-              "MP-05",
-              "TIS-02"
-            ],
-            "implication": "It should not appear in a regulatory coverage claim at all. If the $25,000 cap is intended to be a member-facing account limit, TIS-02 may create a DISCLOSURE obligation for it \u2014 that is the reverse direction from coverage and is worth a compliance opinion.",
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          }
-        ]
-      },
-      {
-        "cg_control": "CG-NSF-01",
-        "implementation": {
-          "source": "core/supabase/functions/api/transfers.ts",
-          "behaviour": "Reads the live Blnk balance and rejects the movement when available funds are below the amount. Writes a control_result with decision 'reject'.",
-          "threshold_cents": null
-        },
-        "claims": [
-          {
-            "catalogue_control": null,
-            "verdict": "no_catalogue_counterpart",
-            "needs_review": false,
-            "reviewed_by": "lorenzo",
-            "rationale": "Refusing to overdraw an account is basic ledger correctness, not a compliance control. The catalogue's overdraft-related controls are all about DISCLOSURE or COLLECTION, never about refusal: TIS-08 (Overdraft Service Disclosures) and TIS-05 (Periodic Statement Disclosures) govern what must be told to the member, and CO-10 (Overdraft Collections and Fee Waiver Practices) governs what happens after an overdraft occurs. None is discharged by declining the transaction.",
-            "candidates_examined": [
-              "TIS-08",
-              "TIS-05",
-              "CO-10"
-            ],
-            "implication": "Because this core refuses overdrafts outright, TIS-08 and CO-10 may be entirely inapplicable rather than unimplemented \u2014 there is no overdraft service to disclose and no overdraft to collect. That is a scoping question for compliance, and answering it would remove two controls from the backlog rather than adding them.",
-            "reviewed_at": "2026-08-11",
-            "review_basis": "docs/crosswalk-review-packet.md \u2014 all 10 rows confirmed as written"
-          }
-        ]
-      },
       {
         "cg_control": "CG-CASH-01",
         "implementation": {

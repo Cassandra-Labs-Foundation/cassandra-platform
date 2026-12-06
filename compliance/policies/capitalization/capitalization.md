@@ -116,11 +116,11 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and capital plan cycle opens (`capital.plan.updated`) | Budget assumptions (`capital.budget_assumptions`), prior plan (`capital.prior_plan_id`), pro-forma ratios (`capital.proforma_ratios`), asset growth projections (`gl.loan_growth_yoy`), earnings trends (`capital.retained_earnings`) | Updated capital plan (`capital.plan_id`) + event logged (`capital.plan.updated`) | Within 30 calendar days of quarter-end (enforced by `capital.plan_due_at`) |
+| Quarter closes and capital plan cycle opens (`capital.plan.updated`) | Budget assumptions (`capital.budget_assumptions`), prior plan (`capital.prior_plan_id`), pro-forma ratios (`capital.proforma_ratios`), asset growth projections (`gl.loan_growth_yoy`), earnings trends (`capital.retained_earnings`) | Updated capital plan (`capital.plan_id`) + event logged (`capital.plan.updated`) | Within 30 calendar days of quarter-end (enforced by `capital.plan.due_at`) |
 | Capital plan presented to ALM Committee and/or Board (`capital.plan.presented`) | Capital plan (`capital.plan_id`), pro-forma ratios (`capital.proforma_ratios`), regulatory minimum comparison (`capital.regulatory_minima`), internal target comparison (`capital.targets`) | Presentation logged (`capital.plan.presented`); Board/ALM minutes reference recorded | Within 30 calendar days of quarter-end |
 | Board or ALM Committee reviews and approves plan (`capital.plan.reviewed`) | Capital plan (`capital.plan_id`), Board resolution or ALM minutes reference (`capital.board_resolution_id`) | Review outcome logged (`capital.plan.reviewed`) | Same meeting at which plan is presented |
 
-**ALERTS/METRICS:** Alert fires if `capital.plan_due_at` passes without `capital.plan.updated` being emitted. Alert fires if the plan has not been presented to the ALM Committee or Board within 30 days of quarter-end.
+**ALERTS/METRICS:** Alert fires if `capital.plan.due_at` passes without `capital.plan.updated` being emitted. Alert fires if the plan has not been presented to the ALM Committee or Board within 30 days of quarter-end.
 
 ---
 
@@ -134,11 +134,11 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and stress cycle opens (`capital.stress_report.issued`) | Stress scenario assumptions (`capital.stress_assumptions`), current ratio (`capital.ratio_record_id`), pro-forma ratios under each scenario (`capital.proforma_ratios`), internal targets (`capital.targets`) | Stress report (`capital.stress_report_id`) + event logged (`capital.stress_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.stress_report_due_at`) |
+| Quarter closes and stress cycle opens (`capital.stress_report.issued`) | Stress scenario assumptions (`capital.stress_assumptions`), current ratio (`capital.ratio_record_id`), pro-forma ratios under each scenario (`capital.proforma_ratios`), internal targets (`capital.targets`) | Stress report (`capital.stress_report_id`) + event logged (`capital.stress_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.stress.report.due_at`) |
 | Stress report presented to ALM Committee and/or Board (`capital.stress_report.presented`) | Stress report (`capital.stress_report_id`), failing scenario flag if applicable (`capital.failing_scenario`), projected shortfall if applicable (`capital.projected_shortfall`) | Presentation logged (`capital.stress_report.presented`); if failing scenario present, contingency workflow triggered | Within 30 calendar days of quarter-end |
 | Stress report reviewed and conclusions recorded (`capital.stress_report.reviewed`) | Stress report (`capital.stress_report_id`), Board/ALM resolution or minutes reference (`capital.board_resolution_id`) | Review outcome logged (`capital.stress_report.reviewed`) | Same meeting at which report is presented |
 
-**ALERTS/METRICS:** Alert fires if `capital.stress_report_due_at` passes without `capital.stress_report.issued` being emitted. Alert fires if `capital.failing_scenario` is set and no contingency memo has been issued within 5 business days per [CP-08](#cp-08-contingency-actions-and-escalation).
+**ALERTS/METRICS:** Alert fires if `capital.stress.report.due_at` passes without `capital.stress_report.issued` being emitted. Alert fires if `capital.failing_scenario` is set and no contingency memo has been issued within 5 business days per [CP-08](#cp-08-contingency-actions-and-escalation).
 
 ---
 
@@ -152,10 +152,10 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and monitoring cycle opens (`capital.quarterly_report.issued`) | Current net worth ratio (`capital.ratio_record_id`), prior quarter ratios (`capital.prior_ratios`), internal targets (`capital.targets`), PCA category (`capital.pca_category`), buffer status (`capital.buffer_status`) | Quarterly monitoring report (`capital.quarterly_report_id`) + event logged (`capital.quarterly_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.quarterly_report_due_at`) |
+| Quarter closes and monitoring cycle opens (`capital.quarterly_report.issued`) | Current net worth ratio (`capital.ratio_record_id`), prior quarter ratios (`capital.prior_ratios`), internal targets (`capital.targets`), PCA category (`capital.pca_category`), buffer status (`capital.buffer_status`) | Quarterly monitoring report (`capital.quarterly_report_id`) + event logged (`capital.quarterly_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.quarterly.report.due_at`) |
 | Quarterly report presented to ALM Committee (`capital.quarterly_report.reviewed`) | Quarterly report (`capital.quarterly_report_id`), ratio-below-target flag (`capital.ratio_below_target`), recovery plan draft if applicable (`capital.recovery_plan_draft`) | ALM Committee review logged (`capital.quarterly_report.reviewed`); if ratio approaching trigger, recovery plan initiated | Within 30 calendar days of quarter-end |
 
-**ALERTS/METRICS:** Alert fires if `capital.quarterly_report_due_at` passes without `capital.quarterly_report.issued` being emitted. Alert fires if `capital.ratio_below_target` is set and no recovery plan has been documented within 5 business days.
+**ALERTS/METRICS:** Alert fires if `capital.quarterly.report.due_at` passes without `capital.quarterly_report.issued` being emitted. Alert fires if `capital.ratio_below_target` is set and no recovery plan has been documented within 5 business days.
 
 ---
 
@@ -200,13 +200,13 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 **WHY (Reg cite):** [12 CFR Part 702](https://www.ecfr.gov/current/title-12/part-702) and NCUA supervisory guidance require credit unions to assess capital needs on a risk-based basis beyond regulatory minimums. The ICAAP covers concentration risk, interest rate risk, and other material risks not fully captured by the net worth ratio, consistent with sound capital management practice.
 
-**SYSTEM BEHAVIOR:** The CCO, with support from the CFO and ALM Committee, conducts an annual ICAAP covering: (a) concentration risk exposures (`capital.concentration_exposures`); (b) interest rate risk measures (`capital.irr_measures`); (c) identification of other material risks (`icaap.material_risk_identified`); and (d) capital projections under the ICAAP framework (`icaap.capital_projections`). The ICAAP report is stored in `capital.icaap_report_id` and presented to the Board. The CCO signs off on the ICAAP (`capital.icaap_cco_signoff`) before Board presentation. The ICAAP cycle is tracked by `capital.icaap_cycle` and the due date by `capital.icaap_due_at`. The ICAAP report is write-restricted to the CCO.
+**SYSTEM BEHAVIOR:** The CCO, with support from the CFO and ALM Committee, conducts an annual ICAAP covering: (a) concentration risk exposures (`capital.concentration_exposures`); (b) interest rate risk measures (`capital.irr_measures`); (c) identification of other material risks (`icaap.material_risk.identified`); and (d) capital projections under the ICAAP framework (`icaap.capital_projections`). The ICAAP report is stored in `capital.icaap_report_id` and presented to the Board. The CCO signs off on the ICAAP (`capital.icaap_cco_signoff`) before Board presentation. The ICAAP cycle is tracked by `capital.icaap_cycle` and the due date by `capital.icaap_due_at`. The ICAAP report is write-restricted to the CCO.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual ICAAP cycle opens (`capital.icaap_cycle.opened`) | Prior ICAAP report (`capital.icaap_report_id`), current risk profile (concentration exposures `capital.concentration_exposures`, IRR measures `capital.irr_measures`), material risk register (`icaap.material_risk_identified`) | ICAAP cycle opened and logged (`capital.icaap_cycle.opened`) | Within 30 calendar days of fiscal year-end |
+| Annual ICAAP cycle opens (`capital.icaap_cycle.opened`) | Prior ICAAP report (`capital.icaap_report_id`), current risk profile (concentration exposures `capital.concentration_exposures`, IRR measures `capital.irr_measures`), material risk register (`icaap.material_risk.identified`) | ICAAP cycle opened and logged (`capital.icaap_cycle.opened`) | Within 30 calendar days of fiscal year-end |
 | ICAAP assessment completed and report issued (`capital.icaap_report.issued`) | ICAAP capital projections (`icaap.capital_projections`), concentration exposures (`capital.concentration_exposures`), IRR measures (`capital.irr_measures`), new risk assessments (`icaap.new_risk_assessment`), CCO sign-off (`capital.icaap_cco_signoff`) | ICAAP report issued and logged (`capital.icaap_report.issued`) | Within 60 calendar days of fiscal year-end (enforced by `capital.icaap_due_at`) |
 | ICAAP presented to Board (`capital.icaap.presented`) | ICAAP report (`capital.icaap_report_id`), Board agenda reference (`capital.board_resolution_id`) | Board presentation logged (`capital.icaap.presented`) | Within 60 calendar days of fiscal year-end |
 | Board reviews ICAAP and records conclusions (`capital.icaap.reviewed`) | ICAAP report (`capital.icaap_report_id`), Board resolution or minutes reference (`capital.board_resolution_id`) | Board review outcome logged (`capital.icaap.reviewed`) | Same meeting at which ICAAP is presented |
@@ -236,7 +236,7 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional for capital-domain fields.** The `capital.*`, `icaap.*`, and `gl.*` fields and events referenced throughout this document are registered in `core-vocabulary.json` (the `capital` object has 95 fields and the `icaap` object has 4 fields, all confirmed present). All event codes used (e.g., `capital.ratios.verified`, `capital.stress_report.issued`, `capital.icaap_report.issued`) are registered in the Events table. Timer codes (`capital.ratio_calc_due_at`, `capital.plan_due_at`, `capital.stress_report_due_at`, `capital.quarterly_report_due_at`, `capital.contingency_memo_due_at`, `capital.contingency_due_at`, `capital.payout_restriction_due_at`, `capital.icaap_due_at`) are registered in the Tasks & timers table. No new codes were coined; all codes reuse registered vocabulary.
+- **Engineering vocabulary is provisional for capital-domain fields.** The `capital.*`, `icaap.*`, and `gl.*` fields and events referenced throughout this document are registered in `core-vocabulary.json` (the `capital` object has 95 fields and the `icaap` object has 4 fields, all confirmed present). All event codes used (e.g., `capital.ratios.verified`, `capital.stress_report.issued`, `capital.icaap_report.issued`) are registered in the Events table. Timer codes (`capital.ratio_calc_due_at`, `capital.plan.due_at`, `capital.stress.report.due_at`, `capital.quarterly.report.due_at`, `capital.contingency_memo_due_at`, `capital.contingency_due_at`, `capital.payout_restriction_due_at`, `capital.icaap_due_at`) are registered in the Tasks & timers table. No new codes were coined; all codes reuse registered vocabulary.
 
 - **California DFPI minimum capital expectations.** AUTHORITY_HINTS references California Financial Code / DFPI minimum capital requirements as potentially exceeding federal minimums. Pynthia Credit Union's charter type (state-chartered vs. federally chartered) and whether DFPI imposes capital requirements above NCUA Part 702 minimums has not been confirmed. If Pynthia is state-chartered and subject to DFPI capital rules, those requirements must be incorporated into CP-01 targets and CP-03 trigger levels. This assumption requires confirmation from legal counsel before the next review.
 

@@ -1,95 +1,408 @@
 {
   "meta": {
     "title": "Architecture coverage checklist for core-api.yaml",
-    "purpose": "Machine-checkable distillation of the API-relevant mandates in architecture-decisions.md. The architecture oracle diffs this against the parsed core-vocabulary.json. Every element here is something the spec MUST express; uncovered elements are the architecture gap.",
-    "derived_from": "core-api-loop/inputs/architecture-decisions.md",
-    "source_doc_version": "1.1",
-    "source_doc_date": "2026-02-20",
-    "source_repo": "Cassandra-Labs-Foundation/core",
-    "source_commit": "1131f5ffa190744ab218993af69f5298e4ff72b9",
-    "authored_at": "2026-06-13",
-    "review_note": "Hand-authored from the decision text and reviewed once. Only API vocabulary (named resources, state machines, event families, endpoints, and load-bearing fields) is included. Pure infra/ops decisions (D3 ledger internals, D5 auth phasing, D10 card-processor adapter, D11 KYC providers, D14 rate limits, D15 webhook retry, D18/D23/D25 infra, D24 console, D26/D27 consumers, D28 origination internals) are intentionally excluded — they mandate no spec vocabulary. D22 (compliance_floor field binding) is documented but not yet gated; see conventions.notes."
+    "generated_by": "scripts/gen_architecture_checklist.py",
+    "generated_from": "core/architecture-decisions.md",
+    "source_doc_version": "1.2",
+    "do_not_edit": "GENERATED. Edit the `requires` blocks in the decisions document."
   },
-
   "resources": [
-    {"name": "entity",         "decision": "D1",  "note": "Unified entity namespace (person/business/trust/joint discriminator)."},
-    {"name": "account",        "decision": "D2",  "note": "Ledger account (regulatory reporting unit)."},
-    {"name": "account_number", "decision": "D2",  "note": "Routing/account-number pair; 1:Many to account; FBO attribution."},
-    {"name": "ach_transfer",   "decision": "D8",  "note": "Semi-transparent ACH with explicit approval."},
-    {"name": "wire_transfer",  "decision": "D9",  "note": "Domestic Fed wire with return requests."},
-    {"name": "card",           "decision": "D10", "note": "BIN-sponsored issued card."},
-    {"name": "transaction",    "decision": "D21", "note": "Canonical transaction mirror."},
-    {"name": "fbo_position",   "decision": "D19", "note": "Aggregator FBO position (Payment Hub state)."},
-    {"name": "inbound_payment","decision": "D19", "note": "Aggregator inbound routing record."}
+    {
+      "name": "entity",
+      "decision": "D1",
+      "note": "Unified entity namespace (person/business/trust/joint discriminator)."
+    },
+    {
+      "name": "account",
+      "decision": "D2",
+      "note": "Ledger account (regulatory reporting unit)."
+    },
+    {
+      "name": "account_number",
+      "decision": "D2",
+      "note": "Routing/account-number pair; 1:Many to account; FBO attribution."
+    },
+    {
+      "name": "ach_transfer",
+      "decision": "D8",
+      "note": "Semi-transparent ACH with explicit approval."
+    },
+    {
+      "name": "wire_transfer",
+      "decision": "D9",
+      "note": "Domestic Fed wire with return requests."
+    },
+    {
+      "name": "card",
+      "decision": "D10",
+      "note": "BIN-sponsored issued card."
+    },
+    {
+      "name": "fbo_position",
+      "decision": "D19",
+      "note": "Aggregator FBO position (Payment Hub state)."
+    },
+    {
+      "name": "inbound_payment",
+      "decision": "D19",
+      "note": "Aggregator inbound routing record."
+    },
+    {
+      "name": "transaction",
+      "decision": "D21",
+      "note": "Canonical transaction mirror."
+    }
   ],
-
   "state_machines": [
-    {"name": "Entity",        "decision": "D7", "states": ["pending", "active", "disabled", "archived"]},
-    {"name": "Account",       "decision": "D7", "states": ["open", "frozen", "closed"]},
-    {"name": "AccountNumber", "decision": "D7", "states": ["active", "disabled", "canceled"]},
-    {"name": "AchTransfer",   "decision": "D8", "states": ["pending_approval", "submitted", "settled", "returned", "rejected", "canceled"]},
-    {"name": "WireTransfer",  "decision": "D9", "states": ["pending_approval", "submitted", "completed", "return_requested", "returned", "rejected", "canceled"]}
+    {
+      "name": "Entity",
+      "decision": "D7",
+      "states": [
+        "pending",
+        "active",
+        "disabled",
+        "archived"
+      ]
+    },
+    {
+      "name": "Account",
+      "decision": "D7",
+      "states": [
+        "open",
+        "frozen",
+        "closed"
+      ]
+    },
+    {
+      "name": "AccountNumber",
+      "decision": "D7",
+      "states": [
+        "active",
+        "disabled",
+        "canceled"
+      ]
+    },
+    {
+      "name": "AchTransfer",
+      "decision": "D8",
+      "states": [
+        "pending_approval",
+        "submitted",
+        "settled",
+        "returned",
+        "rejected",
+        "canceled"
+      ]
+    },
+    {
+      "name": "WireTransfer",
+      "decision": "D9",
+      "states": [
+        "pending_approval",
+        "submitted",
+        "completed",
+        "return_requested",
+        "returned",
+        "rejected",
+        "canceled"
+      ]
+    }
   ],
-
   "event_families": [
-    {"prefix": "entity",         "decision": "D7",      "note": "Entity transition events."},
-    {"prefix": "account",        "decision": "D2",      "note": "Ledger-level events (distinct from account_number.*)."},
-    {"prefix": "account_number", "decision": "D2",      "note": "Routing/external events (distinct from account.*)."},
-    {"prefix": "transaction",    "decision": "D4/D21",  "note": "Canonical transaction events (transaction.created, etc.)."}
+    {
+      "prefix": "account",
+      "decision": "D2",
+      "note": "Ledger-level events (distinct from account_number.*)."
+    },
+    {
+      "prefix": "account_number",
+      "decision": "D2",
+      "note": "Routing/external events (distinct from account.*)."
+    },
+    {
+      "prefix": "transaction",
+      "decision": "D4/D21",
+      "note": "Canonical transaction events (transaction.created, etc.)."
+    },
+    {
+      "prefix": "entity",
+      "decision": "D7",
+      "note": "Entity transition events."
+    }
   ],
-
   "endpoints": [
-    {"method": "GET",  "path": "/entities",          "decision": "D1"},
-    {"method": "POST", "path": "/entities/person",   "decision": "D1"},
-    {"method": "POST", "path": "/entities/business", "decision": "D1"},
-    {"method": "POST", "path": "/entities/trust",    "decision": "D1"},
-    {"method": "POST", "path": "/entities/joint",    "decision": "D1"},
-
-    {"method": "GET",  "path": "/transfers",         "decision": "D8/D16", "note": "Instance plane: transfer collection (book/internal)."},
-    {"method": "POST", "path": "/transfers",         "decision": "D8",     "note": "Instance plane: create transfer."},
-
-    {"method": "POST", "path": "/sandbox/simulate/kyc/approve",  "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/kyc/deny",     "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/ach/receive",  "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/ach/settle",   "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/ach/return",   "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/wire/receive", "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/wire/settle",  "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/card/authorize","decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/card/settle",  "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/simulate/time/advance", "decision": "D17"},
-    {"method": "POST", "path": "/sandbox/reset",                 "decision": "D17"},
-
-    {"method": "POST", "path": "/payments/ach/originate",          "decision": "D19", "note": "Aggregator plane."},
-    {"method": "POST", "path": "/payments/wire/originate",         "decision": "D19"},
-    {"method": "POST", "path": "/payments/wire/prepare",           "decision": "D19"},
-    {"method": "POST", "path": "/payments/wire/confirm",           "decision": "D19"},
-    {"method": "POST", "path": "/payments/rtp/originate",          "decision": "D19"},
-    {"method": "GET",  "path": "/fbo/{instance_id}/position",      "decision": "D19"},
-    {"method": "GET",  "path": "/fbo/{instance_id}/available_balance", "decision": "D19"},
-    {"method": "GET",  "path": "/inbound/{instance_id}",           "decision": "D19"},
-    {"method": "POST", "path": "/auth/token",                      "decision": "D19"},
-
-    {"method": "GET",  "path": "/events",    "decision": "D15", "note": "Event backfill/list (append-only log)."}
+    {
+      "method": "GET",
+      "path": "/entities",
+      "decision": "D1"
+    },
+    {
+      "method": "POST",
+      "path": "/entities/person",
+      "decision": "D1"
+    },
+    {
+      "method": "POST",
+      "path": "/entities/business",
+      "decision": "D1"
+    },
+    {
+      "method": "POST",
+      "path": "/entities/trust",
+      "decision": "D1"
+    },
+    {
+      "method": "POST",
+      "path": "/entities/joint",
+      "decision": "D1"
+    },
+    {
+      "method": "GET",
+      "path": "/transfers",
+      "decision": "D8/D16",
+      "note": "Instance plane: transfer collection (book/internal)."
+    },
+    {
+      "method": "POST",
+      "path": "/transfers",
+      "decision": "D8",
+      "note": "Instance plane: create transfer."
+    },
+    {
+      "method": "GET",
+      "path": "/events",
+      "decision": "D15",
+      "note": "Event backfill/list (append-only log)."
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/kyc/approve",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/kyc/deny",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/ach/receive",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/ach/settle",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/ach/return",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/wire/receive",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/wire/settle",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/card/authorize",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/card/settle",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/simulate/time/advance",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/sandbox/reset",
+      "decision": "D17"
+    },
+    {
+      "method": "POST",
+      "path": "/payments/ach/originate",
+      "decision": "D19",
+      "note": "Aggregator plane."
+    },
+    {
+      "method": "POST",
+      "path": "/payments/wire/originate",
+      "decision": "D19"
+    },
+    {
+      "method": "POST",
+      "path": "/payments/wire/prepare",
+      "decision": "D19"
+    },
+    {
+      "method": "POST",
+      "path": "/payments/wire/confirm",
+      "decision": "D19"
+    },
+    {
+      "method": "POST",
+      "path": "/payments/rtp/originate",
+      "decision": "D19"
+    },
+    {
+      "method": "GET",
+      "path": "/fbo/{instance_id}/position",
+      "decision": "D19"
+    },
+    {
+      "method": "GET",
+      "path": "/fbo/{instance_id}/available_balance",
+      "decision": "D19"
+    },
+    {
+      "method": "GET",
+      "path": "/inbound/{instance_id}",
+      "decision": "D19"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/token",
+      "decision": "D19"
+    }
   ],
-
   "endpoint_derivation": "stateful",
-  "_endpoint_derivation_note": "How per-resource REST endpoints are DERIVED (in addition to the architecture-mandated specials in `endpoints` above). 'stateful' = REST for every resource that has a state machine (lifecycle entities you operate on); the spec's value-object resources get no endpoints. 'all' = REST for every authored resource (the current spec has 57, so 'all' demands ~140 endpoints and reports most as gaps). A resource's REST surface is REQUIRED, so deleting it opens a gap — that is what stops the loop from deleting legitimate endpoints like /cases.",
-
-  "endpoint_exempt_prefixes": ["sandbox", "payments", "fbo", "inbound", "auth", "events", "changelog"],
-  "_endpoint_exempt_note": "First path segments that are legitimately NOT backed by a resource (payment hub, sandbox simulators, FBO/inbound aggregator reads, auth, event log, changelog). Endpoints under these are never flagged as orphans.",
-
-  "fields": [
-    {"path": "account_number.informational_entity_id", "decision": "D2",  "note": "FBO attribution on account number."}
+  "endpoint_exempt_prefixes": [
+    "sandbox",
+    "payments",
+    "fbo",
+    "inbound",
+    "auth",
+    "events",
+    "changelog"
   ],
-
+  "deliberately_unbuilt_resources": [
+    {
+      "resource": "Loan",
+      "note": "Pynthia is a narrow bank: lending is deliberately unrouted (repo CLAUDE.md, 'One standing exception'). Its derived endpoints are not required."
+    },
+    {
+      "resource": "LoanApplication",
+      "note": "Same exception as Loan."
+    }
+  ],
+  "fields": [
+    {
+      "path": "account_number.informational_entity_id",
+      "decision": "D2",
+      "note": "FBO attribution on account number."
+    }
+  ],
   "conventions": {
-    "notes": "Cross-cutting conventions expressed once across the spec (D6/D12/D16). Checked as representative-token presence — soft signals, reported in the gap list under category 'convention'.",
     "tokens": [
-      {"token": "idempotency_key", "decision": "D6",  "kind": "field_substring", "note": "Idempotency-Key header / idempotency_keys."},
-      {"token": "request_id",      "decision": "D12", "kind": "field_substring", "note": "Increase-style error correlation id."},
-      {"token": "doc_url",         "decision": "D12", "kind": "field_substring", "note": "Increase-style error doc link."},
-      {"token": "next_after",      "decision": "D16", "kind": "field_substring", "note": "Transparent cursor pagination."}
+      {
+        "token": "idempotency_key",
+        "decision": "D6",
+        "kind": "field_substring",
+        "note": "Idempotency-Key header / idempotency_keys."
+      },
+      {
+        "token": "request_id",
+        "decision": "D12",
+        "kind": "field_substring",
+        "note": "Increase-style error correlation id."
+      },
+      {
+        "token": "doc_url",
+        "decision": "D12",
+        "kind": "field_substring",
+        "note": "Increase-style error doc link."
+      },
+      {
+        "token": "next_after",
+        "decision": "D16",
+        "kind": "field_substring",
+        "note": "Transparent cursor pagination."
+      }
     ]
-  }
+  },
+  "decisions_requiring_nothing": [
+    {
+      "decision": "D3",
+      "title": "Ledger Architecture",
+      "reason": "Ledger internals. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D5",
+      "title": "Auth Model",
+      "reason": "Auth phasing. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D11",
+      "title": "KYC/KYB",
+      "reason": "KYC provider choice. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D14",
+      "title": "Rate Limiting",
+      "reason": "Rate limits. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D18",
+      "title": "Multi-Tenancy Model",
+      "reason": "Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D23",
+      "title": "Instance-to-Instance Isolation",
+      "reason": "Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D24",
+      "title": "Credit Union Admin Console",
+      "reason": "Admin console. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D25",
+      "title": "Managed Infrastructure Layer",
+      "reason": "Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D26",
+      "title": "BSA Engine Split",
+      "reason": "Consumer design. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D27",
+      "title": "Aggregator Consumer Architecture",
+      "reason": "Consumer design. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    },
+    {
+      "decision": "D28",
+      "title": "Origination API Pattern",
+      "reason": "Origination internals. Infrastructure or operations only; it asks for no object, field, event or endpoint in the spec (June 2026 review)."
+    }
+  ],
+  "decisions_not_yet_written": [
+    {
+      "decision": "D13",
+      "title": "API Versioning",
+      "open": "Nobody has decided what API versioning requires of the spec."
+    },
+    {
+      "decision": "D20",
+      "title": "Account Number Allocation",
+      "open": "Nobody has decided what account number allocation requires of the spec beyond the D2 lines."
+    },
+    {
+      "decision": "D22",
+      "title": "Control Engine Distribution",
+      "open": "The compliance_floor field binding is documented but not yet checked."
+    }
+  ]
 }

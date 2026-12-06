@@ -206,6 +206,26 @@ jobs:
           python3 scripts/regenerate_policy.py "${{ matrix.slug }}" \
             --model claude-opus-5-5 --effort high
 
+      - name: Recompile what the regenerated policy requires of a gate
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -euo pipefail
+          # <slug>.requirements.json is compiled from the policy document, so a
+          # regenerated policy makes it stale. Recompile it here and put it in
+          # the same pull request. Plain code rejects a requirement that does
+          # not quote the new policy, and then this job fails. Whether the
+          # gate rules still meet the requirements is proven by check_gates.py
+          # in the artifact rebuild, which must be green before the pull
+          # request merges. Only policies that already have a compiled file are
+          # recompiled; a policy is opted in by compiling it once by hand.
+          if [ -f "compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.requirements.json" ]; then
+            python3 -m pip install pyyaml
+            python3 scripts/compile_requirements.py "${{ matrix.slug }}" \
+              --model claude-opus-5-5 --effort high
+          fi
+
       - name: Open pull request
         uses: peter-evans/create-pull-request@v8
         with:
@@ -219,6 +239,7 @@ jobs:
           add-paths: |
             compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.md
             compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.status.md
+            compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.requirements.json
             compliance/policies/${{ matrix.slug }}/references/**
           title: "Regenerate policy: ${{ matrix.slug }}"
           body: |

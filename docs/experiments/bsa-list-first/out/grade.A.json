@@ -1,0 +1,646 @@
+{
+ "policy": "A",
+ "words": 8393,
+ "verdicts": {
+  "stated": 40,
+  "missing": 31,
+  "contradicted": 1,
+  "not_applicable": 2
+ },
+ "controls": [
+  [
+   "BSA-01",
+   "Governance and Delegation"
+  ],
+  [
+   "BSA-02",
+   "Enterprise Risk Assessment"
+  ],
+  [
+   "BSA-03",
+   "Customer Identification Program"
+  ],
+  [
+   "BSA-04",
+   "Customer Due Diligence and Beneficial Ownership"
+  ],
+  [
+   "BSA-05",
+   "OFAC Screening and Holds"
+  ],
+  [
+   "BSA-06",
+   "Transaction Monitoring and Case Management"
+  ],
+  [
+   "BSA-07",
+   "Currency Transaction Reporting"
+  ],
+  [
+   "BSA-08",
+   "SAR Filing and Confidentiality"
+  ],
+  [
+   "BSA-09",
+   "Monetary Instrument Logs"
+  ],
+  [
+   "BSA-10",
+   "Funds Transfer Travel Rule"
+  ],
+  [
+   "BSA-11",
+   "Information Sharing"
+  ],
+  [
+   "BSA-12",
+   "Escalation Pathway"
+  ],
+  [
+   "BSA-13",
+   "Training"
+  ],
+  [
+   "BSA-14",
+   "Independent Testing"
+  ],
+  [
+   "BSA-15",
+   "High-Risk Customer Categories"
+  ],
+  [
+   "BSA-16",
+   "CMIR Cross-Border Currency Reporting"
+  ],
+  [
+   "BSA-17",
+   "FBAR Foreign Account Reporting"
+  ],
+  [
+   "BSA-18",
+   "Prepaid Access and Third-Party Programs"
+  ],
+  [
+   "BSA-19",
+   "PEP Screening and EDD"
+  ],
+  [
+   "BSA-20",
+   "Special Measures and Geographic Targeting Orders"
+  ],
+  [
+   "BSA-21",
+   "BSA Record Retention Schedule"
+  ],
+  [
+   "SC-02",
+   "Record-Retention Lifecycle Mechanics"
+  ]
+ ],
+ "citations": [
+  "12 CFR §748.1",
+  "12 CFR §748.2",
+  "31 CFR Part 1010",
+  "31 CFR §1010.100",
+  "31 CFR §1010.230",
+  "31 CFR §1010.311",
+  "31 CFR §1010.340",
+  "31 CFR §1010.350",
+  "31 CFR §1010.370",
+  "31 CFR §1010.410",
+  "31 CFR §1010.415",
+  "31 CFR §1010.430",
+  "31 CFR §1010.520",
+  "31 CFR §1010.540",
+  "31 CFR §1010.620",
+  "31 CFR §1020.210",
+  "31 CFR §1020.220",
+  "31 CFR §1020.320",
+  "31 CFR §1020.410",
+  "31 CFR §1022.380",
+  "31 CFR §501.601",
+  "31 CFR §501.603",
+  "31 U.S.C. §5318A",
+  "31 U.S.C. §5326"
+ ],
+ "rows": [
+  {
+   "id": "12 CFR 748.2 p2",
+   "requirement": "Each federally insured credit union must develop and keep administering a written program, approved by its board of directors and reflected in its minutes, reasonably designed to assure and monitor compliance with the recordkeeping and reporting requirements of 31 U.S.C. chapter 53 subchapter II and 31 CFR chapter X.",
+   "verdict": "stated",
+   "quote": "**Approvals:** The Board of Directors approves the policy, as [§748.2(b)(1)](https://www.ecfr.gov/current/title-12/section-748.2#p-748.2(b)(1)) requires. The CCO recommends it. Board minutes record each approval.",
+   "why": "Written program, Board approval, minutes"
+  },
+  {
+   "id": "12 CFR 748.2 p3",
+   "requirement": "Each federally insured credit union must implement a customer identification program under 31 U.S.C. 5318(l) and 31 CFR 1020.220 as part of its BSA compliance program.",
+   "verdict": "stated",
+   "quote": "A CIP is required as part of the BSA program under [12 CFR §748.2(b)(2)](https://www.ecfr.gov/current/title-12/section-748.2#p-748.2(b)(2)).",
+   "why": "CIP part of BSA program"
+  },
+  {
+   "id": "31 CFR 1010.306 p1",
+   "requirement": "The credit union must file each currency transaction report required by § 1010.311 or § 1021.311 within 15 days following the day the reportable transaction occurred.",
+   "verdict": "stated",
+   "quote": "CTRs must be filed within 15 days under [§1010.306(a)(1)](https://www.ecfr.gov/current/title-31/section-1010.306#p-1010.306(a)(1)).",
+   "why": "15-day CTR filing"
+  },
+  {
+   "id": "31 CFR 1010.306 p2",
+   "requirement": "The credit union must keep a copy of each report filed under §§ 1010.311, 1010.313, 1020.315, 1021.311 and 1021.313 for five years from the date of the report.",
+   "verdict": "stated",
+   "quote": "| CTR copies | 5 years | Filing date | §1010.306(a)(2) |",
+   "why": "5-year CTR copy retention"
+  },
+  {
+   "id": "31 CFR 1010.306 p4",
+   "requirement": "A report required by § 1010.340(a) on currency or monetary instruments transported into or out of the United States must be filed at the time of entry, or at the time of departure, mailing or shipping, unless the Commissioner of Customs and Border Protection specifies otherwise.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "Mail/ship date only; entry/departure timing absent"
+  },
+  {
+   "id": "31 CFR 1010.306 p5",
+   "requirement": "A report required by § 1010.340(b) must be filed within 15 days after receipt of the currency or other monetary instruments.",
+   "verdict": "stated",
+   "quote": "For a receipt, the form is due within 15 days.",
+   "why": "15 days after receipt"
+  },
+  {
+   "id": "31 CFR 1010.306 p7",
+   "requirement": "The credit union must file the report required by § 1010.350 with FinCEN by June 30 of each calendar year for foreign financial accounts exceeding $10,000 maintained during the previous calendar year.",
+   "verdict": "contradicted",
+   "quote": "April 15 (auto-ext. Oct 15)",
+   "why": "Oct 15 extension exceeds June 30"
+  },
+  {
+   "id": "31 CFR 1010.311 p1",
+   "requirement": "Each financial institution other than a casino must file a report of every deposit, withdrawal, currency exchange, or other payment or transfer by, through, or to it that involves a transaction in currency of more than $10,000, unless this section provides otherwise (the U.S. Postal Service need not report payments or transfers made solely to buy postage or philatelic products).",
+   "verdict": "stated",
+   "quote": "A CTR is e-filed when either total exceeds $10,000.",
+   "why": "CTR over $10,000"
+  },
+  {
+   "id": "31 CFR 1010.340 p1",
+   "requirement": "Any person, including a bank or credit union, that physically transports, mails or ships currency or other monetary instruments totalling more than $10,000 at one time into or out of the United States, or causes or attempts to, must file a report; asking or helping a financial institution or anyone else to do it counts as causing it.",
+   "verdict": "stated",
+   "quote": "Physical transport of currency or monetary instruments over $10,000 into or out of the U.S. must be reported under [31 CFR §1010.340](https://www.ecfr.gov/current/title-31/section-1010.340).",
+   "why": "CMIR for transport over $10,000"
+  },
+  {
+   "id": "31 CFR 1010.340 p2",
+   "requirement": "Any person, including a bank or credit union, that receives in the U.S. more than $10,000 at one time in currency or other monetary instruments sent from outside the United States, where no report was filed under paragraph (a), must file a report giving the amount, the date of receipt, the form of the instruments and who sent them.",
+   "verdict": "stated",
+   "quote": "It files FinCEN Form 105 and stores the filing confirmation.",
+   "why": "Form 105 filed for receipts"
+  },
+  {
+   "id": "31 CFR 1010.350 p1",
+   "requirement": "Each United States person with a financial interest in, or signature or other authority over, a bank, securities or other financial account in a foreign country must report that relationship to the Commissioner of Internal Revenue for each year it exists, on the Report of Foreign Bank and Financial Accounts (TD-F 90-22.1) or any successor form.",
+   "verdict": "stated",
+   "quote": "Each year it either e-files FinCEN Form 114 through the BSA E-Filing System or records a documented nil determination.",
+   "why": "Annual FBAR (successor form)"
+  },
+  {
+   "id": "31 CFR 1010.410 p1",
+   "requirement": "Each financial institution must retain the original, a copy or a reproduction of each of the records listed in paragraphs (a) through (d).",
+   "verdict": "missing",
+   "quote": null,
+   "why": "(a)-(d) record set not adopted"
+  },
+  {
+   "id": "31 CFR 1010.410 p2",
+   "requirement": "The institution must retain a record of each extension of credit over $10,000, other than credit secured by an interest in real property, showing the borrower's name and address, the amount, the nature or purpose, and the date.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No credit >$10,000 record"
+  },
+  {
+   "id": "31 CFR 1010.410 p3",
+   "requirement": "The institution must retain a record of each advice, request or instruction received or given about any transaction that results, or was intended to result and was later canceled where such a record is normally made, in a transfer of more than $10,000 in currency, monetary instruments, funds, checks, investment securities or credit to or from any person, account or place outside the United States.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No foreign-transfer instruction records"
+  },
+  {
+   "id": "31 CFR 1010.410 p4",
+   "requirement": "The institution must retain a record of each advice, request or instruction given to another financial institution or person, inside or outside the United States, about a transaction intended to transfer more than $10,000 in funds, currency, monetary instruments, checks, investment securities or credit to a person, account or place outside the United States.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No outbound instruction records"
+  },
+  {
+   "id": "31 CFR 1010.410 p5",
+   "requirement": "The institution must retain records of the information the Secretary requires in an order issued under § 1010.370(a), for the period the order sets, which may not exceed five years.",
+   "verdict": "stated",
+   "quote": "Any required prohibition, recordkeeping, or report must be in place by the order's deadline.",
+   "why": "Order recordkeeping implemented"
+  },
+  {
+   "id": "31 CFR 1010.410 p42",
+   "requirement": "Any transmittor's or intermediary financial institution located in the United States must include the information required by paragraph (f) in every transmittal order for a transmittal of funds of $3,000 or more.",
+   "verdict": "stated",
+   "quote": "For outgoing wires of $3,000 or more, the system validates the transmittal order before release.",
+   "why": "Travel Rule at $3,000"
+  },
+  {
+   "id": "31 CFR 1010.410 p43",
+   "requirement": "A transmittor's financial institution must include the information listed in paragraph (f)(1) in a transmittal order when it sends the order to a receiving financial institution.",
+   "verdict": "stated",
+   "quote": "For outgoing wires of $3,000 or more, the system validates the transmittal order before release.",
+   "why": "Required fields listed"
+  },
+  {
+   "id": "31 CFR 1010.410 p55",
+   "requirement": "An intermediary financial institution that accepts a transmittal order must include the information listed in paragraph (f)(2), if it received that information from the sender, in the corresponding transmittal order when it sends it to the next receiving financial institution.",
+   "verdict": "stated",
+   "quote": "When the Credit Union acts as an intermediary, it passes along whatever it received.",
+   "why": "Intermediary passes info"
+  },
+  {
+   "id": "31 CFR 1010.410 p74",
+   "requirement": "Once a requesting institution receives information it asked for under paragraph (f)(3)(i)(B) or (f)(3)(ii)(B), it must treat that information as if it had been included in the related transmittal order.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No treatment of requested info"
+  },
+  {
+   "id": "31 CFR 1010.415 p1",
+   "requirement": "A credit union must not issue or sell a bank check or draft, cashier's check, money order or traveler's check for $3,000 or more in currency unless it obtains and keeps the specified records for each sale to an individual purchaser involving $3,000 to $10,000 in currency, inclusive.",
+   "verdict": "stated",
+   "quote": "Cash purchases of bank checks, drafts, cashier's checks, money orders, or traveler's checks from $3,000 to $10,000 inclusive require purchaser verification and a log entry under [31 CFR §1010.415](https://www.ecfr.gov/current/title-31/section-1010.415).",
+   "why": "MI log for $3,000-$10,000"
+  },
+  {
+   "id": "31 CFR 1010.415 p8",
+   "requirement": "For a purchaser with a deposit account, the credit union must verify that the person is an accountholder or verify their identity, either from a signature card or file holding a previously verified name and address, or from an ID document normally accepted for cashing checks for nondepositors that shows name and address; if the accountholder's identity was not verified before, it must check such a document and record the identifying details, such as the state of issuance and number of the driver's license.",
+   "verdict": "stated",
+   "quote": "purchaser identity (taken from the CIP record for a member);",
+   "why": "Verified via prior CIP record"
+  },
+  {
+   "id": "31 CFR 1010.415 p17",
+   "requirement": "For a purchaser without a deposit account, the credit union must verify the purchaser's name and address from an ID document normally accepted for cashing checks for nondepositors that shows name and address, and must record the identifying details, such as the state of issuance and number of the driver's license.",
+   "verdict": "stated",
+   "quote": "A non-member purchaser must show acceptable ID, and name, address, DOB, and SSN or alien ID are recorded.",
+   "why": "Non-member ID verified, recorded"
+  },
+  {
+   "id": "31 CFR 1010.415 p18",
+   "requirement": "The credit union must treat purchases of instruments made at the same time that total $3,000 or more as one purchase, and must treat multiple purchases in one business day that total $3,000 or more as one purchase if any employee, director, officer or partner knows of them.",
+   "verdict": "stated",
+   "quote": "Same-day purchases are aggregated when known, and a fee that brings the total to $3,000 or more counts toward the threshold.",
+   "why": "Aggregation of purchases"
+  },
+  {
+   "id": "31 CFR 1010.415 p19",
+   "requirement": "The credit union must keep the required records for five years and make them available to the Secretary on request at any time.",
+   "verdict": "stated",
+   "quote": "| Monetary instrument log | 5 years | Purchase date | §1010.415, §1010.430(d) |",
+   "why": "5-year MI log retention"
+  },
+  {
+   "id": "31 CFR 1010.430 p1",
+   "requirement": "Wherever the original or a copy of a check, draft, monetary instrument, investment security or similar instrument must be retained, the institution must keep a copy of both the front and the back of each one, except that no copy of the back is needed if it is entirely blank or contains only standardized printed information of which a copy is on file.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No front/back copy rule"
+  },
+  {
+   "id": "31 CFR 1010.430 p2",
+   "requirement": "Required records may be those made in the ordinary course of business, but if no such record is made of a transaction for which records must be retained, the financial institution must prepare a written record of it.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No written-record fallback"
+  },
+  {
+   "id": "31 CFR 1010.430 p4",
+   "requirement": "All records required to be retained by this chapter must be kept for five years, or for the period set in a § 1010.370 order (not more than five years), and must be filed or stored so they can be accessed within a reasonable time given the nature and age of the record.",
+   "verdict": "stated",
+   "quote": "The baseline is a 5-year retention for BSA records under [31 CFR §1010.430(d)](https://www.ecfr.gov/current/title-31/section-1010.430#p-1010.430(d)).",
+   "why": "5-year baseline, indexed storage"
+  },
+  {
+   "id": "31 CFR 1010.520 p6",
+   "requirement": "On receiving a FinCEN information request, the credit union must promptly search its records for any account or transaction with each named individual, entity or organization. It may contact the named agency, FinCEN, Treasury or attaché contact with questions about the request. Unless the request says otherwise, the search is limited to the listed categories.",
+   "verdict": "stated",
+   "quote": "Unless the request says otherwise, the system searches current accounts, accounts held in the prior 12 months, and transactions in the prior 6 months.",
+   "why": "314(a) record search"
+  },
+  {
+   "id": "31 CFR 1010.520 p10",
+   "requirement": "If the credit union finds an account or transaction linked to a named individual, entity or organization, it must report the specified information to FinCEN in the manner and time frame stated in FinCEN's request.",
+   "verdict": "stated",
+   "quote": "Matches are reported through SISS within 14 days.",
+   "why": "Matches reported to FinCEN"
+  },
+  {
+   "id": "31 CFR 1010.520 p14",
+   "requirement": "On receiving an information request, the credit union must designate one point-of-contact person for that request and future requests. When FinCEN asks, it must give FinCEN that person's name, title, mailing address, e-mail address, telephone number and fax number in the form FinCEN prescribes. It must promptly notify FinCEN of any changes to that contact information.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No point-of-contact designation or FinCEN contact updates"
+  },
+  {
+   "id": "31 CFR 1010.520 p15",
+   "requirement": "The credit union must not use information FinCEN provides under this section for any purpose other than the listed permitted purposes.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No limit on using 314(a) information"
+  },
+  {
+   "id": "31 CFR 1010.520 p19",
+   "requirement": "The credit union must not disclose that FinCEN has requested or obtained information under this section to anyone other than FinCEN, the requesting Treasury component, the requesting law enforcement agency, or the named U.S. law enforcement attaché, except as necessary to comply with the request.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "Confidential, but no rule naming who may be told"
+  },
+  {
+   "id": "31 CFR 1010.520 p21",
+   "requirement": "The credit union must maintain adequate procedures to protect the security and confidentiality of FinCEN information requests. Applying its Gramm-Leach-Bliley Act section 501 customer-information safeguard procedures to these requests satisfies this requirement.",
+   "verdict": "stated",
+   "quote": "Requests are confidential and visible only to the 314 role (BSA Officer and designees).",
+   "why": "Role-restricted confidentiality procedure"
+  },
+  {
+   "id": "31 CFR 1010.540 p6",
+   "requirement": "A financial institution or association that intends to share information must first submit a notice to FinCEN; the notice is effective for one year from its date, and a new notice must be submitted to continue sharing after that year.",
+   "verdict": "stated",
+   "quote": "The 314(b) notice is renewed annually.",
+   "why": "Annual 314(b) notice to FinCEN"
+  },
+  {
+   "id": "31 CFR 1010.540 p7",
+   "requirement": "Before sharing information, a financial institution or association must take reasonable steps to verify that the other party has submitted the required notice to FinCEN, for example by checking FinCEN's periodic list or by confirming directly with the other party.",
+   "verdict": "stated",
+   "quote": "The Credit Union shares only after confirming the counterpart is on FinCEN's current 314(b) list.",
+   "why": "Counterpart checked before sharing"
+  },
+  {
+   "id": "31 CFR 1010.540 p8",
+   "requirement": "A financial institution or association must not use information received under this section for any purpose other than the permitted purposes listed.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No limit on using 314(b) information"
+  },
+  {
+   "id": "31 CFR 1010.540 p12",
+   "requirement": "Each financial institution or association that shares information under this section must maintain adequate procedures to protect the security and confidentiality of that information; applying its Gramm-Leach-Bliley Act section 501 customer-information safeguards satisfies this requirement.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No safeguards for 314(b) shared information"
+  },
+  {
+   "id": "31 CFR 1010.540 p15",
+   "requirement": "A financial institution subject to suspicious activity reporting that, because of shared information, knows, suspects or has reason to suspect terrorist activity or money laundering must file a Suspicious Activity Report, and for violations requiring immediate attention, such as terrorist activity or an ongoing violation, must immediately notify an appropriate law enforcement authority and its supervisory authorities by telephone in addition to filing a timely Suspicious Activity Report; institutions not subject to suspicious activity reporting are not required to file but are encouraged to report voluntarily to FinCEN.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No SAR or regulator call tied to shared info"
+  },
+  {
+   "id": "31 CFR 1020.210 p1",
+   "requirement": "A bank regulated by a Federal functional regulator, including a federally insured credit union, must implement and maintain an anti-money laundering program that meets the requirements listed in this paragraph to satisfy 31 U.S.C. 5318(h)(1).",
+   "verdict": "stated",
+   "quote": "Pynthia Credit Union (the \"Credit Union\") maintains one written, risk-based BSA/AML/CFT/OFAC/CIP program.",
+   "why": "AML program maintained"
+  },
+  {
+   "id": "31 CFR 1020.210 p12",
+   "requirement": "A bank lacking a Federal functional regulator, such as a private bank, non-federally insured credit union or certain trust company, must establish and maintain a written anti-money laundering program that meets the requirements listed in this paragraph to satisfy 31 U.S.C. 5318(h)(1).",
+   "verdict": "not_applicable",
+   "quote": null,
+   "why": "Only banks without a federal regulator"
+  },
+  {
+   "id": "31 CFR 1020.210 p22",
+   "requirement": "A bank lacking a Federal functional regulator must have its anti-money laundering program approved by its board of directors, or by an equivalent governing body if it has no board, and must give a copy of the program to FinCEN or its designee upon request.",
+   "verdict": "not_applicable",
+   "quote": null,
+   "why": "Only banks without a federal regulator"
+  },
+  {
+   "id": "31 CFR 1020.220 p1",
+   "requirement": "A bank required to have an anti-money laundering compliance program must implement a written Customer Identification Program (CIP) suited to its size and type of business, meeting at least the requirements of paragraphs (a)(1) through (5), as part of that program.",
+   "verdict": "stated",
+   "quote": "Pynthia Credit Union (the \"Credit Union\") maintains one written, risk-based BSA/AML/CFT/OFAC/CIP program.",
+   "why": "Written CIP inside the program"
+  },
+  {
+   "id": "31 CFR 1020.220 p2",
+   "requirement": "The CIP must include risk-based procedures, based on the bank's assessment of the relevant risks, for verifying each customer's identity as far as reasonable and practicable, so that the bank can form a reasonable belief that it knows each customer's true identity.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No risk-based or reasonable-belief standard"
+  },
+  {
+   "id": "31 CFR 1020.220 p3",
+   "requirement": "Unless an exception applies, the CIP must specify the identifying information to be obtained, and the bank must obtain at least the listed information from each customer before opening an account.",
+   "verdict": "stated",
+   "quote": "The Credit Union first collects legal name, DOB (individuals), residential or principal-business address, and TIN.",
+   "why": "Minimum data collected before opening"
+  },
+  {
+   "id": "31 CFR 1020.220 p13",
+   "requirement": "When opening an account for a foreign business or enterprise that has no identification number, the bank must request alternative government-issued documentation certifying that the business or enterprise exists.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No rule for foreign business without ID number"
+  },
+  {
+   "id": "31 CFR 1020.220 p16",
+   "requirement": "The CIP must contain procedures for verifying the customer's identity within a reasonable time after the account is opened, and must describe when the bank will use documents, non-documentary methods, or both.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "Does not say when each method is used"
+  },
+  {
+   "id": "31 CFR 1020.220 p17",
+   "requirement": "A bank that relies on documents for verification must have CIP procedures that set out the documents it will use.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No list of acceptable documents"
+  },
+  {
+   "id": "31 CFR 1020.220 p20",
+   "requirement": "A bank that relies on non-documentary methods for verification must have CIP procedures that describe the methods it will use.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "Non-documentary methods not described"
+  },
+  {
+   "id": "31 CFR 1020.220 p22",
+   "requirement": "The bank's non-documentary procedures must address cases where an individual cannot present unexpired government photo ID, the bank is unfamiliar with the documents, the account is opened without documents, the customer does not appear in person, or other circumstances increase the risk that documents cannot verify the customer's identity.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "Required situations not addressed"
+  },
+  {
+   "id": "31 CFR 1020.220 p23",
+   "requirement": "The CIP must address when, based on its risk assessment of a new account opened by a non-individual customer, the bank will obtain information about individuals with authority or control over the account, including signatories, to verify the customer's identity; this applies only when documentary and non-documentary methods cannot verify the customer's identity.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No signatory verification for non-individuals"
+  },
+  {
+   "id": "31 CFR 1020.220 p24",
+   "requirement": "The CIP must include procedures for responding when the bank cannot form a reasonable belief that it knows a customer's true identity.",
+   "verdict": "stated",
+   "quote": "If identity is still unresolved after 30 days, the application is declined and the case is referred to [BSA-06](#bsa-06-transaction-monitoring-and-case-management) for review.",
+   "why": "Response when identity not verified"
+  },
+  {
+   "id": "31 CFR 1020.220 p29",
+   "requirement": "The CIP must include procedures for making and keeping a record of all information obtained under the CIP procedures.",
+   "verdict": "stated",
+   "quote": "CIP verification records (documents, methods, discrepancy resolution)",
+   "why": "CIP records in retention schedule"
+  },
+  {
+   "id": "31 CFR 1020.220 p35",
+   "requirement": "The bank must keep customer identifying information for five years after the account is closed (for credit card accounts, five years after the account is closed or becomes dormant), and must keep document descriptions, verification method and result records, and discrepancy resolution records for five years after each record is made.",
+   "verdict": "stated",
+   "quote": "CIP identifying information",
+   "why": "Table: 5 yrs after closure; 5 yrs after record made"
+  },
+  {
+   "id": "31 CFR 1020.220 p36",
+   "requirement": "The CIP must include procedures to determine, within a reasonable time after the account is opened (or earlier if another Federal law, regulation or directive requires), whether the customer appears on any Treasury-designated Federal list of known or suspected terrorists or terrorist organizations, and to follow all Federal directives issued in connection with such lists.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "No procedure if a list is designated, or for directives"
+  },
+  {
+   "id": "31 CFR 1020.220 p37",
+   "requirement": "The CIP must include procedures for giving customers adequate notice that the bank is requesting information to verify their identities.",
+   "verdict": "stated",
+   "quote": "The CIP notice is delivered before the account opens.",
+   "why": "Customer notice given"
+  },
+  {
+   "id": "31 CFR 1020.220 p47",
+   "requirement": "The bank must still comply with all other provisions of this chapter, including those on information that must be obtained, verified or kept for any account or transaction.",
+   "verdict": "stated",
+   "quote": "The Board approves the program, and it meets [12 CFR §748.2](https://www.ecfr.gov/current/title-12/section-748.2) and Treasury's rules in 31 CFR Chapter X.",
+   "why": "Commits to all of Chapter X"
+  },
+  {
+   "id": "31 CFR 1020.320 p1",
+   "requirement": "A bank must file a report with the Treasury Department of any suspicious transaction relevant to a possible violation of law or regulation, and may also voluntarily report suspicious transactions it believes are relevant to a possible violation even when reporting is not required.",
+   "verdict": "stated",
+   "quote": "A SAR is e-filed within 30 days of initial detection.",
+   "why": "SAR filing committed"
+  },
+  {
+   "id": "31 CFR 1020.320 p2",
+   "requirement": "A bank must report any transaction conducted or attempted by, at, or through the bank that involves or aggregates at least $5,000 in funds or other assets when the bank knows, suspects, or has reason to suspect one of the listed conditions.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "$5,000 threshold not stated"
+  },
+  {
+   "id": "31 CFR 1020.320 p8",
+   "requirement": "A bank must file a SAR no later than 30 calendar days after initial detection of facts that may support a filing, may delay up to an additional 30 calendar days if no suspect was identified but never more than 60 calendar days after initial detection, and must immediately notify appropriate law enforcement by telephone for violations requiring immediate attention, such as ongoing money laundering, in addition to filing a timely SAR.",
+   "verdict": "stated",
+   "quote": "A SAR is e-filed within 30 days of initial detection.",
+   "why": "30/60 days and immediate phone call stated"
+  },
+  {
+   "id": "31 CFR 1020.320 p10",
+   "requirement": "A bank must keep a copy of each SAR filed and the original or business record equivalent of the supporting documentation for five years from the filing date, identify and maintain that documentation as such, and make it available on request to FinCEN, law enforcement, and federal or state regulators that examine the bank for Bank Secrecy Act compliance.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "5-year retention only; no availability to FinCEN/regulators"
+  },
+  {
+   "id": "31 CFR 1020.320 p11",
+   "requirement": "A SAR, and any information that would reveal the existence of a SAR, including any suspicious activity report filed with FinCEN under this chapter, must be kept confidential and must not be disclosed except as authorized in paragraph (e).",
+   "verdict": "stated",
+   "quote": "SAR existence and content are visible only to the SAR-restricted role (BSA Officer and designated investigators).",
+   "why": "SAR existence restricted"
+  },
+  {
+   "id": "31 CFR 1020.320 p12",
+   "requirement": "A bank and its directors, officers, employees, and agents must not disclose a SAR or information revealing its existence, and if subpoenaed or otherwise asked to disclose one, must decline, citing this section and 31 U.S.C. 5318(g)(2)(A)(i), and must notify FinCEN of the request and the response.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "decline lacks required legal citation"
+  },
+  {
+   "id": "31 CFR 501.601 p1",
+   "requirement": "Unless otherwise provided, anyone engaging in a transaction subject to this chapter must keep a full and accurate record of each transaction, whether licensed or not, available for examination for at least 10 years after the transaction date, and anyone holding blocked property or funds transfers retained under § 596.504(b) must keep a full and accurate record of that property, available for examination while it is blocked and for at least 10 years after it is unblocked.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "only rejected/blocked records, not all transactions"
+  },
+  {
+   "id": "31 CFR 501.603 p1",
+   "requirement": "Any U.S. person, including a financial institution, that holds, unblocks or transfers property blocked under this chapter must submit the relevant reports to OFAC. This includes institutions that receive and block payments or transfers.",
+   "verdict": "stated",
+   "quote": "Each block or reject is reported to OFAC.",
+   "why": "blocks reported to OFAC"
+  },
+  {
+   "id": "31 CFR 501.603 p2",
+   "requirement": "Primary responsibility to report blocked property rests with its actual holder, transferrer or releaser, or with whoever controls it outside the United States; for trust assets it rests with the trustee, and for real property with any U.S. co-owner, legal representative, agent or property manager. An attorney or agent may file on the holder's behalf, but no one is excused from reporting because another person has reported the same property, unless they actually know that report was filed.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "no primary-responsibility rule"
+  },
+  {
+   "id": "31 CFR 501.603 p4",
+   "requirement": "An initial blocking report must be filed with OFAC within 10 business days from the date the property becomes blocked.",
+   "verdict": "stated",
+   "quote": "Blocked property must be reported within 10 business days, with an annual report by September 30, under [31 CFR §501.603](https://www.ecfr.gov/current/title-31/section-501.603).",
+   "why": "10 business days"
+  },
+  {
+   "id": "31 CFR 501.603 p15",
+   "requirement": "Each year, a report on all blocked property held as of June 30 must be filed with OFAC by September 30.",
+   "verdict": "stated",
+   "quote": "Sept 30 (as of June 30)",
+   "why": "annual report timing"
+  },
+  {
+   "id": "31 CFR 501.603 p24",
+   "requirement": "A report must be submitted to OFAC within 10 business days from the date blocked property is unblocked or transferred, apart from the listed exceptions. This includes unblocking or transfer under a valid U.S. government agency or court order, such as a Terrorism Risk Insurance Act section 201(a) judicial order or a forfeiture order.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "only license unblocking; no transfer/court-order reports"
+  },
+  {
+   "id": "31 CFR 501.603 p37",
+   "requirement": "The duty to report unblocked or transferred property applies in addition to the § 501.605 duty on litigants to notify OFAC of proceedings that may affect blocked property or retained funds.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "§501.605 litigation notice absent"
+  },
+  {
+   "id": "31 CFR 501.603 p38",
+   "requirement": "Anyone retaining funds under § 596.504(b), or releasing such funds, must meet the reporting requirements of this section.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "retained funds not addressed"
+  },
+  {
+   "id": "31 CFR 501.603 p39",
+   "requirement": "Initial blocking reports and annual reports must be filed electronically through the OFAC Reporting System unless otherwise provided. Annual reports must list each blocked asset held in an omnibus account separately, and the submitter must keep a copy of each report. A submitter facing unique and extraordinary circumstances, such as no internet access, may ask to file another way by calling 202/622-2490; such requests are presumed denied and are granted only in writing.",
+   "verdict": "missing",
+   "quote": null,
+   "why": "no ORS filing, omnibus, copy rules"
+  },
+  {
+   "id": "31 CFR 501.604 p1",
+   "requirement": "A financial institution that rejects a transaction that is not blocked, but where processing or engaging in it would violate an OFAC regulation in this chapter, must submit a report to OFAC.",
+   "verdict": "stated",
+   "quote": "Each block or reject is reported to OFAC.",
+   "why": "rejects reported"
+  },
+  {
+   "id": "31 CFR 501.604 p12",
+   "requirement": "Reports of rejected transactions must be filed with OFAC within 10 business days of the rejected transaction.",
+   "verdict": "stated",
+   "quote": "Rejected transactions must be reported within 10 business days under [§501.604](https://www.ecfr.gov/current/title-31/section-501.604).",
+   "why": "10 business days"
+  }
+ ]
+}

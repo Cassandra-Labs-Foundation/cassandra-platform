@@ -27,14 +27,14 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 | Enrollment approved — confirmation sent | Enrollment verified and approved (`ecommerce.enrollment.approved`) | Immediate | Email confirmation to member | [EC-03](#ec-03-user-authentication-and-enrollment) |
 | Temporary password issued | No password requested at enrollment (`member_credential.temp_password.issued`) | At credential issuance | 8-character random temp password | [EC-04](#ec-04-member-password-standards) |
 | Password change required — first login | Member first accesses system with temp password (`ecommerce.credentials.issued`) | On first access | Member must set new password meeting complexity rules | [EC-04](#ec-04-member-password-standards) |
-| Annual password expiry | Password age reaches 12 months (`member_credential.expiry_due`) | Annually | Member prompted to change password | [EC-04](#ec-04-member-password-standards) |
+| Annual password expiry | Password age reaches 12 months (`member_credential.expiry.due`) | Annually | Member prompted to change password | [EC-04](#ec-04-member-password-standards) |
 | Firewall periodic review | Scheduled review cycle opens | Periodically (internal cadence) | Firewall rule review and test | [EC-05](#ec-05-firewalls) |
-| Firewall independent annual review | Annual calendar trigger (`firewall.independent_review_due`) | Annually | Independent provider intrusion-risk review and test | [EC-05](#ec-05-firewalls) |
-| TLS/SSL annual test | Annual calendar trigger (`tls.assessment_due`) | Annually | Qualys SSL Labs test; results retained with IT | [EC-06](#ec-06-encryption) |
+| Firewall independent annual review | Annual calendar trigger (`firewall.independent.review.due`) | Annually | Independent provider intrusion-risk review and test | [EC-05](#ec-05-firewalls) |
+| TLS/SSL annual test | Annual calendar trigger (`tls.assessment.due`) | Annually | Qualys SSL Labs test; results retained with IT | [EC-06](#ec-06-encryption) |
 | Security breach detected | Unauthorized act or user detected (`incident.detected`) | Immediately | Management notification; damage/liability assessment; response activation | [EC-13](#ec-13-breach-detection-liability-assessment-external-comms-gating) / [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
-| Annual e-commerce risk assessment | Annual calendar trigger (`ecommerce.risk_assessment_due`) | Annually | Risk assessment covering all e-commerce systems | [EC-02](#ec-02-network-and-data-access-controls) |
+| Annual e-commerce risk assessment | Annual calendar trigger (`ecommerce.risk.assessment.due`) | Annually | Risk assessment covering all e-commerce systems | [EC-02](#ec-02-network-and-data-access-controls) |
 | Annual training needs assessment | Annual calendar trigger (`training.annual_due`) | Annually | Staffing and training needs reassessment | [EC-12](#ec-12-expertise-and-training) |
-| Annual policy review | Board review cycle opens (`policy.review_due`) | Annually | Board review and approval of this policy | [EC-01](#ec-01-safeguarding-member-information) |
+| Annual policy review | Board review cycle opens (`policy.review.due`) | Annually | Board review and approval of this policy | [EC-01](#ec-01-safeguarding-member-information) |
 
 ---
 
@@ -48,10 +48,10 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual policy review cycle opens (`policy.board_review.started`) | Current policy version (`policy.document_version`), prior year assessment findings (`finding.description`), any regulatory changes (`regulatory.change_analysis`) | Board-approved policy (`policy.board.approved`) logged with approval date and version (`policy.board_approved_at`, `policy.document_version`) | Annually (internal: prior to annual Board meeting; enforced by `policy.review_due_at`) |
-| Periodic e-commerce risk assessment due (`ecommerce.risk_assessment_due`) | Current threat landscape, control inventory (`control.register`), prior assessment results (`ecommerce.risk_assessment_due`) | Completed risk assessment (`ecommerce.risk_assessment.completed`) with findings routed to CCO | Annually minimum (internal: per risk-assessment schedule; enforced by `ecommerce.risk_assessment_due`) |
+| Annual policy review cycle opens (`policy.board_review.started`) | Current policy version (`policy.document_version`), prior year assessment findings (`finding.description`), any regulatory changes (`regulatory.change_analysis`) | Board-approved policy (`policy.board.approved`) logged with approval date and version (`policy.board_approved_at`, `policy.document_version`) | Annually (internal: prior to annual Board meeting; enforced by `policy.review.due_at`) |
+| Periodic e-commerce risk assessment due (`ecommerce.risk.assessment.due`) | Current threat landscape, control inventory (`control.register`), prior assessment results (`ecommerce.risk.assessment.due`) | Completed risk assessment (`ecommerce.risk_assessment.completed`) with findings routed to CCO | Annually minimum (internal: per risk-assessment schedule; enforced by `ecommerce.risk.assessment.due`) |
 
-**ALERTS/METRICS:** Alert when `policy.review_due_at` is within 30 days and no `policy.board_review.started` event has been emitted. Alert when `ecommerce.risk_assessment_due` lapses without a corresponding `ecommerce.risk_assessment.completed` event. Target: zero overdue policy reviews.
+**ALERTS/METRICS:** Alert when `policy.review.due_at` is within 30 days and no `policy.board_review.started` event has been emitted. Alert when `ecommerce.risk.assessment.due` lapses without a corresponding `ecommerce.risk_assessment.completed` event. Target: zero overdue policy reviews.
 
 ---
 
@@ -66,11 +66,11 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
 | User access provisioned or changed (`access.granted`) | User identity (`access.agent_identity`), role entitlements (`access.role_entitlements`), manager approval (`access.manager_approval`) | Access grant record (`access.role.granted`) logged with role, justification, and approver | Before system access is enabled (internal: same business day) |
-| Access review cycle due (`access.review_due_at`) | Current access roster (`access.user_roster`), role definitions (`access.role_entitlements`), last review date (`access.last_reviewed_at`) | Completed access review (`access_review.completed`) with attestation (`access.review_attestation`) | Periodically per internal schedule (enforced by `access.review_due_at`) |
-| User separated or role changed (`access.deprovisioned`) | Separation notice (`employee.terminated`), user ID (`user.id`), role (`user.role`) | Deprovisioning record (`access.deprovisioned`) logged with timestamp | Immediately on separation or role change (enforced by `access.deprovision_due_at`) |
+| Access review cycle due (`access.review.due_at`) | Current access roster (`access.user_roster`), role definitions (`access.role_entitlements`), last review date (`access.last_reviewed_at`) | Completed access review (`access_review.completed`) with attestation (`access.review_attestation`) | Periodically per internal schedule (enforced by `access.review.due_at`) |
+| User separated or role changed (`access.deprovisioned`) | Separation notice (`employee.terminated`), user ID (`user.id`), role (`user.role`) | Deprovisioning record (`access.deprovisioned`) logged with timestamp | Immediately on separation or role change (enforced by `access.deprovision.due_at`) |
 | Physical access to computer room requested | Visitor identity (`facility.visitor_identity`), visit purpose (`facility.visit_purpose`), access approval (`facility.access_approval`) | Visitor log entry (`facility.visitor.logged`) | At time of access |
 
-**ALERTS/METRICS:** Alert when any user account has not been reviewed within the periodic review window. Alert when `access.deprovision_due_at` is breached without a corresponding `access.deprovisioned` event. Target: zero accounts with lapsed access reviews; zero separated-employee accounts remaining active beyond the deprovision deadline.
+**ALERTS/METRICS:** Alert when any user account has not been reviewed within the periodic review window. Alert when `access.deprovision.due_at` is breached without a corresponding `access.deprovisioned` event. Target: zero accounts with lapsed access reviews; zero separated-employee accounts remaining active beyond the deprovision deadline.
 
 ---
 
@@ -105,10 +105,10 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 |---|---|---|---|
 | No password requested at enrollment — temp password issued (`member_credential.temp_password.issued`) | Member login ID (`member_credential.login_id`), enrollment approval record | Temporary password issued and flagged as temporary (`member_credential.is_temporary` = true); credential record created (`member_credential.issued`) | At credential issuance |
 | Member first login with temporary password (`ecommerce.credentials.issued`) | Temporary password flag (`member_credential.is_temporary`), new password input (`member_credential.new_password`) | Password changed (`member_credential.password.changed`); `member_credential.is_temporary` set to false; `member_credential.password_set_at` recorded | On first access (system blocks account functions until change is complete) |
-| Annual password expiry reached (`member_credential.expiry_due`) | Password set date (`member_credential.password_set_at`), member login ID (`member_credential.login_id`) | Member prompted to change password; new password change event logged (`member_credential.password.changed`) upon completion | Annually from last password set date (enforced by `member_credential.expiry_due`) |
+| Annual password expiry reached (`member_credential.expiry.due`) | Password set date (`member_credential.password_set_at`), member login ID (`member_credential.login_id`) | Member prompted to change password; new password change event logged (`member_credential.password.changed`) upon completion | Annually from last password set date (enforced by `member_credential.expiry.due`) |
 | Password change attempted — complexity validation | New password input (`member_credential.new_password`), password history (`member_credential.password_hash`), login ID (`member_credential.login_id`) | Complexity check result logged (`ecommerce.audit_trail.recorded`); rejection or acceptance recorded | Real-time at point of change |
 
-**ALERTS/METRICS:** Alert when any member account has `member_credential.is_temporary` = true for more than 7 days without a `member_credential.password.changed` event. Alert when `member_credential.expiry_due` lapses without a completed password change. Target: zero accounts with expired or unchanged temporary passwords beyond the grace window.
+**ALERTS/METRICS:** Alert when any member account has `member_credential.is_temporary` = true for more than 7 days without a `member_credential.password.changed` event. Alert when `member_credential.expiry.due` lapses without a completed password change. Target: zero accounts with expired or unchanged temporary passwords beyond the grace window.
 
 ---
 
@@ -122,11 +122,11 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Periodic internal firewall review due (`firewall.review_due`) | Current firewall rule set, prior review results, change log | Completed internal review (`firewall.review.completed`) with findings documented | Per internal security calendar (enforced by `firewall.review_due`) |
-| Annual independent intrusion-risk review due (`firewall.independent_review_due`) | Engagement scope (`pentest.scope`), independent provider credentials (`pentest.independence`), prior year findings | Independent review completed (`firewall.independent_review.completed`); report issued (`pentest.report.issued`) and retained with IT | Annually (enforced by `firewall.independent_review_due`) |
-| Firewall rule change proposed | Change request (`change.rfc`), risk rating (`change.risk_rating`), approver ID (`change.approver_id`), rollback plan (`change.rollback_plan`) | CAB decision recorded (`change.cab_decision.recorded`); change deployed and logged (`change.completed`) | Per change management process (CAB review enforced by `change.cab_review_due_at`) |
+| Periodic internal firewall review due (`firewall.review.due`) | Current firewall rule set, prior review results, change log | Completed internal review (`firewall.review.completed`) with findings documented | Per internal security calendar (enforced by `firewall.review.due`) |
+| Annual independent intrusion-risk review due (`firewall.independent.review.due`) | Engagement scope (`pentest.scope`), independent provider credentials (`pentest.independence`), prior year findings | Independent review completed (`firewall.independent_review.completed`); report issued (`pentest.report.issued`) and retained with IT | Annually (enforced by `firewall.independent.review.due`) |
+| Firewall rule change proposed | Change request (`change.rfc`), risk rating (`change.risk_rating`), approver ID (`change.approver_id`), rollback plan (`change.rollback_plan`) | CAB decision recorded (`change.cab_decision.recorded`); change deployed and logged (`change.completed`) | Per change management process (CAB review enforced by `change.cab.review.due_at`) |
 
-**ALERTS/METRICS:** Alert when `firewall.independent_review_due` lapses without a `firewall.independent_review.completed` event. Alert when `firewall.review_due` lapses without a `firewall.review.completed` event. Target: zero overdue firewall reviews; all independent review findings tracked to remediation closure.
+**ALERTS/METRICS:** Alert when `firewall.independent.review.due` lapses without a `firewall.independent_review.completed` event. Alert when `firewall.review.due` lapses without a `firewall.review.completed` event. Target: zero overdue firewall reviews; all independent review findings tracked to remediation closure.
 
 ---
 
@@ -140,11 +140,11 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual TLS/SSL assessment due (`tls.assessment_due`) | Current certificate details (`tls.cipher_suite`, `tls.certificate_expires_at`), Qualys test scope | Assessment completed (`tls.assessment.completed`) with test rating (`tls.test_rating`) recorded and retained with IT | Annually (enforced by `tls.assessment_due`) |
-| TLS certificate approaching expiry (`tls.certificate_expiry_due`) | Certificate expiry date (`tls.certificate_expires_at`), renewal authority | Certificate renewed (`tls.certificate.renewed`) and new expiry date recorded | Before expiry (internal: 30 days prior; enforced by `tls.certificate_expiry_due`) |
+| Annual TLS/SSL assessment due (`tls.assessment.due`) | Current certificate details (`tls.cipher_suite`, `tls.certificate_expires_at`), Qualys test scope | Assessment completed (`tls.assessment.completed`) with test rating (`tls.test_rating`) recorded and retained with IT | Annually (enforced by `tls.assessment.due`) |
+| TLS certificate approaching expiry (`tls.certificate.expiry.due`) | Certificate expiry date (`tls.certificate_expires_at`), renewal authority | Certificate renewed (`tls.certificate.renewed`) and new expiry date recorded | Before expiry (internal: 30 days prior; enforced by `tls.certificate.expiry.due`) |
 | Cipher suite or protocol change proposed | Change request (`change.rfc`), security justification (`change.emergency_justification`), approver ID (`change.approver_id`) | Change approved and deployed (`change.completed`); cipher suite update logged (`ecommerce.audit_trail.recorded`) | Per change management process |
 
-**ALERTS/METRICS:** Alert when `tls.assessment_due` lapses without a `tls.assessment.completed` event. Alert when `tls.certificate_expiry_due` is within 30 days without a `tls.certificate.renewed` event. Alert on any TLS test rating below the credit union's minimum acceptable grade. Target: zero expired certificates; annual test completed on schedule.
+**ALERTS/METRICS:** Alert when `tls.assessment.due` lapses without a `tls.assessment.completed` event. Alert when `tls.certificate.expiry.due` is within 30 days without a `tls.certificate.renewed` event. Alert on any TLS test rating below the credit union's minimum acceptable grade. Target: zero expired certificates; annual test completed on schedule.
 
 ---
 
@@ -176,9 +176,9 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
 | Anti-virus detection event occurs (`antivirus.remediated`) | Detection details (`antivirus.detection`), signature version (`antivirus.signature`), definitions version (`antivirus.definitions_version`), affected system | Detection logged and remediation action recorded (`antivirus.remediated`) | Real-time on detection; remediation within internal SLA (internal: 4 hours for critical) |
-| Periodic anti-virus log review due (`antivirus.log_review_due`) | Anti-virus log data (`antivirus.detection`), definitions currency (`antivirus.definitions_version`), prior review findings | Log review completed (`antivirus.log_review.completed`) with summary of detections and remediation status | Per internal security calendar (enforced by `antivirus.log_review_due`) |
+| Periodic anti-virus log review due (`antivirus.log.review.due`) | Anti-virus log data (`antivirus.detection`), definitions currency (`antivirus.definitions_version`), prior review findings | Log review completed (`antivirus.log_review.completed`) with summary of detections and remediation status | Per internal security calendar (enforced by `antivirus.log.review.due`) |
 
-**ALERTS/METRICS:** Alert on any anti-virus detection event that has not been remediated within the internal SLA. Alert when `antivirus.log_review_due` lapses without a `antivirus.log_review.completed` event. Alert when `antivirus.definitions_version` is more than 24 hours behind the vendor's current release. Target: zero unresolved detections beyond SLA; definitions current at all times.
+**ALERTS/METRICS:** Alert on any anti-virus detection event that has not been remediated within the internal SLA. Alert when `antivirus.log.review.due` lapses without a `antivirus.log_review.completed` event. Alert when `antivirus.definitions_version` is more than 24 hours behind the vendor's current release. Target: zero unresolved detections beyond SLA; definitions current at all times.
 
 ---
 
@@ -193,9 +193,9 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
 | Intrusion or suspicious activity detected (`intrusion.detected`) | Detection source (`incident.detection_source`), severity (`intrusion.severity`), affected systems, network traffic log | Intrusion event logged (`intrusion.response.recorded`); suspicious connection terminated if applicable; incident opened (`incident.created`) | Real-time (automated detection and logging) |
-| SIEM alert requires review (`siem.alert_review_due_at`) | Alert details (`siem.alert_detail`), alert criticality (`siem.alert_critical`), source inventory (`siem.source_inventory`) | Alert disposition recorded (`siem.alert.disposed`) — confirmed malicious or cleared | Within internal SLA (internal: critical alerts within 1 hour; enforced by `siem.alert_review_due_at`) |
+| SIEM alert requires review (`siem.alert.review.due_at`) | Alert details (`siem.alert_detail`), alert criticality (`siem.alert_critical`), source inventory (`siem.source_inventory`) | Alert disposition recorded (`siem.alert.disposed`) — confirmed malicious or cleared | Within internal SLA (internal: critical alerts within 1 hour; enforced by `siem.alert.review.due_at`) |
 | Penetration test engagement due (`pentest.engagement_due`) | Engagement scope (`pentest.scope`), provider independence confirmation (`pentest.independence`), prior findings | Penetration test completed; report issued (`pentest.report.issued`) and received (`pentest.report.received`); findings logged for remediation tracking | Annually or per engagement schedule (enforced by `pentest.engagement_due`) |
-| Penetration test finding requires remediation | Finding severity (`vuln.severity`), remediation plan (`vuln.remediation_plan`), owner | Vulnerability finding confirmed (`vuln.finding.confirmed`); remediation tracked (`vuln.remediated`) | Per finding severity SLA (enforced by `vuln.remediation_due_at`) |
+| Penetration test finding requires remediation | Finding severity (`vuln.severity`), remediation plan (`vuln.remediation_plan`), owner | Vulnerability finding confirmed (`vuln.finding.confirmed`); remediation tracked (`vuln.remediated`) | Per finding severity SLA (enforced by `vuln.remediation.due_at`) |
 | Incident trend analysis due (`incident_trend.review_due`) | Incident database entries, trend data (`incident.timeline`), prior trend reports | Trend report issued (`incident_trend.report.issued`) for management review | Quarterly (internal cadence) |
 
 **ALERTS/METRICS:** Alert when a SIEM critical alert (`siem.alert_critical`) has no disposition within 1 hour. Alert when `pentest.engagement_due` lapses without a `pentest.report.received` event. Alert when any `vuln.finding.confirmed` item has no `vuln.remediated` event within the severity-based SLA. Alert when a SIEM source goes silent (`siem.source_silent`). Target: 100% of critical SIEM alerts dispositioned within SLA; zero overdue penetration test engagements; all pentest findings remediated within SLA.
@@ -212,10 +212,10 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`incident.reportability_rationale`), NCUA notice due (`incident.ncua_notice_due_at`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua_notice_due_at`) |
+| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`incident.reportability_rationale`), NCUA notice due (`incident.ncua.notice.due_at`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua.notice.due_at`) |
 | Member impact confirmed (`incident.member_impact.confirmed`) | Member impact summary (`incident.member_impact`), notice template (`incident.member_notice_template`) | Member notices sent (`incident.member_notices.sent`) | Without unreasonable delay per Appendix B (enforced by `incident.notification_due_at`) |
 
-**ALERTS/METRICS:** Alert fires when `incident.ncua_notice_due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
+**ALERTS/METRICS:** Alert fires when `incident.ncua.notice.due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
 
 ---
 
@@ -266,11 +266,11 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual BIA update due (`bia.annual_update_due`) | Current e-commerce system inventory, criticality ratings (`bia.criticality`), prior BIA (`bia.review_due`), member impact assessment (`bia.member_impact`) | BIA updated (`bia.updated`) with e-commerce systems included and prioritized; BIA certified (`bia.certified`) | Annually (enforced by `bia.annual_update_due`) |
-| Vendor DR confirmation required (`vendor.dr.confirmed`) | Core processor DR plan (`vendor.dr_plan`), e-commerce provider DR attestation (`vendor.dr_attestation_due`), test results (`vendor.dr_test_results`) | Vendor DR confirmation logged (`vendor.dr.confirmed`) | Annually (enforced by `vendor.dr_attestation_due`) |
-| BCP exercise or drill completed (`drill.completed`) | Exercise objectives (`drill.objectives`), e-commerce system scope, participant roster (`drill.roster`) | Drill completed (`drill.completed`); after-action report issued (`drill.aar.published`); remediation items tracked (`drill.corrective_plan.opened`) | Per BCP exercise schedule (enforced by `dr.exercise_due_at`) |
+| Annual BIA update due (`bia.annual.update.due`) | Current e-commerce system inventory, criticality ratings (`bia.criticality`), prior BIA (`bia.review.due`), member impact assessment (`bia.member_impact`) | BIA updated (`bia.updated`) with e-commerce systems included and prioritized; BIA certified (`bia.certified`) | Annually (enforced by `bia.annual.update.due`) |
+| Vendor DR confirmation required (`vendor.dr.confirmed`) | Core processor DR plan (`vendor.dr_plan`), e-commerce provider DR attestation (`vendor.dr.attestation.due`), test results (`vendor.dr_test_results`) | Vendor DR confirmation logged (`vendor.dr.confirmed`) | Annually (enforced by `vendor.dr.attestation.due`) |
+| BCP exercise or drill completed (`drill.completed`) | Exercise objectives (`drill.objectives`), e-commerce system scope, participant roster (`drill.roster`) | Drill completed (`drill.completed`); after-action report issued (`drill.aar.published`); remediation items tracked (`drill.corrective_plan.opened`) | Per BCP exercise schedule (enforced by `dr.exercise.due_at`) |
 
-**ALERTS/METRICS:** Alert when `bia.annual_update_due` lapses without a `bia.certified` event. Alert when `vendor.dr_attestation_due` lapses without a `vendor.dr.confirmed` event. Alert when e-commerce systems are absent from the BIA scope. Target: zero e-commerce systems excluded from BIA; annual vendor DR confirmation on file.
+**ALERTS/METRICS:** Alert when `bia.annual.update.due` lapses without a `bia.certified` event. Alert when `vendor.dr.attestation.due` lapses without a `vendor.dr.confirmed` event. Alert when e-commerce systems are absent from the BIA scope. Target: zero e-commerce systems excluded from BIA; annual vendor DR confirmation on file.
 
 ---
 
@@ -285,10 +285,10 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
 | Annual training needs assessment due (`training.annual_due`) | Current staff roster for e-commerce roles, prior year training records (`training.completion_status`), technology change log, personnel changes (`employee.hired`, `employee.separated`) | Training needs assessment completed; training assignments created (`training.assignment.created`) for identified gaps | Annually (enforced by `training.annual_due_at`) |
-| Training assignment completed (`training.completed`) | Assignee ID (`training.assignee_id`), module ID (`training.module_id`), completion date, assessment score (`training.assessment_score`) | Training completion recorded (`training.completion.recorded`) | Per assignment due date (enforced by `training.completion_due_at`) |
+| Training assignment completed (`training.completed`) | Assignee ID (`training.assignee_id`), module ID (`training.module_id`), completion date, assessment score (`training.assessment_score`) | Training completion recorded (`training.completion.recorded`) | Per assignment due date (enforced by `training.completion.due_at`) |
 | New hire in e-commerce role (`employee.hired`) | Hire date (`training_detail.hire_date`), role (`user.role`), required curriculum (`training.required_curriculum`) | Onboarding training assigned (`training.assignment.created`); completion tracked | Within onboarding window (enforced by `training.newhire_due_at`) |
 
-**ALERTS/METRICS:** Alert when `training.annual_due_at` lapses without a completed needs assessment. Alert when any e-commerce staff member has an overdue training assignment (`training.completion_due_at` breached without `training.completed`). Alert when a new hire in an e-commerce role has no training assignment within the onboarding window. Target: 100% of e-commerce staff current on required training; zero lapsed annual assessments.
+**ALERTS/METRICS:** Alert when `training.annual_due_at` lapses without a completed needs assessment. Alert when any e-commerce staff member has an overdue training assignment (`training.completion.due_at` breached without `training.completed`). Alert when a new hire in an e-commerce role has no training assignment within the onboarding window. Target: 100% of e-commerce staff current on required training; zero lapsed annual assessments.
 
 ---
 
@@ -320,7 +320,7 @@ Pynthia Credit Union is committed to identifying, measuring, monitoring, and con
 
 - **Engineering vocabulary is provisional.** Several event and field codes referenced in the control overlays above are composed from the registered vocabulary grammar but are not yet confirmed as registered in `core-vocabulary.json`. Specifically, the following codes are composed per the grammar and should be confirmed by engineering before the next review: `ecommerce.session_authenticated` (used in EC-03; `ecommerce.login_attempted` and `ecommerce.session_authenticated` are listed as `ecommerce` fields but not as registered events — the event form is composed as `ecommerce.session.authenticated` per grammar, but `ecommerce.audit_trail.recorded` is registered and used for the audit log); `enrollment.applicant_identity`, `enrollment.channel`, `enrollment.identity_evidence`, `enrollment.member_number_match` (the `enrollment` object and its fields are registered in DESIGN_NOTES and used as-is); `transaction.type` (listed as a provisional code — used as-is per provisional spelling). All other codes used in this document are either registered in the core vocabulary or listed in the Provisional codes section of DESIGN_NOTES and used with their agreed spelling.
 
-- **Firewall review frequency not specified.** PATRICK_NOTES state firewalls are reviewed "periodically" without defining a specific interval. This policy uses "per internal security calendar" as the operative standard. The CCO and CIO should agree on a documented minimum frequency (e.g., quarterly) and record it in the security procedures. Until confirmed, the `firewall.review_due` timer cadence is assumed to be set by IT.
+- **Firewall review frequency not specified.** PATRICK_NOTES state firewalls are reviewed "periodically" without defining a specific interval. This policy uses "per internal security calendar" as the operative standard. The CCO and CIO should agree on a documented minimum frequency (e.g., quarterly) and record it in the security procedures. Until confirmed, the `firewall.review.due` timer cadence is assumed to be set by IT.
 
 - **Penetration testing frequency.** PATRICK_NOTES and the REFERENCE_POLICY do not specify a minimum penetration testing frequency beyond the annual independent firewall review. This policy treats penetration testing as an annual engagement minimum, consistent with FFIEC expectations. If the credit union's risk assessment supports a different cadence, the `pentest.engagement_due` timer should be updated accordingly.
 

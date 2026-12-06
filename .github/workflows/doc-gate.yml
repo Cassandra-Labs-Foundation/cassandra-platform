@@ -41,3 +41,9 @@ jobs:
         run: |
           python3 -m pip install pyyaml
           python3 scripts/gen_architecture.py --check
+
+      # Requirements are compiled from the policy document. This catches a
+      # policy that changed without its requirements being recompiled
+      # (scripts/compile.sh <slug>). No model call, about a second.
+      - name: Compiled requirements match their policies
+        run: python3 scripts/compile_requirements.py --validate

@@ -102,7 +102,8 @@ for f in "${files[@]}"; do
 done
 lane_names=$(for l in "${lanes[@]}"; do echo "${l%%:*}"; done | sort -u)
 
-base_args=(--no-check --allow-net --allow-env)
+# --allow-read: flows read repo files (the spec-conformance flow parses core-api.yaml)
+base_args=(--no-check --allow-net --allow-env --allow-read)
 [ -n "$FILTER" ] && base_args=(--filter "$FILTER" "${base_args[@]}")
 
 # run one group; prints its summary and failing steps, returns non-zero on red

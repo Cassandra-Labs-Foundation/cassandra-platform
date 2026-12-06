@@ -10,7 +10,7 @@ For grading only. The blind reader never sees this file. Each answer is taken fr
 | 4 | Only someone with the BSA Officer role. A decider who opened the case (opened_by matches the deciding token) is refused, even holding both roles. | SAR decision & record |
 | 5 | 30 days, or 60 days when the request says there is no suspect; the clock starts when the alert was created. | Alert triage & investigation |
 | 6 | core.account, core.bookkeeping_entry, core.control_result, core.event, core.transfer, core.ofac_screen, core.account_freeze and core.institution_freeze. Naming the ones on the diagram and noting there are more counts as correct. | Module transfers.ts |
-| 7 | CG-LGTXN-01, CG-STR-01, CG-STR-02, CG-VEL-01 and CG-NSF-01. CG-VEL-01 blocks; CG-NSF-01 rejects a movement the balance cannot cover. | Module transfers.ts |
+| 7 | The eight checks of the money gate: RS-03 (safe mode), CG-OFAC-01 (sanctions hold), RS-05 (freeze), CG-VEL-01 (daily limit), CG-LGTXN-01, CG-STR-02, CG-STR-01 (the three $10,000 alerts) and CG-NSF-01 (enough money). The first four and the last refuse the movement; the three alerts do not. Naming the alert checks and the two that refuse on amount counts as correct. | Module transfers.ts |
 | 8 | Through a read-only proxy whose allowlist is generated from the spec's UI-surface operations. | Overview; Staff console |
 | 9 | In the Blnk ledger. The Blnk webhook and the reconciler mirror changes back into the core. | Overview; Blnk ledger |
 | 10 | Yes: green in both the hermetic tier (fake database) and the live tier (the real core). | Control BSA-06 |

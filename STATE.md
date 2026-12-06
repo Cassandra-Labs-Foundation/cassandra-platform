@@ -13,13 +13,13 @@
 | registered event codes | 1475 |
 | canonical event types (`x-event-types`) | 118 |
 | UI-surface paths (proxy allowlist) | 18 |
-| operations with stub response contracts | 348 |
+| operations with stub response contracts | 4 |
 
 ## Core
 
 | | |
 |---|---|
-| migrations | 93 |
+| migrations | 94 |
 | API modules | 49 |
 | e2e harness assertions (`check` calls) | 397 |
 | architecture decisions (D1–D28) | 28 |
@@ -37,7 +37,7 @@
 
 | | |
 |---|---|
-| regulatory claims | 14 (0 awaiting review) |
+| regulatory claims | 5 (0 awaiting review) |
 | open questions | 20 |
 | reachability | 77 reachable / 121 partial / 118 unreachable |
 

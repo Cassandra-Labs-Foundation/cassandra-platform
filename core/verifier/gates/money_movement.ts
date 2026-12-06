@@ -1,0 +1,88 @@
+// Adapter: stage one solver case for the money movement gate and run the REAL
+// handler (transfers.runGate) on it. gate_diff.ts compares what comes back
+// with what the rules in x-gates say must happen.
+//
+// Hermetic, like the drill: the repo's in-memory drill database and a ledger
+// that answers one fixed balance. No Postgres, no Blnk — this proves the
+// handler's DECISIONS match the rules; the live flows in core/verifier/flows/
+// prove the handler works against the real database and ledger.
+import { runGate, TRANSFER_RESOURCE } from "../../supabase/functions/api/transfers.ts";
+import { MONEY_MOVEMENT } from "../../supabase/functions/api/gate_rules.gen.ts";
+import { FROZEN_NOW, freezeClock, makeDrillDb, seedUUID } from "../../supabase/functions/drill/drill.ts";
+import type { GateCase, Observed } from "./gate_diff.ts";
+
+freezeClock();
+seedUUID();
+
+/** evidence control id -> the rule that records it, from the generated table */
+const RULE_OF: Record<string, string> = {};
+for (const [rule, ids] of Object.entries(MONEY_MOVEMENT.records)) for (const id of ids) RULE_OF[id] = rule;
+
+export async function run(c: GateCase): Promise<Observed> {
+  const i = c.inputs as {
+    amount: number; prior_out: number; prior_in: number; available: number;
+    has_dest: boolean; safe_restricted: boolean; ofac_hold: boolean; frozen: boolean;
+  };
+  const dbx = makeDrillDb(), rows = dbx.rows;
+  const put = (t: string, r: Record<string, unknown>) => {
+    (rows[`core.${t}`] ??= []).push({ created_at: FROZEN_NOW, provenance: "production", ...r });
+  };
+  const acct = (id: string, ent: string) => ({
+    id, entity_id: ent, status: "open", lock_type: "none", account_type: "checking",
+    balance: 0, blnk_balance_id: `bal_${id}`, partner_id: "p",
+  });
+  const src = acct("acct_src", "ent_src"), dst = acct("acct_dst", "ent_dst");
+  for (const a of [src, dst, acct("acct_x", "ent_x"), acct("acct_y", "ent_y")]) put("account", a);
+  const id = "tr_case";
+  put("transfer", {
+    id, amount: i.amount, status: "pending_approval",
+    originator: { account_id: src.id }, beneficiary: { account_id: i.has_dest ? dst.id : "acct_y" },
+  });
+  if (i.prior_out > 0) {
+    put("transfer", {
+      id: "tr_out", amount: i.prior_out, status: "settled",
+      originator: { account_id: src.id }, beneficiary: { account_id: "acct_y" },
+    });
+  }
+  if (i.prior_in > 0) {
+    put("transfer", {
+      id: "tr_in", amount: i.prior_in, status: "settled",
+      originator: { account_id: "acct_x" }, beneficiary: { account_id: dst.id },
+    });
+  }
+  if (i.ofac_hold) {
+    put("ofac_screen", {
+      id: "ofac_1", subject_kind: "entity", subject_ref: "ent_src",
+      hold_placed_at: FROZEN_NOW, hold_released_at: null,
+    });
+  }
+  if (i.frozen) {
+    put("account_freeze", {
+      id: "frz_1", account_ref: src.id, authority: "court_order",
+      blocks_debits: true, blocks_credits: false, released_at: null,
+    });
+  }
+  if (i.safe_restricted) put("safe_mode", { id: "sm_1", status: "active", per_txn_cap_cents: 0, restricted_types: [] });
+
+  const ledger = {
+    apiUrl: "https://blnk.drill", apiKey: "k",
+    fetchFn: () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ balance: i.available, inflight_debit_balance: 0 }), {
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+  };
+  // deno-lint-ignore no-explicit-any
+  const out = await runGate(dbx.client, ledger as any, TRANSFER_RESOURCE(id), src as any, i.has_dest ? dst as any : null, i.amount);
+  const evidence = rows["core.control_result"] ?? [];
+  const fires = evidence.map((r) => RULE_OF[String(r.control_id)] ?? `unknown:${r.control_id}`);
+  // safe mode leaves safe_mode.transaction.decided evidence, not a control_result
+  if (out.blocked && (out.body as { type?: string }).type === "safe_mode_restricted") fires.unshift("safe_mode");
+  return {
+    fires,
+    refused: out.blocked,
+    alerts: (rows["core.bsa_alert"] ?? []).length,
+    ruleSets: [...new Set(evidence.map((r) => String(r.rule_set)))],
+  };
+}

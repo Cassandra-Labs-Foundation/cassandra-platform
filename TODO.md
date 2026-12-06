@@ -634,3 +634,197 @@ Ordered by correctness-per-hour.
       key), plus a nightly run against the deployed core. Until then, a push
       runs only the stubbed tests and gates — nothing exercises real
       behaviour unless someone runs the flows.
+
+## 13. Proven rules — follow-ups from 2026-12-02
+
+- [ ] **Test the scoped-out controls.** STATE.md counts the controls that are
+      scoped out of per-control testing. Lorenzo, 2026-12-02: acceptable for
+      now, do more tests later. Lending is scoped out on purpose (the narrow
+      bank exclusion); the rest have not been reviewed one by one. First step
+      when picked up: list them from `control-scope.json` with the reason each
+      is out, and decide which reasons still hold.
+- [ ] **Write the gate's limits into the policy.** The daily sending limit and
+      the alert line used by the money movement gate appear in `x-gates` and
+      nowhere in the policy text, so the spec is where they are first stated.
+      Needs a `prompt.md` change and a regeneration, reviewed by Patrick.
+- [ ] **Two policy questions for Patrick**, recorded as known gaps in
+      `x-gates`: should a large movement that is refused still open an alert,
+      and should a movement refused for funds leave the alert it already
+      opened.
+- [ ] **Model the opaque inputs.** Safe mode and freezes are single yes/no
+      inputs to the money movement gate; `safeModeGate` and `freezeGate` are
+      not declared in `x-gates`.
+- [x] **Generate the explorer's pages instead of tracing them by hand.** Done
+      2026-12-02: `docs/architecture/ladder.html` renders every control, gate
+      rule, object and table from `system.json`.
+- [ ] **After committing the 2026-12-02 work:** set `snapshot.revision` in
+      `docs/architecture/model.json` to the pushed commit, so the traced views'
+      source links land on the reviewed lines.
+- [ ] **Ladder explorer follow-ups.** Add a browser test (Playwright is not
+      installed locally); derive which operations of a money-flow module call
+      the gate; decide whether the ladder replaces `index.html` as the
+      published entry point.
+- [ ] **Hand-wired routes in the access run.** `access_diff.ts` covers the
+      generated route table only; the routes wired by hand in `index.ts` are
+      still covered by source-text analysis.
+- [ ] **Unmerged legal-hold work.** Four migrations dated 2026-11-19 are
+      applied to the live core and exist only on commits that are not on main
+      (worktree `cassandra-platform-core-fixes`). `supabase db push` refuses to
+      run from main until they land. Decide: merge that line into main.
+
+## 14. The compliance compiler — prompt to proven rules (started 2026-12-02)
+
+The aim: the prompt is the only hand-written input, and everything flows one
+way: prompt → policy document → requirements → rules → code. BSA and the money
+gate are the first slice; state and method in [core/verifier/gates/README.md](core/verifier/gates/README.md).
+
+**Rule (Lorenzo, 2026-12-02): an agent never edits a `prompt.md`.** It may
+propose wording for a person to paste in. On 2026-12-02 an agent added
+sentences to the BSA prompt without asking; that was reverted the same night
+and every result below that depended on them is marked.
+
+- [ ] **Lorenzo / Chief Compliance Officer to decide: should the BSA prompt
+      state the gate's alert rules?** The gate runs three $10,000 alert checks
+      that no prompt sentence asks for. Proposed wording, NOT in the prompt:
+      section (e): "No money moves out of an account whose owner is under an
+      open OFAC hold, on any payment rail, until the BSA Officer releases the
+      hold." Section (f): "any single movement over $10,000 opens an alert; any
+      movement that takes one account's same-day outbound total over $10,000
+      opens an alert; and any book transfer that takes the receiving account's
+      same-day inflow over $10,000 opens an alert. An alert does not stop the
+      movement." With that wording the compiler produced four requirements and
+      the solver proved all four; with the real prompt it produces one.
+- [ ] **The one real BSA requirement rests on a loose reading.** Compiled from
+      the policy, its source is "On a potential match, the system places an
+      automatic hold (`ofac.hold.placed`) and routes to a Sanctions Analyst",
+      read as "a sanctions hold refuses the movement". Proven, but the sentence
+      says a hold is placed, not that money stops. A person should confirm.
+- [x] **First real compile: DONE 2026-12-02** through the signed-in `claude`
+      command-line tool (`scripts/compile.sh bsa --via cli`, about 50 seconds,
+      claude-opus-5-5), run against the prompt WITH the agent-added sentences
+      (since reverted). Four requirements, all proven. Lowering the alert line
+      in the prompt to $5,000 turned it red twice over (stale file caught, then
+      the recompile rejected: "the policy states 500000, the gate uses
+      1000000"); restoring it turned it green.
+- [ ] **First CI run of the recompile.** After regenerating a policy that
+      already has a requirements file, `regenerate-policy.yml` recompiles it
+      through the SDK with `ANTHROPIC_API_KEY` and adds it to the pull request.
+      That step, the SDK path and the changed `doc-gate.yml` have never run.
+      Also unchecked: whether the artifact rebuild (which runs the proof) fires
+      on a pull request opened by the regeneration job.
+- [ ] **The compile is not repeatable word for word.** Two runs on the same
+      prompt gave the same four requirements but 9 and then 8 "cannot express"
+      entries, with different wording. Decide: pin it (compile once, keep the
+      file until the prompt changes, which the hash stamp already enforces) or
+      require two runs to agree.
+- [ ] **The model read the two day-total rules narrowly.** It compiled "takes
+      the total over $10,000" as crossing the line (`prior_out <=
+      reporting_line and ...`), so a movement on a day already over the line is
+      not required to alert. The rules happen to alert there too. Say in the
+      prompt which reading is meant.
+- [x] **Compile from the policy document: DONE 2026-12-02** (Lorenzo: "try
+      reading the policy"). Replaces the same day's prompt-only compile. The
+      file is stamped against `<slug>.md`, every source quote must come from
+      the policy, and `--check-policy` is gone because the requirements now
+      quote the policy itself. Result for BSA, through the `claude` tool: still
+      one requirement (the sanctions hold), ten obligations the gate cannot
+      express, and the same five checks with NO POLICY. So the gap is not
+      which document is read: neither the prompt nor the policy states the
+      $10,000 movement alerts, the daily limit or the funds check.
+- [ ] **Nothing checks the policy against the prompt.** The policy's writer can
+      add a sentence from its own knowledge (the 10-business-day OFAC report
+      deadline is one) and it becomes a requirement like any other. A check
+      that every policy commitment traces to the prompt or to cited law is
+      not built; the parked regulation-text work is one route.
+- [ ] **Ten BSA obligations the gate cannot express.** Screening the
+      counterparty, the 50% rule, blocked-funds handling, cash reports, cash
+      structuring, the Travel Rule hold on wires of $3,000 or more, dual
+      approval. Each names the fact the gate lacks. Decide which become gate
+      inputs.
+- [ ] **Generate the rules, not only check them.** Today the rules in
+      `x-gates` are hand-written and the solver proves they meet the compiled
+      requirements. The next step is to propose rules from the requirements.
+- [ ] **Read-back check on a requirement.** The solver proves the rules meet
+      the requirement as written in the gate's vocabulary. Nothing but the
+      verbatim source quote checks that the requirement says what the sentence
+      means. Add a second, independent model reading that must agree.
+- [ ] **Daily sending limit and funds check have no policy behind them.**
+      `check_gates.py` reports both as NO POLICY. The $25,000 limit belongs in
+      the electronic-payments prompt (it is not a BSA matter); the funds check
+      in the deposit or overdraft prompt. Then compile those policies.
+- [ ] **Hand claims dropped with the six crosswalk rows** (they need a sentence
+      in a prompt to come back as proven requirements): inbound structuring
+      partly discharging BSA-07; the sanctions hold relating to LP-11; the
+      large-movement alert relating to BSA-08 (cash reports, now listed under
+      "the gate cannot express"). The rows' free-text "gaps" notes are gone too.
+- [ ] **Remaining hand rows:** CG-CASH-01, CG-DUAL-01, CG-GOV-01, CG-LEND-01
+      stay in `crosswalk-mappings.json` until their gates are declared in
+      `x-gates`. Then the file can be deleted.
+- [ ] **Not-modelled requirements have no check.** Four BSA statements are
+      recorded as outside the gate's vocabulary (alert does not stop the
+      movement, triage in two business days, screening all parties, cash
+      reports). Each needs its own proof or live flow.
+
+### Obligations from regulation text — PARKED, explore later (Lorenzo, 2026-12-02)
+
+**Parked.** Lorenzo, 2026-12-02: "I don't want us to get too distracted from this. Can you mark this
+as a thing to explore later?" Do not extend it or wire it into any gate until he reopens it. The
+first trial below stays as a starting point. The items are what to pick up then, not current work.
+
+`scripts/extract_obligations.py` and `compliance/regulations/` (see its README). First trial: three
+sections and 21 obligations, of which `bsa.md` states five. Uncommitted; ran only through the `claude` tool.
+
+- [ ] **Applicability file.** A person marks an obligation "does not apply, because …" so casino and
+      Postal Service exceptions stop counting as gaps. Needs a decision on who writes it and where.
+- [ ] **Level of detail.** Report-form contents (11 of 14 items in 501.604) show as missing from the
+      policy. Decide whether a policy must state them or may point to a procedure.
+- [ ] **Policy sentences nobody asked for.** `bsa.md` states the 10-business-day OFAC deadline that the
+      prompt does not. The reverse check (every policy statement cites a prompt sentence or an
+      obligation) is not built.
+- [ ] **A section that binds a movement.** Run a blocking section (for example the Part 594 prohibition
+      cited by BSA-05) so the solver step is exercised on extracted text.
+- [ ] **Repeatability and a second reading**, as for the requirements compile.
+- [ ] **Gate.** `extract_obligations.py validate` is in no hook or workflow yet.
+- [ ] **Refresh.** Refetch pinned text on a schedule and show what changed.
+
+## 15. Spec held to the architecture decisions (started 2026-12-05)
+
+Gate: `scripts/check_spec_architecture.py --check` against `architecture-baseline.json`
+(shrink-only). Background: `core/discussion-log.md`, 2026-12-05.
+
+- [ ] First CI run of the gate (uncommitted as of 2026-12-05).
+- [ ] Write request and response shapes for the operations in the baseline that lack them, and
+      bank each batch with `--update`. This is the bulk of the baseline.
+- [ ] `fbo_position` and `inbound_payment` (decision D19) have no schema.
+- [ ] The shapes rule has no way to say "this write takes no input" (`POST /sandbox/reset` is in
+      the baseline for that reason). Decide a marker, or give such operations a named empty schema.
+- [ ] The shapes rule checks that a shape names fields, not that it matches what the handler
+      accepts and returns. The live flows in `core/verifier/flows/` are where that would be checked.
+- [ ] Planned endpoints in the baseline: build each, or decide it is no longer required and
+      remove it from the checklist (Lorenzo's call).
+- [ ] Write `requires` lines for the three decisions marked `todo` (D13, D20, D22), and review the
+      eleven marked `none`, in `core/architecture-decisions.md`. The checklist is
+      generated from that document since 2026-12-05 (`scripts/gen_architecture_checklist.py`).
+- [ ] The loop's scorer is still infeasible on today's spec (budgets are 0). Decide budgets, or
+      wait for the baseline to shrink.
+- Endpoint to event to control (2026-12-05): `scripts/gen_endpoint_events.py` stamps `x-emits` on each
+  operation. Done the same day: the loop's scorer reads it (`prepare/endpoint_backing_oracle.py`), so deleting
+  an endpoint a control depends on is a violation. `demand.json` refreshed too. Next: decide whether the frozen list should also hold the 87
+  canonical-spelling codes from the control rules, save the delete-an-endpoint trial as a test, then shape moves and a baseline. Self-contained runs exist
+  (`core/core-api-loop/run_isolated.py`). Old spellings in the policies were renamed by `scripts/rename_policy_codes.py`
+  (unregistered 345 -> 28, shared-controls included). Still to do: run that pass after every policy regeneration in CI (or gate
+  on `--check`), and decide the 28 codes the spec truly lacks.
+  Also look at the 25 write endpoints that emit no event (`python3 scripts/gen_endpoint_events.py --report`).
+
+- [x] Request shapes read from handler code and held to the flows (2026-12-05; local only,
+  see `core/discussion-log.md`). `scripts/gen_request_shapes.py`, `scripts/check_request_shapes.py`.
+- [x] Response shapes the same way (2026-12-05; local only). `scripts/gen_response_shapes.py`,
+  `scripts/check_response_shapes.py`.
+- [ ] Read the three handlers written inline in `api/index.ts` and `POST /sandbox/simulate`.
+- [ ] Decide whether a POST that takes no body is a contract gap (24 sweeps and the like).
+- [ ] `GET /accounts` and `GET /control-results` keep hand-written response shapes the reader
+  could not confirm.
+- [ ] A check for fields a shape lists that the endpoint never returns.
+- [ ] Field types for generated shapes.
+- [ ] `reason` on the two `/retention/holds` writes is documented but never read: fix handler or comment.
+- [ ] 65 write endpoints no flow sends a body to: their request shapes are unchecked.

@@ -10,7 +10,10 @@ the complexity fitness, and the conformance oracle's regularity surcharge:
     arch_violations    = max(0, uncovered_arch_elements   - arch_budget)
     irregularity       = weighted noncanonical_events + noncanonical_timers + namespace_gaps
                          (conformance_oracle; 0 unless config.structural_terms)
-    score = (control_violations + arch_violations) * big_penalty + complexity + irregularity
+    backing_violations = cited events the endpoint code emits that no endpoint under paths: still
+                         lists in x-emits (endpoint_backing_oracle; added 2026-12-05)
+    score = (control_violations + arch_violations + invariant_violations + backing_violations)
+            * big_penalty + complexity + irregularity
 
 Lower is better. The irregularity term is a soft surcharge, not a gate — it rewards codes that
 decompose into registered object.property.action / object.task_type.due primitives, the
@@ -42,6 +45,7 @@ import architecture_oracle   # noqa: E402
 import conformance_oracle    # noqa: E402
 import invariant_oracle      # noqa: E402
 import factoring_oracle      # noqa: E402
+import endpoint_backing_oracle  # noqa: E402
 import fitness               # noqa: E402
 
 DEFAULT_CONFIG = os.path.join(HERE, "score-config.json")
@@ -75,6 +79,10 @@ def score_spec(spec_path: str, migration_path: str | None, *, config: dict,
     fac = factoring_oracle.evaluate(_doc)
     redundancy = factoring_oracle.redundancy_term(fac, config) if config.get("structural_terms") else 0.0
 
+    # Endpoint backing GATE: an event a control cites and the endpoint code emits must still be
+    # listed (x-emits) by an operation under paths:. Makes deleting such an endpoint a violation.
+    backing = endpoint_backing_oracle.evaluate(_doc, demand)
+
     control_budget = config.get("control_budget", 0)
     arch_budget = config.get("arch_budget", 0)
     big = config.get("big_penalty", 100000)
@@ -82,7 +90,8 @@ def score_spec(spec_path: str, migration_path: str | None, *, config: dict,
     control_violations = max(0, control["unregistered_count"] - control_budget)
     arch_violations = max(0, arch["uncovered_count"] - arch_budget)
     invariant_violations = inv["violation_count"]
-    violations = control_violations + arch_violations + invariant_violations
+    backing_violations = backing["unbacked_count"]
+    violations = control_violations + arch_violations + invariant_violations + backing_violations
     score = violations * big + cx["complexity"] + irregularity + redundancy
 
     return {
@@ -93,6 +102,7 @@ def score_spec(spec_path: str, migration_path: str | None, *, config: dict,
             "control": control_violations,
             "architecture": arch_violations,
             "invariant": invariant_violations,
+            "backing": backing_violations,
             "total": violations,
         },
         "coverage": {
@@ -129,6 +139,7 @@ def score_spec(spec_path: str, migration_path: str | None, *, config: dict,
             "scored": bool(config.get("structural_terms")),
         },
         "invariant_detail": inv["violations"],
+        "backing": {"required": backing["required_count"], "unbacked": backing["unbacked"]},
         "arch_by_category": arch["by_category"],
     }
 
@@ -184,7 +195,8 @@ def main(argv: list[str]) -> int:
         print(f"feasible            : {result['feasible']}")
         print(f"violations          : control={result['violations']['control']} "
               f"architecture={result['violations']['architecture']} "
-              f"invariant={result['violations']['invariant']}")
+              f"invariant={result['violations']['invariant']} "
+              f"backing={result['violations']['backing']}")
         cov = result["coverage"]
         print(f"  unregistered      : {cov['unregistered_codes']} (budget {cov['control_budget']})")
         print(f"  uncovered arch    : {cov['uncovered_arch_elements']} (budget {cov['arch_budget']})")

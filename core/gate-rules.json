@@ -1,0 +1,213 @@
+{
+ "rule_set": "sha256:3aff55fae7acd924bf6d63e7b6f3591d15bc4d7d1289bdc3be3a56b8ed47e6ed",
+ "source": "core/core-api.yaml x-gates",
+ "gates": {
+  "money_movement": {
+   "title": "Money movement gate",
+   "description": "The one door every outbound rail goes through (book transfers, wires, ACH, card holds). Rules run in the order listed; a refusing rule ends the gate, an alerting rule records and lets the movement continue.",
+   "handler": "transfers.runGate",
+   "limits": {
+    "daily_outbound_limit": {
+     "value": 2500000,
+     "unit": "cents",
+     "meaning": "the most one account may send in a UTC day, all rails together"
+    },
+    "reporting_line": {
+     "value": 1000000,
+     "unit": "cents",
+     "meaning": "the $10,000 line above which a movement, or a day of movements, is brought to the BSA Officer"
+    }
+   },
+   "inputs": {
+    "amount": {
+     "type": "int",
+     "unit": "cents",
+     "meaning": "this movement",
+     "assume": "amount > 0"
+    },
+    "prior_out": {
+     "type": "int",
+     "unit": "cents",
+     "meaning": "today's other outbound from the source account, all four rails",
+     "assume": "prior_out >= 0"
+    },
+    "prior_in": {
+     "type": "int",
+     "unit": "cents",
+     "meaning": "today's other book-transfer inflow to the destination account",
+     "assume": "prior_in >= 0"
+    },
+    "available": {
+     "type": "int",
+     "unit": "cents",
+     "meaning": "ledger balance minus funds already held"
+    },
+    "has_dest": {
+     "type": "bool",
+     "meaning": "the rail names a destination account (book transfers only)"
+    },
+    "safe_restricted": {
+     "type": "bool",
+     "meaning": "safe mode is active and restricts this movement; decided by member_protection.safeModeGate"
+    },
+    "ofac_hold": {
+     "type": "bool",
+     "meaning": "the source account's owner has an open sanctions hold"
+    },
+    "frozen": {
+     "type": "bool",
+     "meaning": "an institution freeze, a debit freeze on the source, or a credit freeze on the destination; decided by transfers.freezeGate"
+    }
+   },
+   "rules": [
+    {
+     "id": "safe_mode",
+     "name": "Safe mode",
+     "when": "safe_restricted",
+     "effect": "refuse",
+     "records": [
+      "RS-03"
+     ]
+    },
+    {
+     "id": "sanctions_hold",
+     "name": "Sanctions hold",
+     "when": "ofac_hold",
+     "effect": "refuse",
+     "records": [
+      "CG-OFAC-01"
+     ]
+    },
+    {
+     "id": "freeze",
+     "name": "Freeze",
+     "when": "frozen",
+     "effect": "refuse",
+     "records": [
+      "RS-05",
+      "RS-04"
+     ]
+    },
+    {
+     "id": "daily_limit",
+     "name": "Daily sending limit",
+     "when": "prior_out + amount > daily_outbound_limit",
+     "effect": "refuse",
+     "records": [
+      "CG-VEL-01"
+     ]
+    },
+    {
+     "id": "large_movement",
+     "name": "Large movement",
+     "when": "amount > reporting_line",
+     "effect": "alert",
+     "records": [
+      "CG-LGTXN-01"
+     ]
+    },
+    {
+     "id": "outbound_structuring",
+     "name": "Outbound structuring",
+     "when": "amount <= reporting_line and prior_out + amount > reporting_line",
+     "effect": "alert",
+     "records": [
+      "CG-STR-02"
+     ]
+    },
+    {
+     "id": "inbound_structuring",
+     "name": "Inbound structuring",
+     "when": "has_dest and amount <= reporting_line and prior_in + amount > reporting_line",
+     "effect": "alert",
+     "records": [
+      "CG-STR-01"
+     ]
+    },
+    {
+     "id": "enough_money",
+     "name": "Enough money",
+     "when": "available < amount",
+     "effect": "refuse",
+     "records": [
+      "CG-NSF-01"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "hold_always_refused",
+     "statement": "A member under a sanctions hold is always refused.",
+     "given": "ofac_hold",
+     "then": "refused",
+     "expect": "holds"
+    },
+    {
+     "id": "frozen_always_refused",
+     "statement": "A frozen account or institution is always refused.",
+     "given": "frozen",
+     "then": "refused",
+     "expect": "holds"
+    },
+    {
+     "id": "daily_total_capped",
+     "statement": "After an accepted movement the day's outbound total is at most the daily sending limit.",
+     "given": "accepted",
+     "then": "prior_out + amount <= daily_outbound_limit",
+     "expect": "holds"
+    },
+    {
+     "id": "never_overdrawn",
+     "statement": "An accepted movement never exceeds the available balance.",
+     "given": "accepted",
+     "then": "amount <= available",
+     "expect": "holds"
+    },
+    {
+     "id": "accepted_large_alerts",
+     "statement": "Every accepted movement over the reporting line opens an alert.",
+     "given": "accepted and amount > reporting_line",
+     "then": "alerted",
+     "expect": "holds"
+    },
+    {
+     "id": "accepted_outbound_day_alerts",
+     "statement": "Every accepted movement that takes the day's outbound over the reporting line opens an alert.",
+     "given": "accepted and prior_out + amount > reporting_line",
+     "then": "alerted",
+     "expect": "holds"
+    },
+    {
+     "id": "accepted_inbound_day_alerts",
+     "statement": "Every accepted book transfer that takes the destination's inflow over the reporting line opens an alert.",
+     "given": "accepted and has_dest and prior_in + amount > reporting_line",
+     "then": "alerted",
+     "expect": "holds"
+    },
+    {
+     "id": "large_alerts_exactly_one_way",
+     "statement": "The large-movement alert and a structuring alert never open on the same movement.",
+     "given": "fired(\"large_movement\")",
+     "then": "not fired(\"outbound_structuring\") and not fired(\"inbound_structuring\")",
+     "expect": "holds"
+    },
+    {
+     "id": "every_large_attempt_alerts",
+     "statement": "Every movement over the reporting line opens an alert, accepted or not.",
+     "given": "amount > reporting_line",
+     "then": "alerted",
+     "expect": "fails",
+     "open_question": "A movement over the reporting line that the daily limit, a hold or a freeze refuses leaves no alert. Whether a refused large attempt should be brought to the BSA Officer is a policy decision (Patrick, open since 2026-12-02)."
+    },
+    {
+     "id": "refused_never_alerts",
+     "statement": "A refused movement never opens an alert.",
+     "given": "refused",
+     "then": "not alerted",
+     "expect": "fails",
+     "open_question": "The funds check runs after the alert checks, so a movement refused for insufficient funds can already have opened an alert. Whether that alert is wanted is a policy decision (Patrick, open since 2026-12-02)."
+    }
+   ]
+  }
+ }
+}

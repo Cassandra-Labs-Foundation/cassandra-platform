@@ -26,16 +26,67 @@ in `api/index.ts`. Every non-partner route must either declare `x-actors` or
 self-gate with `requireInternalActor` (404 semantics) —
 `route_gating.test.ts` enforces this, and pins the unauthenticated set.
 
+Every operation describes its shapes: a `requestBody` for a write, and a
+success response, each with a schema that names its fields or points at a
+component that does (a bare `type: object` does not count). `python3 scripts/check_spec_architecture.py --check`
+fails on any new operation without them, and on a required endpoint that
+moves from `paths:` to `x-proposed-paths` (ratchet vs
+`architecture-baseline.json`; bank fixes with `--update`, never grow it by
+hand).
+
+**New/changed architecture decision** → edit the decision in
+`core/architecture-decisions.md` and the `requires`
+block under it (one exact line per thing the spec must have; `none: <reason>`
+when it asks nothing), and add a row to its revision history. Then
+`python3 scripts/gen_architecture_checklist.py` rebuilds
+`core/core-api-loop/prepare/architecture-spec.json` by code. Never edit that
+generated checklist. A decision with no `requires` block fails the build.
+
 **New/changed field** → add it to the schema in `components/schemas` (use
 `x-column` if the wire name differs from the storage column). The
 schema-parity gate stays red until a migration exists:
 `python3 scripts/check_schema_parity.py` (ratchet vs
 `schema-parity-baseline.json` — shrink it, never grow it by hand).
 
+**Which endpoint emits which event** → never written by hand. `python3 scripts/gen_endpoint_events.py`
+reads each operation's handler and stamps the events it emits as `x-emits`; that is what ties an
+endpoint to the controls citing those events.
+
+**What a write endpoint takes** → never written by hand. `python3 scripts/gen_request_shapes.py`
+reads the body fields each handler takes and stamps the operation's `requestBody`;
+`python3 scripts/check_request_shapes.py --check` fails when a live flow sends a field the shape
+lacks. A field a flow sends on purpose that the handler ignores goes in
+`request-shape-ignored.json` with its reason.
+
+**What an endpoint returns** → never written by hand either. `python3 scripts/gen_response_shapes.py`
+reads each handler's success responses and stamps them; `python3 scripts/check_response_shapes.py --check`
+fails when a live flow reads a field the shape lacks (exceptions, with reasons, in
+`response-shape-ignored.json`).
+
 **New event code** → register it in `x-events` (subject + canonical verb
 from `x-event-types`) *before* the core emits it —
 `scripts/check_emitted_coverage.py` fails otherwise. Emit codes in canonical
 dotted spelling (`scripts/code_format.py` is the grammar).
+
+**New/changed gate decision** (a limit, a condition, the order of checks,
+refuse versus alert) → edit `x-gates`, never the handler's numbers. A rule
+names its `when`, its `effect` and the evidence ids it `records`; a property
+names what must hold for every movement. Which control a rule serves is never
+written by hand: each policy's `<slug>.requirements.json` (compiled from its
+policy document `<slug>.md` by `scripts/compile_requirements.py`) states what
+the policy requires of the gate, the solver proves the rules meet it, and the
+links fall out of that proof. The order is one-way: a person edits `prompt.md`
+(an agent never does; it proposes wording), CI regenerates the policy from it
+and recompiles the requirements into the same pull request, and the rules must
+then meet them. `scripts/compile.sh <slug>` (add `--via cli` with no API key)
+runs the compile and the proof locally; doc-gate fails a policy whose
+requirements file is out of date.
+`scripts/gen_gate_rules.py` compiles the rules into `api/gate_rules.gen.ts`,
+which the handler calls; `scripts/check_gates.py` proves the properties with a
+solver; `core/verifier/gates/gate_diff.ts` fails when the handler does anything
+the rules don't say. Route access gets the same treatment from `x-audience` /
+`x-actors`: `scripts/check_access.py` and `core/verifier/access/access_diff.ts`.
+Both need `z3-solver` (the repo-root `.venv` has it).
 
 **UI-reachable surface** → mark the GET operation `x-ui-surface: true`
 (+ its query parameters), then `python3 scripts/gen_ui_contract.py`
