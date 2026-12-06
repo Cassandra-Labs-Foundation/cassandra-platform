@@ -428,7 +428,7 @@
     "reviewedAt": "2026-12-02",
     "method": "Manual source trace. Re-read on 2026-12-02 against the working tree: uncommitted changes on top of ab20987. Source links pin to the last pushed revision, so their line numbers are off until this work is committed and the revision is updated.",
     "sources": {
-      "core/supabase/functions/api/transfers.ts": "b0c94f9f56fcac8eed0389d259d1db9ed30adb9acfb2291be42dd2e63fd02c8f",
+      "core/supabase/functions/api/transfers.ts": "b7bc0e1e6da178e2a6f8e9867957bcc51859735cd6830d000044aee9f3a64b15",
       "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
       "core/verifier/flows/onboard_transfer_large_txn.test.ts": "d082613a09fa522aaba59758280a735b2adccceb18f73576914ca3a12a59b8d1",
       "core/supabase/functions/api/bsa.ts": "57e1a846a0893d491173a257af3bccbac9640c54151153157d0170d804baae60",

@@ -150,7 +150,7 @@ async function freezeGate(
 }
 
 /** "$25,000" from 2500000: the limits are whole dollars, and flows assert the wording. */
-const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US")}`;
+const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US")}`; // float-ok: message text only, never stored or compared
 
 export async function runGate(
   db: SupabaseClient,
