@@ -908,3 +908,29 @@ Source: session with Lorenzo ("Do response shapes, I guess").
 - Not done: field types; a check for invented fields; the 28; whether a bodyless POST should
   count as a gap (a rule in `architecture_oracle.py`, which needs Lorenzo's yes to edit).
 - UNVERIFIED. Local only. Not committed. Pending: the `extract-artifacts` workflow on GitHub.
+
+## 2026-12-05 (evening): everything since 2026-12-02 pushed; first CI run of the new gates
+
+Source: session with Lorenzo ("Skip the review and push it"; then yes to catching up first).
+
+- The checkout was 37 commits behind `origin/main` and held all uncommitted work since
+  2026-12-02 (gate rules and solver checks, architecture gate, generated events and shapes).
+  Committed as one commit, rebased, pushed. The independent pre-push review was waived by
+  Lorenzo for this push.
+- Left out: `compliance/dfpi-submission/` (untracked, undecided). `.agents/` and `.codex/` are
+  now ignored. The stopped loop run folder was deleted.
+- Rebase: conflicts only in generated artifacts (regenerated). The local copy of the liquidity
+  prompt commit (`ab20987`) differed from the remote's later copy (`6f18578`) in one line of
+  `liquidity/prompt.md`; the remote's was kept and the local commit dropped. Local wording was
+  "a California-chartered, privately insured credit union"; the remote says "a proposed
+  California state-chartered credit union that intends private share insurance through
+  American Share Insurance".
+- CI on `adffc93`: extract-artifacts (run 47596512542) ran every new generator and gate green,
+  with the same numbers as local; doc-gate, core-ci and architecture-retrace green. VERIFIED in
+  CI for the build gates. The edge function was not deployed and the migration
+  `20261202000100_control_result_rule_set.sql` was not applied by this push.
+- Two things CI caught: core-ci's float rule flagged the `usd()` message formatter in
+  `transfers.ts` (marked `float-ok`, it only formats text); the pages deploy failed twice with a
+  GitHub-side error and passed on a fresh run (47596959888, including verify-live).
+- Two fingerprints in `docs/architecture/model.json` were restamped after review: `bsa.md`
+  (65 one-for-one code spelling renames) and `transfers.ts` (a same-line comment).

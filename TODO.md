@@ -792,7 +792,7 @@ sections and 21 obligations, of which `bsa.md` states five. Uncommitted; ran onl
 Gate: `scripts/check_spec_architecture.py --check` against `architecture-baseline.json`
 (shrink-only). Background: `core/discussion-log.md`, 2026-12-05.
 
-- [ ] First CI run of the gate (uncommitted as of 2026-12-05).
+- [x] First CI run of the gate: green on `adffc93`, 2026-12-05.
 - [ ] Write request and response shapes for the operations in the baseline that lack them, and
       bank each batch with `--update`. This is the bulk of the baseline.
 - [ ] `fbo_position` and `inbound_payment` (decision D19) have no schema.
