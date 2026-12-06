@@ -612,7 +612,9 @@ def main(path):
         sec["columns"] = ["A Totals from Schedule RC", "B Adjustments to A"] + RISK + OTHER
         shell["RC-R"][i + 1:i + 1] = [
             {"title": "Part II. Derivatives, off-balance sheet items and other items subject to risk weighting",
-             "columns": ["A Face, notional or other amount", "B Credit equivalent amount"] + RISK + OTHER, "lines": obs},
+             # R here is the credit equivalent amount, not the exposure amount (form page 56)
+             "columns": ["A Face, notional or other amount", "B Credit equivalent amount"] + RISK
+                        + ["R Other approaches: credit equivalent", "S Other approaches: risk-weighted"] + OTHER[2:], "lines": obs},
             {"title": "Part II. Totals by risk-weight category", "columns": RISK, "lines": tot},
             {"title": "Part II. Risk-weighted assets", "columns": ["Totals"], "lines": rwa},
         ]

@@ -106,7 +106,8 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   off-balance-sheet items (12-22: A face, notional or other amount, B credit
   equivalent amount, each line with the form's credit conversion factor),
   totals by risk weight (23-25: C-Q only) and risk-weighted assets (26-31:
-  one amount). C-Q are the risk weights 0% to 1250%, R-S other approaches,
+  one amount). C-Q are the risk weights 0% to 1250%, R-S other approaches
+  (R the exposure amount on the balance sheet, the credit equivalent below),
   T-U SSFA and gross-up. Item 5's heading and item 24's place are restored,
   and the memoranda are split the same way.
 - Open follow-ups, accepted by Lorenzo for the 2026-12-05 push (review of

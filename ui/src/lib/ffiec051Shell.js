@@ -7447,7 +7447,7 @@ export const SHELL_SECTIONS = {
         "O 625%",
         "P 937.5%",
         "Q 1250%",
-        "R Other approaches: exposure",
+        "R Other approaches: credit equivalent",
         "S Other approaches: risk-weighted",
         "T SSFA",
         "U Gross-up"
