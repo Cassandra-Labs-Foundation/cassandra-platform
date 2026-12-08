@@ -403,7 +403,7 @@ async function s4() {
     const t = await open(`/members/${f.harbor}`);
     const offered = await control(/^Log an export$/);
     await as("tfe_analyst");
-    must(!offered && /TFE staff run exports/.test(t), "the bank seat is offered the export");
+    must(!offered && /TFE staff log exports/.test(t), "the bank seat is offered the export");
   });
   await check(S, "4", "TFE releases the complete bundle to the bank seat from the console", { item: "T13", kind: "act", core: "G14" }, async () => {
     must(await control(/release/i), "no release control");
