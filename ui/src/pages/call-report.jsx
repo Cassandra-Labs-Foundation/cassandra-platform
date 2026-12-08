@@ -520,8 +520,9 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
             Sources: figures marked &ldquo;Source: core&rdquo; are read from the core
             {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}. Figures marked &ldquo;Zero by rule&rdquo; are
             not read: {form.zeroRule?.replace(/^Zero by rule: /, '').replace(/ Not read from the core\.$/, '')} Everything
-            else is keyed in this browser. The
-            PDF does not mark which figures came from the core, so check sources on this page. The
+            else is keyed in this browser. In the PDF, core figures print in green on single-amount lines but carry
+            no mark inside multi-column lines, and zeroes set by rule print &ldquo;(by rule)&rdquo;, so check sources on
+            this page. The
             read time is not the quarter end ({formatDay(period.asOf)}), and keyed figures are not saved anywhere shared.
           </p>
         ) : (

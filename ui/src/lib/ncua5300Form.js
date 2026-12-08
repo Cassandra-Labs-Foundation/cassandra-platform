@@ -150,12 +150,13 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {}, shares
   }
   const uniq = [...new Set(codesOf(sectionsFor(sched.id)))];
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
+  const byRule = uniq.filter((c) => c in sourcedByCode && ZERO_BY_RULE.has(c)).length;
   const { valid: keyedN, invalid } = countKeyed({ countCodes: new Set() }, uniq, keyed, sourcedByCode);
   const filled = sourced + keyedN;
   const state = filled === 0 ? 'empty' : filled >= uniq.length ? 'complete' : 'partial';
   const detail = filled === 0
     ? `${uniq.length} lines · no source`
-    : `${filled} of ${uniq.length} filled${sourced ? ` · ${sourced} live` : ''}`;
+    : `${filled} of ${uniq.length} filled${sourced - byRule ? ` · ${sourced - byRule} live` : ''}${byRule ? ` · ${byRule} zero by rule` : ''}`;
   return { state, detail: invalid ? `${detail} · ${invalid} to fix` : detail, total: uniq.length, sourced, keyed: keyedN, invalid };
 }
 

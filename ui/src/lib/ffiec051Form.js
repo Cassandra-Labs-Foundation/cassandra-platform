@@ -214,6 +214,7 @@ export function computeSourced({ accounts = [] } = {}) {
 export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {}) {
   const uniq = [...new Set(codesOf(sectionsFor(sched.id)))];
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
+  const byRule = uniq.filter((c) => c in sourcedByCode && ZERO_BY_RULE.has(c)).length;
   const { valid: keyedN, invalid } = countKeyed(FIELDS, uniq, keyed, sourcedByCode);
   const filled = sourced + keyedN;
   // A schedule only some banks file (RI-C, RC-B, RC-C, RC-N, RC-T) is not
@@ -222,7 +223,7 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {})
     : filled >= uniq.length ? 'complete' : 'partial';
   const detail = filled === 0
     ? `${uniq.length} items · no source`
-    : `${filled} of ${uniq.length} filled${sourced ? ` · ${sourced} live` : ''}`;
+    : `${filled} of ${uniq.length} filled${sourced - byRule ? ` · ${sourced - byRule} live` : ''}${byRule ? ` · ${byRule} zero by rule` : ''}`;
   return { state, detail: invalid ? `${detail} · ${invalid} to fix` : detail, total: uniq.length, sourced, keyed: keyedN, invalid };
 }
 

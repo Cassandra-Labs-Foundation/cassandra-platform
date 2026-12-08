@@ -130,7 +130,12 @@ function DepositorCard({ d, open, onToggle, highlighted }) {
                   : notDetermined}
               </Def>
               <div className="sm:col-span-2"><Def label="Why">{r.reason}</Def></div>
-              {NEXT_ACTION[r.status] && <div className="sm:col-span-2"><Def label="Next action">{NEXT_ACTION[r.status]}</Def></div>}
+              {NEXT_ACTION[r.status] && (
+                <div className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5 sm:col-span-2">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-accent-deep">Next action</dt>
+                  <dd className="mt-1 text-sm text-ink">{NEXT_ACTION[r.status]}</dd>
+                </div>
+              )}
             </dl>
           ))}
           <p className="text-xs text-ink-muted">

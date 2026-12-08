@@ -150,7 +150,11 @@ export async function buildFilingPdfBytes({
 
   const valueFor = (code) => {
     if (!code) return null;
-    if (code in sourcedByCode) return { value: sourcedByCode[code], live: true };
+    if (code in sourcedByCode) {
+      return form.zeroByRule?.has(code)
+        ? { value: sourcedByCode[code], live: false, byRule: true }
+        : { value: sourcedByCode[code], live: true };
+    }
     const r = readKeyed(fieldKind(form, code), keyed[code]);
     if (!r) return null;
     return r.invalid ? { invalid: true, raw: String(keyed[code]).slice(0, 40), live: false } : { value: r.value, live: false };
@@ -193,7 +197,8 @@ export async function buildFilingPdfBytes({
     font, 9, RIGHT - ML,
   )) { draw(ln, ML, 9, font, muted); down(12); }
   for (const ln of wrap(
-    'A cell the core sources shows a live figure; a cell the preparer keyed shows that; every other cell is blank — unknown, not zero.'
+    'A cell the core sources shows a live figure (in green on a single-amount line; multi-column lines carry no source mark); a cell the preparer keyed shows that; every other cell is blank — unknown, not zero.'
+    + (sourcedAt && form.zeroRule ? ` A figure marked "(by rule)" is not read from the core. ${form.zeroRule.replace(/ Not read from the core\.$/, '')}` : '')
     + (sourcedAt ? ` Core figures read ${new Date(sourcedAt).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : ' No core figures are included.')
     + (form.amountsNote ? ` ${form.amountsNote}` : ''),
     font, 8.5, RIGHT - ML,
@@ -227,7 +232,7 @@ export async function buildFilingPdfBytes({
     const labelFont = isTotal ? bold : font;
     const maxLabelW = AMT_X - indent - 92;
     const labelLines = wrap(lineLabel(ln), labelFont, 9.5, maxLabelW);
-    const valueStr = code && v ? shown(code, v) : null;
+    const valueStr = code && v ? `${shown(code, v)}${v.byRule ? ' (by rule)' : ''}` : null;
     const valueColor = v?.invalid ? amberInk : v?.live ? green : ink;
     // A value too long for the amount column (a narrative, a long name) is
     // printed in full below the label, wrapped, instead of being cut off.
@@ -271,7 +276,7 @@ export async function buildFilingPdfBytes({
       if (!code) return;
       const v = valueFor(code);
       const col = columns[i] ? `${columns[i]}:` : '';
-      tokens.push(v ? `${col}${code}=${shown(code, v)}` : `${col}${code}`);
+      tokens.push(v ? `${col}${code}=${shown(code, v)}${v.byRule ? ' (by rule)' : ''}` : `${col}${code}`);
     });
     const tokenLines = tokens.length ? wrap(tokens.join('   '), mono, 7, RIGHT - (indent + 12)) : [];
     // The label and every one of its codes go on one page: a row is never
