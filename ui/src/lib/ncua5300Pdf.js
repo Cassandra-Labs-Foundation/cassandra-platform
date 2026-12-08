@@ -199,7 +199,7 @@ export async function buildFilingPdfBytes({
     font, 9, RIGHT - ML,
   )) { draw(ln, ML, 9, font, muted); down(12); }
   for (const ln of wrap(
-    'Each filled figure is marked "(core)" if read from the core (in green on a single-amount line) or "(keyed)" if the preparer keyed it; keyed text is shown as written; every other cell is blank — unknown, not zero.'
+    'Each filled figure is marked "(core)" if read from the core (in green on a single-amount line) or "(keyed)" if the preparer keyed it; keyed text is shown with spacing collapsed, and letters this font lacks print as ?; every other cell is blank — unknown, not zero.'
     + (sourcedAt && form.zeroRule ? ` A figure marked "(by rule)" is not read from the core. ${form.zeroRule.replace(/ Not read from the core\.$/, '')}` : '')
     + (sourcedAt ? ` Core figures read ${new Date(sourcedAt).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : ' No core figures are included.')
     + (form.amountsNote ? ` ${form.amountsNote}` : ''),

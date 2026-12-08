@@ -35,7 +35,7 @@ import { FORM_5300 } from '../lib/ncua5300Form';
 import { FORM_051 } from '../lib/ffiec051Form';
 import { useFormValues } from '../lib/useFormValues';
 import { downloadFilingPdf } from '../lib/ncua5300Pdf';
-import { fieldKind, kindHint, lineLabel, noteQuarters, readKeyed } from '../lib/filingFields';
+import { countKeyed, fieldKind, kindHint, lineLabel, noteQuarters, readKeyed } from '../lib/filingFields';
 
 const PREFS_KEY = 'callReport.myView.v1';
 const INSTANCE_KEY = 'callReport.lastInstance.v1';
@@ -360,7 +360,7 @@ function StatusDot({ state }) {
 // ───────────────────────────────────────────────────── the filing workspace
 
 /** What stands between this draft and a filing, one line each. */
-function readinessItems({ form, ctx, readiness, keyedCount, period, regulator }) {
+function readinessItems({ form, ctx, readiness, keyedCount, toFixCount, period, regulator }) {
   const items = [];
   // Count from each schedule's own state, so a figure keyed in a conditional or
   // optional schedule never makes an applicable one look filled.
@@ -369,7 +369,7 @@ function readinessItems({ form, ctx, readiness, keyedCount, period, regulator })
   const partial = states.filter((st) => st === 'partial').length;
   if (empty > 0) {
     items.push({ id: 'empty', title: `${empty} applicable ${form.scheduleNoun.toLowerCase()} have no data yet`,
-      body: `The core does not source them, so they print blank in the draft PDF. Open them from “Show all ${readiness.total}” and key their figures.` });
+      body: `The core does not source them, so their boxes print blank in the draft PDF (an entry waiting to be fixed prints as NOT VALID). Open them from “Show all ${readiness.total}” and key their figures.` });
   }
   if (partial > 0) {
     items.push({ id: 'partial', title: `${partial} ${form.scheduleNoun.toLowerCase()} ${partial === 1 ? 'is' : 'are'} only partly filled`,
@@ -383,6 +383,10 @@ function readinessItems({ form, ctx, readiness, keyedCount, period, regulator })
     items.push({ id: 'keyed', title: `${keyedCount} keyed figure${keyedCount === 1 ? ' is' : 's are'} saved only in this browser`,
       body: 'They are not in the core, have no reviewer and would be lost with this browser\'s data.' });
   }
+  if (toFixCount > 0) {
+    items.push({ id: 'fix', title: `${toFixCount} entr${toFixCount === 1 ? 'y needs' : 'ies need'} fixing`,
+      body: 'They were not accepted, so they count as no data and print as NOT VALID in the draft PDF. Correct or clear them.' });
+  }
   if (form.amountsNote) items.push({ id: 'units', title: 'Amounts are in dollars', body: form.amountsNote + ' Convert before filing.' });
   items.push({ id: 'file', title: 'Filing happens outside this console',
     body: `This page builds a draft for ${period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} only. The return is filed with ${regulator ?? 'the regulator'}.` });
@@ -395,10 +399,13 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
 
   // Each form keeps its own working draft; the 5300's keeps its original key.
   const namespace = [form.storagePrefix, data.instanceId || 'inst', period.quarter].filter(Boolean).join('.');
-  const { values: keyed, setValue, clearAll, keyedCount } = useFormValues(namespace);
+  const { values: keyed, setValue, clearAll, keyedCount: savedCount } = useFormValues(namespace);
 
   const ctx = { sourcedByCode, keyed };
   const readiness = form.formReadiness(ctx);
+  // Accepted figures and entries waiting to be fixed, each box counted once.
+  const allCodes = useMemo(() => [...new Set(form.schedules.flatMap((s) => form.sectionsFor(s.id).flatMap((sec) => sec.lines.flatMap((l) => (l.codes || []).filter(Boolean)))))], [form]);
+  const { valid: keyedCount, invalid: toFixCount } = countKeyed(form, allCodes, keyed, sourcedByCode);
   const quarterLabel = period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1');
   const noun = form.scheduleNoun.toLowerCase();
   // The form decides what holds data (an accepted figure, from the core or
@@ -429,10 +436,12 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
           {withData.length === 0 ? `No ${noun} contain data yet.` : `${withData.length} ${withData.length === 1 ? form.scheduleNoun.toLowerCase().replace(/s$/, '') + ' contains' : noun + ' contain'} data${completeCount ? `, ${completeCount} of them complete` : ''}.`}{' '}
           Missing amounts, applicability decisions and report checks remain unresolved.
         </p>
-        {keyedCount > 0 && (
+        {savedCount > 0 && (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             <SourceTag source="manual" />
-            <span>{keyedCount} figure{keyedCount === 1 ? '' : 's'} keyed, saved only in this browser.</span>
+            <span>
+              {keyedCount} figure{keyedCount === 1 ? '' : 's'} keyed{toFixCount ? `, ${toFixCount} entr${toFixCount === 1 ? 'y' : 'ies'} to fix` : ''}, saved only in this browser.
+            </span>
             <button onClick={clearAll} className="font-medium text-accent hover:text-accent-deep">Clear keyed figures</button>
           </p>
         )}
@@ -464,7 +473,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
       </div>
 
       <Panel title="Before this report is ready" meta="This draft cannot be filed until each of these is settled." action={<Pill tone="warn">Review needed</Pill>}>
-        <AttentionList items={readinessItems({ form, ctx, readiness, keyedCount, period, regulator: terms.callReport?.regulator })} />
+        <AttentionList items={readinessItems({ form, ctx, readiness, keyedCount, toFixCount, period, regulator: terms.callReport?.regulator })} />
       </Panel>
 
       <Panel
@@ -524,7 +533,9 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
             {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}. Figures marked &ldquo;Zero by rule&rdquo; are
             not read: {form.zeroRule?.replace(/^Zero by rule: /, '').replace(/ Not read from the core\.$/, '')} Everything
             else is keyed in this browser. In the PDF every filled figure is marked &ldquo;(core)&rdquo;,
-            &ldquo;(keyed)&rdquo; or &ldquo;(by rule)&rdquo;; keyed text is printed as written. The
+            &ldquo;(keyed)&rdquo; or &ldquo;(by rule)&rdquo;. Keyed text prints with its spacing
+            collapsed, and letters the PDF font lacks (Chinese, Japanese, emoji) print as &ldquo;?&rdquo;: review a
+            narrative on this page, not in the PDF. The
             read time is not the quarter end ({formatDay(period.asOf)}), and keyed figures are not saved anywhere shared.
           </p>
         ) : (
@@ -728,7 +739,8 @@ function FboReconciliation({ terms, data, periodClosed, totalLine }) {
             FBO position: <span className="font-medium text-ink tabular-nums">{formatCents(fbo.fboPos)}</span>. Compared{' '}
             {terms.customer} {terms.depositsShort} control total: <span className="font-medium text-ink tabular-nums">{formatCents(fbo.memberShare)}</span>.
             Difference: <span className={`font-medium tabular-nums ${fbo.ties ? 'text-ink' : 'text-rose-700'}`}>{formatCents(Math.abs(fbo.diff))}</span>
-            {fbo.ties ? '.' : '. Expected until an inbound funding rail emits.'} Read {formatWhen(data.readAt)}.
+            {fbo.ties ? '.' : '. Expected until an inbound funding rail emits.'}
+            {data.updatedAt ? ` Position last updated ${formatWhen(data.updatedAt)}.` : ''}
           </p>
           <p>
             Scope: {terms.customer} accounts that are not closed, held through the partner programs of this
