@@ -52,11 +52,12 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   pill, numbered attention list, source tag); the attention lines come from
   `lib/attention.js`.
 - State (2026-12-08): committed in the worktree `cassandra-platform-wt/console-layout`
-  as 258eb31..417109a on top of origin/main 251ab11. Not pushed. The sixth
+  as 258eb31..417109a; pushed to main 2026-12-08 (Lorenzo accepted the remaining
+  Back/Forward condition) and live on Vercel. The sixth
   independent replay passed every card requirement and every regression case
   except one: at the very start of a Back/Forward `popstate`, a listener that
   runs before the app's code still sees the old record (nothing stale is ever
-  painted). It returned FAIL on that, and the push waits for Lorenzo's call.
+  painted).
   See discussion-log.md 2026-12-08, round 6.
 - "Held accounts" means every account except closed ones (frozen included):
   that is what the balances, coverage and Call Report count. The words say

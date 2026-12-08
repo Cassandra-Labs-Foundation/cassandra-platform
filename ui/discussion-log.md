@@ -283,3 +283,15 @@ Independent Codex verifier (report in the session scratchpad, `prepush-417109a/r
 - Blocked: there are no reference frames to compare against, and no business in the core holds a frozen account.
 
 Not pushed: the pre-push rule forbids an ordinary push on FAIL. Waiting on Lorenzo to decide whether to accept R-l as met (nothing painted) and push.
+
+## 2026-12-08 — Pushed to main (Lorenzo's decision)
+
+- Lorenzo accepted "never painted" as the bar for Back/Forward ("Yes, push").
+- Pushed 251ab11..7152a79 to main. The candidate was unchanged since the round-6 replay apart from that docs commit.
+- Vercel deployed it. Checked live on cassandra-platform.vercel.app:
+  - Coverage (credit union): 101 = 101, no "customer" wording.
+  - Riverside: $385,600, 9 accounts, Tax ID ending 6789, Ada Bellweather 25%.
+- Still open, all Minor:
+  - The coverage review table scrolls sideways at 375px.
+  - `?charter=bank` shows credit-union words before hydration.
+  - The rail highlights Customer Services on a business record.
