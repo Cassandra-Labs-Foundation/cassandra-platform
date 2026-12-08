@@ -369,7 +369,7 @@ function readinessItems({ form, ctx, readiness, keyedCount, toFixCount, period, 
   const partial = states.filter((st) => st === 'partial').length;
   if (empty > 0) {
     items.push({ id: 'empty', title: `${empty} applicable ${form.scheduleNoun.toLowerCase()} have no data yet`,
-      body: `The core does not source them, so their boxes print blank in the draft PDF (an entry waiting to be fixed prints as NOT VALID). Open them from “Show all ${readiness.total}” and key their figures.` });
+      body: `The core does not source them, so the draft PDF prints their boxes with no figure (a dash, or the code alone; an entry waiting to be fixed prints as NOT VALID). Open them from “Show all ${readiness.total}” and key their figures.` });
   }
   if (partial > 0) {
     items.push({ id: 'partial', title: `${partial} ${form.scheduleNoun.toLowerCase()} ${partial === 1 ? 'is' : 'are'} only partly filled`,
@@ -379,10 +379,11 @@ function readinessItems({ form, ctx, readiness, keyedCount, toFixCount, period, 
     items.push({ id: 'conditional', title: `Confirm whether ${readiness.conditional} conditional or optional ${form.scheduleNoun.toLowerCase()} apply`,
       body: 'Most apply only if the institution holds that kind of business; the narrative statement is optional. Nobody has confirmed either in this console.' });
   }
-  if (keyedCount > 0) {
-    items.push({ id: 'keyed', title: `${keyedCount} keyed figure${keyedCount === 1 ? ' is' : 's are'} saved only in this browser`,
-      body: 'They are not in the core, have no reviewer and would be lost with this browser\'s data.' });
-  }
+  items.push(keyedCount > 0
+    ? { id: 'keyed', title: `${keyedCount} keyed figure${keyedCount === 1 ? ' is' : 's are'} saved only in this browser`,
+      body: 'They are not in the core, have no reviewer and would be lost with this browser\'s data.' }
+    : { id: 'keyed', title: 'Keyed figures are saved only in this browser',
+      body: 'Anything keyed here is not in the core, has no reviewer and would be lost with this browser\'s data.' });
   if (toFixCount > 0) {
     items.push({ id: 'fix', title: `${toFixCount} entr${toFixCount === 1 ? 'y needs' : 'ies need'} fixing`,
       body: 'They were not accepted, so they count as no data and print as NOT VALID in the draft PDF. Correct or clear them.' });
