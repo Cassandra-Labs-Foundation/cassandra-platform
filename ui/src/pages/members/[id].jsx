@@ -71,9 +71,10 @@ export default function CustomerRecord() {
   const router = useRouter();
   const { id } = router.query;
 
-  const [profile, setProfile] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
+  // What was loaded, and for which id. Anything held for another id is never
+  // rendered, so following a link between records cannot show one customer's
+  // data under another customer's address, not even for one frame.
+  const [loaded, setLoaded] = useState({ forId: null, profile: null, error: '' });
   const [ownerNames, setOwnerNames] = useState({});
   const [activityFilter, setActivityFilter] = useState('all');
 
@@ -103,19 +104,17 @@ export default function CustomerRecord() {
     // the id avoids firing GET /entities/undefined and rendering its 404.
     if (!id) return;
     let cancelled = false;
-    // Drop the previous record first: following an owner link must never show
-    // one customer's data under another customer's address while loading.
-    setProfile(null);
     setOwnerNames({});
-    setIsLoading(true);
-    setError('');
     fetchMemberProfile(id)
-      .then((result) => { if (!cancelled) setProfile(result); })
-      .catch((err) => { if (!cancelled) setError(err.message); })
-      .finally(() => { if (!cancelled) setIsLoading(false); });
+      .then((result) => { if (!cancelled) setLoaded({ forId: id, profile: result, error: '' }); })
+      .catch((err) => { if (!cancelled) setLoaded({ forId: id, profile: null, error: err.message }); });
     return () => { cancelled = true; };
   }, [id]);
 
+  const current = id && loaded.forId === id ? loaded : null;
+  const profile = current?.profile ?? null;
+  const error = current?.error ?? '';
+  const isLoading = !current;
   const entity = profile?.entity;
   const owners = Array.isArray(entity?.owners) ? entity.owners : [];
   const isPerson = entity?.type === 'person';

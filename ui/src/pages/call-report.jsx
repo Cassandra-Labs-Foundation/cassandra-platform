@@ -378,7 +378,7 @@ function readinessItems({ form, ctx, readiness, keyedCount, period, regulator })
   const partial = states.filter((st) => st === 'partial').length;
   if (empty > 0) {
     items.push({ id: 'empty', title: `${empty} applicable ${form.scheduleNoun.toLowerCase()} have no data yet`,
-      body: 'The core does not source them. Key their figures or leave them out of this draft; the rail shows which.' });
+      body: 'The core does not source them, so they print blank in the draft PDF. Key their figures here; the rail shows which.' });
   }
   if (partial > 0) {
     items.push({ id: 'partial', title: `${partial} ${form.scheduleNoun.toLowerCase()} ${partial === 1 ? 'is' : 'are'} only partly filled`,

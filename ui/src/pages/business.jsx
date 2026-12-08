@@ -127,7 +127,7 @@ export default function BusinessBanking() {
     <MainLayout
       eyebrow="Operations / Businesses"
       title="Business banking"
-      subtitle="Find a business, see what needs review and open its customer record."
+      subtitle={`Find a business, see what needs review and open its ${t.customer} record.`}
     >
       {error && (
         <Banner tone="bad" title="Could not read the customer records">{error}</Banner>

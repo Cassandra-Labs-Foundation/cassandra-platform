@@ -256,7 +256,7 @@ export default function Coverage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile label="Deposits in scope" value={formatCents(totals.balanceCents)}
-              note={`${totals.depositors.toLocaleString()} depositors · every account except closed ones`} />
+              note={`${totals.depositors.toLocaleString()} depositors · every account except closed ones${totals.holderlessCents ? ` · includes ${formatCents(totals.holderlessCents)} with no depositor, outside the three estimates` : ''}`} />
             <StatTile label="Estimated insured" value={formatCents(totals.insuredCents)} tone="good"
               note="Calculated depositors only" />
             <StatTile label="Estimated uninsured" value={formatCents(totals.uninsuredCents)} tone={totals.uninsuredCents ? 'bad' : 'default'}
