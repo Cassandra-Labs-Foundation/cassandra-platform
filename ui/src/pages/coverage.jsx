@@ -60,6 +60,7 @@ const NEXT_ACTION = {
   needs_co_owners: 'Record each co-owner on the joint accounts, then recalculate coverage.',
   needs_co_owner_aggregation: 'Total each co-owner’s share across all of their joint accounts here, then recalculate coverage.',
   unknown_category: 'Record the depositor’s type so its ownership category can be set, then recalculate coverage.',
+  determined: 'Verify the depositor’s identity, ownership category and accounts in the institution’s records before relying on this estimate.',
 };
 
 const Def = ({ label, children }) => (

@@ -66,7 +66,7 @@ export async function buildFilingPdfBytes({
   // the same rule the page counts with. An entry that does not read is printed
   // as needing a fix, never dropped.
   // Every filled figure names its source, so the PDF holds up printed in black.
-  const markOf = (code, v) => (v.invalid ? '' : v.byRule ? ' (by rule)' : fieldKind(form, code) === 'text' ? '' : v.live ? ' (core)' : ' (keyed)');
+  const markOf = (code, v) => (v.invalid ? '' : v.byRule ? ' (by rule)' : String(fieldKind(form, code)).startsWith('text') ? '' : v.live ? ' (core)' : ' (keyed)');
   const shown = (code, v) => (v.invalid ? `NOT VALID: ${v.raw}` : formatValue(fieldKind(form, code), v.value));
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
 

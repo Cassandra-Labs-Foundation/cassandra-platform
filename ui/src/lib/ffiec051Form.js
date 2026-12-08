@@ -223,7 +223,7 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {})
     : filled >= uniq.length ? 'complete' : 'partial';
   const detail = filled === 0
     ? `${uniq.length} items · no source`
-    : `${filled} of ${uniq.length} filled${sourced - byRule ? ` · ${sourced - byRule} live` : ''}${byRule ? ` · ${byRule} zero by rule` : ''}`;
+    : `${filled} of ${uniq.length} filled${sourced - byRule ? ` · ${sourced - byRule} live` : ''}${byRule ? ` · ${byRule} zero by rule` : ''}${keyedN ? ` · ${keyedN} keyed` : ''}`;
   return { state, detail: invalid ? `${detail} · ${invalid} to fix` : detail, total: uniq.length, sourced, keyed: keyedN, invalid };
 }
 
