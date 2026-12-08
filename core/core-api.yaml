@@ -10675,6 +10675,7 @@ paths:
               properties:
                 amount_cents: {}
                 beneficiary: {}
+                detail: {}
                 purpose: {}
                 source_account_id: {}
               required:
@@ -10709,6 +10710,11 @@ paths:
                   imad: {}
                   purpose: {}
                   return_reason: {}
+                  review:
+                    type: object
+                    properties:
+                      detail: {}
+                      reason: {}
                   status: {}
         '400':
           description: Invalid request.
@@ -10728,6 +10734,7 @@ paths:
       - record.created
       - record.retention.expires_at
       - record.retention_clock_set
+      - wire_transfer.held
       - wire_transfer.submitted
   /payments/wire/{id}/approve:
     post:
@@ -10847,6 +10854,103 @@ paths:
       x-tier: write
       x-emits:
       - wire_transfer.completed
+  /payments/wire/{id}/limit-exception:
+    post:
+      summary: A TFE analyst reviews a wire held over the daily limit and recommends release or decline
+      description: Step 1 of a limit exception (PAY-3). A wire whose day's outbound total would pass the daily sending limit
+        is held `in_review` at prepare instead of refused (x-gates money_movement.daily_limit_review). The analyst's recommendation
+        and reason are kept on the wire as an event; the bank decides next. Once per wire.
+      operationId: post_wire_limit_exception
+      requestBody:
+        x-generated-from: handler
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {}
+                recommendation: {}
+              required:
+              - reason
+      responses:
+        '201':
+          description: The recommendation is recorded.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  wire_id: {}
+                  recommendation: {}
+                  reason: {}
+                  recommended_by: {}
+                  recommended_at: {}
+                  amount_cents: {}
+                  limit_cents: {}
+        4XX:
+          description: Validation, authorization, not-found, or a wire that is not held / already reviewed (409).
+      x-route: hand
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      x-handler: wires.postWireLimitException
+      x-tier: write
+      x-emits:
+      - wire_transfer.limit_exception.reviewed
+  /payments/wire/{id}/limit-exception/decision:
+    post:
+      summary: The bank decides a held wire's limit exception; approval submits it for the client's second approver
+      description: Step 2 of a limit exception (PAY-3), after the analyst's recommendation and by someone else. Decline rejects
+        the wire. Approve runs the money movement gate again with `limit_exception` set, so the large-movement alert and the
+        funds check still apply, then holds the funds and submits the wire with dual control required, exactly as an under-limit
+        wire. Approver, limit and reason are kept as an event.
+      operationId: post_wire_limit_exception_decision
+      requestBody:
+        x-generated-from: handler
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                outcome: {}
+                reason: {}
+              required:
+              - reason
+      responses:
+        '200':
+          description: Decided; the wire is submitted (approve) or rejected (decline).
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  amount_cents: {}
+                  beneficiary: {}
+                  blnk_transaction_id: {}
+                  control_results: {}
+                  created_at: {}
+                  id: {}
+                  imad: {}
+                  limit_exception: {}
+                  purpose: {}
+                  return_reason: {}
+                  status: {}
+        4XX:
+          description: Validation, authorization, not-found, no recommendation yet, the recommender deciding, or already decided
+            (409); a gate refusal on the re-run (for example insufficient funds, 422).
+      x-route: hand
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      x-handler: wires.postWireLimitExceptionDecision
+      x-tier: write
+      x-emits:
+      - bsa_alert.created
+      - bsa_alert.triage.timer
+      - wire_transfer.limit_exception.decided
+      - wire_transfer.submitted
   /payments/wire/{id}/reject:
     post:
       summary: the network refused the wire (card 38)
@@ -14909,6 +15013,7 @@ paths:
                     items:
                       type: object
                       properties:
+                        account_id: {}
                         amount_cents: {}
                         beneficiary: {}
                         blnk_transaction_id: {}
@@ -14917,6 +15022,7 @@ paths:
                         dual_control_status: {}
                         id: {}
                         imad: {}
+                        limit_exception: {}
                         purpose: {}
                         return_reason: {}
                         status: {}
@@ -14935,11 +15041,38 @@ paths:
       parameters:
       - $ref: '#/components/parameters/Limit'
       - $ref: '#/components/parameters/After'
+      - name: account_id
+        in: query
+        required: false
+        description: Only wires sent from this account (the originator's account).
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        description: Only wires in this status; `in_review` is the staff review queue of wires held over the daily limit.
+        schema:
+          type: string
+          enum:
+          - pending_approval
+          - in_review
+          - submitted
+          - completed
+          - return_requested
+          - returned
+          - rejected
+          - canceled
+      - name: dual_control_status
+        in: query
+        required: false
+        schema:
+          type: string
       tags:
       - Wire Transfers
       x-handler: wires.getWireTransfers
       x-audience: partner
       x-tier: read
+      x-ui-surface: true
   /wire-transfers/{id}:
     get:
       operationId: get_wire_transfer
@@ -14954,6 +15087,7 @@ paths:
               schema:
                 type: object
                 properties:
+                  account_id: {}
                   amount_cents: {}
                   beneficiary: {}
                   blnk_transaction_id: {}
@@ -14962,6 +15096,7 @@ paths:
                   dual_control_status: {}
                   id: {}
                   imad: {}
+                  limit_exception: {}
                   purpose: {}
                   return_reason: {}
                   status: {}
@@ -15849,6 +15984,7 @@ components:
       x-kind: banking-core
       x-states:
       - pending_approval
+      - in_review
       - submitted
       - completed
       - return_requested
@@ -15884,6 +16020,7 @@ components:
           type: string
           enum:
           - pending_approval
+          - in_review
           - submitted
           - completed
           - return_requested
@@ -32487,6 +32624,7 @@ x-state-machines:
   - canceled
   WireTransfer:
   - pending_approval
+  - in_review
   - submitted
   - completed
   - return_requested
@@ -70495,6 +70633,15 @@ x-events:
   wire_transfer.returned:
     subject: wire_transfer
     type: returned
+  wire_transfer.held:
+    subject: wire_transfer
+    type: held
+  wire_transfer.limit_exception.reviewed:
+    subject: wire_transfer
+    type: reviewed
+  wire_transfer.limit_exception.decided:
+    subject: wire_transfer
+    type: decided
   wire_transfer.submitted:
     subject: wire_transfer
     type: submitted
@@ -78350,6 +78497,7 @@ x-proposed-paths:
                   type: string
                   enum:
                   - pending_approval
+                  - in_review
                   - submitted
                   - completed
                   - return_requested
@@ -78362,7 +78510,8 @@ x-gates:
   money_movement:
     title: Money movement gate
     description: The one door every outbound rail goes through (book transfers, wires, ACH, card holds). Rules run in the
-      order listed; a refusing rule ends the gate, an alerting rule records and lets the movement continue.
+      order listed; a refusing rule ends the gate, a holding rule ends it with the movement parked for review (no money held
+      or moved until the review approves and the gate runs again), and an alerting rule records and lets the movement continue.
     handler: transfers.runGate
     limits:
       daily_outbound_limit:
@@ -78405,6 +78554,14 @@ x-gates:
       frozen:
         type: bool
         meaning: an institution freeze, a debit freeze on the source, or a credit freeze on the destination; decided by transfers.freezeGate
+      reviewable:
+        type: bool
+        meaning: the rail can wait for a person's review before money moves (outbound wires); a card hold, a book transfer
+          or an ACH origination cannot, so it is refused instead
+      limit_exception:
+        type: bool
+        meaning: the bank has approved a limit exception for this movement after a TFE analyst's recommendation (POST /payments/wire/{id}/limit-exception/decision);
+          the gate is then run again with this set
     rules:
     - id: safe_mode
       name: Safe mode
@@ -78425,9 +78582,15 @@ x-gates:
       records:
       - RS-05
       - RS-04
+    - id: daily_limit_review
+      name: Daily sending limit, held for review
+      when: reviewable and not limit_exception and prior_out + amount > daily_outbound_limit
+      effect: hold
+      records:
+      - CG-VEL-01
     - id: daily_limit
       name: Daily sending limit
-      when: prior_out + amount > daily_outbound_limit
+      when: not reviewable and prior_out + amount > daily_outbound_limit
       effect: refuse
       records:
       - CG-VEL-01
@@ -78467,9 +78630,21 @@ x-gates:
       then: refused
       expect: holds
     - id: daily_total_capped
-      statement: After an accepted movement the day's outbound total is at most the daily sending limit.
-      given: accepted
+      statement: After an accepted movement the day's outbound total is at most the daily sending limit, unless the bank approved
+        a limit exception for it.
+      given: accepted and not limit_exception
       then: prior_out + amount <= daily_outbound_limit
+      expect: holds
+    - id: over_limit_waits_or_refused
+      statement: A movement over the daily sending limit without an approved exception never goes ahead; a wire waits for
+        review and every other rail is refused.
+      given: not limit_exception and prior_out + amount > daily_outbound_limit
+      then: not accepted
+      expect: holds
+    - id: hold_only_reviewable
+      statement: Only a rail that can wait for review is ever held.
+      given: held
+      then: reviewable
       expect: holds
     - id: never_overdrawn
       statement: An accepted movement never exceeds the available balance.

@@ -261,13 +261,13 @@ export default function Administrator() {
                   <div>
                     <div className="font-semibold text-sm">{user.name}</div>
                     <div className="text-xs text-slate-500">
-                      {user.role} · {user.branch}
+                      {user.role}{user.email ? ` · ${user.email}` : ''}
                     </div>
                   </div>
                 </div>
-                <div className="text-xs font-medium text-slate-500 mb-1.5">Permissions</div>
+                <div className="text-xs font-medium text-slate-500 mb-1.5">Staff actions this seat may take</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {user.permissions.map((perm) => (
+                  {(user.can ?? []).map((perm) => (
                     <span
                       key={perm}
                       className="inline-flex px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700 font-mono"
@@ -277,9 +277,10 @@ export default function Administrator() {
                   ))}
                 </div>
                 <p className="text-xs text-slate-500 mt-4">
-                  This identity is local to the browser session. It is not backed by a
-                  directory and grants nothing at the core — the proxy authenticates with
-                  its own server-side key.
+                  Signed in from the console's staff roster. Reads go through the
+                  console's server-side key; each staff action is sent to the core with
+                  this person's own token, so the core records who acted and checks
+                  that the seat is allowed to.
                 </p>
               </div>
             </div>

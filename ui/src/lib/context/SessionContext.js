@@ -1,5 +1,5 @@
 // src/lib/context/SessionContext.jsx
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { initialTellerDrawer } from '../mock';
 
 // Create the context
@@ -7,15 +7,26 @@ const SessionContext = createContext(null);
 
 // Provider component that wraps your app and makes session available to any child component
 export function SessionProvider({ children }) {
-  // User information state
-  const [user, setUser] = useState({
-    id: '001',
-    name: 'Sarah Thompson',
-    role: 'Teller',
-    branch: 'Main Office',
-    permissions: ['teller.transactions', 'members.read', 'reports.basic']
-  });
-  
+  // The signed-in staff person, from /api/auth/me (the middleware has already
+  // sent anyone without a session to /login). This used to be a fixed
+  // "Sarah Thompson, Teller" on every page, which told nobody who was looking.
+  // `directory` maps core token ids to people, so a record can name who
+  // recommended or decided.
+  const [user, setUser] = useState({ name: '', role: '', seat: null, can: [], loading: true });
+  const [directory, setDirectory] = useState([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => {
+        if (cancelled || !me) return;
+        setUser({ name: me.name, role: me.seatLabel, org: me.org, email: me.email, seat: me.seat, can: me.can ?? [] });
+        setDirectory(me.directory ?? []);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   // Teller drawer state
   const [tellerDrawer, setTellerDrawer] = useState(initialTellerDrawer);
 
@@ -35,6 +46,14 @@ export function SessionProvider({ children }) {
     // User context
     user,
     setUser,
+    directory,
+    /** The person behind a core token id, or null. */
+    whoIs: (tokenId) => directory.find((d) => d.token_id === tokenId) ?? null,
+    can: (action) => (user.can ?? []).includes(action),
+    signOut: async () => {
+      await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      window.location.href = '/login';
+    },
     
     // Teller drawer context
     tellerDrawer,
@@ -49,7 +68,6 @@ export function SessionProvider({ children }) {
     setActiveModule,
     
     // Helper functions
-    hasPermission: (permission) => user.permissions.includes(permission),
     addNotification: (notification) => {
       setNotifications(prev => [
         ...prev, 

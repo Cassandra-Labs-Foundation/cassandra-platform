@@ -12,6 +12,8 @@ import {
   postWireReject,
   postWireReturn,
   postWireReturnResolve,
+  postWireLimitException,
+  postWireLimitExceptionDecision,
 } from "./wires.ts";
 import { getControlResults } from "./controls.ts";
 import { getChangelog } from "./platform.ts";
@@ -343,6 +345,28 @@ const routes: Route[] = [
       const cfg = blnkConfigFromEnv();
       return await postWireReject(req, params.id, db, cfg, requestId, ctx);
     },
+  },
+  {
+    // A held wire's limit exception, step 1: the TFE analyst recommends.
+    method: "POST",
+    pattern: /^\/payments\/wire\/([^/]+)\/limit-exception\/?$/,
+    endpoint: "POST /payments/wire/{id}/limit-exception",
+    tier: "write",
+    actors: ["pynthia_ops"],
+    paramNames: ["id"],
+    handler: async (req, params, requestId, ctx) =>
+      await postWireLimitException(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    // Step 2: the bank decides. Hand-wired because approval submits the wire to Blnk.
+    method: "POST",
+    pattern: /^\/payments\/wire\/([^/]+)\/limit-exception\/decision\/?$/,
+    endpoint: "POST /payments/wire/{id}/limit-exception/decision",
+    tier: "write",
+    actors: ["cu_admin"],
+    paramNames: ["id"],
+    handler: async (req, params, requestId, ctx) =>
+      await postWireLimitExceptionDecision(req, params.id, createDb(), blnkConfigFromEnv(), requestId, ctx),
   },
   {
     method: "POST",

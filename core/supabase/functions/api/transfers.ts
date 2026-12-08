@@ -51,10 +51,24 @@ export interface ControlResultRef {
   decision: string;
 }
 
-type GateBlocked = { blocked: true; status: number; body: Record<string, unknown> };
+/**
+ * `held`: the movement did not go ahead but is not refused either — the row
+ * is parked in its resource's review status and waits for a limit exception
+ * (only for a rail that passed `reviewable`). Nothing is held or moved in the
+ * ledger; the gate runs again, with `limitException`, if the bank approves.
+ */
+type GateBlocked = { blocked: true; held?: boolean; status: number; body: Record<string, unknown> };
 type GatePassed = { blocked: false; controlResults: ControlResultRef[] };
 
 export type GateOutcome = GateBlocked | GatePassed;
+
+/** The rail-level inputs of x-gates.money_movement that the caller decides. */
+export interface GateOptions {
+  /** the rail can wait for a person's review (outbound wires); default false */
+  reviewable?: boolean;
+  /** the bank approved a limit exception for this movement; default false */
+  limitException?: boolean;
+}
 
 /**
  * Identifies the money-movement row being gated, so the same controls can run
@@ -74,6 +88,8 @@ export interface GateResource {
    * wrong one violates the constraint and throws instead of blocking cleanly.
    */
   rejectedStatus: string;
+  /** Where a holding rule parks the row. Only a reviewable rail has one. */
+  heldStatus?: string;
 }
 
 /** safe_mode.restricted_types vocabulary, keyed by rail table */
@@ -160,7 +176,10 @@ export async function runGate(
   destAccount: AccountRow | null,
   amountCents: number,
   ctx?: PartnerContext,
+  opts: GateOptions = {},
 ): Promise<GateOutcome> {
+  const reviewable = opts.reviewable === true;
+  const limitException = opts.limitException === true;
   const controlResults: ControlResultRef[] = [];
   const sourceAccountId = sourceAccount.id;
   const transferId = resource.id;
@@ -331,7 +350,42 @@ export async function runGate(
     (sum, row) => sum + (row as { amount: number }).amount,
     0,
   );
-  if (G.when.daily_limit({ prior_out: priorSum, amount: amountCents })) {
+  // CG-VEL-01, first form: a rail that can wait (an outbound wire) is held for
+  // review instead of refused. The row is parked, nothing is held in the
+  // ledger, and the gate stops here; the alerts and the funds check run when
+  // the bank's limit exception sends the movement through the gate again.
+  if (G.when.daily_limit_review({ reviewable, limit_exception: limitException, prior_out: priorSum, amount: amountCents })) {
+    const { error: crErr } = await db.schema("core").from("control_result").insert({
+      id: `cr_${crypto.randomUUID()}`,
+      provenance: provenanceFor("core", ctx),
+      control_id: "CG-VEL-01",
+      rule_set: GATE_RULE_SET,
+      decision: "hold",
+      event: transferId,
+      subject_ref: sourceAccountId,
+      score: null,
+    });
+    if (crErr) throw new Error(`control_result insert (CG-VEL-01 hold): ${crErr.message}`);
+    if (!resource.heldStatus) throw new Error(`${resource.table} has no review status to hold a movement in`);
+    const { error: holdErr } = await db.schema("core").from(resource.table)
+      .update({ status: resource.heldStatus })
+      .eq("id", transferId);
+    if (holdErr) throw new Error(`${resource.table} hold update (velocity): ${holdErr.message}`);
+    return {
+      blocked: true,
+      held: true,
+      status: 201,
+      body: {
+        type: "held_for_review",
+        detail: `Daily outbound volume would exceed ${usd(G.limits.daily_outbound_limit)}; ` +
+          `held for a limit exception (a TFE analyst recommends, the bank decides)`,
+        control_results: [{ control_id: "CG-VEL-01", decision: "hold" }],
+      },
+    };
+  }
+
+  // CG-VEL-01, second form: a rail that cannot wait is refused.
+  if (G.when.daily_limit({ reviewable, prior_out: priorSum, amount: amountCents })) {
     const crId = `cr_${crypto.randomUUID()}`;
     const { error: crErr } = await db.schema("core").from("control_result").insert({
       id: crId,

@@ -1,0 +1,81 @@
+// One wire: who sent it, to whom, how much, where it stands, the second
+// approver, and, when it was held over the daily limit, the limit exception
+// with the staff decisions on it.
+import React, { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import MainLayout from '../../components/layout/MainLayout';
+import { Banner, Field, LoadingPanel, Panel } from '../../components/ui/Console';
+import {
+  LimitException, WireActions, WireStatusPill, beneficiaryName, dualControlText, heldReason,
+} from '../../components/wires/WireParts';
+import { fetchAccountProfile, fetchWire, formatCents, formatWhen } from '../../lib/api';
+
+export default function WireDetail() {
+  const router = useRouter();
+  const { id } = router.query;
+  const [wire, setWire] = useState(null);
+  const [holder, setHolder] = useState(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    try {
+      const w = await fetchWire(id);
+      setWire(w);
+      if (w.account_id) {
+        const p = await fetchAccountProfile(w.account_id).catch(() => null);
+        setHolder(p?.holder ?? null);
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const b = wire?.beneficiary ?? {};
+  return (
+    <MainLayout
+      eyebrow="Payments / Wire"
+      title={wire ? `${formatCents(wire.amount_cents)} to ${beneficiaryName(wire)}` : 'Wire'}
+      subtitle={wire ? <span>Ref. <span className="font-mono">{wire.id}</span></span> : null}
+    >
+      <Link href={wire?.status === 'in_review' ? '/approvals' : wire?.account_id ? `/accounts/${wire.account_id}` : '/approvals'} className="mb-4 inline-flex items-center text-sm font-medium text-accent hover:text-accent-deep">
+        <ArrowLeft size={16} className="mr-1" aria-hidden="true" />
+        {wire?.status === 'in_review' ? 'Back to Approvals' : 'Back to the account'}
+      </Link>
+      {error && <Banner tone="bad" title="Could not load this wire">{error}</Banner>}
+      {!wire && !error && <LoadingPanel>Loading the wire…</LoadingPanel>}
+      {wire && (
+        <div className="space-y-4">
+          <Panel title="Wire" action={<WireStatusPill status={wire.status} />}>
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-3">
+              <Field label="Amount" value={formatCents(wire.amount_cents)} />
+              <Field label="Payee" value={beneficiaryName(wire)} hint={b.routing_number ? `Routing ${b.routing_number} · account ending ${String(b.account_number ?? '').slice(-4)}` : null} />
+              <Field label="Purpose" value={wire.purpose} />
+              <Field
+                label="Sent by"
+                value={holder ? <Link href={`/members/${holder.id}`} className="text-accent hover:text-accent-deep">{holder.name}</Link> : null}
+                empty="Holder not linked"
+              />
+              <Field label="From account" value={wire.account_id ? <Link href={`/accounts/${wire.account_id}`} className="font-mono text-accent">{wire.account_id}</Link> : null} />
+              <Field label="Prepared" value={formatWhen(wire.created_at)} />
+              <Field label="Second approver" value={dualControlText(wire)} />
+              <Field label="Fed reference (IMAD)" value={wire.imad} empty="Not sent yet" />
+            </dl>
+          </Panel>
+          {wire.limit_exception && (
+            <Panel title="Held over the daily limit" meta={heldReason(wire)}>
+              <div className="space-y-4 px-5 py-4">
+                <LimitException wire={wire} />
+                <WireActions wire={wire} onDone={load} />
+              </div>
+            </Panel>
+          )}
+        </div>
+      )}
+    </MainLayout>
+  );
+}

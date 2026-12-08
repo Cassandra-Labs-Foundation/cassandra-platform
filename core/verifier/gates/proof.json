@@ -1,8 +1,8 @@
 {
- "rule_set": "sha256:3aff55fae7acd924bf6d63e7b6f3591d15bc4d7d1289bdc3be3a56b8ed47e6ed",
+ "rule_set": "sha256:ed60fe7d57a4c8f67fabdf16a716a7a7430bd57bb86f32d2485d9e5ccb82ca02",
  "gates": {
   "money_movement": {
-   "behaviours": 14,
+   "behaviours": 15,
    "properties": [
     {
      "id": "hold_always_refused",
@@ -16,7 +16,17 @@
     },
     {
      "id": "daily_total_capped",
-     "statement": "After an accepted movement the day's outbound total is at most the daily sending limit.",
+     "statement": "After an accepted movement the day's outbound total is at most the daily sending limit, unless the bank approved a limit exception for it.",
+     "verdict": "proven"
+    },
+    {
+     "id": "over_limit_waits_or_refused",
+     "statement": "A movement over the daily sending limit without an approved exception never goes ahead; a wire waits for review and every other rail is refused.",
+     "verdict": "proven"
+    },
+    {
+     "id": "hold_only_reviewable",
+     "statement": "Only a rail that can wait for review is ever held.",
      "verdict": "proven"
     },
     {
@@ -143,6 +153,7 @@
       "how": "records its evidence"
      }
     ],
+    "daily_limit_review": [],
     "daily_limit": [],
     "large_movement": [],
     "outbound_structuring": [],
@@ -159,12 +170,15 @@
       "has_dest": false,
       "safe_restricted": true,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "safe_mode"
      ],
      "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -176,12 +190,15 @@
       "has_dest": false,
       "safe_restricted": true,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "safe_mode"
      ],
      "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -193,12 +210,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": true,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "sanctions_hold"
      ],
      "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -210,12 +230,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": true,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "sanctions_hold"
      ],
      "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -227,12 +250,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": true
+      "frozen": true,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "freeze"
      ],
      "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -244,12 +270,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": true
+      "frozen": true,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "freeze"
      ],
      "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -261,12 +290,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": true,
+      "limit_exception": false
      },
      "fires": [
-      "daily_limit"
+      "daily_limit_review"
      ],
-     "refused": true,
+     "refused": false,
+     "held": true,
      "alerts": 0
     },
     {
@@ -278,12 +310,55 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": true,
+      "limit_exception": false
+     },
+     "fires": [
+      "daily_limit_review"
+     ],
+     "refused": false,
+     "held": true,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 1,
+      "prior_out": 2500000,
+      "prior_in": 0,
+      "available": 0,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "daily_limit"
      ],
      "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "amount": 100000000,
+      "prior_out": 100000000,
+      "prior_in": 100000000,
+      "available": 100000000,
+      "has_dest": false,
+      "safe_restricted": false,
+      "ofac_hold": false,
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
+     },
+     "fires": [
+      "daily_limit"
+     ],
+     "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -295,13 +370,16 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "large_movement",
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 1
     },
     {
@@ -313,13 +391,16 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "large_movement",
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 1
     },
     {
@@ -331,12 +412,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "large_movement"
      ],
      "refused": false,
+     "held": false,
      "alerts": 1
     },
     {
@@ -348,12 +432,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "large_movement"
      ],
      "refused": false,
+     "held": false,
      "alerts": 1
     },
     {
@@ -365,7 +452,9 @@
       "has_dest": true,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "outbound_structuring",
@@ -373,6 +462,7 @@
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 2
     },
     {
@@ -384,7 +474,9 @@
       "has_dest": true,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "outbound_structuring",
@@ -392,6 +484,7 @@
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 2
     },
     {
@@ -403,13 +496,16 @@
       "has_dest": true,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "outbound_structuring",
       "inbound_structuring"
      ],
      "refused": false,
+     "held": false,
      "alerts": 2
     },
     {
@@ -421,13 +517,16 @@
       "has_dest": true,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "outbound_structuring",
       "inbound_structuring"
      ],
      "refused": false,
+     "held": false,
      "alerts": 2
     },
     {
@@ -439,13 +538,16 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "outbound_structuring",
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 1
     },
     {
@@ -457,13 +559,16 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "outbound_structuring",
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 1
     },
     {
@@ -475,12 +580,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "outbound_structuring"
      ],
      "refused": false,
+     "held": false,
      "alerts": 1
     },
     {
@@ -492,12 +600,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "outbound_structuring"
      ],
      "refused": false,
+     "held": false,
      "alerts": 1
     },
     {
@@ -509,13 +620,16 @@
       "has_dest": true,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "inbound_structuring",
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 1
     },
     {
@@ -527,13 +641,16 @@
       "has_dest": true,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "inbound_structuring",
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 1
     },
     {
@@ -545,12 +662,15 @@
       "has_dest": true,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "inbound_structuring"
      ],
      "refused": false,
+     "held": false,
      "alerts": 1
     },
     {
@@ -562,12 +682,15 @@
       "has_dest": true,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "inbound_structuring"
      ],
      "refused": false,
+     "held": false,
      "alerts": 1
     },
     {
@@ -579,12 +702,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -596,12 +722,15 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [
       "enough_money"
      ],
      "refused": true,
+     "held": false,
      "alerts": 0
     },
     {
@@ -613,10 +742,13 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [],
      "refused": false,
+     "held": false,
      "alerts": 0
     },
     {
@@ -628,10 +760,13 @@
       "has_dest": false,
       "safe_restricted": false,
       "ofac_hold": false,
-      "frozen": false
+      "frozen": false,
+      "reviewable": false,
+      "limit_exception": false
      },
      "fires": [],
      "refused": false,
+     "held": false,
      "alerts": 0
     }
    ]

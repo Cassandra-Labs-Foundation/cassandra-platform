@@ -2357,6 +2357,26 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "POST /payments/wire/{id}/limit-exception",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "hand",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /payments/wire/{id}/limit-exception/decision",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "hand",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /payments/wire/{id}/reject",
    "audience": "partner",
    "actors": null,

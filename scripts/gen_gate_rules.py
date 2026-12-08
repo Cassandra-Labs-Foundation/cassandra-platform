@@ -38,7 +38,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPEC = ROOT / "core" / "core-api.yaml"
 OUT_TS = ROOT / "core" / "supabase" / "functions" / "api" / "gate_rules.gen.ts"
 OUT_JSON = ROOT / "core" / "gate-rules.json"
-EFFECTS = ("refuse", "alert")
+EFFECTS = ("refuse", "hold", "alert")
 
 
 def deciding_part(gates: dict) -> dict:

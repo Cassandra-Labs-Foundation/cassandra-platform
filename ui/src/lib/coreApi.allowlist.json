@@ -70,6 +70,10 @@
       "pattern": "^transfers/[A-Za-z0-9_:-]+$"
     },
     {
+      "path": "/wire-transfers",
+      "pattern": "^wire\\-transfers$"
+    },
+    {
       "path": "/wire-transfers/{id}",
       "pattern": "^wire\\-transfers/[A-Za-z0-9_:-]+$"
     }
@@ -83,6 +87,7 @@
     "codes",
     "control_id",
     "decision",
+    "dual_control_status",
     "entity_id",
     "event",
     "hours",

@@ -14,14 +14,27 @@ import type { GateCase, Observed } from "./gate_diff.ts";
 freezeClock();
 seedUUID();
 
-/** evidence control id -> the rule that records it, from the generated table */
-const RULE_OF: Record<string, string> = {};
-for (const [rule, ids] of Object.entries(MONEY_MOVEMENT.records)) for (const id of ids) RULE_OF[id] = rule;
+/**
+ * evidence -> the rule that recorded it, from the generated table. Two rules
+ * can record under one control id (CG-VEL-01: the daily limit holds a wire for
+ * review and refuses every other rail); the decision written tells them apart,
+ * `hold` for the holding rule and anything else for the other.
+ */
+const RULES_OF: Record<string, string[]> = {};
+for (const [rule, ids] of Object.entries(MONEY_MOVEMENT.records)) for (const id of ids) (RULES_OF[id] ??= []).push(rule);
+const effectOf = (rule: string): string => MONEY_MOVEMENT.effect[rule as keyof typeof MONEY_MOVEMENT.effect];
+function ruleOf(controlId: string, decision: string): string {
+  const rules = RULES_OF[controlId] ?? [];
+  if (rules.length === 1) return rules[0];
+  const pick = rules.find((r) => (effectOf(r) === "hold") === (decision === "hold"));
+  return pick ?? `unknown:${controlId}|${decision}`;
+}
 
 export async function run(c: GateCase): Promise<Observed> {
   const i = c.inputs as {
     amount: number; prior_out: number; prior_in: number; available: number;
     has_dest: boolean; safe_restricted: boolean; ofac_hold: boolean; frozen: boolean;
+    reviewable: boolean; limit_exception: boolean;
   };
   const dbx = makeDrillDb(), rows = dbx.rows;
   const put = (t: string, r: Record<string, unknown>) => {
@@ -73,15 +86,19 @@ export async function run(c: GateCase): Promise<Observed> {
         }),
       ),
   };
-  // deno-lint-ignore no-explicit-any
-  const out = await runGate(dbx.client, ledger as any, TRANSFER_RESOURCE(id), src as any, i.has_dest ? dst as any : null, i.amount);
+  const out = await runGate(
+    // deno-lint-ignore no-explicit-any
+    dbx.client, ledger as any, { ...TRANSFER_RESOURCE(id), heldStatus: "in_review" }, src as any, i.has_dest ? dst as any : null, i.amount, undefined,
+    { reviewable: i.reviewable, limitException: i.limit_exception },
+  );
   const evidence = rows["core.control_result"] ?? [];
-  const fires = evidence.map((r) => RULE_OF[String(r.control_id)] ?? `unknown:${r.control_id}`);
+  const fires = evidence.map((r) => ruleOf(String(r.control_id), String(r.decision)));
   // safe mode leaves safe_mode.transaction.decided evidence, not a control_result
   if (out.blocked && (out.body as { type?: string }).type === "safe_mode_restricted") fires.unshift("safe_mode");
   return {
     fires,
-    refused: out.blocked,
+    refused: out.blocked && !out.held,
+    held: out.blocked && out.held === true,
     alerts: (rows["core.bsa_alert"] ?? []).length,
     ruleSets: [...new Set(evidence.map((r) => String(r.rule_set)))],
   };

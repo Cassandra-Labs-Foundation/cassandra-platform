@@ -3,7 +3,7 @@
     "spec_title": "Cassandra Banking Core API",
     "spec_version": "3.2.0",
     "parser_version": "0.2.0",
-    "parsed_at": "2026-12-08T12:55:18.947489Z",
+    "parsed_at": "2026-12-08T18:29:52.888699Z",
     "note": "Specific domain codes (e.g. sar.filed, vendor_review) live as `subject` values in vocab-migration.json, not as distinct vocabulary elements.",
     "sources": [
       "core-api.yaml",
@@ -14,8 +14,8 @@
     "entities": 273,
     "fields": 2584,
     "computed_fields": 0,
-    "events": 1475,
-    "endpoints": 373,
+    "events": 1478,
+    "endpoints": 375,
     "state_machines": 25,
     "plugins": 0,
     "task_types": 54,
@@ -55779,6 +55779,24 @@
       "description": "canonical event_type: `created`"
     },
     {
+      "name": "wire_transfer.held",
+      "code": "wire_transfer.held",
+      "entity": "wire_transfer",
+      "description": "canonical event_type: `held`"
+    },
+    {
+      "name": "wire_transfer.limit_exception.decided",
+      "code": "wire_transfer.limit_exception.decided",
+      "entity": "wire_transfer",
+      "description": "canonical event_type: `decided`"
+    },
+    {
+      "name": "wire_transfer.limit_exception.reviewed",
+      "code": "wire_transfer.limit_exception.reviewed",
+      "entity": "wire_transfer",
+      "description": "canonical event_type: `reviewed`"
+    },
+    {
       "name": "wire_transfer.record.missing",
       "code": "wire_transfer.record.missing",
       "entity": "wire_transfer",
@@ -58233,6 +58251,24 @@
     },
     {
       "method": "POST",
+      "path": "/payments/wire/{id}/limit-exception",
+      "summary": "post_wire_limit_exception",
+      "control_refs": [],
+      "audit_events": [],
+      "request_schema": null,
+      "response_schema": null
+    },
+    {
+      "method": "POST",
+      "path": "/payments/wire/{id}/limit-exception/decision",
+      "summary": "post_wire_limit_exception_decision",
+      "control_refs": [],
+      "audit_events": [],
+      "request_schema": null,
+      "response_schema": null
+    },
+    {
+      "method": "POST",
       "path": "/payments/wire/{id}/reject",
       "summary": "post_wire_reject",
       "control_refs": [],
@@ -59284,6 +59320,7 @@
       "field": "status",
       "states": [
         "pending_approval",
+        "in_review",
         "submitted",
         "completed",
         "return_requested",

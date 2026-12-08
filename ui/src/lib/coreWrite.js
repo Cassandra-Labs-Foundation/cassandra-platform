@@ -1,17 +1,22 @@
-// Server-side core-API WRITE client — the UI's single write door. NEVER import
+// Server-side core-API WRITE client — the UI's only write doors. NEVER import
 // this from a component.
 //
 // Its read counterpart (coreApi.js) is an allowlist of GET paths because the
 // alternative would hand the browser the server credential and the whole write
-// half of the API with it. This module is the deliberate, narrow exception:
-// exactly ONE write is reachable from this UI — routing an escalation from a
-// flagged compliance event (POST /compliance/dashboard/flag). It is not a
-// generic write proxy and must never become one; every other write (POST
-// /transfers moves real money) stays reachable only through the core API
-// directly, never from a browser holding this UI.
+// half of the API with it. This module is the deliberate, narrow exception, and
+// it is a fixed list, not a generic write proxy, and must never become one:
 //
-// The X-Api-Key is read from the same server-only env as coreApi.js and never
-// crosses to the client.
+//   - coreFlag: route an escalation from a flagged compliance event
+//     (POST /compliance/dashboard/flag), with the server's key.
+//   - coreStaffWrite: the staff actions in STAFF_WRITES below, each pinned to
+//     one core path, sent with the SIGNED-IN PERSON's own core token (from the
+//     roster, lib/staff.js). The core then checks that person's actor type and
+//     records them as the one who acted.
+//
+// Every other write (POST /transfers moves real money) stays reachable only
+// through the core API directly, never from a browser holding this UI.
+//
+// Keys and tokens are read from server-only env and never cross to the client.
 
 import { CoreApiError } from "./coreApi";
 
@@ -47,4 +52,41 @@ export async function coreFlag(payload) {
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new CoreApiError(res.status, body);
   return body;
+}
+
+// The staff writes. Each names its one core path; the caller chooses only the
+// id in it, and the id must look like an id.
+const STAFF_WRITES = {
+  wireRecommend: (id) => `payments/wire/${id}/limit-exception`,
+  wireDecide: (id) => `payments/wire/${id}/limit-exception/decision`,
+  recordExport: (id) => `members/${id}/records/export`,
+};
+const ID = /^[A-Za-z0-9_:-]{1,80}$/;
+
+/**
+ * One staff write, as `person`. Returns the core's status and body whatever
+ * they are, so a 409 ("already reviewed", "the recommender cannot decide")
+ * reaches the screen in the core's own words.
+ */
+export async function coreStaffWrite(person, kind, id, payload) {
+  const pathFor = STAFF_WRITES[kind];
+  if (!pathFor) throw new Error(`not a staff write: ${kind}`);
+  if (!ID.test(id)) return { status: 400, body: { detail: "that is not a record id" } };
+  if (!BASE_URL) {
+    throw new CoreApiError(503, { detail: "CORE_API_URL is unset. See ui/README.md." });
+  }
+  if (!person?.core_token) {
+    return { status: 403, body: { detail: "your staff account has no core token; ask an administrator" } };
+  }
+  const res = await fetch(`${BASE_URL.replace(/\/$/, "")}/${pathFor(id)}`, {
+    method: "POST",
+    headers: {
+      "X-Api-Key": person.core_token,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => null);
+  return { status: res.status, body: body ?? { detail: `core API responded ${res.status}` } };
 }

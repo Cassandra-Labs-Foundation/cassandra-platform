@@ -6,7 +6,7 @@
 
 Catalogue: **316** distinct controls across **27** policies (333 rows — shared controls like SC-02 are replicated into every policy that references them, and are counted once here). 
 Implemented: **4** `CG-*` controls. 
-Event codes the core can emit: **810**. 
+Event codes the core can emit: **813**. 
 Distinct trigger events the catalogue demands: **787**.
 
 ## How to read this

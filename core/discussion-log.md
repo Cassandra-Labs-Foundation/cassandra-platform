@@ -934,3 +934,75 @@ Source: session with Lorenzo ("Skip the review and push it"; then yes to catchin
   GitHub-side error and passed on a fresh run (47596959888, including verify-live).
 - Two fingerprints in `docs/architecture/model.json` were restamped after review: `bsa.md`
   (65 one-for-one code spelling renames) and `transfers.ts` (a same-line comment).
+
+## 2026-12-08: an over-limit wire is held for review, not refused (RiverBank scenario 1, PAY-3)
+
+Lorenzo decided (2026-12-08, in session): over the daily outbound limit, a wire is **held for
+review**, not refused. Source: the TFE RiverBank scenarios (Bright Labs $120k wire) and Steff's
+framework v0.6 PAY-3. Built spec-first in the worktree `cassandra-platform-wt/tfe-scenarios`
+(detached at origin/main 251ab11). Not yet committed or deployed.
+
+- `x-gates money_movement`: new effect `hold` (ends the gate, parks the movement); new inputs
+  `reviewable` (only outbound wires) and `limit_exception` (the bank approved one). CG-VEL-01 is
+  now two rules: `daily_limit_review` holds a reviewable rail, `daily_limit` refuses every other
+  rail (book, ACH, card hold, unchanged). New proven properties: an over-limit movement without an
+  exception never goes ahead; only a reviewable rail is held. `daily_total_capped` now excludes an
+  approved exception. `check_gates.py`, `gen_gate_rules.py`, `gate_diff.ts` and the
+  money_movement adapter know `hold` (30 of 30 boundary cases match the handler).
+- Wires: an over-limit prepare returns 201 with status `in_review` (new state, migration
+  `20261208000100_wire_in_review.sql`, applied to the live demo core 2026-12-08 by psql in one
+  transaction plus a history row, because `db push` refuses on four remote-only versions
+  20261119000100-400). Nothing is held in Blnk while it waits. Events `wire_transfer.held`,
+  `wire_transfer.limit_exception.reviewed`, `wire_transfer.limit_exception.decided`.
+- New routes: `POST /payments/wire/{id}/limit-exception` (pynthia_ops: recommendation + reason,
+  once) and `POST /payments/wire/{id}/limit-exception/decision` (cu_admin, not the recommender:
+  approve re-runs the gate with the exception, so CG-LGTXN-01 and the funds check still apply,
+  then submits the wire with dual control required; decline rejects it).
+- Flows: `wires.test.ts` velocity flow now expects the hold; a new flow walks the exception path.
+  The existing book-transfer and ACH velocity flows are unchanged (they still refuse).
+- Known edge: if Blnk fails after the bank approves, the wire stays `pending_approval` with the
+  decision recorded and the decision route answers 409; the reconciler's non-terminal sweep is
+  the only path forward. Open: the $25,000 limit is still one value for all clients (scenario
+  wants $50,000 per wire for Bright Labs; PAY-3/PAY-7 per-client limits).
+- 2026-12-08 (later): Lorenzo approved the deploy. `api` deployed to jynsipdvrgqdkeqrlzcv from this
+  worktree (uncommitted code, origin/main 251ab11 plus this change). Live: wires, transfers and ACH
+  flows 25 of 25 pass (135 steps), including the new limit-exception flow. Scenarios: S1 8 of 24,
+  S3 step 6 now passes. **The demo core now runs code that is not on main until this is committed.**
+- 2026-12-08 (later): Lorenzo asked to measure scenario coverage properly and analyse every step before
+  deciding the other gaps. The scenarios are now scored per check (one per thing a step asks for), not per
+  step: `support.ts` `scenario()` records pass / gap / blocked / error, stand-ins and the routes each check
+  called; `scripts/scenarios.sh` writes `.cache/scenario-coverage/*.json` and `scripts/scenario_coverage.py`
+  renders `core/verifier/scenarios/COVERAGE.md` (routes classified as built, proposed or not in spec).
+  S4 Harbor is now checked section by section with the bank's token instead of "setup only". Live run:
+  107 checks, 52 pass (7 via stand-in), 55 gap, 0 blocked, 0 error. Two false passes found and fixed
+  (analyst-cannot-open passed on an already-open account; access-ends passed because a scope violation
+  had auto-revoked the token). New ledger entries: G15 closed (delivery route exists), G16 bank-seat
+  client-level reads. Analysis and decisions Q1-Q15 in `core/verifier/scenarios/DECISIONS.md`; nothing
+  further is built until Lorenzo decides. Still uncommitted.
+- 2026-12-08 (later): Lorenzo asked for the checks as a checklist to discuss decisions with the TFE team.
+  `scripts/scenario_coverage.py` now also writes `core/verifier/scenarios/CHECKLIST.md` (ticked = passes today,
+  open boxes tagged with the decision Q1-Q13 they wait on, questions listed at the end). A snapshot of the
+  2026-12-08 run was put in a Claude Doc, "TFE scenarios: what works today" (private to Lorenzo until he shares it).
+- 2026-12-08 (later): Lorenzo (via the TFE review session): the scenarios are end-to-end tests for finding
+  gaps in the console or the core; open decisions must not block them. Done: (1) every gap check now carries
+  the behaviour it assumes where a decision is open (`ASSUMPTIONS` in `core/verifier/scenarios/support.ts`,
+  printed at each step in CHECKLIST.md); (2) `core/verifier/scenarios/console_walk.cjs` walks the same steps
+  as staff in the deployed console (headless Chromium, bank charter) on the records each API run created
+  (`facts` in the run JSON), run by `scripts/scenarios.sh` when `PW` points at Playwright; (3)
+  `scripts/scenario_coverage.py` writes `core/verifier/scenarios/GAPS.md`: one list tagged core / console /
+  both with the build and a size, and CHECKLIST.md now lists core and console boxes side by side. Live run
+  (demo core + cassandra-platform.vercel.app at c5ad87d): core 107 checks / 52 pass; console 49 / 12 pass;
+  3 core gaps (T1 per-client limits, T5 EDD category, T11 restricted types), 7 console gaps (K1 wires not
+  shown anywhere, K2 queue rows are raw ids, K3 no wire-exception actions, K5 no staff sign-in, K6 OFAC
+  result not shown, K7 no export control, K10 search misses new clients), 14 both. The Claude Doc "TFE
+  scenarios: what works today" was rebuilt from this list (rev 6). Not committed, no Notion edits.
+
+- 2026-12-08 (evening): Lorenzo asked to implement the seven console-only gaps first (K1, K2, K3, K5, K6, K7, K10).
+  Core: `GET /wire-transfers` and `GET /wire-transfers/{id}` now return `account_id` and a `limit_exception`
+  block (recommendation and decision, read from the `limit_exception_reviewed` / `_decided` events, batched 80
+  ids per query after a 400-id `.in()` made the URL too long and returned 500), and the list takes
+  `account_id`, `status` (now including `in_review`) and `dual_control_status` filters; the operation is
+  `x-ui-surface`. Spec first, cascade rebuilt. Edge function deployed to the demo core jynsipdvrgqdkeqrlzcv
+  twice with Lorenzo's OK. Console work is in `ui/discussion-log.md`. Live: full scenario run plus the console
+  walk against a local production build (localhost:3104) passed all 18 K checks; console 52 checks / 27 pass,
+  0 console-only gaps left. Built in worktree `cassandra-platform-wt/console-gaps`; not committed or pushed.

@@ -1,10 +1,10 @@
 {
- "rule_set": "sha256:3aff55fae7acd924bf6d63e7b6f3591d15bc4d7d1289bdc3be3a56b8ed47e6ed",
+ "rule_set": "sha256:ed60fe7d57a4c8f67fabdf16a716a7a7430bd57bb86f32d2485d9e5ccb82ca02",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
    "title": "Money movement gate",
-   "description": "The one door every outbound rail goes through (book transfers, wires, ACH, card holds). Rules run in the order listed; a refusing rule ends the gate, an alerting rule records and lets the movement continue.",
+   "description": "The one door every outbound rail goes through (book transfers, wires, ACH, card holds). Rules run in the order listed; a refusing rule ends the gate, a holding rule ends it with the movement parked for review (no money held or moved until the review approves and the gate runs again), and an alerting rule records and lets the movement continue.",
    "handler": "transfers.runGate",
    "limits": {
     "daily_outbound_limit": {
@@ -57,6 +57,14 @@
     "frozen": {
      "type": "bool",
      "meaning": "an institution freeze, a debit freeze on the source, or a credit freeze on the destination; decided by transfers.freezeGate"
+    },
+    "reviewable": {
+     "type": "bool",
+     "meaning": "the rail can wait for a person's review before money moves (outbound wires); a card hold, a book transfer or an ACH origination cannot, so it is refused instead"
+    },
+    "limit_exception": {
+     "type": "bool",
+     "meaning": "the bank has approved a limit exception for this movement after a TFE analyst's recommendation (POST /payments/wire/{id}/limit-exception/decision); the gate is then run again with this set"
     }
    },
    "rules": [
@@ -89,9 +97,18 @@
      ]
     },
     {
+     "id": "daily_limit_review",
+     "name": "Daily sending limit, held for review",
+     "when": "reviewable and not limit_exception and prior_out + amount > daily_outbound_limit",
+     "effect": "hold",
+     "records": [
+      "CG-VEL-01"
+     ]
+    },
+    {
      "id": "daily_limit",
      "name": "Daily sending limit",
-     "when": "prior_out + amount > daily_outbound_limit",
+     "when": "not reviewable and prior_out + amount > daily_outbound_limit",
      "effect": "refuse",
      "records": [
       "CG-VEL-01"
@@ -151,9 +168,23 @@
     },
     {
      "id": "daily_total_capped",
-     "statement": "After an accepted movement the day's outbound total is at most the daily sending limit.",
-     "given": "accepted",
+     "statement": "After an accepted movement the day's outbound total is at most the daily sending limit, unless the bank approved a limit exception for it.",
+     "given": "accepted and not limit_exception",
      "then": "prior_out + amount <= daily_outbound_limit",
+     "expect": "holds"
+    },
+    {
+     "id": "over_limit_waits_or_refused",
+     "statement": "A movement over the daily sending limit without an approved exception never goes ahead; a wire waits for review and every other rail is refused.",
+     "given": "not limit_exception and prior_out + amount > daily_outbound_limit",
+     "then": "not accepted",
+     "expect": "holds"
+    },
+    {
+     "id": "hold_only_reviewable",
+     "statement": "Only a rail that can wait for review is ever held.",
+     "given": "held",
+     "then": "reviewable",
      "expect": "holds"
     },
     {

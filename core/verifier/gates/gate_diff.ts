@@ -18,11 +18,13 @@ export interface GateCase {
   inputs: Record<string, number | boolean>;
   fires: string[];
   refused: boolean;
+  held: boolean;
   alerts: number;
 }
 export interface Observed {
   fires: string[];
   refused: boolean;
+  held: boolean;
   alerts: number;
   /** distinct rule_set values on the control_result rows this case wrote */
   ruleSets: string[];
@@ -53,13 +55,13 @@ if (import.meta.main) {
       try { got = await run(c); } catch (e) { err = String(e); }
       const same = got !== null &&
         JSON.stringify(got.fires) === JSON.stringify(c.fires) &&
-        got.refused === c.refused && got.alerts === c.alerts &&
+        got.refused === c.refused && got.held === c.held && got.alerts === c.alerts &&
         got.ruleSets.every((r) => r === GATE_RULE_SET);
       if (same) agree++;
       else {
         problems.push(
           `${name} case ${n} ${JSON.stringify(c.inputs)}\n    rules say: ` +
-            JSON.stringify({ fires: c.fires, refused: c.refused, alerts: c.alerts }) +
+            JSON.stringify({ fires: c.fires, refused: c.refused, held: c.held, alerts: c.alerts }) +
             `\n    code did:  ${err ?? JSON.stringify(got)}`,
         );
       }

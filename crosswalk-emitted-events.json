@@ -3108,6 +3108,21 @@
       "code": "wire_transfer.submitted",
       "source": "core/supabase/functions/api/wires.ts",
       "note": "EPS-06 + BSA-05 + BSA-10 trigger"
+    },
+    {
+      "code": "wire_transfer.held",
+      "source": "core/supabase/functions/api/wires.ts",
+      "note": "CG-VEL-01: a wire over the daily limit held for a limit exception (PAY-3)"
+    },
+    {
+      "code": "wire_transfer.limit_exception.reviewed",
+      "source": "core/supabase/functions/api/wires.ts",
+      "note": "PAY-3: the TFE analyst's recommendation on a held wire"
+    },
+    {
+      "code": "wire_transfer.limit_exception.decided",
+      "source": "core/supabase/functions/api/wires.ts",
+      "note": "PAY-3: the bank's decision on a held wire's limit exception"
     }
   ],
   "templated": [

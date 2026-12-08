@@ -158,7 +158,7 @@ const initials = (name = '') =>
  * polls the core, and pages that do not show live figures should not pay for it.
  */
 export default function MainLayout({ children, eyebrow, title, subtitle, actions, status, statusCompact }) {
-  const { user } = useSession();
+  const { user, signOut } = useSession();
   const { t, institution } = useCharter();
   const NAV = navFor(t);
   const router = useRouter();
@@ -229,9 +229,16 @@ export default function MainLayout({ children, eyebrow, title, subtitle, actions
             {initials(user.name)}
           </span>
           <span className="hidden md:block flex-1 min-w-0 leading-tight">
-            <span className="block text-[13px] font-semibold text-white truncate">{user.name}</span>
-            <span className="block text-xs text-[#a9b8cf] truncate">{user.role}{user.branch ? ` · ${user.branch}` : ''}</span>
+            <span className="block text-[13px] font-semibold text-white truncate" data-testid="signed-in-name">{user.name}</span>
+            <span className="block text-xs text-[#a9b8cf] truncate">{user.role}</span>
           </span>
+          <button
+            type="button"
+            onClick={signOut}
+            className="hidden md:block shrink-0 rounded-md px-2 py-1 text-xs font-medium text-[#a9b8cf] hover:bg-white/10 hover:text-white"
+          >
+            Sign out
+          </button>
         </div>
       </aside>
 

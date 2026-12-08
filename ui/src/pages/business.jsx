@@ -91,6 +91,25 @@ export default function BusinessBanking() {
 
   useEffect(() => { setShown(PAGE); }, [type, withAccounts, query]);
 
+  // The book comes from a cache that can be a few minutes old, so a business
+  // opened minutes ago may not be in it. When a search finds nothing, read the
+  // book fresh once for that search before saying there is no match.
+  const [checkedFresh, setCheckedFresh] = useState('');
+  const [checking, setChecking] = useState(false);
+  const needle = query.trim().toLowerCase();
+  useEffect(() => {
+    if (!book || !needle || rows.length || checking || checkedFresh === needle) return;
+    const timer = setTimeout(() => {
+      setChecking(true);
+      setCheckedFresh(needle);
+      fetchDepositBook({ fresh: true })
+        .then((b) => setBook(b))
+        .catch(() => {})
+        .finally(() => setChecking(false));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [book, needle, rows.length, checking, checkedFresh]);
+
   // Verification is one request per customer, so it is read only for the rows
   // on screen, a few at a time.
   const visible = rows.slice(0, shown);
@@ -167,7 +186,11 @@ export default function BusinessBanking() {
               </label>
             </div>
 
-            {rows.length === 0 ? (
+            {rows.length === 0 && (checking || (needle && checkedFresh !== needle)) ? (
+              <div className="px-5 py-8 text-center text-sm text-ink-muted" role="status">
+                Checking the latest records…
+              </div>
+            ) : rows.length === 0 ? (
               <div className="px-5 py-8 text-center text-sm text-ink-muted">
                 <p className="font-medium text-ink">No {t.customer} matches.</p>
                 <p className="mt-1">

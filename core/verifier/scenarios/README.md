@@ -1,0 +1,83 @@
+# TFE sponsor-bank scenarios: end-to-end evals
+
+These four files turn the TFE scenarios for RiverBank into end-to-end tests against the deployed core, and `console_walk.cjs` walks the same steps as staff in the banking console. The point is to find gaps in the core and the console; open decisions do not block that. They use the same harness as `core/verifier/flows/`: real tokens minted per run, real API calls, and evidence read back from the database. Nothing is faked.
+
+They are **evals, not regression tests**. Each step is one numbered step of a written scenario, split into **checks**, one per thing the step asks for. Each check ends as pass, gap (it failed and names a ledger entry below), blocked (a result it needed was not produced) or error (something that should work broke, or the test is wrong). They live outside `flows/` so a known gap never turns the regression suite (`scripts/flow.sh`) or the request/response shape gates red.
+
+- [COVERAGE.md](COVERAGE.md): the results of the last run, written by `scripts/scenario_coverage.py`. Shows every check, passes that relied on a stand-in, and for each gap whether the routes it needs are built, designed (`x-proposed-paths`) or not in the spec. Do not edit by hand.
+- [GAPS.md](GAPS.md): every failure, core and console, in one list tagged **core gap**, **console gap** or **both**, each with the build that would close it and a rough size. Generated; do not edit by hand.
+- [CHECKLIST.md](CHECKLIST.md): the same checks as a checklist, core and console side by side, ticked where they pass, each open box naming its gap (T1, K1...), and the assumption written at every step where a decision is still open. Generated; do not edit by hand. A snapshot is in the Claude Doc "TFE scenarios: what works today" (rebuilt 2026-12-08 with the console walk).
+- [DECISIONS.md](DECISIONS.md): the step-by-step analysis and the open decisions (Q1–Q15).
+- `console_walk.cjs`: the console walk. A real headless Chromium opens the console (`CONSOLE_URL`, default cassandra-platform.vercel.app, bank charter) on the records the API run just created (each scenario keeps their ids as `facts`), and checks what staff can see and do. Since 2026-12-08 the console has staff sign-in, so the walk signs in as labelled test logins, one per seat (`node ui/scripts/staff.mjs add --test`, passwords in the untracked `ui/.env.e2e`). It takes the staff actions through the UI: it holds one fresh $30,000 wire over the daily limit on Bright Labs' account through the core API (test setup), then the TFE analyst recommends declining it and the bank reviewer declines it from the console, so no money moves; and the analyst exports Harbor's records.
+
+**Open decisions do not stop the tests.** Where the TFE team has not decided (Q1–Q13), each gap check tests what the scenario and framework v0.6 expect; `ASSUMPTIONS` in `support.ts` says what that is, and the checklist prints it at the step. If the team decides otherwise, change the assumption and the check together.
+
+```bash
+scripts/scenarios.sh                  # all four, against the core in .env.local
+scripts/scenarios.sh -f "scenario 1"  # one scenario
+ENV_FILE=/path/to/.env.local scripts/scenarios.sh   # from a worktree
+PW=/path/to/node_modules/playwright scripts/scenarios.sh   # with the console walk
+```
+
+The console walk runs after a full run (not with `-f`) when Playwright is found: `PW`, or `ui/node_modules/playwright`. Without it the walk is skipped and the reports cover the core only.
+
+The runner never deploys, and rebuilds COVERAGE.md at the end of every run (it exits non-zero while any gap is open; the report is the result). Each run writes labelled test data (`cass_test` tokens, `demo` provenance) to the demo core, as the flows do.
+
+## Sources
+
+| File | Scenario | Source |
+|---|---|---|
+| `s1_founder_account_opening.test.ts` | 1. Bright Labs founder account opening and payments | "Built-out scenarios 3_11.29.2026_Nichol and Steff.docx", scenario 1, and the RiverBank card in Notion |
+| `s2_layered_ownership.test.ts` | 2. Cedar Health layered ownership (KYB) | same docx, scenario 2 |
+| `s3_sweep.test.ts` | 3. Summit Bio sweep (post-pilot) | same docx, scenario 3 |
+| `s4_exam_record_request.test.ts` | 4. Harbor Analytics record request | RiverBank card, fourth scenario page (2026-12-01) |
+
+Control IDs are from Steff's framework v0.6 (2026-12-07).
+
+**Cast mapping:**
+- The client, acting through the TFE app, is a partner token.
+- The TFE analyst is `pynthia_ops`, and the TFE compliance analyst adds `bsa_investigator`.
+- The bank reviewer is `cu_admin`, and the bank BSA officer adds `bsa_officer`.
+- Client users (Ben, Kate, Lily) are not actors in the core. Steps that need them say so.
+
+## Result of the live run
+
+Latest (2026-12-08 evening, demo core `jynsipdvrgqdkeqrlzcv`, console = a local production build of the console-gaps worktree at http://localhost:3104, not yet on Vercel): **core 107 checks, 53 pass (7 only through a stand-in), 54 gap; console 52 checks, 27 pass, 25 gap.** By gap: **3 core gaps, 0 console gaps, 14 both** ([GAPS.md](GAPS.md)).
+
+| Scenario | Core checks | Core pass | Console checks | Console pass |
+|---|---|---|---|---|
+| 1 Bright Labs | 50 | 29 (4 stand-in) | 28 | 18 |
+| 2 Cedar Health | 23 | 10 (1 stand-in) | 11 | 2 |
+| 3 Sweep (post-pilot) | 15 | 5 (2 stand-in) | 4 | 2 |
+| 4 Harbor | 19 | 9 | 9 | 5 |
+
+The seven console-only gaps (K1, K2, K3, K5, K6, K7, K10) were built on 2026-12-08 and all 18 of their checks pass: wires show on the account, the client's activity and their own page, with the limit exception; the Approvals queue names the client, payee, amount and reason for each held wire; the TFE analyst recommends and the bank seat decides from the wire page (the core refuses the recommender as decider); staff sign in, one login per person with their own core token; the record shows the OFAC result and check time; TFE seats run a record export; and the search re-reads the book once when it finds nothing. What is left on the console side needs core work too (the **both** list).
+
+The run before the build (same day, console on Vercel at c5ad87d): console 49 checks, 12 pass; 7 console gaps. It found wires appeared nowhere, the queue listed raw ids, staff could not act or sign in, and the search missed clients created minutes earlier.
+
+Earlier runs scored whole steps, not checks: before G1/G2, S1 passed 4 of 23 steps; after them, 8 of 24. The check-level runs also fixed two false passes (see DECISIONS.md), and the console walk two more of its own (an opening queue matched by the account id on the wire-hold list; a view log matched by the word "reviewed").
+
+## Gap ledger
+
+Each gap names its step, what the core does today, and the build that closes it. Every build starts in `core/core-api.yaml`, per the repo rule.
+
+| # | Step(s) | Core today | Build that closes it |
+|---|---|---|---|
+| G1 | S1 11; S3 6 | **Partly closed 2026-12-08 (deployed and verified live 2026-12-08).** Over the daily limit, a wire is now held `in_review` instead of refused (Lorenzo's decision 2026-12-08: hold for review). Still open: the limit is one fixed $25,000 a day for every client, so the $38k wire under Bright Labs' $50,000 per-wire limit is held instead of going straight to the second approver | Make the limit a per-client value by risk rating and account age (PAY-3, PAY-7) in `x-gates` |
+| G2 | S1 13–15 | **Closed 2026-12-08 (deployed and verified live 2026-12-08).** `POST /payments/wire/{id}/limit-exception` (TFE analyst, `pynthia_ops`) and `/limit-exception/decision` (bank, `cu_admin`, someone other than the recommender). Approval re-runs the gate with the exception, then the normal two-approver path | — |
+| G3 | S1 8–9; S2 1, 8 | `POST /accounts` opens at once; no bank approval; an account opens while the ownership is incomplete | Account opens pending; `cu_admin` approves (ONB-6); opening refused until ONB-3 is complete |
+| G4 | S1 3b, 4; S2 3, end | No control person, signers or client users (`/entities/{id}/roles` is only in `x-proposed-paths`) | Promote `/entities/{id}/roles`; add administrator, approver and viewer roles; wire approval checks the role (PAY-1, ONB-8) |
+| G5 | S2 2, 4, 5, end | Owners are stored flat; no indirect shares, no adding one person's direct and indirect shares, no trace-stop reason | Compute effective ownership through the chain and expose it on the entity read (ONB-3) |
+| G6 | S2 7 | EDD categories: msb, correspondent, pep, cash_intensive, nonresident_alien, privately_owned_atm. Nothing for a layered structure | Add a layered-ownership category; the bank's BSA officer signs off (CDD-2) |
+| G7 | S1 2b; S2 6 | No document store (`/documents` is only proposed, and its type list has no formation document or board resolution) | Promote `/documents` with formation documents, resolutions and BO certification |
+| G8 | S1 10 | No inbound wire (`/sandbox/simulate/wire/receive` is only proposed, answers 501). The test pre-funds the account at opening as a labelled stand-in. | Inbound wire receive, with sender screening and comparison against expected activity |
+| G9 | S1 11b | No beneficiary callback record (PAY-2) | Callback evidence on a new or changed beneficiary |
+| G10 | S1 6 | The CDD profile stores the risk tier but not the expected activity or the reasons | Store expected activity and rating reasons (CDD-1, ONB-5) |
+| G11 | S1 5, 5b, 17b | A permission records the company but not the person who gave it; the client cannot revoke it; views through it are not logged | `granted_by`, a client revoke route, and a view log (SEC-8). Note: v0.6 keeps investor sharing off in the pilot |
+| G12 | S1 1 | No eligibility or restricted-type list; a money services business is accepted | Eligibility screen against bank-set lists (ONB-1) |
+| G13 | S3 all | No sweep product. The `/sweep/...` routes in the test are placeholder names, not in the spec | Post-pilot. Declare the operations in the spec first |
+| G14 | S4 1–5 | No client-record request or export (the cash examiner package is cash-only; `POST /members/{id}/records/export` logs purpose and requester but exports nothing). `/exam-requests` in the test is a placeholder name | Exam request, export, log, release and fulfilment time (TST-6). Shape waits on Q13 |
+| G15 | S1 7 | **Closed: already in the core.** `POST /deposits/disclosures/deliver` keeps the agreement's delivery with its time | — |
+| G16 | S4 2 | The bank seat can read an entity, its checks, an account and a payment by id, but cannot list a client's payments, alerts, referrals or support contacts. The routes in the test are placeholder names | Client-level reads for the bank seat, or none if the bank reads only through TFE's released export (Q13) |
+
+Not covered by the core on purpose: Win's answers (S1 16–17). Win is the app's AI layer, and v0.6 keeps it off in the pilot. Step 17 still checks the data boundary under it.

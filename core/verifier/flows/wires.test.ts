@@ -250,7 +250,7 @@ flow("wires: a wire the member cannot fund is refused by CG-NSF-01 before any ho
 
 // --------------------------------------------------------------- §7 wire half
 
-flow("wires: the $25k daily velocity cap spans rails (wire-only and wire + book)", async (t) => {
+flow("wires: the $25k daily velocity cap spans rails (wire-only held for review, wire + book refused)", async (t) => {
   const partner = await actor("partner");
   let xr = "";
   let mix = "";
@@ -262,20 +262,24 @@ flow("wires: the $25k daily velocity cap spans rails (wire-only and wire + book)
     dest = await onboard(partner);
   });
 
-  await t.step("four $6k wires pass; the fifth ($30k day) is blocked by CG-VEL-01", async () => {
+  await t.step("four $6k wires pass; the fifth ($30k day) is held for review by CG-VEL-01", async () => {
     for (let i = 1; i <= 4; i++) {
       const r = await prepare(partner, xr, 600_000);
       assertEq(r.status, 201, `wire ${i} (${body(r)})`);
     }
     const r = await prepare(partner, xr, 600_000);
-    assertEq(r.status, 422, `fifth wire (${body(r)})`);
-    assertEq(r.body.type, "velocity_limit_exceeded", "typed velocity refusal");
-    const blockedId = String(r.body.resource_id);
+    assertEq(r.status, 201, `fifth wire is accepted for review, not refused (${body(r)})`);
+    assertEq(r.body.status, "in_review", "held for a limit exception");
+    assertEq(r.body.blnk_transaction_id, null, "nothing held in the ledger while it waits");
+    const heldId = String(r.body.id);
     const cr = await core().from("control_result").select("decision, subject_ref")
-      .eq("event", blockedId).eq("control_id", "CG-VEL-01");
-    assertEq(cr.data?.[0]?.decision, "block", "CG-VEL-01 block persisted for the wire");
+      .eq("event", heldId).eq("control_id", "CG-VEL-01");
+    assertEq(cr.data?.[0]?.decision, "hold", "CG-VEL-01 hold persisted for the wire");
     assertEq(cr.data?.[0]?.subject_ref, xr, "subject is the sending account");
-    assertEq((await wireRow(blockedId))?.status, "rejected", "blocked wire row rejected");
+    const ev = await core().from("event").select("code").eq("id", `evt_${heldId}_held`);
+    assertEq(ev.data?.[0]?.code, "wire_transfer.held", "the hold is an event on the wire");
+    const cf = await api("POST", `/payments/wire/${heldId}/confirm`, {}, { key: partner });
+    assertEq(cf.status, 409, `a held wire cannot be sent (${body(cf)})`);
   });
 
   await t.step("a $20k wire, then a $6k BOOK transfer: the book transfer sees the wire volume", async () => {
@@ -291,6 +295,98 @@ flow("wires: the $25k daily velocity cap spans rails (wire-only and wire + book)
       .eq("event", String(r.body.resource_id)).eq("control_id", "CG-VEL-01");
     assertEq(cr.data?.[0]?.decision, "block", "CG-VEL-01 block persisted for the book transfer");
     await settledBalance(partner, dest, OPENING, "nothing reached the destination");
+  });
+});
+
+// ------------------------------------------------------ PAY-3 limit exception
+
+flow("wires: a held wire's limit exception — analyst recommends, bank decides, then two approvers", async (t) => {
+  const partner = await actor("partner");
+  const analyst = await actor("pynthia_ops");
+  const bank = await actor("cu_admin");
+  let src = "";
+  let held = "";
+  let declined = "";
+
+  await t.step("onboard a member with $50,000", async () => {
+    src = await onboard(partner);
+  });
+
+  await t.step("a $30,000 wire is held in review", async () => {
+    const r = await prepare(partner, src, 3_000_000);
+    assertEq(r.status, 201, body(r));
+    assertEq(r.body.status, "in_review", "held");
+    held = String(r.body.id);
+  });
+
+  await t.step("the client cannot recommend or decide its own exception", async () => {
+    const rec = await api("POST", `/payments/wire/${held}/limit-exception`,
+      { recommendation: "release", reason: "client asks" }, { key: partner });
+    assert(rec.status >= 400 && rec.status < 500, `partner recommended (${body(rec)})`);
+    const dec = await api("POST", `/payments/wire/${held}/limit-exception/decision`,
+      { outcome: "approve", reason: "client asks" }, { key: partner });
+    assert(dec.status >= 400 && dec.status < 500, `partner decided (${body(dec)})`);
+  });
+
+  await t.step("the bank cannot decide before the analyst has reviewed", async () => {
+    const r = await api("POST", `/payments/wire/${held}/limit-exception/decision`,
+      { outcome: "approve", reason: "too early" }, { key: bank });
+    assertEq(r.status, 409, body(r));
+    assertEq(r.body.type, "review_required", "typed");
+  });
+
+  await t.step("the analyst recommends release with a reason; once only", async () => {
+    const r = await api("POST", `/payments/wire/${held}/limit-exception`,
+      { recommendation: "release", reason: "matches the invoice and payment history" }, { key: analyst });
+    assertEq(r.status, 201, body(r));
+    assertEq(r.body.recommendation, "release", "recorded");
+    assertEq(r.body.limit_cents, 2_500_000, "the limit it exceeds is kept");
+    const again = await api("POST", `/payments/wire/${held}/limit-exception`,
+      { recommendation: "decline", reason: "second thoughts" }, { key: analyst });
+    assertEq(again.status, 409, body(again));
+  });
+
+  await t.step("the bank approves: the wire is submitted, funds held, second approver required", async () => {
+    const r = await api("POST", `/payments/wire/${held}/limit-exception/decision`,
+      { outcome: "approve", reason: "exception approved" }, { key: bank });
+    assertEq(r.status, 200, body(r));
+    assertEq(r.body.status, "submitted", "released into the ordinary path");
+    assert(r.body.blnk_transaction_id, "funds now held in the ledger");
+    const ex = r.body.limit_exception as Any;
+    assertEq(ex.outcome, "approve", "decision kept");
+    assert(ex.decided_by && ex.recommended_by && ex.decided_by !== ex.recommended_by, "two different people");
+    const cr = await core().from("control_result").select("control_id, decision").eq("event", held);
+    assert((cr.data ?? []).some((x: Any) => x.control_id === "CG-LGTXN-01"),
+      "the re-run gate still raised the large-movement alert");
+    const again = await api("POST", `/payments/wire/${held}/limit-exception/decision`,
+      { outcome: "approve", reason: "twice" }, { key: bank });
+    assertEq(again.status, 409, `decided once (${body(again)})`);
+  });
+
+  await t.step("the second approver approves and the preparer confirms: $30,000 leaves", async () => {
+    const cf0 = await api("POST", `/payments/wire/${held}/confirm`, {}, { key: partner });
+    assertEq(cf0.status, 409, `not before the second approver (${body(cf0)})`);
+    const ap = await api("POST", `/payments/wire/${held}/approve`, {}, { key: analyst });
+    assertEq(ap.status, 200, body(ap));
+    const cf = await api("POST", `/payments/wire/${held}/confirm`, {}, { key: partner });
+    assertEq(cf.status, 200, body(cf));
+    assertEq(cf.body.status, "completed", "sent");
+    await settledBalance(partner, src, OPENING - 3_000_000, "the wire left the account");
+  });
+
+  await t.step("a second held wire that the bank declines is rejected and moves nothing", async () => {
+    const r = await prepare(partner, src, 1_000_000);
+    assertEq(r.status, 201, body(r));
+    assertEq(r.body.status, "in_review", "the day is already over the limit");
+    declined = String(r.body.id);
+    const rec = await api("POST", `/payments/wire/${declined}/limit-exception`,
+      { recommendation: "decline", reason: "no supporting invoice" }, { key: analyst });
+    assertEq(rec.status, 201, body(rec));
+    const dec = await api("POST", `/payments/wire/${declined}/limit-exception/decision`,
+      { outcome: "decline", reason: "declined" }, { key: bank });
+    assertEq(dec.status, 200, body(dec));
+    assertEq(dec.body.status, "rejected", "declined wire is rejected");
+    await settledBalance(partner, src, OPENING - 3_000_000, "nothing more left");
   });
 });
 

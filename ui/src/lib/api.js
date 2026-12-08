@@ -288,9 +288,22 @@ export async function fetchMemberProfile(memberId) {
     return true;
   });
 
+  // Wires are their own core table; /transfers never returns them. Read per
+  // account, apart, so a failed wire read does not hide the rest.
+  let wiresError = null;
+  const wires = (await Promise.all(
+    accounts.map((a) => fetchWires({ accountId: a.id })),
+  ).catch((err) => { wiresError = err.message || "could not read wires"; return []; }))
+    .flat()
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+
   return {
     member: toMember(entity),
     entity,
+    wires,
+    wiresError,
+    // Every verification, newest first: provider, result, OFAC result, time.
+    verifications: verifications ?? [],
     accounts: accounts.map((a) => toAccount(a, new Map([[entity.id, entity.name]]))),
     transactions,
     transactionsByAccount,
@@ -326,8 +339,14 @@ export async function searchMembers(term) {
   const raw = term.trim();
   const needle = raw.toLowerCase();
   if (!needle) return [];
+  // The entity list is a cached copy that can be minutes old: a member opened
+  // since then would be "not found". Nothing found means read it fresh once.
+  const found = await searchMembersIn(raw, needle, (await getAll("entities")).map(toMember));
+  if (found.length) return found;
+  return searchMembersIn(raw, needle, (await getAll("entities", {}, { fresh: true })).map(toMember));
+}
 
-  const members = (await getAll("entities")).map(toMember);
+async function searchMembersIn(raw, needle, members) {
 
   // A transfer id is exact — a fragment of one matches nothing, by design:
   // hex fragments collide, and a wrong member presented confidently is worse
@@ -1076,4 +1095,54 @@ export async function fetchEntityNames(ids) {
     ),
   );
   return Object.fromEntries(pairs);
+}
+
+// ---------------------------------------------------------------------- wires
+
+/**
+ * Wires, newest first, from GET /wire-transfers. `accountId` narrows to wires
+ * sent from one account; `status: "in_review"` is the staff queue of wires
+ * held over the daily limit. Each wire carries its account and, when it was
+ * held, its limit exception (who recommended, who decided, the limit, the
+ * reasons). Reads every page, so a list never stops quietly at the first 200.
+ */
+export async function fetchWires({ accountId, status } = {}) {
+  return getAll("wire-transfers", { account_id: accountId, status }, { pageSize: 200, cap: 2000 });
+}
+
+export function fetchWire(wireId) {
+  return get(`wire-transfers/${wireId}`);
+}
+
+/** A staff action through the console's server; the core's answer, as is. */
+async function staffPost(path, payload) {
+  const res = await fetch(`/api/staff/${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const fields = Array.isArray(body?.errors) ? body.errors.map((e) => `${e.field} ${e.message}`).join("; ") : "";
+    throw new Error(body?.detail || body?.title || fields || `request failed (${res.status})`);
+  }
+  return body;
+}
+
+export const recommendWire = (wireId, recommendation, reason) =>
+  staffPost("wire-review", { wire_id: wireId, recommendation, reason });
+export const decideWire = (wireId, outcome, reason) =>
+  staffPost("wire-decision", { wire_id: wireId, outcome, reason });
+export const exportRecords = (memberId, purpose) =>
+  staffPost("record-export", { member_id: memberId, purpose });
+
+/** account id -> { name, entityId } of its holder, for a handful of accounts. */
+export async function fetchAccountHolders(accountIds) {
+  const table = await accountTable();
+  return Object.fromEntries(
+    [...new Set(accountIds.filter(Boolean))].map((id) => {
+      const row = table.get(id);
+      return [id, row?.entityId ? { name: row.label, entityId: row.entityId } : null];
+    }),
+  );
 }

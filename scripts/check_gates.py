@@ -56,7 +56,9 @@ CASE_CEILING = 100_000_000
 
 class Gate:
     """One gate's rules as formulas. Ordered semantics: a rule is reached only
-    if no earlier rule refused."""
+    if no earlier rule refused or held. A hold ends the gate like a refusal, but
+    the movement waits for review instead of being turned away; `accepted`
+    means neither."""
 
     def __init__(self, name, g, without=None):
         """`without` names one rule to take away: the gate as it would be if
@@ -70,11 +72,16 @@ class Gate:
         for r in g["rules"]:
             cond = z3.BoolVal(False) if r["id"] == without else gate_expr.to_z3(r["when"], self.env)
             self.fires[r["id"]] = z3.And(reached, cond)
-            if r["effect"] == "refuse":
+            if r["effect"] in ("refuse", "hold"):
                 reached = z3.And(reached, z3.Not(cond))
-        self.refused = z3.Or(*[self.fires[r["id"]] for r in g["rules"] if r["effect"] == "refuse"])
-        self.alerted = z3.Or(*[self.fires[r["id"]] for r in g["rules"] if r["effect"] == "alert"])
-        self.prop_env = dict(self.env, refused=self.refused, accepted=z3.Not(self.refused), alerted=self.alerted)
+        self.refused = self._any(g, "refuse")
+        self.held = self._any(g, "hold")
+        self.alerted = self._any(g, "alert")
+        self.prop_env = dict(self.env, refused=self.refused, held=self.held,
+                             accepted=z3.And(z3.Not(self.refused), z3.Not(self.held)), alerted=self.alerted)
+
+    def _any(self, g, effect):
+        return z3.Or(*[self.fires[r["id"]] for r in g["rules"] if r["effect"] == effect] or [z3.BoolVal(False)])
 
     def model(self, *constraints):
         s = z3.Solver()
@@ -128,6 +135,7 @@ class Gate:
                     "inputs": self.read(m),
                     "fires": fired,
                     "refused": any(effect[i] == "refuse" for i in fired),
+                    "held": any(effect[i] == "hold" for i in fired),
                     "alerts": sum(1 for i in fired if effect[i] == "alert"),
                 }
                 if case not in out:

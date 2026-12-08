@@ -295,3 +295,30 @@ Not pushed: the pre-push rule forbids an ordinary push on FAIL. Waiting on Loren
   - The coverage review table scrolls sideways at 375px.
   - `?charter=bank` shows credit-union words before hydration.
   - The rail highlights Customer Services on a business record.
+
+## 2026-12-08 — Staff sign-in and the console gaps from the TFE scenarios (K1, K2, K3, K5, K6, K7, K10)
+
+Lorenzo asked to implement the seven console-only gaps the TFE scenario walk found. Built in the worktree
+`cassandra-platform-wt/console-gaps` (on origin/main 34b4d88 plus the uncommitted wire-hold and scenario work).
+Not committed or pushed.
+
+- **K5 staff sign-in.** `src/middleware.js` closes every page and API route to anyone not signed in (pages go to
+  `/login`, APIs answer 401). Seats in `src/lib/seats.js`: TFE analyst, TFE compliance (core actor pynthia_ops),
+  bank reviewer, bank BSA officer (cu_admin). Each person has their own core token, so staff actions reach the core
+  as that person. Roster in the server env `CONSOLE_STAFF`, managed by `node ui/scripts/staff.mjs`; session cookie
+  signed with `CONSOLE_SESSION_SECRET` (12 hours). Reads still use the server's `CORE_API_KEY`. The fixed
+  "Sarah Thompson, Teller" is gone: the sidebar shows the signed-in person, with Sign out.
+- **K3 held-wire decisions.** `/wires/[id]` shows the wire and, when held, the limit exception with a recommend
+  control (TFE seats) or a decide control (bank seats), sent through `pages/api/staff/wire-review.js` and
+  `wire-decision.js` (paths pinned in `lib/coreWrite.js`). The core enforces the actor types and that the
+  recommender cannot decide.
+- **K1 wires.** Account page "Wires sent", record Activity tab "Wires" (with the total sent), wire page. Core:
+  `GET /wire-transfers` gained `account_id` and `in_review` filters and returns `account_id` and `limit_exception`;
+  marked `x-ui-surface`. Edge function deployed to the demo core with Lorenzo's OK (2026-12-08).
+- **K2 queue.** Approvals now opens with "Wires held over the daily limit": client, payee, amount, why held, next step.
+- **K6** record panel "Identity and sanctions checks": provider, result, OFAC result, time, every check.
+- **K7** record panel "Records export" (TFE seats; purpose required) calling `POST /members/{id}/records/export`.
+- **K10** Business search and header search read the book fresh once when the cached copy finds nothing.
+- Test logins: four labelled `dev+e2e-console-<seat>@cassandralabs.org` accounts (`staff.mjs add --test`),
+  passwords in untracked `ui/.env.e2e`. Deploying to Vercel needs `CONSOLE_STAFF` and `CONSOLE_SESSION_SECRET`
+  set there first (DEPLOY.md), or nobody can sign in.

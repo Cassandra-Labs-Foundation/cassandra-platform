@@ -7,7 +7,7 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:3aff55fae7acd924bf6d63e7b6f3591d15bc4d7d1289bdc3be3a56b8ed47e6ed";
+export const GATE_RULE_SET = "sha256:ed60fe7d57a4c8f67fabdf16a716a7a7430bd57bb86f32d2485d9e5ccb82ca02";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
@@ -17,11 +17,12 @@ export const MONEY_MOVEMENT = {
     /** the $10,000 line above which a movement, or a day of movements, is brought to the BSA Officer (cents) */
     reporting_line: 1000000,
   },
-  order: ["safe_mode", "sanctions_hold", "freeze", "daily_limit", "large_movement", "outbound_structuring", "inbound_structuring", "enough_money"],
+  order: ["safe_mode", "sanctions_hold", "freeze", "daily_limit_review", "daily_limit", "large_movement", "outbound_structuring", "inbound_structuring", "enough_money"],
   effect: {
     safe_mode: "refuse",
     sanctions_hold: "refuse",
     freeze: "refuse",
+    daily_limit_review: "hold",
     daily_limit: "refuse",
     large_movement: "alert",
     outbound_structuring: "alert",
@@ -32,6 +33,7 @@ export const MONEY_MOVEMENT = {
     safe_mode: ["RS-03"],
     sanctions_hold: ["CG-OFAC-01"],
     freeze: ["RS-05", "RS-04"],
+    daily_limit_review: ["CG-VEL-01"],
     daily_limit: ["CG-VEL-01"],
     large_movement: ["CG-LGTXN-01"],
     outbound_structuring: ["CG-STR-02"],
@@ -45,8 +47,10 @@ export const MONEY_MOVEMENT = {
     sanctions_hold: (i: { ofac_hold: boolean }): boolean => i.ofac_hold,
     /** Freeze: frozen -> refuse */
     freeze: (i: { frozen: boolean }): boolean => i.frozen,
-    /** Daily sending limit: prior_out + amount > daily_outbound_limit -> refuse */
-    daily_limit: (i: { prior_out: number; amount: number }): boolean => ((i.prior_out + i.amount) > 2500000),
+    /** Daily sending limit, held for review: reviewable and not limit_exception and prior_out + amount > daily_outbound_limit -> hold */
+    daily_limit_review: (i: { reviewable: boolean; limit_exception: boolean; prior_out: number; amount: number }): boolean => (i.reviewable && !(i.limit_exception) && ((i.prior_out + i.amount) > 2500000)),
+    /** Daily sending limit: not reviewable and prior_out + amount > daily_outbound_limit -> refuse */
+    daily_limit: (i: { reviewable: boolean; prior_out: number; amount: number }): boolean => (!(i.reviewable) && ((i.prior_out + i.amount) > 2500000)),
     /** Large movement: amount > reporting_line -> alert */
     large_movement: (i: { amount: number }): boolean => (i.amount > 1000000),
     /** Outbound structuring: amount <= reporting_line and prior_out + amount > reporting_line -> alert */

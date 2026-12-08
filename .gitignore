@@ -2,6 +2,8 @@
 .cache/
 .fuse_hidden*
 .env.local
+# console walk test logins (ui/scripts/staff.mjs add --test)
+.env.e2e
 __pycache__/
 *.pyc
 analytics/core.duckdb

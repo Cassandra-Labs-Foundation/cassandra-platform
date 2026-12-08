@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 771,
+    "total": 773,
     "inputs": {
       "core_api_resources": 67,
-      "endpoints": 373,
+      "endpoints": 375,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -4313,6 +4313,38 @@
         "method": "POST",
         "path": "/payments/wire/{id}/confirm",
         "operation": "post_wire_confirm"
+      }
+    },
+    {
+      "target_id": "contract:POST:/payments/wire/{id}/limit-exception",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payments/wire/{id}/limit-exception",
+      "payload": {
+        "method": "POST",
+        "path": "/payments/wire/{id}/limit-exception",
+        "operation": "post_wire_limit_exception"
+      }
+    },
+    {
+      "target_id": "contract:POST:/payments/wire/{id}/limit-exception/decision",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payments/wire/{id}/limit-exception/decision",
+      "payload": {
+        "method": "POST",
+        "path": "/payments/wire/{id}/limit-exception/decision",
+        "operation": "post_wire_limit_exception_decision"
       }
     },
     {
@@ -19011,6 +19043,7 @@
         "kind": "banking-core",
         "states": [
           "pending_approval",
+          "in_review",
           "submitted",
           "completed",
           "return_requested",

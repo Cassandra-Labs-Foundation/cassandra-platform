@@ -14,8 +14,12 @@
 //                            cannot be cleared away by approving everything.
 //
 // The point of the middle list is the connection: the dashboard says a control
-// fired; this says what it fired ON and lets you go look. Read-only — approving
-// or clearing is a write, recorded through the core, not from here.
+// fired; this says what it fired ON and lets you go look.
+//
+// Above them, the one queue staff act on here: wires held over the daily
+// limit (PAY-3), each with the client, the amount, why it was held and the
+// next step. The decisions are made on the wire's page (pages/wires/[id].jsx),
+// as the signed-in person.
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -25,8 +29,10 @@ import {
 import MainLayout from '../components/layout/MainLayout';
 import {
   APPROVALS_CAP, GATE_FLAG_DECISIONS,
-  fetchPendingApprovals, fetchComplianceFlags, formatCents, formatWhen,
+  fetchAccountHolders, fetchPendingApprovals, fetchComplianceFlags, fetchWires, formatCents, formatWhen,
 } from '../lib/api';
+import { beneficiaryName, heldReason } from '../components/wires/WireParts';
+import { useSession } from '../lib/context/SessionContext';
 import {
   CONTROL_LABEL, controlCodeFromBasis, dashboardControlUrl, dashboardHomeUrl, subjectHref,
   reportsUrlForControl,
@@ -85,6 +91,98 @@ function SubjectCell({ subjectRef }) {
       {subjectRef}
       <ArrowUpRight size={12} className="shrink-0 opacity-70" />
     </Link>
+  );
+}
+
+
+/** Wires held over the daily limit, waiting for TFE then the bank. */
+function HeldWires() {
+  const { can } = useSession();
+  const [rows, setRows] = useState(null);
+  const [holders, setHolders] = useState({});
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    fetchWires({ status: 'in_review' })
+      .then(async (wires) => {
+        if (cancelled) return;
+        // Oldest first: a work queue is cleared in arrival order.
+        setRows([...wires].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))));
+        const h = await fetchAccountHolders(wires.map((w) => w.account_id)).catch(() => ({}));
+        if (!cancelled) setHolders(h);
+      })
+      .catch((err) => { if (!cancelled) setError(err.message); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const nextStep = (w) => {
+    const ex = w.limit_exception ?? {};
+    if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
+    return {
+      text: `TFE recommends ${ex.recommendation}; needs the bank's decision`,
+      mine: can('wire.decide'),
+      action: 'Decide',
+    };
+  };
+
+  return (
+    <section className="mb-8" aria-labelledby="held-wires">
+      <div className="flex items-center justify-between mb-1">
+        <h2 id="held-wires" className="text-lg font-semibold flex items-center">
+          <PauseCircle size={18} className="mr-2 text-amber-600" />
+          Wires held over the daily limit
+        </h2>
+        <span className="text-sm text-slate-500">{rows ? rows.length : '…'} waiting</span>
+      </div>
+      <p className="text-sm text-slate-500 mb-4">
+        A TFE analyst recommends release or decline, then the bank decides. Approved wires still need the client&rsquo;s second approver.
+      </p>
+      {error ? (
+        <div className="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-700">Could not load held wires: {error}</div>
+      ) : rows === null ? (
+        <div className="p-6 text-center bg-white rounded-lg border border-slate-200 text-slate-500">Loading held wires…</div>
+      ) : rows.length === 0 ? (
+        <div className="p-6 text-center bg-white rounded-lg border border-slate-200 text-slate-500">No wire is waiting for a limit exception.</div>
+      ) : (
+        <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left text-slate-500">
+              <tr>
+                <th className="px-4 py-2 font-medium">Client</th>
+                <th className="px-4 py-2 font-medium">Payee</th>
+                <th className="px-4 py-2 font-medium text-right">Amount</th>
+                <th className="px-4 py-2 font-medium">Why held</th>
+                <th className="px-4 py-2 font-medium">Next step</th>
+                <th className="px-4 py-2 font-medium"><span className="sr-only">Open</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((w) => {
+                const holder = holders[w.account_id];
+                const step = nextStep(w);
+                return (
+                  <tr key={w.id} className="align-top" data-wire-id={w.id}>
+                    <td className="px-4 py-3">
+                      {holder ? <Link href={`/members/${holder.entityId}`} className="font-medium text-blue-600 hover:underline">{holder.name}</Link> : <span className="text-slate-500">Holder not linked</span>}
+                      <div className="font-mono text-xs text-slate-400">{w.id}</div>
+                    </td>
+                    <td className="px-4 py-3">{beneficiaryName(w)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-medium">{formatCents(w.amount_cents)}</td>
+                    <td className="px-4 py-3">{heldReason(w)}<div className="text-xs text-slate-500">Held {formatWhen(w.created_at)}</div></td>
+                    <td className="px-4 py-3">{step.text}</td>
+                    <td className="px-4 py-3 text-right">
+                      <Link href={`/wires/${w.id}`} className={`inline-flex rounded-lg px-3 py-1.5 text-sm font-medium ${step.mine ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+                        {step.mine ? step.action : 'Open'}
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -200,6 +298,9 @@ export default function Approvals() {
           <Link href="/approvals" className="text-indigo-600 hover:underline shrink-0">Clear</Link>
         </div>
       )}
+
+      {/* Read on its own, so a slow approvals read does not hide it. */}
+      <HeldWires />
 
       {isLoading ? (
         <div className="p-6 text-center bg-white rounded-lg border border-slate-200">

@@ -4,9 +4,9 @@
 // views — Overview (what needs attention, identity, ownership, who can act,
 // insurance coverage), Accounts, and Activity.
 //
-// Read-only, like everything the browser reaches: the proxy in pages/api/core/
-// forwards GETs against an allowlist and nothing else, so there is no edit
-// control here.
+// Reads go through the proxy in pages/api/core/ (GETs against an allowlist).
+// The one control here is the records export, a staff action sent as the
+// signed-in person (pages/api/staff/record-export.js).
 //
 // What the core does not hold is said in words, never filled in:
 //   - who may act for a business, trust or joint customer (signers, authorized
@@ -23,8 +23,10 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { CoverageCard, TabRow } from '../../components/coverage/CoverageParts';
-import { AttentionList, Banner, Field, LoadingPanel, Panel, Pill, StatTile } from '../../components/ui/Console';
-import { fetchEntityNames, fetchMemberProfile, formatCents, formatWhen } from '../../lib/api';
+import { AttentionList, Banner, Field, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../../components/ui/Console';
+import { exportRecords, fetchEntityNames, fetchMemberProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
+import { WireTable } from '../../components/wires/WireParts';
+import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
 import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase } from '../../lib/attention';
 import { useCharter } from '../../lib/context/CharterContext';
@@ -65,6 +67,92 @@ const initials = (name = '') =>
 const shortAcct = (id) => (id ?? '').replace(/^acct_/, '').slice(0, 8);
 
 const TRANSFER_TONE = { completed: 'good', rejected: 'bad', pending: 'warn', returned: 'muted', canceled: 'muted' };
+const OFAC_TEXT = { clear: 'No sanctions match', hit: 'Possible sanctions match' };
+const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied' };
+
+/** Every identity check on file: who ran it, the result, the OFAC screen, when. */
+function VerificationPanel({ rows }) {
+  return (
+    <Panel title="Identity and sanctions checks" meta={`${rows.length} ${rows.length === 1 ? 'check' : 'checks'} on file, newest first`}>
+      {rows.length === 0 ? (
+        <p className="px-5 py-4 text-sm text-ink-muted">No identity check is on file.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {rows.map((v) => (
+            <li key={v.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
+              <div className="min-w-0">
+                <div className="font-medium">
+                  {VERIFY_TEXT[v.status] ?? v.status ?? 'Result not recorded'}
+                  <span className="font-normal text-ink-muted">{v.provider ? ` · ${v.provider}` : ''}{v.method ? ` · ${v.method}` : ''}</span>
+                </div>
+                <div className={v.ofac_result === 'hit' ? 'text-rose-700' : 'text-ink-muted'}>
+                  OFAC: {OFAC_TEXT[v.ofac_result] ?? (v.ofac_result ? v.ofac_result : 'not recorded')}
+                </div>
+              </div>
+              <div className="whitespace-nowrap text-ink-muted">Checked {v.created_at ? new Date(v.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'at an unrecorded time'}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * Export this client's records with a stated purpose (core: POST
+ * /members/{id}/records/export). Staff seats that may export see the control;
+ * the core records who ran it and why.
+ */
+function RecordExport({ entityId }) {
+  const { can } = useSession();
+  const [purpose, setPurpose] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null);
+  const [error, setError] = useState('');
+  const allowed = can('records.export');
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const r = await exportRecords(entityId, purpose);
+      setDone({ id: r?.data?.id ?? null, purpose, at: new Date().toISOString() });
+      setPurpose('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel title="Records export" meta="A copy of this record for an examiner or the bank, with the reason kept">
+      <div className="space-y-3 px-5 py-4 text-sm">
+        {allowed ? (
+          <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+            <label className="min-w-64 flex-1">
+              <span className="text-ink-muted">Purpose</span>
+              <input value={purpose} onChange={(e) => setPurpose(e.target.value)} required placeholder="e.g. Bank exam request, December 2026" className="mt-1 w-full rounded-lg border border-line px-3 py-2" />
+            </label>
+            <button type="submit" disabled={busy || !purpose.trim()} className={buttonClass.secondary}>
+              {busy ? 'Exporting…' : 'Export records'}
+            </button>
+          </form>
+        ) : (
+          <p className="text-ink-muted">TFE staff run exports. Your seat can see them but not run one.</p>
+        )}
+        {error && <p className="text-rose-700" role="alert">{error}</p>}
+        {done && (
+          <p className="text-emerald-700" role="status">
+            Export recorded{done.id ? <> as <span className="font-mono">{done.id}</span></> : null} · {formatWhen(done.at)} · purpose: {done.purpose}
+          </p>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 const VIEWS = ['overview', 'accounts', 'activity'];
 
 export default function CustomerRecord() {
@@ -247,7 +335,7 @@ export default function CustomerRecord() {
             tabs={[
               { id: 'overview', label: 'Overview' },
               { id: 'accounts', label: 'Accounts', count: profile.accountsError ? '—' : profile.accounts.length },
-              { id: 'activity', label: 'Activity', count: transfers.length },
+              { id: 'activity', label: 'Activity', count: transfers.length + (profile.wires?.length ?? 0) },
             ]}
             value={view}
             onChange={setView}
@@ -323,10 +411,14 @@ export default function CustomerRecord() {
                 </div>
               </div>
 
+              <VerificationPanel rows={profile.verifications ?? []} />
+
               <CoverageCard summary={coverage} entityType={entity.type} />
 
+              <RecordExport entityId={entity.id} />
+
               <p className="text-xs text-ink-muted">
-                Record reference <span className="font-mono">{entity.id}</span> · read-only · synthetic demo data
+                Record reference <span className="font-mono">{entity.id}</span> · synthetic demo data
               </p>
             </div>
           )}
@@ -368,6 +460,21 @@ export default function CustomerRecord() {
               )}
               {profile.accountsTruncated && (
                 <Banner tone="warn" className="m-4">The account list was cut short, so it may be incomplete.</Banner>
+              )}
+            </Panel>
+          )}
+
+          {view === 'activity' && (
+            <Panel
+              title="Wires"
+              meta={profile.wiresError ? null : `${profile.wires.length} ${profile.wires.length === 1 ? 'wire' : 'wires'} sent · ${formatCents(profile.wires.filter((w) => w.status === 'completed').reduce((t, w) => t + Number(w.amount_cents || 0), 0))} sent in all`}
+            >
+              {profile.wiresError ? (
+                <p className="px-5 py-4 text-sm text-rose-700">Could not read the wires: {profile.wiresError}</p>
+              ) : profile.wires.length === 0 ? (
+                <p className="px-5 py-4 text-sm text-ink-muted">No wires sent from this {terms.customer}&rsquo;s accounts.</p>
+              ) : (
+                <WireTable wires={profile.wires} />
               )}
             </Panel>
           )}

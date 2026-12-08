@@ -9,13 +9,16 @@
 // an account id lands here rather than nowhere.
 //
 // Read-only, like everything the browser reaches; see pages/api/core/.
+// Wires (from GET /wire-transfers?account_id=) have their own section: they
+// are a separate core table, and the transfer list never showed them.
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { ArrowLeft, CreditCard, User, ArrowRightLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { useCharter } from '../../lib/context/CharterContext';
-import { fetchAccountProfile, formatCents, formatWhen } from '../../lib/api';
+import { fetchAccountProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
+import { WireTable } from '../../components/wires/WireParts';
 
 const STATUS_STYLE = {
   open: 'bg-green-100 text-green-800',
@@ -42,6 +45,10 @@ export default function AccountDetail() {
   const { id } = router.query;
 
   const [profile, setProfile] = useState(null);
+  // Wires live in their own core table, not in /transfers; read apart so a
+  // failure here does not hide the account.
+  const [wires, setWires] = useState(null);
+  const [wireError, setWireError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -53,6 +60,12 @@ export default function AccountDetail() {
     let cancelled = false;
     setIsLoading(true);
     setError('');
+
+    setWires(null);
+    setWireError('');
+    fetchWires({ accountId: id })
+      .then((rows) => { if (!cancelled) setWires(rows); })
+      .catch((err) => { if (!cancelled) setWireError(err.message); });
 
     fetchAccountProfile(id)
       .then((result) => {
@@ -150,6 +163,27 @@ export default function AccountDetail() {
                 core. That is a data condition, not a display gap: the core offers no write to
                 link an existing account to a {terms.customer} after creation.
               </p>
+            )}
+          </div>
+
+          {/* Wires */}
+          <div className="bg-white rounded-lg border border-slate-200">
+            <div className="p-6 pb-3">
+              <h2 className="text-lg font-semibold flex items-center">
+                <ArrowRightLeft size={18} className="mr-2 text-slate-400" />
+                Wires sent
+                <span className="ml-2 text-sm font-normal text-slate-500">{wires ? wires.length : '…'}</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">Newest first. Open a wire for its approvals and any limit exception.</p>
+            </div>
+            {wireError ? (
+              <p className="px-6 pb-6 text-sm text-rose-700">Could not read the wires: {wireError}</p>
+            ) : !wires ? (
+              <p className="px-6 pb-6 text-sm text-slate-500">Loading wires…</p>
+            ) : wires.length === 0 ? (
+              <p className="px-6 pb-6 text-sm text-slate-500">No wires sent from this account.</p>
+            ) : (
+              <WireTable wires={wires} />
             )}
           </div>
 

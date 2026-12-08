@@ -33,6 +33,7 @@ import { DUAL_CONTROL_STATUSES, openApproval, wireDualControl } from "./eps.ts";
 import { provenanceFor } from "./bsa.ts";
 import { startRetentionFor } from "./retention.ts";
 import { type PartnerContext } from "./auth.ts";
+import { MONEY_MOVEMENT } from "./gate_rules.gen.ts";
 
 // Outbound wires leave the customer balance for the Fed settlement rail. Blnk
 // auto-creates `@`-prefixed external balances on first reference, so there is
@@ -64,6 +65,10 @@ const WIRE_RESOURCE = (id: string): GateResource => ({
   id,
   label: "outbound wire",
   rejectedStatus: "rejected",
+  // A wire is the one rail that can wait for a person: over the daily limit it
+  // is parked here for a limit exception instead of refused (x-gates
+  // money_movement.daily_limit_review).
+  heldStatus: "in_review",
 });
 
 export interface WireRow {
@@ -239,22 +244,104 @@ export async function postWirePrepare(
   // A wire has no destination account row (funds leave for @FedWire), hence null.
   let gate;
   try {
-    gate = await runGate(db, cfg, WIRE_RESOURCE(wireId), account as AccountRow, null, amount, ctx);
+    gate = await runGate(db, cfg, WIRE_RESOURCE(wireId), account as AccountRow, null, amount, ctx, { reviewable: true });
   } catch (err) {
     return internalErrorResponse(requestId, err);
+  }
+  if (gate.blocked && gate.held) {
+    // Over the daily limit: parked for a limit exception. Nothing is held in
+    // the ledger and no approval record opens yet; both happen if the bank
+    // approves (postWireLimitExceptionDecision). The record exists from now,
+    // so its retention clock starts now.
+    await emitWireEvent(db, wireId, "held", "wire_transfer.held", {
+      amount_cents: amount,
+      reason: "daily_outbound_limit",
+      limit_cents: MONEY_MOVEMENT.limits.daily_outbound_limit,
+      created_by: ctx.tokenId,
+    }, ctx);
+    try {
+      await startRetentionFor(db, "wire_transfer", wireId, new Date(), "core", ctx);
+    } catch (e) {
+      console.error(`wire retention clock failed for ${wireId}: ${e}`);
+    }
+    const { data: held, error: heldErr } = await db.schema("core").from("wire_transfer")
+      .select("id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
+      .eq("id", wireId).single();
+    if (heldErr) return internalErrorResponse(requestId, heldErr);
+    const heldBody = {
+      ...wireResponse(held as WireRow, [{ control_id: "CG-VEL-01", decision: "hold" }]),
+      review: { reason: "daily_outbound_limit", detail: gate.body.detail },
+    };
+    await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 201, heldBody);
+    return jsonResponse(heldBody, 201, requestId);
   }
   if (gate.blocked) {
     await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, gate.status, gate.body);
     return jsonResponse(gate.body, gate.status, requestId);
   }
 
+  const submitted = await submitWire(db, cfg, wireId, account as AccountRow, amount, purposeText, ctx, requestId);
+  if (submitted instanceof Response) return submitted;
+
+  // BSA-21: wire transfer records retain 5 years from when the record was made.
+  try {
+    await startRetentionFor(db, "wire_transfer", wireId, new Date(), "core", ctx);
+  } catch (e) {
+    console.error(`wire retention clock failed for ${wireId}: ${e}`);
+  }
+
+  const responseBody = wireResponse(submitted, gate.controlResults);
+  await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 201, responseBody);
+  return jsonResponse(responseBody, 201, requestId);
+}
+
+/** Best-effort deterministic wire event, like the other wire evidence writes. */
+async function emitWireEvent(
+  db: SupabaseClient,
+  wireId: string,
+  suffix: string,
+  code: string,
+  payload: Record<string, unknown>,
+  ctx: PartnerContext,
+): Promise<void> {
+  try {
+    const { error } = await db.schema("core").from("event").upsert({
+      id: `evt_${wireId}_${suffix}`,
+      code,
+      resource_type: "wire_transfer",
+      resource_id: `wire_transfer:${wireId}`,
+      payload,
+      provenance: provenanceFor("core", ctx),
+    }, { onConflict: "id", ignoreDuplicates: true });
+    if (error) console.error(`${code} event failed for ${wireId}: ${error.message}`);
+  } catch (evtErr) {
+    console.error(`${code} event failed for ${wireId}: ${evtErr}`);
+  }
+}
+
+/**
+ * The second half of prepare, once the gate has let the wire through: hold the
+ * funds inflight in Blnk, mark the row submitted, and open the maker-checker
+ * record. Shared by prepare and by a bank-approved limit exception, so a held
+ * wire re-enters exactly the path an under-limit wire takes.
+ */
+async function submitWire(
+  db: SupabaseClient,
+  cfg: BlnkConfig,
+  wireId: string,
+  account: AccountRow,
+  amount: number,
+  purposeText: string | null,
+  ctx: PartnerContext,
+  requestId: string,
+): Promise<WireRow | Response> {
   let mirror;
   try {
     const result = await recordTransaction(cfg, {
       coreResource: { table: "wire_transfer", id: wireId },
       amountCents: amount,
       currency: CURRENCY,
-      source: account.blnk_balance_id,
+      source: account.blnk_balance_id!,
       destination: FEDWIRE_BALANCE,
       description: purposeText ?? "outbound wire",
       inflight: true,
@@ -282,11 +369,14 @@ export async function postWirePrepare(
 
   // The maker-checker record. Opened here rather than at confirm so the
   // originator is captured at the moment they originated, not inferred later.
+  // For a wire released by a limit exception the originator is still whoever
+  // prepared it (created_by), not the bank officer who decided the exception.
+  const createdBy = String((updated as Record<string, unknown>).created_by ?? ctx.tokenId);
   try {
     await openApproval(db, {
       resourceType: "wire_transfer",
       resourceId: wireId,
-      createdBy: ctx.tokenId,
+      createdBy,
       decision: wireDualControl(),
       ctx,
     });
@@ -295,33 +385,13 @@ export async function postWirePrepare(
   }
 
   // EPS-06's second declared trigger, same reasoning as ach_transfer.created.
-  try {
-    await db.schema("core").from("event").upsert({
-      id: `evt_${wireId}_submitted`,
-      code: "wire_transfer.submitted",
-      resource_type: "wire_transfer",
-      resource_id: `wire_transfer:${wireId}`,
-      payload: {
-        amount_cents: amount,
-        dual_control_status: "required",
-        created_by: ctx.tokenId,
-      },
-      provenance: provenanceFor("core", ctx),
-    }, { onConflict: "id", ignoreDuplicates: true });
-  } catch (evtErr) {
-    console.error(`wire_transfer.submitted event failed for ${wireId}: ${evtErr}`);
-  }
+  await emitWireEvent(db, wireId, "submitted", "wire_transfer.submitted", {
+    amount_cents: amount,
+    dual_control_status: "required",
+    created_by: createdBy,
+  }, ctx);
 
-  // BSA-21: wire transfer records retain 5 years from when the record was made.
-  try {
-    await startRetentionFor(db, "wire_transfer", wireId, new Date(), "core", ctx);
-  } catch (e) {
-    console.error(`wire retention clock failed for ${wireId}: ${e}`);
-  }
-
-  const responseBody = wireResponse(updated as WireRow, gate.controlResults);
-  await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 201, responseBody);
-  return jsonResponse(responseBody, 201, requestId);
+  return updated as WireRow;
 }
 
 /**
@@ -833,10 +903,11 @@ export async function postWireReturnResolve(
  */
 const WIRE_READ_COLS =
   "id, amount, beneficiary, purpose, imad, status, dual_control_status, return_reason, " +
-  "control_results, blnk_transaction_id, blnk_reference, created_at";
+  "control_results, blnk_transaction_id, blnk_reference, originator, created_at";
 
 const WIRE_STATUSES = [
   "pending_approval",
+  "in_review",
   "submitted",
   "completed",
   "return_requested",
@@ -848,7 +919,50 @@ const WIRE_STATUSES = [
 type WireReadRow = WireRow & {
   dual_control_status: string;
   control_results?: { control_id: string; decision: string }[] | null;
+  limit_exception?: Record<string, unknown> | null;
 };
+
+/**
+ * A held wire's limit exception, read back from its two events: the analyst's
+ * recommendation, then the bank's decision (null until each exists). One
+ * query for a whole page of wires. Staff screens show who recommended, who
+ * decided, the limit and the reasons; without this the record existed only in
+ * the event log.
+ */
+async function attachLimitExceptions(db: SupabaseClient, rows: WireReadRow[]): Promise<WireReadRow[]> {
+  if (!rows.length) return rows;
+  const ids = rows.flatMap((r) => [
+    `evt_${r.id}_limit_exception_reviewed`,
+    `evt_${r.id}_limit_exception_decided`,
+  ]);
+  // In batches: a full page is 400 event ids, too long for one request's URL.
+  const byId = new Map<string, Record<string, unknown>>();
+  for (let i = 0; i < ids.length; i += 80) {
+    const { data, error } = await db.schema("core").from("event").select("id, payload").in("id", ids.slice(i, i + 80));
+    if (error) throw new Error(`limit exception lookup: ${error.message}`);
+    for (const e of (data ?? []) as { id: string; payload: Record<string, unknown> }[]) byId.set(e.id, e.payload);
+  }
+  return rows.map((r) => {
+    const review = byId.get(`evt_${r.id}_limit_exception_reviewed`);
+    const decision = byId.get(`evt_${r.id}_limit_exception_decided`);
+    if (!review && !decision && r.status !== "in_review") return { ...r, limit_exception: null };
+    return {
+      ...r,
+      limit_exception: {
+        amount_cents: (review ?? decision)?.amount_cents ?? r.amount,
+        limit_cents: (review ?? decision)?.limit_cents ?? MONEY_MOVEMENT.limits.daily_outbound_limit,
+        recommendation: review?.recommendation ?? null,
+        recommendation_reason: review?.reason ?? null,
+        recommended_by: review?.recommended_by ?? null,
+        recommended_at: review?.recommended_at ?? null,
+        outcome: decision?.outcome ?? null,
+        decision_reason: decision?.reason ?? null,
+        decided_by: decision?.decided_by ?? null,
+        decided_at: decision?.decided_at ?? null,
+      },
+    };
+  });
+}
 
 /**
  * Reuses wireResponse so a wire has ONE shape whether it arrives from a POST
@@ -859,6 +973,8 @@ function wireReadResponse(row: WireReadRow): Record<string, unknown> {
   return {
     ...wireResponse(row, row.control_results ?? []),
     dual_control_status: row.dual_control_status,
+    account_id: (row.originator as { account_id?: string } | null)?.account_id ?? null,
+    limit_exception: row.limit_exception ?? null,
   };
 }
 
@@ -888,6 +1004,7 @@ export async function getWireTransfers(
       message: `must be one of: ${DUAL_CONTROL_STATUSES.join(", ")}`,
     });
   }
+  const accountId = q.get("account_id");
   if (errors.length) return validationError(requestId, errors);
 
   let query = scopeToPartner(
@@ -897,6 +1014,8 @@ export async function getWireTransfers(
     .order("created_at", { ascending: false })
     .limit(limit + 1);
   if (status) query = query.eq("status", status);
+  // The sending account lives in the originator record.
+  if (accountId) query = query.eq("originator->>account_id", accountId);
   if (dualControl) query = query.eq("dual_control_status", dualControl);
   if (after) query = query.lt("created_at", after);
 
@@ -907,8 +1026,14 @@ export async function getWireTransfers(
     (data ?? []) as unknown as Record<string, unknown>[],
     limit,
   );
+  let rows;
+  try {
+    rows = await attachLimitExceptions(db, await attachControlResults(db, page as unknown as WireReadRow[]));
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
   return jsonResponse(
-    pageEnvelope((await attachControlResults(db, page as unknown as WireReadRow[])).map(wireReadResponse), {
+    pageEnvelope(rows.map(wireReadResponse), {
       limit,
       has_more,
       next_after,
@@ -943,6 +1068,217 @@ export async function getWireTransfer(
   ).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "wire_transfer", wireId);
-  const [row] = await attachControlResults(db, [data as unknown as WireReadRow]);
+  let row;
+  try {
+    [row] = await attachLimitExceptions(db, await attachControlResults(db, [data as unknown as WireReadRow]));
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
   return jsonResponse(wireReadResponse(row), 200, requestId);
+}
+
+// ------------------------------------------------------------- limit exceptions
+//
+// A wire over the daily outbound limit is parked `in_review` by the gate
+// (x-gates money_movement.daily_limit_review). Two people outside the client
+// decide it, in order: a TFE analyst reviews it and recommends release or
+// decline, then the bank decides. Approval sends the wire through the gate
+// again with the exception recorded, so the alerts and the funds check still
+// apply, and then into the ordinary two-approver path; the client's own
+// approvals alone can never send it. Both steps are kept as events on the wire
+// (who, when, the limit, the reason).
+
+const LIMIT_SELECT =
+  "id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at";
+
+async function heldWire(db: SupabaseClient, wireId: string, requestId: string, ctx: PartnerContext) {
+  const { data, error } = await scopeToPartner(
+    db.schema("core").from("wire_transfer").select(LIMIT_SELECT).eq("id", wireId),
+    ctx,
+  ).maybeSingle();
+  if (error) return internalErrorResponse(requestId, error);
+  if (!data) return notFoundResponse(requestId, "wire_transfer", wireId);
+  if (data.status !== "in_review") {
+    return apiError(409, "invalid_state", requestId, {
+      title: "Invalid State",
+      detail: `wire_transfer ${wireId} is ${data.status}; only a wire held 'in_review' has a limit exception`,
+    });
+  }
+  return data as WireRow & { created_by: string | null };
+}
+
+async function readEvent(db: SupabaseClient, id: string) {
+  const { data, error } = await db.schema("core").from("event").select("payload, created_at").eq("id", id).maybeSingle();
+  if (error) throw new Error(`event lookup ${id}: ${error.message}`);
+  return data as { payload: Record<string, unknown>; created_at: string } | null;
+}
+
+/** A choice plus its reason. The handlers read the body's fields by name, so the request-shape generator sees them. */
+function choiceWithReason(field: string, value: unknown, reason: unknown, allowed: string[]) {
+  const errors: ValidationErrorItem[] = [];
+  if (typeof value !== "string" || !allowed.includes(value)) {
+    errors.push({ type: "invalid_value", field, message: `must be one of ${allowed.join(", ")}` });
+  }
+  if (!isNonEmptyString(reason)) errors.push({ type: "missing_field", field: "reason", message: "is required" });
+  return { value: value as string, reason: reason as string, errors };
+}
+
+/**
+ * POST /payments/wire/{id}/limit-exception — the TFE analyst's review of a
+ * held wire: a recommendation (release or decline) and the reason. Once only.
+ */
+export async function postWireLimitException(
+  req: Request,
+  wireId: string,
+  db: SupabaseClient,
+  requestId: string,
+  ctx: PartnerContext,
+): Promise<Response> {
+  const body = await parseJsonBody(req);
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const parsed = choiceWithReason("recommendation", b.recommendation, b.reason, ["release", "decline"]);
+  if (parsed.errors.length) return validationError(requestId, parsed.errors);
+  const wire = await heldWire(db, wireId, requestId, ctx);
+  if (wire instanceof Response) return wire;
+  try {
+    if (await readEvent(db, `evt_${wireId}_limit_exception_reviewed`)) {
+      return apiError(409, "already_reviewed", requestId, {
+        title: "Already Reviewed",
+        detail: `wire_transfer ${wireId} already has an analyst recommendation; the bank decides next`,
+      });
+    }
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  const recommendedAt = new Date().toISOString();
+  const record = {
+    wire_id: wireId,
+    recommendation: parsed.value,
+    reason: parsed.reason,
+    recommended_by: ctx.tokenId,
+    recommended_at: recommendedAt,
+    amount_cents: wire.amount,
+    limit_cents: MONEY_MOVEMENT.limits.daily_outbound_limit,
+  };
+  const { error } = await db.schema("core").from("event").insert({
+    id: `evt_${wireId}_limit_exception_reviewed`,
+    code: "wire_transfer.limit_exception.reviewed",
+    resource_type: "wire_transfer",
+    resource_id: `wire_transfer:${wireId}`,
+    payload: record,
+    provenance: provenanceFor("core", ctx),
+  });
+  if (error) return internalErrorResponse(requestId, error);
+  return jsonResponse(record, 201, requestId);
+}
+
+/**
+ * POST /payments/wire/{id}/limit-exception/decision — the bank's decision on a
+ * held wire, after the analyst's recommendation. Decline rejects the wire.
+ * Approve runs the gate again with the exception and, if it passes, submits
+ * the wire for the client's second approver exactly as an under-limit wire.
+ */
+export async function postWireLimitExceptionDecision(
+  req: Request,
+  wireId: string,
+  db: SupabaseClient,
+  cfg: BlnkConfig,
+  requestId: string,
+  ctx: PartnerContext,
+): Promise<Response> {
+  const body = await parseJsonBody(req);
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const parsed = choiceWithReason("outcome", b.outcome, b.reason, ["approve", "decline"]);
+  if (parsed.errors.length) return validationError(requestId, parsed.errors);
+  const wire = await heldWire(db, wireId, requestId, ctx);
+  if (wire instanceof Response) return wire;
+
+  let review;
+  try {
+    review = await readEvent(db, `evt_${wireId}_limit_exception_reviewed`);
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  if (!review) {
+    return apiError(409, "review_required", requestId, {
+      title: "Review Required",
+      detail: `wire_transfer ${wireId} needs a TFE analyst's recommendation ` +
+        `(POST /payments/wire/${wireId}/limit-exception) before the bank decides`,
+    });
+  }
+  if (review.payload.recommended_by === ctx.tokenId) {
+    return apiError(409, "dual_control_violation", requestId, {
+      title: "Dual Control Violation",
+      detail: "the bank's decision must come from someone other than the analyst who recommended it",
+    });
+  }
+
+  const decision = {
+    wire_id: wireId,
+    outcome: parsed.value,
+    reason: parsed.reason,
+    decided_by: ctx.tokenId,
+    decided_at: new Date().toISOString(),
+    recommended_by: review.payload.recommended_by,
+    recommendation: review.payload.recommendation,
+    amount_cents: wire.amount,
+    limit_cents: MONEY_MOVEMENT.limits.daily_outbound_limit,
+  };
+  const { error: evtErr } = await db.schema("core").from("event").insert({
+    id: `evt_${wireId}_limit_exception_decided`,
+    code: "wire_transfer.limit_exception.decided",
+    resource_type: "wire_transfer",
+    resource_id: `wire_transfer:${wireId}`,
+    payload: decision,
+    provenance: provenanceFor("core", ctx),
+  });
+  if (evtErr) {
+    if ((evtErr as { code?: string }).code === "23505") {
+      return apiError(409, "already_decided", requestId, {
+        title: "Already Decided",
+        detail: `the bank already decided the limit exception for wire_transfer ${wireId}`,
+      });
+    }
+    return internalErrorResponse(requestId, evtErr);
+  }
+
+  if (parsed.value === "decline") {
+    const { data: rejected, error } = await db.schema("core").from("wire_transfer")
+      .update({ status: "rejected" }).eq("id", wireId).eq("status", "in_review")
+      .select(LIMIT_SELECT).single();
+    if (error) return internalErrorResponse(requestId, error);
+    return jsonResponse({ ...wireResponse(rejected as WireRow), limit_exception: decision }, 200, requestId);
+  }
+
+  const accountId = (wire.originator as { account_id?: string } | null)?.account_id;
+  const { data: account, error: acctErr } = await db.schema("core").from("account")
+    .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+    .eq("id", accountId ?? "").maybeSingle();
+  if (acctErr) return internalErrorResponse(requestId, acctErr);
+  if (!account) return notFoundResponse(requestId, "account", accountId ?? "");
+
+  // Back to pending_approval while the gate runs again, so the velocity sum
+  // sees the same state it sees for any wire being prepared.
+  const { error: pendErr } = await db.schema("core").from("wire_transfer")
+    .update({ status: "pending_approval" }).eq("id", wireId).eq("status", "in_review");
+  if (pendErr) return internalErrorResponse(requestId, pendErr);
+
+  let gate;
+  try {
+    gate = await runGate(db, cfg, WIRE_RESOURCE(wireId), account as AccountRow, null, wire.amount, ctx, {
+      reviewable: true,
+      limitException: true,
+    });
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  if (gate.blocked) return jsonResponse({ ...gate.body, limit_exception: decision }, gate.status, requestId);
+
+  const submitted = await submitWire(db, cfg, wireId, account as AccountRow, wire.amount, wire.purpose, ctx, requestId);
+  if (submitted instanceof Response) return submitted;
+  return jsonResponse(
+    { ...wireResponse(submitted, gate.controlResults), limit_exception: decision },
+    200,
+    requestId,
+  );
 }
