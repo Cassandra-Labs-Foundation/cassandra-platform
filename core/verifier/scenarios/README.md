@@ -42,14 +42,14 @@ Control IDs are from Steff's framework v0.6 (2026-12-07).
 
 ## Result of the live run
 
-Latest (2026-12-08 evening, demo core `jynsipdvrgqdkeqrlzcv`, console = a local production build of the console-gaps worktree at http://localhost:3104, not yet on Vercel): **core 107 checks, 53 pass (7 only through a stand-in), 54 gap; console 52 checks, 27 pass, 25 gap.** By gap: **3 core gaps, 0 console gaps, 14 both** ([GAPS.md](GAPS.md)).
+Latest (2026-12-08 evening, demo core `jynsipdvrgqdkeqrlzcv`, console = a local production build of the console-gaps worktree at http://localhost:3104, not yet on Vercel): **core 107 checks, 53 pass (7 only through a stand-in), 54 gap; console 51 checks, 25 pass, 26 gap.** By gap: **3 core gaps, 0 console gaps, 15 both** ([GAPS.md](GAPS.md)).
 
 | Scenario | Core checks | Core pass | Console checks | Console pass |
 |---|---|---|---|---|
 | 1 Bright Labs | 50 | 29 (4 stand-in) | 28 | 18 |
 | 2 Cedar Health | 23 | 10 (1 stand-in) | 11 | 2 |
 | 3 Sweep (post-pilot) | 15 | 5 (2 stand-in) | 4 | 2 |
-| 4 Harbor | 19 | 9 | 9 | 5 |
+| 4 Harbor | 19 | 9 | 8 | 3 |
 
 Six of the seven console-only gaps (K1, K2, K3, K5, K6, K10) were built on 2026-12-08 and their checks pass: wires show on the account, the client's activity and their own page, with the limit exception; the Approvals queue names the client, payee, amount and reason for each held wire; the TFE analyst recommends and the bank seat decides from the wire page (the core refuses the recommender as decider); staff sign in, one login per person with their own core token; the record shows the OFAC result and check time; and the search re-reads the book once when it finds nothing. K7 (record export) was built too, then held back during the pre-push review: the core endpoint it called writes a `record.bulk_export.completed` event with no file, which would tell an auditor an export happened. It returns once the core produces the export (G14), so it now counts as a **both** gap. What is left on the console side needs core work too (the **both** list).
 
