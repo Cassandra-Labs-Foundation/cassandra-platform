@@ -14,7 +14,7 @@
 // labelled an estimate, and the page says what it could not count (closed
 // accounts that still hold money, accounts with no depositor) before anyone
 // reads the totals. ?review=<entity id> opens one depositor's working.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Search } from 'lucide-react';
@@ -203,8 +203,17 @@ export default function Coverage() {
     setQuery('');
     setFilter((f) => ((FILTERS.find((x) => x.id === f) ?? FILTERS[0]).test(reviewed) ? f : 'all'));
     setOpenIds((s) => new Set(s).add(reviewed.entity.id));
-    document.getElementById(`depositor-${reviewed.entity.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [reviewed]);
+
+  // Scroll once the card exists: switching to its tab mounts it a render later.
+  const scrolledTo = useRef(null);
+  useEffect(() => {
+    if (!reviewed || scrolledTo.current === reviewed.entity.id) return;
+    const el = document.getElementById(`depositor-${reviewed.entity.id}`);
+    if (!el) return;
+    scrolledTo.current = reviewed.entity.id;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [reviewed, rows]);
 
   const toggle = (id) => {
     const opening = !openIds.has(id);

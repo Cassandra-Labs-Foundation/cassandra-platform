@@ -519,6 +519,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
           <p>
             Sources: figures marked &ldquo;Source: core&rdquo; are read from the core
             {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}; everything else is keyed in this browser. The
+            PDF does not mark which figures came from the core, so check sources on this page. The
             read time is not the quarter end ({formatDay(period.asOf)}), and keyed figures are not saved anywhere shared.
           </p>
         ) : (
@@ -779,7 +780,7 @@ function SectionTable({ form, sec, sourcedByCode, keyed, setValue, quarter, miss
               <React.Fragment key={i}>
                 {ln.note && <FormNote note={ln.note} quarter={quarter} span={multi ? columns.length + 1 : 3} />}
                 {multi
-                  ? <MultiRow form={form} ln={ln} columns={columns} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
+                  ? <MultiRow form={form} ln={ln} columns={columns} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} missingHint={missingHint} />
                   : <SingleRow form={form} ln={ln} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} missingHint={missingHint} />}
               </React.Fragment>
             ))}
@@ -913,7 +914,7 @@ function SingleRow({ form, ln, sourcedByCode, keyed, setValue, missingHint }) {
   );
 }
 
-function MultiRow({ form, ln, columns, sourcedByCode, keyed, setValue }) {
+function MultiRow({ form, ln, columns, sourcedByCode, keyed, setValue, missingHint }) {
   const isTotal = !!ln.total;
   const codes = ln.codes || [];
   const isHeader = codes.every((c) => !c);
@@ -931,7 +932,12 @@ function MultiRow({ form, ln, columns, sourcedByCode, keyed, setValue }) {
             {!code ? <span className="text-slate-200">·</span> : (
               <div className="flex flex-col items-end">
                 <span className="font-mono text-[9px] leading-none text-slate-300">{code}</span>
-                {sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} />}
+                {sourced ? (
+                  <>
+                    <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} />
+                    <span className="mt-0.5 text-[11px] text-ink-muted">Source: core</span>
+                  </>
+                ) : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} missingHint={missingHint} />}
               </div>
             )}
           </td>
