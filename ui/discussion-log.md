@@ -295,3 +295,12 @@ Not pushed: the pre-push rule forbids an ordinary push on FAIL. Waiting on Loren
   - The coverage review table scrolls sideways at 375px.
   - `?charter=bank` shows credit-union words before hydration.
   - The rail highlights Customer Services on a business record.
+
+## 2026-12-08 — Coverage and Call Report matched to Winnie's layout
+
+- Compared the four live pages with Winnie's approved "Recommended" references (`TFE_Approved_Console_Visuals.zip`, linked from the Notion card). Business banking and the customer record already matched; Coverage and the Call Report did not.
+- Lorenzo: "Yes, match them." Rebuilt both (6524376):
+  - Coverage: totals tiles, data exceptions, depositor cards saying what is missing, a collapsed calculation basis.
+  - Call Report: draft status, counts, readiness, tabs for schedules with data, "Show all", FBO reconciliation, a collapsed export section; blank amounts say "Missing amount · not zero".
+  - Rail names follow the reference ("Deposit coverage" / "Share coverage", "Call Report"); a business record highlights Business banking.
+- Codex verifier on 6dfd9af: FAIL on one Major (the export note claimed every PDF page carried the warning) and three Minors (FBO scope implicit; credit-union readiness said "Schedules", not "Subsections"; arrow keys after "Show all"). All fixed in c0ee687 and rebased on c5ad87d; second verifier run pending.
