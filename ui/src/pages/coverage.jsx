@@ -17,10 +17,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
 import { StatusChip, TabRow } from '../components/coverage/CoverageParts';
-import { AttentionList, Banner, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../components/ui/Console';
+import { Banner, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../components/ui/Console';
 import { fetchDepositBook, formatCents, formatWhen } from '../lib/api';
 import { CATEGORY_LABEL, coverageBook, STANDARD_MAX_CENTS, STATUS } from '../lib/coverage';
 import { shortRef, TYPE_LABEL, heldAccountsPhrase } from '../lib/attention';
@@ -36,107 +36,114 @@ const FILTERS = [
 
 const typeLabel = (type) => TYPE_LABEL[type] ?? 'Type not on file';
 
+/** What each undetermined status is waiting for, as a noun. */
+const MISSING = {
+  needs_independent_activity_review: 'independent-activity review',
+  needs_beneficiaries: 'beneficiaries',
+  needs_co_owners: 'co-owners',
+  needs_co_owner_aggregation: 'co-owner totals',
+  unknown_category: 'entity type',
+};
+
 /** What is missing for an undetermined depositor, in one sentence. */
 function missingLine(d) {
   const open = d.rows.filter((r) => r.status !== 'determined');
   if (open.length === 0) return null;
-  const what = [...new Set(open.map((r) => STATUS[r.status]?.label ?? r.status))].join('; ');
-  return `Missing: ${what.charAt(0).toLowerCase()}${what.slice(1)}. Insured and uninsured amounts stay undetermined until it is on file.`;
+  const what = [...new Set(open.map((r) => MISSING[r.status] ?? STATUS[r.status]?.label ?? r.status))].join('; ');
+  return `Missing: ${what}. Insured and uninsured amounts remain undetermined.`;
 }
 
-function DepositorCell({ d, onReview }) {
+/** The step that settles each undetermined status. */
+const NEXT_ACTION = {
+  needs_independent_activity_review: 'Confirm the independent-activity review and supporting evidence in the institution’s records. Record the review outcome before recalculating coverage.',
+  needs_beneficiaries: 'Record the trust’s eligible beneficiaries, then recalculate coverage.',
+  needs_co_owners: 'Record each co-owner on the joint accounts, then recalculate coverage.',
+  needs_co_owner_aggregation: 'Total each co-owner’s share across all of their joint accounts here, then recalculate coverage.',
+  unknown_category: 'Record the depositor’s type so its ownership category can be set, then recalculate coverage.',
+};
+
+const Def = ({ label, children }) => (
+  <div className="min-w-0">
+    <dt className="text-xs font-medium text-ink-muted">{label}</dt>
+    <dd className="mt-0.5 text-sm text-ink">{children}</dd>
+  </div>
+);
+
+const notDetermined = <span className="text-ink-soft">Not determined</span>;
+
+/**
+ * One depositor: who, what it holds, where coverage stands, and (opened) the
+ * working per ownership category. `open` and `onToggle` let ?review=<id> open
+ * one card from another page.
+ */
+function DepositorCard({ d, open, onToggle, highlighted }) {
+  const { t, institution } = useCharter();
+  const missing = missingLine(d);
+  const held = heldAccountsPhrase(d.rows.flatMap((r) => r.accounts));
   const name = d.entity.name || 'Name not on file';
   return (
-    <div className="min-w-0">
-      <button type="button" onClick={onReview} className="text-left font-semibold text-accent hover:text-accent-deep hover:underline">
-        {name}
-      </button>
-      <div className="mt-0.5 text-xs text-ink-muted">
-        {typeLabel(d.entity.type)} · Ref. <span className="font-mono">{shortRef(d.entity.id)}</span>
+    <li id={`depositor-${d.entity.id}`} className={`px-5 py-4 ${highlighted ? 'bg-[#f3f7ff]' : ''}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <div className="font-semibold text-ink">{name}</div>
+          <div className="mt-0.5 text-xs text-ink-muted">
+            {typeLabel(d.entity.type)} · Ref. <span className="font-mono">{shortRef(d.entity.id)}</span> · {held.label}
+          </div>
+        </div>
+        <div className="text-right text-lg font-semibold tabular-nums text-ink">{formatCents(d.balanceCents)}</div>
       </div>
-    </div>
-  );
-}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <StatusChip status={d.status} overLimit={d.uninsuredCents > 0} />
+        {d.status === 'determined' && (
+          <span className="text-sm text-ink-muted">
+            Estimated insured {formatCents(d.insuredCents)} · uninsured{' '}
+            <span className={d.uninsuredCents > 0 ? 'font-semibold text-rose-700' : ''}>{formatCents(d.uninsuredCents)}</span>
+          </span>
+        )}
+      </div>
+      {missing && <p className="mt-2 text-sm text-ink-muted">{missing}</p>}
 
-const Money = ({ d, field }) => (d.status === 'determined'
-  ? <span className={field === 'uninsuredCents' && d[field] > 0 ? 'font-semibold text-rose-700' : ''}>{formatCents(d[field])}</span>
-  : <span className="text-ink-soft">Not determined</span>);
-
-/** One depositor's working: each ownership category, what is settled and what is not. */
-function ReviewPanel({ d, readAt, onClose }) {
-  const { t } = useCharter();
-  const missing = missingLine(d);
-  return (
-    <Panel
-      id="depositor-review"
-      title={d.entity.name || 'Name not on file'}
-      meta={<>{typeLabel(d.entity.type)} · Ref. <span className="font-mono">{shortRef(d.entity.id)}</span> · {heldAccountsPhrase(d.rows.flatMap((r) => r.accounts)).label}</>}
-      action={(
-        <>
+      <details open={open} className="group mt-3 border-t border-line pt-3">
+        <summary
+          onClick={(e) => { e.preventDefault(); onToggle(); }}
+          className="cursor-pointer list-none text-sm font-medium text-accent hover:text-accent-deep"
+        >
+          <span className="inline-block transition-transform group-open:rotate-90" aria-hidden="true">▸</span>{' '}
+          {d.status === 'determined' ? 'View calculation' : 'Review missing information'}
+        </summary>
+        <div className="mt-3 space-y-4">
+          {d.rows.map((r) => (
+            <dl key={r.category} className="grid gap-x-6 gap-y-3 rounded-lg border border-line p-4 sm:grid-cols-2">
+              <Def label={`Insured ${t.institutionKind}`}>{institution.name} · synthetic record</Def>
+              <Def label="Ownership category">
+                {CATEGORY_LABEL[r.category]} · {r.accounts.length} account{r.accounts.length === 1 ? '' : 's'} · {formatCents(r.balanceCents)}
+                <div className="mt-1"><StatusChip status={r.status} overLimit={r.uninsuredCents > 0} /></div>
+              </Def>
+              <Def label="Insured amount">
+                {r.status === 'determined' ? formatCents(r.insuredCents)
+                  : r.upToCents == null ? notDetermined
+                    : <span className="text-ink-soft">Not determined (at most {formatCents(r.upToCents)})</span>}
+              </Def>
+              <Def label="Uninsured amount">
+                {r.status === 'determined'
+                  ? <span className={r.uninsuredCents > 0 ? 'font-semibold text-rose-700' : ''}>{formatCents(r.uninsuredCents)}</span>
+                  : notDetermined}
+              </Def>
+              <div className="sm:col-span-2"><Def label="Why">{r.reason}</Def></div>
+              {NEXT_ACTION[r.status] && <div className="sm:col-span-2"><Def label="Next action">{NEXT_ACTION[r.status]}</Def></div>}
+            </dl>
+          ))}
+          <p className="text-xs text-ink-muted">
+            Review record, reviewer and review date: not held in this console. This page does not record a
+            decision or move funds. {t.insurance.insurer} limits apply per depositor and ownership category,{' '}
+            {formatCents(STANDARD_MAX_CENTS)} each.
+          </p>
           {!d.entity.missing && (
             <Link href={`/members/${d.entity.id}`} className={buttonClass.secondary}>Open {t.customer} record</Link>
           )}
-          <button type="button" onClick={onClose} className={buttonClass.secondary} aria-label="Close depositor review">
-            <X size={15} aria-hidden="true" /> Close
-          </button>
-        </>
-      )}
-    >
-      <div className="grid gap-3 border-b border-line p-5 sm:grid-cols-3">
-        <StatTile size="sm" label="Balance in scope" value={formatCents(d.balanceCents)} note="Every account except closed ones" />
-        <StatTile size="sm" label="Estimated insured" value={d.status === 'determined' ? formatCents(d.insuredCents) : 'Not determined'}
-          tone={d.status === 'determined' ? 'good' : 'muted'} note="Prototype estimate" />
-        <StatTile size="sm" label="Estimated uninsured" value={d.status === 'determined' ? formatCents(d.uninsuredCents) : 'Not determined'}
-          tone={d.status !== 'determined' ? 'muted' : d.uninsuredCents > 0 ? 'bad' : 'default'} note="Prototype estimate" />
-      </div>
-      {missing && <Banner tone="warn" className="mx-5 mt-5" title="Coverage not determined">{missing}</Banner>}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-ink-muted">
-            <tr className="border-b border-line">
-              <th className="px-5 py-2.5 font-medium">Ownership category</th>
-              <th className="px-5 py-2.5 text-right font-medium">Accounts</th>
-              <th className="px-5 py-2.5 text-right font-medium">Balance</th>
-              <th className="px-5 py-2.5 text-right font-medium">Limit</th>
-              <th className="px-5 py-2.5 text-right font-medium">Estimated insured</th>
-              <th className="px-5 py-2.5 text-right font-medium">Estimated uninsured</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.rows.map((r) => (
-              <React.Fragment key={r.category}>
-                <tr>
-                  <td className="px-5 pt-3 font-medium text-ink">{CATEGORY_LABEL[r.category]}</td>
-                  <td className="px-5 pt-3 text-right tabular-nums">{r.accounts.length}</td>
-                  <td className="px-5 pt-3 text-right tabular-nums">{formatCents(r.balanceCents)}</td>
-                  <td className="px-5 pt-3 text-right tabular-nums">{r.limitCents == null ? <span className="text-ink-soft">Not determined</span> : formatCents(r.limitCents)}</td>
-                  <td className="px-5 pt-3 text-right tabular-nums">
-                    {r.status === 'determined' ? formatCents(r.insuredCents)
-                      : <span className="text-ink-soft">{r.upToCents == null ? 'Not determined' : `Not determined (at most ${formatCents(r.upToCents)})`}</span>}
-                  </td>
-                  <td className={`px-5 pt-3 text-right tabular-nums ${r.status === 'determined' && r.uninsuredCents > 0 ? 'font-semibold text-rose-700' : ''}`}>
-                    {r.status === 'determined' ? formatCents(r.uninsuredCents) : <span className="text-ink-soft">Not determined</span>}
-                  </td>
-                </tr>
-                <tr className="border-b border-line">
-                  <td colSpan={6} className="px-5 pb-3 pt-1.5">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                      <StatusChip status={r.status} overLimit={r.uninsuredCents > 0} />
-                      <span>{r.reason}</span>
-                    </div>
-                  </td>
-                </tr>
-              </React.Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="px-5 py-4 text-xs text-ink-muted">
-        Review record, reviewer and review date: not held in this console. This page does not record a
-        decision or move funds. Figures read {formatWhen(readAt)}; {t.insurance.insurer} limits apply per
-        depositor and ownership category, {formatCents(STANDARD_MAX_CENTS)} each.
-      </p>
-    </Panel>
+        </div>
+      </details>
+    </li>
   );
 }
 
@@ -149,6 +156,7 @@ export default function Coverage() {
   const [filter, setFilter] = useState('review');
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
+  const [openIds, setOpenIds] = useState(() => new Set());
 
   const reviewId = typeof router.query.review === 'string' ? router.query.review : null;
   const setReview = (id) => {
@@ -167,28 +175,44 @@ export default function Coverage() {
 
   const computed = useMemo(() => (book ? coverageBook(book.entities, book.accounts) : null), [book]);
 
-  const rows = useMemo(() => {
-    if (!computed) return [];
-    const f = FILTERS.find((x) => x.id === filter) ?? FILTERS[0];
-    const needle = query.trim().toLowerCase().replace(/^ent_/, '');
-    return computed.depositors
-      .filter(f.test)
-      .filter((d) => !needle
-        || (d.entity.name ?? '').toLowerCase().includes(needle)
-        || d.entity.id.toLowerCase().includes(needle))
-      .sort((a, b) => (b.uninsuredCents - a.uninsuredCents) || (b.pendingCents - a.pendingCents) || (b.balanceCents - a.balanceCents));
-  }, [computed, filter, query]);
-
-  useEffect(() => { setShown(PAGE); }, [filter, query]);
-
   const reviewed = useMemo(
     () => (computed && reviewId ? computed.depositors.find((d) => d.entity.id === reviewId) ?? null : null),
     [computed, reviewId],
   );
 
+  // A depositor opened by address (?review=<id>, e.g. from a record) is shown
+  // first and opened, whatever the tab or search.
+  const rows = useMemo(() => {
+    if (!computed) return [];
+    const f = FILTERS.find((x) => x.id === filter) ?? FILTERS[0];
+    const needle = query.trim().toLowerCase().replace(/^ent_/, '');
+    const list = computed.depositors
+      .filter(f.test)
+      .filter((d) => !needle
+        || (d.entity.name ?? '').toLowerCase().includes(needle)
+        || d.entity.id.toLowerCase().includes(needle))
+      .filter((d) => d !== reviewed)
+      .sort((a, b) => (b.uninsuredCents - a.uninsuredCents) || (b.pendingCents - a.pendingCents) || (b.balanceCents - a.balanceCents));
+    return reviewed ? [reviewed, ...list] : list;
+  }, [computed, filter, query, reviewed]);
+
+  useEffect(() => { setShown(PAGE); }, [filter, query]);
+
   useEffect(() => {
-    if (reviewed) document.getElementById('depositor-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!reviewed) return;
+    setOpenIds((s) => new Set(s).add(reviewed.entity.id));
+    document.getElementById(`depositor-${reviewed.entity.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [reviewed]);
+
+  const toggle = (id) => {
+    const opening = !openIds.has(id);
+    setOpenIds((s) => {
+      const next = new Set(s);
+      if (opening) next.add(id); else next.delete(id);
+      return next;
+    });
+    if (!opening && id === reviewId) setReview(null);
+  };
 
   const totals = computed?.totals;
   const counts = useMemo(() => {
@@ -199,33 +223,33 @@ export default function Coverage() {
   const exceptions = useMemo(() => {
     if (!computed) return [];
     const out = [];
-    if (totals.closedWithBalance > 0) {
-      out.push({
-        id: 'closed',
-        short: 'Closed accounts',
-        title: `${formatCents(totals.closedCents)} in ${totals.closedWithBalance.toLocaleString()} closed accounts`,
-        body: 'Closed accounts that still show a balance are excluded from every figure here. Reconcile the balances before relying on the totals. Suggested owner: deposit operations.',
-      });
-    }
     if (totals.holderlessAccounts > 0) {
       out.push({
         id: 'holderless',
-        short: 'No depositor',
-        title: `${formatCents(totals.holderlessCents)} in ${totals.holderlessAccounts.toLocaleString()} accounts with no depositor`,
-        body: `These accounts have no linked depositor, so they sit outside the insured, uninsured and not-determined amounts. Link each to its holder. Suggested owner: ${t.customerServices}.`,
+        amount: `${formatCents(totals.holderlessCents)} in ${totals.holderlessAccounts.toLocaleString()} account${totals.holderlessAccounts === 1 ? '' : 's'}`,
+        rest: ` ${totals.holderlessAccounts === 1 ? 'has' : 'have'} no linked depositor and ${totals.holderlessAccounts === 1 ? 'is' : 'are'} outside the three coverage amounts. Link each to its holder (${t.customerServices}).`,
+      });
+    }
+    if (totals.closedWithBalance > 0) {
+      out.push({
+        id: 'closed',
+        amount: `${formatCents(totals.closedCents)} in ${totals.closedWithBalance.toLocaleString()} closed account${totals.closedWithBalance === 1 ? '' : 's'}`,
+        rest: ' is excluded from this view. Reconcile the balances before relying on the totals (deposit operations).',
       });
     }
     const orphaned = computed.depositors.filter((d) => d.entity.missing);
     if (orphaned.length > 0) {
       out.push({
         id: 'orphaned',
-        short: 'Depositor record missing',
-        title: `${orphaned.length.toLocaleString()} depositors with no ${t.customer} record`,
-        body: `Their accounts point at a depositor the core does not return, so the ownership category is unknown. Suggested owner: ${t.customerServices}.`,
+        amount: `${orphaned.length.toLocaleString()} depositor${orphaned.length === 1 ? '' : 's'}`,
+        rest: ` ${orphaned.length === 1 ? 'has' : 'have'} accounts pointing at a ${t.customer} record the core does not return, so the ownership category is unknown (${t.customerServices}).`,
       });
     }
     return out;
   }, [computed, totals, t]);
+
+  const anyMissing = (counts.review ?? 0) > 0;
+  const coveredCents = totals ? totals.insuredCents + totals.uninsuredCents + totals.pendingCents : 0;
 
   return (
     <MainLayout
@@ -249,40 +273,44 @@ export default function Coverage() {
 
       {computed && !book.truncated && (
         <div className="space-y-6">
-          <Banner tone="info" title="Prototype estimates">
-            Calculated in the browser from the core&rsquo;s records, read {formatWhen(book.readAt)}. Confirm the
-            calculation basis below before taking action.
-          </Banner>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+            <Pill tone="warn">Prototype estimates</Pill>
+            <span>Calculated in the browser from the core&rsquo;s records, read {formatWhen(book.readAt)}.</span>
+          </p>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <StatTile label="Deposits in scope" value={formatCents(totals.balanceCents)}
-              note={`${totals.depositors.toLocaleString()} depositors · every account except closed ones${totals.holderlessCents ? ` · includes ${formatCents(totals.holderlessCents)} with no depositor, outside the three estimates` : ''}`} />
+              note={`${totals.depositors.toLocaleString()} depositors${totals.holderlessCents ? ` · includes ${formatCents(totals.holderlessCents)} awaiting depositor identification` : ''}`} />
             <StatTile label="Estimated insured" value={formatCents(totals.insuredCents)} tone="good"
               note="Calculated depositors only" />
             <StatTile label="Estimated uninsured" value={formatCents(totals.uninsuredCents)} tone={totals.uninsuredCents ? 'bad' : 'default'}
-              note={`${totals.overLimitDepositors.toLocaleString()} depositors over the limit`} />
-            <StatTile label="Not determined" value={formatCents(totals.pendingCents)} tone={totals.pendingCents ? 'warn' : 'default'}
-              note={`${totals.pendingDepositors.toLocaleString()} depositors need a review or a record`} />
+              note={`${totals.overLimitDepositors.toLocaleString()} depositors above the calculated limit`} />
+            <StatTile label="Coverage not determined" value={formatCents(totals.pendingCents)} tone={totals.pendingCents ? 'warn' : 'default'}
+              note={`${totals.pendingDepositors.toLocaleString()} depositors need records or review`} />
           </div>
 
           {exceptions.length > 0 && (
-            <Panel title="Data exceptions need review" meta={`${exceptions.length} kind${exceptions.length === 1 ? '' : 's'} of record the estimates cannot place`}>
-              <AttentionList items={exceptions} />
-            </Panel>
+            <section className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-amber-950">
+              <h2 className="text-base font-semibold">Data exceptions need review</h2>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm marker:text-amber-700">
+                {exceptions.map((x) => (
+                  <li key={x.id}><strong className="font-semibold">{x.amount}</strong>{x.rest}</li>
+                ))}
+              </ul>
+            </section>
           )}
 
-          {reviewId && computed && !reviewed && (
+          {reviewId && !reviewed && (
             <Banner tone="warn" title="Depositor not in this view">
-              No open accounts were found for that {t.customer}, so there is nothing to insure here.{' '}
+              No held accounts were found for that {t.customer}, so there is nothing to insure here.{' '}
               <button type="button" className="font-semibold underline" onClick={() => setReview(null)}>Close</button>
             </Banner>
           )}
-          {reviewed && <ReviewPanel d={reviewed} readAt={book.readAt} onClose={() => setReview(null)} />}
 
           <Panel
-            title="Depositor coverage"
+            title="Depositor review"
             meta="Largest uninsured amount first, then largest not-determined amount."
-            bodyClassName=""
+            action={anyMissing ? <Pill tone="warn">Records missing</Pill> : <Pill tone="good">All determined</Pill>}
           >
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
               <TabRow
@@ -307,54 +335,15 @@ export default function Coverage() {
               <p className="p-6 text-sm text-ink-muted">No depositor matches. Try another tab or clear the search.</p>
             ) : (
               <>
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-ink-muted">
-                      <tr className="border-b border-line">
-                        <th className="px-5 py-2.5 font-medium">Depositor</th>
-                        <th className="px-5 py-2.5 text-right font-medium">Accounts</th>
-                        <th className="px-5 py-2.5 text-right font-medium">Balance</th>
-                        <th className="px-5 py-2.5 text-right font-medium">Estimated insured</th>
-                        <th className="px-5 py-2.5 text-right font-medium">Estimated uninsured</th>
-                        <th className="px-5 py-2.5 font-medium">Status</th>
-                        <th className="hidden px-5 py-2.5 2xl:table-cell"><span className="sr-only">Action</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.slice(0, shown).map((d) => (
-                        <tr key={d.entity.id} className={`border-b border-line last:border-0 ${d.entity.id === reviewId ? 'bg-[#f3f7ff]' : ''}`}>
-                          <td className="min-w-56 max-w-xs px-5 py-3"><DepositorCell d={d} onReview={() => setReview(d.entity.id)} /></td>
-                          <td className="px-5 py-3 text-right tabular-nums">{d.accountCount}</td>
-                          <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{formatCents(d.balanceCents)}</td>
-                          <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums"><Money d={d} field="insuredCents" /></td>
-                          <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums"><Money d={d} field="uninsuredCents" /></td>
-                          <td className="px-5 py-3"><StatusChip status={d.status} overLimit={d.uninsuredCents > 0} /></td>
-                          <td className="hidden px-5 py-3 text-right 2xl:table-cell">
-                            <button type="button" onClick={() => setReview(d.entity.id)} className={`${buttonClass.secondary} whitespace-nowrap`}>
-                              {d.status === 'determined' ? 'View calculation' : 'Review missing information'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <ul className="divide-y divide-line md:hidden">
+                <ul className="divide-y divide-line">
                   {rows.slice(0, shown).map((d) => (
-                    <li key={d.entity.id} className="space-y-2 px-5 py-4">
-                      <DepositorCell d={d} onReview={() => setReview(d.entity.id)} />
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                        <span className="text-ink-muted">Balance</span><span className="text-right tabular-nums">{formatCents(d.balanceCents)}</span>
-                        <span className="text-ink-muted">Est. insured</span><span className="text-right tabular-nums"><Money d={d} field="insuredCents" /></span>
-                        <span className="text-ink-muted">Est. uninsured</span><span className="text-right tabular-nums"><Money d={d} field="uninsuredCents" /></span>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <StatusChip status={d.status} overLimit={d.uninsuredCents > 0} />
-                        <button type="button" onClick={() => setReview(d.entity.id)} className={buttonClass.secondary}>
-                          {d.status === 'determined' ? 'View calculation' : 'Review missing information'}
-                        </button>
-                      </div>
-                    </li>
+                    <DepositorCard
+                      key={d.entity.id}
+                      d={d}
+                      open={openIds.has(d.entity.id)}
+                      onToggle={() => toggle(d.entity.id)}
+                      highlighted={d === reviewed}
+                    />
                   ))}
                 </ul>
                 {rows.length > shown && (
@@ -368,24 +357,31 @@ export default function Coverage() {
             )}
           </Panel>
 
-          <Panel title="Calculation basis and records">
-            <div className="space-y-2 px-5 py-4 text-sm text-ink-muted">
+          <details className="group rounded-xl border border-line bg-white px-5 py-4">
+            <summary className="cursor-pointer list-none text-sm font-semibold text-ink">
+              <span className="inline-block text-ink-muted transition-transform group-open:rotate-90" aria-hidden="true">▸</span>{' '}
+              Calculation basis and records
+            </summary>
+            <div className="mt-3 space-y-2 text-sm text-ink-muted">
+              <p>
+                Source: the core&rsquo;s {t.customer} and account records, read {formatWhen(book.readAt)}. Method:
+                calculated in this browser. The core&rsquo;s coverage service is not connected yet, so there is no
+                calculation version to show.
+              </p>
               <p>
                 Coverage is evaluated by depositor, insured institution and ownership category, to{' '}
                 {formatCents(STANDARD_MAX_CENTS)} each under {ins.insurer} {ins.kind}. Separate account
                 names or sub-accounts do not create separate coverage, and balances never pool across depositors.
+                Businesses wait on an independent-activity review and trusts on their beneficiaries; the core does
+                not hold either yet, so that money is shown as not determined rather than guessed.
               </p>
               <p>
-                Businesses wait on an independent-activity review and trusts on their beneficiaries. The core
-                does not hold either yet, so that money is shown as not determined rather than guessed.
-                {totals.closedAccounts > 0 && <> {totals.closedAccounts.toLocaleString()} closed accounts are left out, as the Call Report leaves them out.</>}
-              </p>
-              <p className="flex flex-wrap items-center gap-2">
-                <Pill tone="info">Calculated in this browser</Pill>
-                <span>Read {formatWhen(book.readAt)} from the core&rsquo;s {t.customer} and account records.</span>
+                Coverage amounts total {formatCents(coveredCents)}.
+                {totals.holderlessCents > 0 && <> Adding {formatCents(totals.holderlessCents)} without a linked depositor reconciles to {formatCents(totals.balanceCents)} in scope.</>}
+                {totals.closedWithBalance > 0 && <> A further {formatCents(totals.closedCents)} in closed accounts is excluded and needs reconciliation.</>}
               </p>
             </div>
-          </Panel>
+          </details>
         </div>
       )}
     </MainLayout>

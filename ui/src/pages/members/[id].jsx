@@ -204,6 +204,7 @@ export default function CustomerRecord() {
 
   return (
     <MainLayout
+      navSection={entity && !isPerson ? '/business' : undefined}
       eyebrow={entity && !isPerson ? `Business banking / ${terms.Customer} record` : `${terms.customerServices} / ${terms.Customer} record`}
       title={entity?.name || (isLoading ? `Loading ${terms.customer}…` : terms.Customer)}
       subtitle={entity ? (

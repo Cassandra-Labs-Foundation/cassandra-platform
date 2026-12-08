@@ -20,7 +20,7 @@
 // reading always wins over a keyed value, so each number has exactly one source.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, Activity, Download, FileText, RefreshCw, Check,
+  AlertTriangle, Activity, Download, RefreshCw, Check,
   FileSpreadsheet, Landmark, Coins, Layers, CircleSlash, Circle,
 } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
@@ -213,11 +213,12 @@ function CallReportWorkspace({ form }) {
   const isOpenPeriod = periodKey === 'current';
   const sourcedByCode = isOpenPeriod ? liveSourced : NO_SOURCE;
 
+  const lead = `${t.callReport.form} · ${period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} · ${institution.name}`;
   const subtitle = isOpenPeriod && (error || merged?.truncated)
-    ? `${period.quarter} in progress · the core could not be read in full, so nothing is filled live`
+    ? `${lead} · the core could not be read in full, so nothing is filled live`
     : isOpenPeriod
-    ? `${period.quarter} in progress · figures as of ${data?.readAt ? formatWhen(data.readAt) : '—'} · period closes ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)}`
-    : `${period.quarter} closed ${formatDay(period.asOf)}, due ${formatDay(period.dueAt)} · keyed figures only`;
+    ? `${lead} · figures as of ${data?.readAt ? formatWhen(data.readAt) : '—'}`
+    : `${lead} · closed, keyed figures only`;
 
   const handleDownloadPdf = useCallback(async (keyed) => {
     setPdfBusy(true);
@@ -244,7 +245,7 @@ function CallReportWorkspace({ form }) {
   return (
     <MainLayout
       eyebrow="Reporting / Call Report"
-      title={form.pageTitle}
+      title="Call Report"
       subtitle={subtitle}
       actions={
         <div className="flex flex-wrap items-center gap-3">
@@ -356,16 +357,6 @@ function StatusDot({ state }) {
   return <span className={`h-2 w-2 shrink-0 rounded-full ${cls}`} />;
 }
 
-function HeroStat({ value, label, tone = 'default' }) {
-  const cls = { default: 'text-ink', good: 'text-emerald-700', muted: 'text-slate-400' }[tone];
-  return (
-    <div className="px-5 py-4">
-      <div className={`text-2xl font-semibold tabular-nums ${cls}`}>{value}</div>
-      <div className="text-xs text-slate-500">{label}</div>
-    </div>
-  );
-}
-
 // ───────────────────────────────────────────────────── the filing workspace
 
 /** What stands between this draft and a filing, one line each. */
@@ -378,7 +369,7 @@ function readinessItems({ form, ctx, readiness, keyedCount, period, regulator })
   const partial = states.filter((st) => st === 'partial').length;
   if (empty > 0) {
     items.push({ id: 'empty', title: `${empty} applicable ${form.scheduleNoun.toLowerCase()} have no data yet`,
-      body: 'The core does not source them, so they print blank in the draft PDF. Key their figures here; the rail shows which.' });
+      body: 'The core does not source them, so they print blank in the draft PDF. Open them from “Show all” under Schedules with data and key their figures.' });
   }
   if (partial > 0) {
     items.push({ id: 'partial', title: `${partial} ${form.scheduleNoun.toLowerCase()} ${partial === 1 ? 'is' : 'are'} only partly filled`,
@@ -408,89 +399,129 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
 
   const ctx = { sourcedByCode, keyed };
   const readiness = form.formReadiness(ctx);
+  const quarterLabel = period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1');
+  const noun = form.scheduleNoun.toLowerCase();
+  const withData = form.schedules.filter((s) => ['partial', 'complete'].includes(form.subsectionStatus(s, ctx).state));
+  const tabs = withData.length ? withData : [form.schedules.find((s) => s.id === form.firstSchedule) ?? form.schedules[0]];
+  const allPartial = withData.length > 0 && withData.every((s) => form.subsectionStatus(s, ctx).state === 'partial');
 
   return (
     <div className="space-y-5">
-      <div className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
-        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-accent">
-              <FileText size={14} />
-              {form.heading}
-            </div>
-            <h2 className="mt-2 text-xl font-semibold text-ink">
-              {period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} Call Report
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {form.summary} · closes {formatDay(period.asOf)} · due {formatDay(period.dueAt)}
-              {data.instanceId && <span className="ml-2 font-mono text-xs text-slate-400">{data.instanceId}</span>}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Pill tone="warn"><AlertTriangle size={12} aria-hidden="true" /> Partial draft · Not ready to file</Pill>
-              {keyedCount > 0 && (
-                <>
-                  <SourceTag source="manual" />
-                  <span className="text-xs text-ink-muted">{keyedCount} figure{keyedCount === 1 ? '' : 's'} keyed, saved only in this browser.</span>
-                  <button onClick={clearAll} className="text-xs font-medium text-accent hover:text-accent-deep">Clear keyed figures</button>
-                </>
-              )}
-            </div>
-          </div>
+      <section className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-amber-950">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <AlertTriangle size={18} className="text-amber-700" aria-hidden="true" /> Partial draft · Not ready to file
+        </h2>
+        <p className="mt-1 text-sm">
+          {readiness.withData === 0 ? `No ${noun} contain data yet.` : `${readiness.withData} ${readiness.withData === 1 ? form.scheduleNoun.toLowerCase().replace(/s$/, '') + ' contains' : noun + ' contain'} data.`}{' '}
+          Missing amounts, applicability decisions and report checks remain unresolved.
+        </p>
+        {keyedCount > 0 && (
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <SourceTag source="manual" />
+            <span>{keyedCount} figure{keyedCount === 1 ? '' : 's'} keyed, saved only in this browser.</span>
+            <button onClick={clearAll} className="font-medium text-accent hover:text-accent-deep">Clear keyed figures</button>
+          </p>
+        )}
+      </section>
 
-          <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-            <button
-              onClick={() => onDownloadPdf(keyed)}
-              disabled={pdfBusy}
-              className={buttonClass.primary}
-            >
-              {pdfBusy ? <RefreshCw size={16} className="animate-spin" /> : <Download size={16} />}
-              {pdfBusy ? 'Building PDF…' : 'Download draft PDF'}
-            </button>
-            {pdfError && <span className="text-xs text-rose-600">{pdfError}</span>}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 divide-x divide-slate-100 border-t border-slate-100 bg-slate-50/60 sm:grid-cols-4">
-          <HeroStat value={readiness.total} label={form.scheduleNoun} />
-          <HeroStat value={readiness.applicable} label="Shown as applicable" />
-          <HeroStat value={readiness.withData} label="Contain data · partial" tone="good" />
-          {readiness.conditional ? (
-            <HeroStat value={readiness.conditional} label="Applicability to confirm" tone="muted" />
-          ) : (
-            <HeroStat value={readiness.notRequired} label="Not required" tone="muted" />
-          )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-muted">
+          {period.closed ? 'Closed quarter' : 'Open quarter'} · {period.closed ? 'Ended' : 'Ends'} {formatDay(period.asOf)} · Due {formatDay(period.dueAt)}
+          {data.instanceId && <span className="ml-2 font-mono text-xs text-slate-400">{data.instanceId}</span>}
+        </p>
+        <div className="flex flex-col items-stretch gap-1 sm:items-end">
+          <button onClick={() => onDownloadPdf(keyed)} disabled={pdfBusy} className={buttonClass.primary}>
+            {pdfBusy ? <RefreshCw size={16} className="animate-spin" /> : <Download size={16} />}
+            {pdfBusy ? 'Building PDF…' : 'Download draft PDF'}
+          </button>
+          {pdfError && <span className="text-xs text-rose-600">{pdfError}</span>}
         </div>
       </div>
 
-      <Panel title="Before this report is ready" meta="This draft cannot be filed until each of these is settled.">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <CountTile value={readiness.total} label={form.scheduleNoun} />
+        <CountTile value={readiness.applicable} label="Shown as applicable" />
+        <CountTile value={readiness.withData} label="Contain data · partial" />
+        {readiness.conditional ? (
+          <CountTile value={readiness.conditional} label="Applicability to confirm" />
+        ) : (
+          <CountTile value={readiness.notRequired} label="Not required" />
+        )}
+      </div>
+
+      <Panel title="Before this report is ready" meta="This draft cannot be filed until each of these is settled." action={<Pill tone="warn">Review needed</Pill>}>
         <AttentionList items={readinessItems({ form, ctx, readiness, keyedCount, period, regulator: terms.callReport?.regulator })} />
       </Panel>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[264px_minmax(0,1fr)]">
-        <ScheduleRail form={form} ctx={ctx} selectedId={selectedId} onSelect={setSelectedId} />
-        <div className="min-w-0">
-          <SchedulePane
-            key={selected.id}
-            quarter={period.quarter}
-            periodClosed={!!period.closed}
-            form={form}
-            terms={terms}
-            selected={selected}
-            data={data}
-            sourcedByCode={sourcedByCode}
-            keyed={keyed}
-            setValue={setValue}
-            ctx={ctx}
+      <Panel
+        title={`${form.scheduleNoun} with data`}
+        action={withData.length > 0 ? <span className="text-sm text-ink-muted">{allPartial ? (withData.length === 2 ? 'Both remain partial' : 'All remain partial') : `${withData.length} with data`}</span> : null}
+      >
+        <div className="border-b border-line px-5 py-3">
+          <TabRow
+            label={`${form.scheduleNoun} with data`}
+            tabs={tabs.map((s) => ({ id: s.id, label: `${form.badge(s) ? `${form.badge(s)} · ` : ''}${s.short}` }))}
+            value={tabs.some((s) => s.id === selected.id) ? selected.id : null}
+            onChange={setSelectedId}
           />
         </div>
-      </div>
+        <details className="group px-5 py-3">
+          <summary className="cursor-pointer list-none text-sm text-ink-muted">
+            <span className="inline-block transition-transform group-open:rotate-90" aria-hidden="true">▸</span>{' '}
+            {readiness.total - withData.length} other {noun} contain no data. Their applicability and completion still need review.{' '}
+            <span className="font-medium text-accent">Show all {readiness.total}</span>
+          </summary>
+          <div className="mt-3">
+            <ScheduleRail form={form} ctx={ctx} selectedId={selected.id} onSelect={setSelectedId} />
+          </div>
+        </details>
+      </Panel>
+
+      <SchedulePane
+        key={selected.id}
+        quarter={period.quarter}
+        periodClosed={!!period.closed}
+        form={form}
+        terms={terms}
+        selected={selected}
+        data={data}
+        sourcedByCode={sourcedByCode}
+        keyed={keyed}
+        setValue={setValue}
+        ctx={ctx}
+      />
+
+      <FboReconciliation terms={terms} data={data} periodClosed={!!period.closed} />
+
+      <Disclosure title="Draft export and source details">
+        <p>
+          &ldquo;Download draft PDF&rdquo; builds the whole {terms.callReport?.form ?? 'report'} for {quarterLabel}. Every page carries
+          &ldquo;Partial draft — not ready to file&rdquo;, the reporting period, the time the core was read and the
+          units. It stays available while work continues and is never a filing; the return is filed with{' '}
+          {terms.callReport?.regulator ?? 'the regulator'}.
+        </p>
+        <p>
+          Sources: figures marked &ldquo;Source: core&rdquo; are read from the core
+          {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}; everything else is keyed in this browser. The
+          read time is not the quarter end ({formatDay(period.asOf)}), and keyed figures are not saved anywhere shared.
+        </p>
+      </Disclosure>
+    </div>
+  );
+}
+
+function CountTile({ value, label }) {
+  return (
+    <div className="rounded-xl border border-line bg-white px-5 py-4 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
+      <div className="text-2xl font-semibold tabular-nums text-ink">{value}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
     </div>
   );
 }
 
 function ScheduleRail({ form, ctx, selectedId, onSelect }) {
   return (
-    <nav className="rounded-xl border border-line bg-white p-2 shadow-[0_1px_2px_rgb(11_31_58/0.04)] lg:sticky lg:top-4 lg:self-start">
+    <nav aria-label="All schedules" className="grid gap-x-4 sm:grid-cols-2 xl:grid-cols-4">
       {form.groups.map((group) => {
         const items = form.schedules.filter((s) => s.group === group);
         if (items.length === 0) return null;
@@ -574,7 +605,7 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
       </div>
 
       {selected.id === form.balance.scheduleId && (
-        <BalanceTiles form={form} terms={terms} sourcedByCode={sourcedByCode} keyed={keyed} data={data} periodClosed={periodClosed} />
+        <BalanceTiles form={form} sourcedByCode={sourcedByCode} keyed={keyed} />
       )}
 
       {selected.kind === 'threshold' && (
@@ -592,14 +623,15 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
 
       <div className={selected.kind === 'threshold' ? 'opacity-60' : ''}>
         {sections.map((sec, i) => (
-          <SectionTable key={i} form={form} sec={sec} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} quarter={quarter} />
+          <SectionTable key={i} form={form} sec={sec} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} quarter={quarter}
+            missingHint={!['na', 'conditional'].includes(st.state) && selected.kind !== 'threshold'} />
         ))}
       </div>
     </div>
   );
 }
 
-function BalanceTiles({ form, terms, sourcedByCode, keyed, data, periodClosed }) {
+function BalanceTiles({ form, sourcedByCode, keyed }) {
   // The same reading as the boxes and the PDF: an entry flagged as not valid
   // is no figure, so the check says it cannot tell rather than balancing on it.
   const val = (code) => {
@@ -611,15 +643,6 @@ function BalanceTiles({ form, terms, sourcedByCode, keyed, data, periodClosed })
   const assets = val(assetsLine.code);
   const liabEq = val(liabEqLine.code);
   const balances = assets != null && liabEq != null ? assets === liabEq : null;
-  const fboPos = data.fboPositionCents;
-  const memberShare = data.memberShareCents;
-  // The FBO reconciliation is today's control, read from the core now. It
-  // belongs to the open quarter only, and only after a read that worked.
-  const fboCurrent = !periodClosed && !data.readFailed && !data.truncated;
-  const fbo = fboCurrent && typeof fboPos === 'number' && typeof memberShare === 'number'
-    ? { fboPos, memberShare, diff: fboPos - memberShare, ties: fboPos === memberShare }
-    : null;
-
   const Tile = ({ label, code, cents }) => (
     <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
       <div className="text-xs font-medium text-slate-500">{label} <span className="font-mono text-[11px] text-slate-400">({code})</span></div>
@@ -641,35 +664,62 @@ function BalanceTiles({ form, terms, sourcedByCode, keyed, data, periodClosed })
           </div>
         </div>
       </div>
-      {!fboCurrent && (periodClosed || data.readFailed) && (
-        <p className="text-xs text-slate-500">
+    </>
+  );
+}
+
+/** A collapsible section, in the page's own card. */
+function Disclosure({ title, children }) {
+  return (
+    <details className="group rounded-xl border border-line bg-white px-5 py-4 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
+      <summary className="cursor-pointer list-none text-sm font-semibold text-ink">
+        <span className="inline-block text-ink-muted transition-transform group-open:rotate-90" aria-hidden="true">▸</span>{' '}
+        {title}
+      </summary>
+      <div className="mt-3 space-y-2 text-sm text-ink-muted">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * The FBO reconciliation: today's control, read from the core now. It belongs
+ * to the open quarter only, and only after a read that worked.
+ */
+function FboReconciliation({ terms, data, periodClosed }) {
+  const fboPos = data.fboPositionCents;
+  const memberShare = data.memberShareCents;
+  const current = !periodClosed && !data.readFailed && !data.truncated;
+  const fbo = current && typeof fboPos === 'number' && typeof memberShare === 'number'
+    ? { fboPos, memberShare, diff: fboPos - memberShare, ties: fboPos === memberShare }
+    : null;
+  return (
+    <Disclosure title="FBO control reconciliation">
+      {fbo ? (
+        <>
+          <p>
+            FBO position: <span className="font-medium text-ink tabular-nums">{formatCents(fbo.fboPos)}</span>. Compared{' '}
+            {terms.customer} {terms.depositsShort} control total: <span className="font-medium text-ink tabular-nums">{formatCents(fbo.memberShare)}</span>.
+            Difference: <span className={`font-medium tabular-nums ${fbo.ties ? 'text-ink' : 'text-rose-700'}`}>{formatCents(Math.abs(fbo.diff))}</span>
+            {fbo.ties ? '.' : '. Expected until an inbound funding rail emits.'} Read {formatWhen(data.readAt)}.
+          </p>
+          <p>
+            This is a control total, not a filed line. It ties only within its own scope and does not show that the
+            balance sheet is complete or balanced.
+          </p>
+        </>
+      ) : (
+        <p>
           The FBO reconciliation is a live control, read from the core as it is now, so it is not shown
-          {periodClosed ? ' for a closed quarter' : ' after a failed refresh'}.
+          {periodClosed ? ' for a closed quarter' : data.readFailed ? ' after a failed refresh' : ' until the whole book reads'}.
         </p>
       )}
-      {fbo && (
-        <div className="rounded-xl border border-line bg-white p-4 text-sm shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
-          <div className="flex items-start gap-2.5">
-            <Activity size={16} className="mt-0.5 shrink-0 text-slate-400" />
-            <div>
-              <span className="font-medium text-slate-700">FBO reconciliation</span>
-              <span className="text-slate-500"> — a control total, not a filed line, as of {formatWhen(data.readAt)}. </span>
-              <span className="text-slate-600">
-                Position {formatCents(fbo.fboPos)} vs {formatCents(fbo.memberShare)} of {terms.customer} {terms.depositsShort}
-                {fbo.ties ? ' — ties exactly.' : `, a gap of ${formatCents(Math.abs(fbo.diff))}.`}
-              </span>
-              {!fbo.ties && <span className="text-slate-500"> Expected until an inbound funding rail emits.</span>}
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    </Disclosure>
   );
 }
 
 // ───────────────────────────────────────────────── one section as a table
 
-function SectionTable({ form, sec, sourcedByCode, keyed, setValue, quarter }) {
+function SectionTable({ form, sec, sourcedByCode, keyed, setValue, quarter, missingHint }) {
   const columns = sec.columns && sec.columns.length ? sec.columns : ['Amount'];
   const multi = columns.length > 1;
 
@@ -703,7 +753,7 @@ function SectionTable({ form, sec, sourcedByCode, keyed, setValue, quarter }) {
                 {ln.note && <FormNote note={ln.note} quarter={quarter} span={multi ? columns.length + 1 : 3} />}
                 {multi
                   ? <MultiRow form={form} ln={ln} columns={columns} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />
-                  : <SingleRow form={form} ln={ln} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} />}
+                  : <SingleRow form={form} ln={ln} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} missingHint={missingHint} />}
               </React.Fragment>
             ))}
           </tbody>
@@ -738,7 +788,7 @@ function FormNote({ note, quarter, span }) {
   );
 }
 
-function AmountInput({ form, code, keyed, setValue }) {
+function AmountInput({ form, code, keyed, setValue, missingHint = false }) {
   const kind = fieldKind(form, code);
   const stored = keyed[code] ?? '';
   // Controlled, and kept in step with the saved draft, so Clear empties it.
@@ -784,13 +834,17 @@ function AmountInput({ form, code, keyed, setValue }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => setValue(code, e.target.value)}
-          placeholder={text ? 'text' : '—'}
+          placeholder={text ? 'text' : missingHint && kind === 'money' ? '' : '—'}
           className={`w-28 rounded-md border px-2 py-1 text-right text-sm tabular-nums text-ink placeholder:text-slate-300 focus:bg-white focus:outline-none focus:ring-1 ${invalid ? 'border-rose-300 bg-rose-50 focus:border-rose-400 focus:ring-rose-200' : 'border-transparent bg-transparent hover:border-slate-200 focus:border-indigo-400 focus:ring-indigo-200'}`}
         />
         {kind === 'percent' && <span className="ml-1 text-xs text-slate-400">%</span>}
       </span>
       {cap && <span className={`mt-0.5 text-[11px] tabular-nums ${invalid ? 'text-rose-700' : 'text-slate-400'}`}>{Array.from(String(draft)).length} / {cap} characters</span>}
       {invalid && <span className="mt-0.5 text-[11px] text-rose-700">Enter {kindHint(kind)}</span>}
+      {/* A blank box is a missing amount, never a zero. */}
+      {missingHint && kind === 'money' && String(draft).trim() === '' && (
+        <span className="mt-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200">Missing amount · not zero</span>
+      )}
     </span>
   );
 }
@@ -806,7 +860,7 @@ function SourcedValue({ cents, count = false }) {
   );
 }
 
-function SingleRow({ form, ln, sourcedByCode, keyed, setValue }) {
+function SingleRow({ form, ln, sourcedByCode, keyed, setValue, missingHint }) {
   const isTotal = !!ln.total;
   const code = (ln.codes || [])[0] || null;
   const isHeader = !code; // grouping / sub-header row with no box
@@ -821,7 +875,12 @@ function SingleRow({ form, ln, sourcedByCode, keyed, setValue }) {
         <span className={`${isTotal ? 'font-semibold text-slate-800' : isHeader ? 'font-medium text-slate-600' : 'text-slate-700'}`}>{lineLabel(ln)}</span>
       </td>
       <td className="w-44 py-2 pr-5 text-right align-top">
-        {isHeader ? null : sourced ? <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} /> : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} />}
+        {isHeader ? null : sourced ? (
+          <span className="inline-flex flex-col items-end">
+            <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} />
+            <span className="mt-0.5 text-[11px] text-ink-muted">Source: core</span>
+          </span>
+        ) : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} missingHint={missingHint} />}
       </td>
     </tr>
   );

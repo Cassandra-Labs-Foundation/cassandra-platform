@@ -134,14 +134,14 @@ const navFor = (t) => [
     items: [
       { href: '/compliance/dashboard', label: 'Monitoring', Icon: Activity, match: (p) => p.startsWith('/compliance/dashboard') },
       { href: '/approvals', label: 'Approvals', Icon: CheckSquare },
-      { href: '/coverage', label: t.insurance.Kind, Icon: Umbrella },
+      { href: '/coverage', label: t.insurance.coverageNav, Icon: Umbrella },
       { href: '/compliance', label: 'Obligations', Icon: CalendarClock, match: (p) => p === '/compliance' },
     ],
   },
   {
     group: 'Reporting',
     items: [
-      { href: '/call-report', label: t.callReport.label, Icon: FileText },
+      { href: '/call-report', label: 'Call Report', Icon: FileText },
       { href: '/reports', label: 'Reports', Icon: Table2 },
     ],
   },
@@ -157,13 +157,15 @@ const initials = (name = '') =>
  * passes the core's live heartbeat); `statusCompact` replaces it below 1024px. It is per-page on purpose: the heartbeat
  * polls the core, and pages that do not show live figures should not pay for it.
  */
-export default function MainLayout({ children, eyebrow, title, subtitle, actions, status, statusCompact }) {
+export default function MainLayout({ children, eyebrow, title, subtitle, actions, status, statusCompact, navSection }) {
   const { user } = useSession();
   const { t, institution } = useCharter();
   const NAV = navFor(t);
   const router = useRouter();
   const currentPath = router.pathname;
-  const isActive = (it) => (it.match ? it.match(currentPath) : currentPath === it.href);
+  // `navSection` lets a page say which rail item it belongs to when its path
+  // alone cannot (a business's record sits under Business banking).
+  const isActive = (it) => (navSection ? it.href === navSection : it.match ? it.match(currentPath) : currentPath === it.href);
 
   return (
     <div className="flex h-screen bg-canvas text-ink overflow-hidden">
