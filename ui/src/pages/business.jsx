@@ -130,14 +130,14 @@ export default function BusinessBanking() {
       subtitle={`Find a business, see what needs review and open its ${t.customer} record.`}
     >
       {error && (
-        <Banner tone="bad" title="Could not read the customer records">{error}</Banner>
+        <Banner tone="bad" title={`Could not read the ${t.customer} records`}>{error}</Banner>
       )}
-      {!book && !error && <LoadingPanel>Reading every customer and account…</LoadingPanel>}
+      {!book && !error && <LoadingPanel>Reading every {t.customer} and account…</LoadingPanel>}
 
       {book?.truncated && (
         <Banner tone="bad" title="The read stopped before the end" className="mb-5">
-          Not every customer and account came back, so this list, its counts and its balances are incomplete,
-          and no customer&rsquo;s coverage is determined.
+          Not every {t.customer} and account came back, so this list, its counts and its balances are incomplete,
+          and no {t.customer}&rsquo;s coverage is determined.
         </Banner>
       )}
 
@@ -169,10 +169,10 @@ export default function BusinessBanking() {
 
             {rows.length === 0 ? (
               <div className="px-5 py-8 text-center text-sm text-ink-muted">
-                <p className="font-medium text-ink">No customer matches.</p>
+                <p className="font-medium text-ink">No {t.customer} matches.</p>
                 <p className="mt-1">
                   {query ? 'Check the name or reference, ' : ''}
-                  {withAccounts ? 'or include customers with no held accounts.' : 'or choose another type.'}
+                  {withAccounts ? `or include ${t.customers} with no held accounts.` : 'or choose another type.'}
                 </p>
               </div>
             ) : (

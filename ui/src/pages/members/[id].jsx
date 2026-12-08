@@ -17,6 +17,7 @@
 //   - beneficial ownership is kept apart from authority: owning a share of a
 //     business does not make someone a signer.
 import React, { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -111,7 +112,26 @@ export default function CustomerRecord() {
     return () => { cancelled = true; };
   }, [id]);
 
-  const current = id && loaded.forId === id ? loaded : null;
+  // Next changes the address before it re-renders this page with the new id,
+  // so hide the record the moment a move to another record starts, before the
+  // address changes, and show it again only if that move is cancelled.
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const start = (url) => {
+      const next = url.split(/[?#]/)[0];
+      if (next !== window.location.pathname) flushSync(() => setLeaving(true));
+    };
+    const stop = () => setLeaving(false);
+    router.events.on('routeChangeStart', start);
+    router.events.on('routeChangeError', stop);
+    router.events.on('routeChangeComplete', stop);
+    return () => {
+      router.events.off('routeChangeStart', start);
+      router.events.off('routeChangeError', stop);
+      router.events.off('routeChangeComplete', stop);
+    };
+  }, [router.events]);
+  const current = !leaving && id && loaded.forId === id ? loaded : null;
   const profile = current?.profile ?? null;
   const error = current?.error ?? '';
   const isLoading = !current;
