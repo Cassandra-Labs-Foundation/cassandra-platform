@@ -51,11 +51,21 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   Shared parts are in `components/ui/Console.jsx` (panel, figure tile, banner,
   pill, numbered attention list, source tag); the attention lines come from
   `lib/attention.js`.
+- State (2026-12-08): committed in the worktree `cassandra-platform-wt/console-layout`
+  as 258eb31..1d0e89a on top of origin/main 251ab11. Not pushed. The pre-push
+  review's fifth independent replay returned FAIL: one Major this change
+  introduced (the attention row is unreadable at 375px) plus two Minors, and a
+  Major that predates it (record history Back/Forward). See discussion-log.md
+  2026-12-08.
+- "Held accounts" means every account except closed ones (frozen included):
+  that is what the balances, coverage and Call Report count. The words say
+  "open" only when every held account is open; otherwise they name the others
+  ("10 accounts (9 open, 1 frozen)").
 - `/business` lists every business, trust and joint entity with its status,
-  open balance and what needs attention (verification, authority, coverage),
+  held balance and what needs attention (verification, authority, coverage),
   from `GET /entities`, `GET /accounts` and, for the rows shown,
   `GET /entities/{id}/verifications`. Each row opens the customer record.
-- `/members/[id]` (customer record) has three tiles (open balance, open
+- `/members/[id]` (customer record) has three tiles (held balance, held
   accounts, status), then Overview / Accounts / Activity tabs. Overview lists
   what needs attention, the details (Tax ID shows its last four only), the
   beneficial owners, a "Who can act" panel that says authority is unknown

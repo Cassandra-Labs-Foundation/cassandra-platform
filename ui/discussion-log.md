@@ -243,3 +243,22 @@ Open:
 - The FFIEC amounts are still in dollars; the page and PDF say to convert to thousands, but nothing converts.
 - Other credit-union pages (teller, accounting, dashboard) still use the older look.
 - The "Suggested owner" roles on the coverage data exceptions are suggestions; the core assigns no one.
+
+## 2026-12-08 — Pre-push review of the console layouts (not pushed)
+
+Lorenzo said "Yes, review and push" on 2026-12-07. Overnight his TFE review session asked this session to stop short of pushing so he can evaluate in the morning, so nothing is pushed. All commits are local in the worktree `cassandra-platform-wt/console-layout` (detached), on top of origin/main 251ab11.
+
+Commits: 258eb31 (the four pages), 66b2001, 8212fbf, 77102f7, 1d0e89a (review fixes). `next lint` clean; `next build` passes. Each candidate was served as a production build on localhost:3102 against the real core and replayed by a fresh Codex verifier (pre-push-review skill). Reports and screenshots: `/private/tmp/claude-501/s/049741654343/scratchpad/prepush-<commit>/` (scratch, may be cleared on reboot).
+
+Five rounds:
+1. 258eb31 FAIL. Readiness count fell when the optional narrative was keyed; a frozen account counted as "open"; Back from an account lost `#accounts`. Fixed in 66b2001.
+2. 66b2001 FAIL. Coverage still called the frozen account open; following an owner link showed the previous record under the new URL for about a second; minors (clipped chip on phones, "customer" in CU buttons, exceptions header, narrative called conditional). Fixed in 8212fbf.
+3. 8212fbf FAIL. The previous record still flashed for one frame (Blocker); readiness offered to "leave out" schedules the draft cannot omit; minors. Fixed in 77102f7 (render only the record loaded for the current id).
+4. 77102f7 FAIL. One frame remained, because Next changes the address before it re-renders; CU empty states said "customer". Fixed in 1d0e89a (hide the record on routeChangeStart, flushed before the address changes).
+5. 1d0e89a FAIL (last round of the night, by request; no fixes applied after it). Every regression case R-a..R-i passed, including the owner link sampled at pushState. Open:
+   - M1 Major, introduced: at 375px the record's Needs attention row squeezes the coverage explanation into a 45px column beside its link. Proposed fix: in `AttentionList` (components/ui/Console.jsx) stack the action under the text below `sm` (`flex-col sm:flex-row`).
+   - m1 Minor, introduced: CU still says "Customer type" (Business banking tablist aria-label), "customer services" and "customers" (coverage notes). Proposed fix: use `t.Customer`, `t.customerServices`, `t.customers`.
+   - m2 Minor, introduced: the "Not determined" tile counts 100 depositors (positive pending balance), the "Review needed" filter 101 (includes a zero-balance business). Proposed fix: count the filter the same way as the tile, or say what each counts.
+   - P1 Major, pre-existing: browser Back/Forward between two records leaves the previous record in the document at popstate. Proposed fix: hide the record from `router.beforePopState` (same flushSync as routeChangeStart).
+   - P2 Minor, pre-existing: a direct `?charter=bank` URL renders credit-union words until hydration.
+   Not verifiable with live data: a frozen account on a business row (none exists in the core); the approved design images were not given to the verifier.
