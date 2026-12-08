@@ -288,6 +288,8 @@ export const FORM_051 = {
   },
   amountsNote: 'Amounts are shown in dollars; the FFIEC filing reports them in thousands.',
   submission: 'Banks file the Call Report through the FFIEC Central Data Repository.',
+  conditionalNote: 'Most apply only if the institution holds that kind of business; the narrative statement is optional. Nobody has confirmed either in this console.',
+  conditionalOn: 'the bank',
   pdf: {
     title: 'FFIEC 051 Call Report',
     subject: 'FFIEC 051 Call Report (draft, partial)',

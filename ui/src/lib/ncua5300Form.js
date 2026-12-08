@@ -13,7 +13,7 @@
 // else is a blank a person keys, or a line that does not apply.
 import { SHELL_SECTIONS } from './ncua5300Shell';
 import { bucketShares } from './ncua5300';
-import { countKeyed } from './filingFields';
+import { countKeyed, readKeyed } from './filingFields';
 
 export const FORM_EDITION = 'NCUA 5300 · Version 2025.1 · effective March 31, 2025';
 
@@ -32,7 +32,8 @@ export const SCHEDULE_GROUPS = [
  *   sofc      — the balance sheet; gets the totals tiles + FBO reconciliation.
  *   statement — the income statement (rendered generically).
  *   schedule  — a lettered schedule A–G (rendered generically).
- *   threshold — H / I, which only apply above $500M in assets.
+ *   threshold — H / I, which only apply when quarter-end total assets (010)
+ *               exceed $500M; H also needs the credit union to opt in.
  * Everything renders its lines from SHELL_SECTIONS; `kind` only adds or gates
  * the extras around them.
  */
@@ -85,6 +86,7 @@ export const STATE_META = {
   partial: { label: 'Partial', tone: 'info' },
   empty: { label: 'No source', tone: 'muted' },
   na: { label: 'Not required', tone: 'muted' },
+  conditional: { label: 'To confirm', tone: 'muted' },
 };
 
 /** The transcribed sections for a subsection id. */
@@ -117,6 +119,16 @@ export function codesOf(sections) {
 // AS0010 asks whether CECL has been adopted, Yes or No.
 const KINDS = { AS0010: 'yesno' };
 
+// Boxes that hold a number of things (loans, members, accounts, employees),
+// not dollars: every code in a column the form heads "Number", "Number of …"
+// or "No. of …". Read from the shell's own headers, so it follows the form.
+const isCountColumn = (h) => /\bnumber\b|\bno\. of\b/i.test(h ?? '') && !/amount|dollar/i.test(h ?? '');
+export const COUNT_CODES = new Set(
+  Object.values(SHELL_SECTIONS).flatMap((secs) => secs.flatMap((sec) =>
+    sec.lines.flatMap((ln) => (ln.codes || []).filter((c, i) => c && isCountColumn(sec.columns?.[i]))))),
+);
+const FIELDS = { countCodes: COUNT_CODES, kinds: KINDS };
+
 // Codes set to zero by the 2026-08-16 decision, not read from any account.
 const ZERO_BY_RULE = new Set(['880', 'SH0880']);
 
@@ -147,20 +159,71 @@ export function keyedCents(raw) {
  * Four distinct states — the schedule-level echo of the line-level
  * sourced/derived/unsourced discipline, plus a genuine "not required".
  */
-export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {}, sharesSourcedCents = 0 } = {}) {
-  if (sched.kind === 'threshold') {
-    const under = sharesSourcedCents < RBC_THRESHOLD_CENTS;
-    // Not required, but a preparer can still key it; those figures count as data.
-    const codes = [...new Set(codesOf(sectionsFor(sched.id)))];
-    const { valid: keyedN, invalid } = countKeyed({ countCodes: new Set(), kinds: KINDS }, codes, keyed, sourcedByCode);
-    const base = under ? 'Not required — assets well under $500M' : 'Required only above $500M';
-    const detail = `${base}${keyedN ? ` · ${keyedN} keyed` : ''}${invalid ? ` · ${invalid} to fix` : ''}`;
-    return { state: 'na', detail, total: codes.length, sourced: 0, keyed: keyedN, invalid };
-  }
+export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {}) {
   const uniq = [...new Set(codesOf(sectionsFor(sched.id)))];
+  if (sched.kind === 'threshold') {
+    // Whether H and I apply turns on quarter-end total assets (010), which the
+    // core cannot compute. Shares settle nothing either way, so until a
+    // preparer keys 010 the answer is open, not "not required".
+    const gate = thresholdGate(sched, { sourcedByCode, keyed });
+    if (!gate.required) {
+      // Not (yet) required, but a preparer can still key it; those figures count as data.
+      const { valid: keyedN, invalid } = countKeyed(FIELDS, uniq, keyed, sourcedByCode);
+      const detail = `${gate.short}${keyedN ? ` · ${keyedN} keyed` : ''}${invalid ? ` · ${invalid} to fix` : ''}`;
+      return { state: gate.state, detail, total: uniq.length, sourced: 0, keyed: keyedN, invalid, gate };
+    }
+    return { ...fillStatus(uniq, { sourcedByCode, keyed }), gate };
+  }
+  return fillStatus(uniq, { sourcedByCode, keyed });
+}
+
+/** Total assets (010) as an accepted figure, from the core or keyed, else null. */
+export function totalAssetsCents({ sourcedByCode = {}, keyed = {} } = {}) {
+  if ('010' in sourcedByCode) return sourcedByCode['010'];
+  const r = readKeyed('money', keyed['010']);
+  return r && !r.invalid ? r.value : null;
+}
+
+const fmtUsd = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+
+/** Whether a threshold schedule applies, and the words that say why. */
+export function thresholdGate(sched, ctx) {
+  const assets = totalAssetsCents(ctx);
+  const optIn = sched.id === 'sched-h';
+  if (assets == null) {
+    return {
+      state: 'conditional', required: false, short: 'Depends on total assets (010)',
+      title: 'Depends on total assets',
+      body: `Applies only if quarter-end total assets exceed $500,000,000${optIn ? ' and the credit union opts in' : ''}. `
+        + 'The core cannot compute total assets (Account 010). Key it on the Statement of Financial Condition to settle this.',
+    };
+  }
+  if (assets <= RBC_THRESHOLD_CENTS) {
+    return {
+      state: 'na', required: false, short: 'Not required — total assets (010) not over $500M',
+      title: 'Not required this period',
+      body: `Total assets (Account 010) are keyed at ${fmtUsd(assets)}, not over $500,000,000.`,
+    };
+  }
+  if (optIn) {
+    return {
+      state: 'conditional', required: false, short: 'Assets over $500M · applies only if you opt in',
+      title: 'Applies only if you opt in',
+      body: `Total assets (Account 010) are keyed at ${fmtUsd(assets)}, over $500,000,000. File this schedule only if the credit union elects the CCULR framework.`,
+    };
+  }
+  return {
+    state: 'required', required: true, short: 'Required — total assets (010) over $500M',
+    title: 'Required this period',
+    body: `Total assets (Account 010) are keyed at ${fmtUsd(assets)}, over $500,000,000. Key this schedule's figures below.`,
+  };
+}
+
+/** Fill state of a set of codes: how many the core or the preparer has filled. */
+function fillStatus(uniq, { sourcedByCode, keyed }) {
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
   const byRule = uniq.filter((c) => c in sourcedByCode && ZERO_BY_RULE.has(c)).length;
-  const { valid: keyedN, invalid } = countKeyed({ countCodes: new Set(), kinds: KINDS }, uniq, keyed, sourcedByCode);
+  const { valid: keyedN, invalid } = countKeyed(FIELDS, uniq, keyed, sourcedByCode);
   const filled = sourced + keyedN;
   const state = filled === 0 ? 'empty' : filled >= uniq.length ? 'complete' : 'partial';
   const detail = filled === 0
@@ -177,7 +240,8 @@ export function formReadiness(ctx) {
   const withData = all.filter((st) => st.sourced + st.keyed > 0).length;
   const complete = states.filter((s) => s === 'complete').length;
   const notRequired = states.filter((s) => s === 'na').length;
-  return { total: SCHEDULES.length, withData, complete, notRequired, applicable: SCHEDULES.length - notRequired };
+  const conditional = states.filter((s) => s === 'conditional').length;
+  return { total: SCHEDULES.length, withData, complete, notRequired, conditional, applicable: SCHEDULES.length - notRequired - conditional };
 }
 
 /** Everything the Call Report page and its PDF need to know about this form. */
@@ -198,10 +262,12 @@ export const FORM_5300 = {
   stateMeta: STATE_META,
   sectionsFor,
   computeSourced,
-  subsectionStatus: (sched, ctx) => subsectionStatus(sched, { ...ctx, sharesSourcedCents: ctx?.sourcedByCode?.['013'] ?? 0 }),
-  formReadiness: (ctx) => formReadiness({ ...ctx, sharesSourcedCents: ctx?.sourcedByCode?.['013'] ?? 0 }),
+  subsectionStatus,
+  formReadiness,
+  conditionalNote: 'Schedules H and I apply only if quarter-end total assets (Account 010) exceed $500,000,000, and H only if the credit union opts in. The core cannot compute total assets; key 010 on the Statement of Financial Condition to settle them.',
+  conditionalOn: 'total assets or an opt-in',
   keyedCents,
-  countCodes: new Set(),
+  countCodes: COUNT_CODES,
   kinds: KINDS,
   scheduleLabel: (s) => (s.letter ? `Schedule ${s.letter} — ` : '') + s.title,
   badge: (s) => s.letter ?? null,

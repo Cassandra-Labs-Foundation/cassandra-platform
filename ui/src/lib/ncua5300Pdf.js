@@ -195,7 +195,7 @@ export async function buildFilingPdfBytes({
   for (const ln of wrap(
     `${form.edition}. ${fr.total} ${form.scheduleNoun.toLowerCase()} · ${fr.applicable} ${form.appliesTo} · `
     + `${fr.withData} with data · `
-    + (fr.conditional ? `${fr.conditional} depend on the bank.` : `${fr.notRequired} not required.`),
+    + [fr.conditional ? `${fr.conditional} ${fr.conditional === 1 ? 'depends' : 'depend'} on ${form.conditionalOn ?? 'the bank'}` : '', fr.notRequired || !fr.conditional ? `${fr.notRequired} not required` : ''].filter(Boolean).join(' · ') + '.',
     font, 9, RIGHT - ML,
   )) { draw(ln, ML, 9, font, muted); down(12); }
   for (const ln of wrap(

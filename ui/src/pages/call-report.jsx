@@ -21,7 +21,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, Activity, Download, RefreshCw, Check,
-  FileSpreadsheet, Landmark, Coins, Layers, CircleSlash, Circle,
+  FileSpreadsheet, Landmark, Coins, Layers, CircleSlash, Circle, Info,
 } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
 import { AttentionList, Banner, Panel, Pill, SourceTag, buttonClass } from '../components/ui/Console';
@@ -376,8 +376,10 @@ function readinessItems({ form, ctx, readiness, keyedCount, toFixCount, period, 
       body: 'A figure from the core is a live reading, not a reviewed quarter-end balance. Check each against the general ledger.' });
   }
   if (readiness.conditional > 0) {
-    items.push({ id: 'conditional', title: `Confirm whether ${readiness.conditional} conditional or optional ${form.scheduleNoun.toLowerCase()} apply`,
-      body: 'Most apply only if the institution holds that kind of business; the narrative statement is optional. Nobody has confirmed either in this console.' });
+    items.push({ id: 'conditional', title: readiness.conditional === 1
+        ? `Confirm whether 1 conditional or optional ${form.scheduleNoun.toLowerCase().replace(/s$/, '')} applies`
+        : `Confirm whether ${readiness.conditional} conditional or optional ${form.scheduleNoun.toLowerCase()} apply`,
+      body: form.conditionalNote });
   }
   items.push(keyedCount > 0
     ? { id: 'keyed', title: `${keyedCount} keyed figure${keyedCount === 1 ? ' is' : 's are'} saved only in this browser`,
@@ -465,7 +467,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <CountTile value={readiness.total} label={form.scheduleNoun} />
         <CountTile value={readiness.applicable} label="Shown as applicable" />
-        <CountTile value={withData.length} label={completeCount ? `Contain data · ${completeCount} complete` : 'Contain data · partial'} />
+        <CountTile value={withData.length} label={completeCount ? `Contain data · ${completeCount} complete` : withData.length ? 'Contain data · partial' : 'Contain data'} />
         {readiness.conditional ? (
           <CountTile value={readiness.conditional} label="Applicability to confirm" />
         ) : (
@@ -653,23 +655,22 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
         <BalanceTiles form={form} sourcedByCode={sourcedByCode} keyed={keyed} />
       )}
 
-      {selected.kind === 'threshold' && (
+      {st.gate && (
         <div className="rounded-xl border border-line bg-white p-5 text-center shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
           <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100">
-            <CircleSlash size={18} className="text-slate-400" />
+            {st.gate.required ? <Info size={18} className="text-slate-500" /> : <CircleSlash size={18} className="text-slate-400" />}
           </div>
-          <h3 className="text-sm font-semibold text-slate-800">Not required this period</h3>
+          <h3 className="text-sm font-semibold text-slate-800">{st.gate.title}</h3>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-            Applies only to credit unions with quarter-end assets over <span className="font-medium text-slate-700">$500,000,000</span>.
-            The full schedule is shown below for reference and appears automatically if the balance sheet crosses the threshold.
+            {st.gate.body}{!st.gate.required && ' The full schedule is shown below for reference; figures keyed here still print.'}
           </p>
         </div>
       )}
 
-      <div className={selected.kind === 'threshold' ? 'opacity-60' : ''}>
+      <div className={st.gate && !st.gate.required ? 'opacity-60' : ''}>
         {sections.map((sec, i) => (
           <SectionTable key={i} form={form} sec={sec} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} quarter={quarter}
-            missingHint={!['na', 'conditional'].includes(st.state) && selected.kind !== 'threshold'} />
+            missingHint={!['na', 'conditional'].includes(st.state)} />
         ))}
       </div>
     </div>

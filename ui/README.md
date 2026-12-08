@@ -29,6 +29,13 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   `scripts/gen_ffiec051_shell.py`) and driven through one workspace by a form
   descriptor (`FORM_5300` in `lib/ncua5300Form.js`, `FORM_051` in
   `lib/ffiec051Form.js`).
+- 5300 box kinds: a box in a column the form heads "Number", "Number of …" or
+  "No. of …" (loans, members, accounts, employees) takes a whole number and
+  prints without dollars; the list is read from the shell's headers. Schedules
+  H (CCULR) and I (RBC) turn on quarter-end total assets (010), which the core
+  cannot compute: until 010 is keyed they read "To confirm", at or under
+  $500M they are not required, over it I is required and H applies only if
+  the credit union opts in. Shares are not used to guess.
 - Insurance follows the charter too: share insurance (NCUSIF) or deposit
   insurance (FDIC), same $250,000 rules.
 - Routes and code identifiers keep their existing names (`/member-services`,
