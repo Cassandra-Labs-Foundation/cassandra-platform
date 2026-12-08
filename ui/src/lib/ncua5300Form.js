@@ -150,7 +150,12 @@ export function keyedCents(raw) {
 export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {}, sharesSourcedCents = 0 } = {}) {
   if (sched.kind === 'threshold') {
     const under = sharesSourcedCents < RBC_THRESHOLD_CENTS;
-    return { state: 'na', detail: under ? 'Not required — assets well under $500M' : 'Required only above $500M', total: 0, sourced: 0, keyed: 0 };
+    // Not required, but a preparer can still key it; those figures count as data.
+    const codes = [...new Set(codesOf(sectionsFor(sched.id)))];
+    const { valid: keyedN, invalid } = countKeyed({ countCodes: new Set(), kinds: KINDS }, codes, keyed, sourcedByCode);
+    const base = under ? 'Not required — assets well under $500M' : 'Required only above $500M';
+    const detail = `${base}${keyedN ? ` · ${keyedN} keyed` : ''}${invalid ? ` · ${invalid} to fix` : ''}`;
+    return { state: 'na', detail, total: codes.length, sourced: 0, keyed: keyedN, invalid };
   }
   const uniq = [...new Set(codesOf(sectionsFor(sched.id)))];
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
@@ -166,10 +171,13 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {}, shares
 
 /** Roll the per-subsection states into one headline for the whole form. */
 export function formReadiness(ctx) {
-  const states = SCHEDULES.map((s) => subsectionStatus(s, ctx).state);
-  const withData = states.filter((s) => s === 'partial' || s === 'complete').length;
+  const all = SCHEDULES.map((s) => subsectionStatus(s, ctx));
+  const states = all.map((st) => st.state);
+  // Data means an accepted figure, from the core or keyed; a rejected entry is not.
+  const withData = all.filter((st) => st.sourced + st.keyed > 0).length;
+  const complete = states.filter((s) => s === 'complete').length;
   const notRequired = states.filter((s) => s === 'na').length;
-  return { total: SCHEDULES.length, withData, notRequired, applicable: SCHEDULES.length - notRequired };
+  return { total: SCHEDULES.length, withData, complete, notRequired, applicable: SCHEDULES.length - notRequired };
 }
 
 /** Everything the Call Report page and its PDF need to know about this form. */

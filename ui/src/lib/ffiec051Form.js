@@ -228,12 +228,15 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {})
 }
 
 export function formReadiness(ctx) {
-  const states = SCHEDULES.map((s) => subsectionStatus(s, ctx).state);
-  const withData = states.filter((s) => s === 'partial' || s === 'complete').length;
+  const all = SCHEDULES.map((s) => subsectionStatus(s, ctx));
+  const states = all.map((st) => st.state);
+  // Data means an accepted figure, from the core or keyed; a rejected entry is not.
+  const withData = all.filter((st) => st.sourced + st.keyed > 0).length;
+  const complete = states.filter((s) => s === 'complete').length;
   const notRequired = states.filter((s) => s === 'na').length;
   const conditional = SCHEDULES.filter((s) => s.conditional).length;
   return {
-    total: SCHEDULES.length, withData, notRequired, conditional,
+    total: SCHEDULES.length, withData, complete, notRequired, conditional,
     applicable: SCHEDULES.length - notRequired - conditional,
   };
 }

@@ -401,11 +401,10 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
   const readiness = form.formReadiness(ctx);
   const quarterLabel = period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1');
   const noun = form.scheduleNoun.toLowerCase();
-  // A schedule holds data when any of its boxes is filled, from the core or
-  // keyed, whatever its applicability (a threshold schedule can be keyed too).
-  const hasFigures = (s) => form.sectionsFor(s.id).flatMap((sec) => sec.lines.flatMap((l) => (l.codes || []).filter(Boolean))).some((c) => c in sourcedByCode || String(keyed[c] ?? '').trim() !== '');
-  const withData = form.schedules.filter(hasFigures);
-  const completeCount = withData.filter((s) => form.subsectionStatus(s, ctx).state === 'complete').length;
+  // The form decides what holds data (an accepted figure, from the core or
+  // keyed, whatever the schedule's applicability), so the page and the PDF agree.
+  const withData = form.schedules.filter((s) => { const st = form.subsectionStatus(s, ctx); return st.sourced + st.keyed > 0; });
+  const completeCount = readiness.complete;
   const tabs = withData.length ? withData : [form.schedules.find((s) => s.id === form.firstSchedule) ?? form.schedules[0]];
   const allRef = useRef(null);
   const pickFromAll = (id) => {
