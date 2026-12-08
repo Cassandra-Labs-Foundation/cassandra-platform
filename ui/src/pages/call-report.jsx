@@ -533,17 +533,21 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
             {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}. Figures marked &ldquo;Zero by rule&rdquo; are
             not read: {form.zeroRule?.replace(/^Zero by rule: /, '').replace(/ Not read from the core\.$/, '')} Everything
             else is keyed in this browser. In the PDF every filled figure is marked &ldquo;(core)&rdquo;,
-            &ldquo;(keyed)&rdquo; or &ldquo;(by rule)&rdquo;. Keyed text prints with its spacing
-            collapsed, and letters the PDF font lacks (Chinese, Japanese, emoji) print as &ldquo;?&rdquo;: review a
-            narrative on this page, not in the PDF. The
+            &ldquo;(keyed)&rdquo; or &ldquo;(by rule)&rdquo;. The
             read time is not the quarter end ({formatDay(period.asOf)}), and keyed figures are not saved anywhere shared.
           </p>
         ) : (
           <p>
             Sources: {period.closed ? 'the core keeps no quarter-end balances, so for a closed quarter' : 'for now'} every
-            figure is keyed in this browser and nothing is read from the core. Keyed figures are not saved anywhere shared.
+            figure is keyed in this browser and nothing is read from the core; in the PDF they are marked
+            &ldquo;(keyed)&rdquo;. Keyed figures are not saved anywhere shared.
           </p>
         )}
+        <p>
+          In the PDF, an entry that was not accepted prints as &ldquo;NOT VALID&rdquo; with what was typed. Keyed text
+          prints with its spacing collapsed, and letters the PDF font lacks (Chinese, Japanese, emoji) print as
+          &ldquo;?&rdquo;: review a narrative on this page, not in the PDF.
+        </p>
       </Disclosure>
     </div>
   );
