@@ -62,10 +62,10 @@ export function CoverageCard({ summary, entityType }) {
   const { t } = useCharter();
   const ins = t.insurance;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white">
-      <div className="flex items-start justify-between gap-4 p-6 pb-3">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
+      <div className="flex items-start justify-between gap-4 p-5 pb-3">
         <div>
-          <h2 className="flex items-center text-lg font-semibold">
+          <h2 className="flex items-center text-base font-semibold text-ink">
             <Umbrella size={18} className="mr-2 text-slate-400" />
             {ins.Kind}
           </h2>
@@ -88,8 +88,8 @@ export function CoverageCard({ summary, entityType }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-slate-500">
-              <tr>
+            <thead className="text-left text-xs text-ink-muted">
+              <tr className="border-y border-line">
                 <th className="px-6 py-2 font-medium">Ownership category</th>
                 <th className="px-6 py-2 font-medium text-right">Accounts</th>
                 <th className="px-6 py-2 font-medium text-right">Balance</th>
@@ -158,7 +158,7 @@ export function TabRow({ label, tabs, value, onChange }) {
     refs.current[tabs[n].id]?.focus();
   };
   return (
-    <div className="flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label={label} onKeyDown={move}>
+    <div className="flex max-w-full flex-wrap gap-1" role="tablist" aria-label={label} onKeyDown={move}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -167,9 +167,9 @@ export function TabRow({ label, tabs, value, onChange }) {
           aria-selected={value === t.id}
           tabIndex={value === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium ${value === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+          className={`min-h-9 rounded-lg px-3 py-1.5 text-sm font-medium ${value === t.id ? 'bg-[#edf3ff] text-ink' : 'text-ink-muted hover:bg-canvas hover:text-ink'}`}
         >
-          {t.label} <span className="tabular-nums text-slate-400">{t.count}</span>
+          {t.label}{t.count != null && <span className={`ml-1 tabular-nums ${value === t.id ? 'text-ink-muted' : 'text-ink-soft'}`}>{t.count}</span>}
         </button>
       ))}
     </div>

@@ -229,3 +229,17 @@ Not changed, recorded as open:
 - RC 13.a / RCON2200 includes one frozen account ($490); the verifier's check used open-only. Same as production before this change. Whether frozen deposits are reported is a product decision; frozen deposits are still deposits held.
 - Teller's "of all" count and services search do not surface a truncated read (same as before, when the old 5,000 cap could truncate them).
 - Dashboard holder names fall back to ids silently if their lookup fails (same as before).
+
+## 2026-12-07 — Winnie's console layouts, in the console palette (not committed)
+
+Source: Notion card "TFE Core UI" (Winnie), with TFE_Approved_Console_Visuals.zip, "Recommended" view. Lorenzo decided to keep the console's own colours and font (navy rail, #edf1f6 canvas, #1f5eff accent, Source Sans 3) so no TFE branding lands in the shared console, and to take Winnie's layout for both charters.
+
+Built in the worktree `cassandra-platform-wt/console-layout` (detached at 4f26b7c). Nothing is committed or pushed.
+- Business banking, Customer record, Deposit coverage and Call Report rebuilt on new shared parts (`components/ui/Console.jsx`, `lib/attention.js`); `MainLayout` takes an `eyebrow`.
+- Call Report: chip "Partial draft · Not ready to file", "Download draft PDF", stats Schedules / Shown as applicable / Contain data · partial / Applicability to confirm, and a "Before this report is ready" list. The PDF chip says the same, and the PDF prints when the core figures were read. Fixed the header comment (FFIEC 051 has 20 schedules, not 18).
+- Checked live against the core on localhost:3102, bank and credit-union charters, at 1280 and 375 px. Riverside Provisions: $385,600.00, 9 open accounts, 21 transfers (4 rejected, not posted), Tax ID ending 6789, Ada Bellweather 25%. Call Report: 20 / 14 / 2 / 6. `next lint` is clean. `next build` was not run (it would clash with the running dev server's .next).
+Open:
+- The core has no independent-activity review, roles or role assignment, or `/filings`, so those panels say "not connected" or "not determined".
+- The FFIEC amounts are still in dollars; the page and PDF say to convert to thousands, but nothing converts.
+- Other credit-union pages (teller, accounting, dashboard) still use the older look.
+- The "Suggested owner" roles on the coverage data exceptions are suggestions; the core assigns no one.

@@ -46,11 +46,25 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
 
 ## Business banking and deposit insurance
 
-- `/business` lists every business, trust and joint entity with its owners
-  and ownership percentages, accounts, balance and coverage status, from
-  `GET /entities` and `GET /accounts`.
-- `/coverage` is insurance per depositor for the whole book, and the entity
-  page (`/members/[id]`) has a per-category coverage card. The rules live in
+- Layout (2026-12-07, Winnie's approved "Recommended" layouts from the TFE
+  Core UI card, drawn in the console's own palette and font, both charters).
+  Shared parts are in `components/ui/Console.jsx` (panel, figure tile, banner,
+  pill, numbered attention list, source tag); the attention lines come from
+  `lib/attention.js`.
+- `/business` lists every business, trust and joint entity with its status,
+  open balance and what needs attention (verification, authority, coverage),
+  from `GET /entities`, `GET /accounts` and, for the rows shown,
+  `GET /entities/{id}/verifications`. Each row opens the customer record.
+- `/members/[id]` (customer record) has three tiles (open balance, open
+  accounts, status), then Overview / Accounts / Activity tabs. Overview lists
+  what needs attention, the details (Tax ID shows its last four only), the
+  beneficial owners, a "Who can act" panel that says authority is unknown
+  (the core has no role records), and the coverage card.
+- `/coverage` is insurance per depositor for the whole book, every figure
+  labelled a prototype estimate. Closed accounts that still hold money and
+  accounts with no depositor are listed as data exceptions above the table.
+  `?review=<entity id>` opens one depositor's working; the customer record
+  links there. The entity page keeps its per-category coverage card. The rules live in
   `lib/coverage.js`: per entity and ownership category, capped at $250,000,
   never pooled across entities. A business (no independent-activity review in
   the core), a trust (no beneficiaries) and a joint entity (each co-owner's

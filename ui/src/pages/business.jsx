@@ -1,22 +1,28 @@
 // src/pages/business.jsx
 //
-// Business banking: every entity that is not one person. Businesses, trusts
-// and joint owners, with who owns them, what they hold, and where their
-// deposit insurance stands.
+// Business banking: every customer that is not one person — businesses,
+// trusts and joint customers — with its status, what it holds, what needs a
+// person, and the way into its record.
 //
-// What is live: the entities and their type (GET /entities), their owners and
-// ownership percentages (the entity's `owners`), and their accounts
-// (GET /accounts). What is not: who may act for the entity — signers,
-// authorized users, the controlling person, trustees. The core has no record
-// of that yet; GET /entities/{id}/roles is declared under x-proposed-paths in
-// core/core-api.yaml, and this page says so in the one place it would show,
-// rather than filling the column with names nobody recorded.
-import React, { useEffect, useMemo, useState } from 'react';
-import { Briefcase, Info, KeyRound, Search } from 'lucide-react';
+// What is live: the entities and their type and status (GET /entities), every
+// account (GET /accounts), and each listed customer's verification history
+// (GET /entities/{id}/verifications, read for the rows on screen). What is
+// not: who may act for the customer. The core has no record of signers or
+// authorized users yet (GET /entities/{id}/roles is only proposed in
+// core/core-api.yaml), so every row says the authority data is unavailable
+// rather than leaving the question blank.
+//
+// Names repeat in the demo data, so every row keeps its reference beside the
+// name, and both the name and the button open that exact record by id.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Search } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
-import { EntityLink, StatusChip, TabRow, TypeChip } from '../components/coverage/CoverageParts';
-import { fetchDepositBook, formatCents, formatWhen } from '../lib/api';
+import { TabRow } from '../components/coverage/CoverageParts';
+import { Banner, LoadingPanel, Panel, Pill, buttonClass } from '../components/ui/Console';
+import { fetchDepositBook, fetchVerificationSummary, formatCents, formatWhen } from '../lib/api';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../lib/coverage';
+import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL } from '../lib/attention';
 import { useCharter } from '../lib/context/CharterContext';
 
 const TYPES = [
@@ -26,7 +32,8 @@ const TYPES = [
   { id: 'joint', label: 'Joint' },
 ];
 const NON_PERSON = new Set(['business', 'trust', 'joint']);
-const PAGE = 100;
+const PAGE = 50;
+const VERIFY_CONCURRENCY = 6;
 
 export default function BusinessBanking() {
   const { t } = useCharter();
@@ -36,6 +43,10 @@ export default function BusinessBanking() {
   const [withAccounts, setWithAccounts] = useState(true);
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
+  const [kyc, setKyc] = useState({});
+  const requested = useRef(new Set());
+  const kycRef = useRef(kyc);
+  kycRef.current = kyc;
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +79,7 @@ export default function BusinessBanking() {
   }, [entities, withAccounts]);
 
   const rows = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = query.trim().toLowerCase().replace(/^ent_/, '');
     return entities
       .filter((x) => type === 'all' || x.entity.type === type)
       .filter((x) => !withAccounts || x.accounts.length)
@@ -80,140 +91,189 @@ export default function BusinessBanking() {
 
   useEffect(() => { setShown(PAGE); }, [type, withAccounts, query]);
 
+  // Verification is one request per customer, so it is read only for the rows
+  // on screen, a few at a time.
+  const visible = rows.slice(0, shown);
+  const visibleKey = visible.map((x) => x.entity.id).join(',');
+  useEffect(() => {
+    const todo = visible.map((x) => x.entity.id).filter((id) => !requested.current.has(id));
+    if (!todo.length) return;
+    todo.forEach((id) => requested.current.add(id));
+    let cancelled = false;
+    let next = 0;
+    const worker = async () => {
+      while (!cancelled && next < todo.length) {
+        const id = todo[next++];
+        const summary = await fetchVerificationSummary(id);
+        if (!cancelled) setKyc((m) => ({ ...m, [id]: summary }));
+      }
+    };
+    Promise.all(Array.from({ length: Math.min(VERIFY_CONCURRENCY, todo.length) }, worker));
+    // A row left unread when the page changes is read again next time it shows.
+    return () => {
+      cancelled = true;
+      todo.forEach((id) => { if (!(id in kycRef.current)) requested.current.delete(id); });
+    };
+  }, [visibleKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const attention = (x) => attentionFor({
+    entity: x.entity,
+    kyc: kyc[x.entity.id],
+    coverageStatus: book?.truncated ? null : x.coverage.status,
+    insuranceKind: t.insurance.kind,
+  });
+
   return (
-    <MainLayout title="Business banking" subtitle={`Businesses, trusts and joint ${t.customers}: owners, accounts, ${t.insurance.kind}`}>
+    <MainLayout
+      eyebrow="Operations / Businesses"
+      title="Business banking"
+      subtitle="Find a business, see what needs review and open its customer record."
+    >
       {error && (
-        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3">
-          <h3 className="font-medium text-red-800">Could not read the entities</h3>
-          <p className="mt-1 text-sm text-red-700">{error}</p>
-        </div>
+        <Banner tone="bad" title="Could not read the customer records">{error}</Banner>
       )}
-      {!book && !error && (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-slate-500">Reading every entity and account…</div>
-      )}
+      {!book && !error && <LoadingPanel>Reading every customer and account…</LoadingPanel>}
 
       {book?.truncated && (
-        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3">
-          <h3 className="font-medium text-red-800">The read stopped before the end</h3>
-          <p className="mt-1 text-sm text-red-700">
-            The core did not return every entity and account, so this list, its counts and its balances are incomplete, and no entity's insurance is determined.
-          </p>
-        </div>
+        <Banner tone="bad" title="The read stopped before the end" className="mb-5">
+          Not every customer and account came back, so this list, its counts and its balances are incomplete,
+          and no customer&rsquo;s coverage is determined.
+        </Banner>
       )}
 
       {book && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 text-sm text-slate-600 shadow-sm">
-              <div className="flex items-start gap-2.5">
-                <Briefcase size={16} className="mt-0.5 shrink-0 text-slate-400" />
-                <p>
-                  <span className="font-medium text-slate-800">From the core:</span> each entity, its
-                  type, how many owners are on file and what share of it they account for
-                  (each owner by name on the entity's page), and every account it holds. Coverage is
-                  computed per entity and never pooled across entities; a business stays
-                  &ldquo;not determined&rdquo; until its independent-activity review is on record.
-                </p>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-sm text-amber-900 shadow-sm">
-              <div className="flex items-start gap-2.5">
-                <KeyRound size={16} className="mt-0.5 shrink-0 text-amber-600" />
-                <p>
-                  <span className="font-medium">Not in the core yet:</span> who may act for an entity —
-                  signers, authorized users, the controlling person, trustees, beneficiaries. Proposed as{' '}
-                  <span className="font-mono text-xs">GET/POST /entities/{'{id}'}/roles</span>. Until it
-                  exists, each entity page shows the empty roster and what it will hold.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-slate-200 bg-white">
-            <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
+        <div className="space-y-4">
+          <Panel>
+            <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
               <TabRow
-                label="Entity type"
+                label="Customer type"
                 tabs={TYPES.map((ty) => ({ id: ty.id, label: ty.label, count: counts[ty.id] ?? 0 }))}
                 value={type}
                 onChange={setType}
               />
-              <label className="flex items-center gap-2 text-sm text-slate-600">
-                <input type="checkbox" checked={withAccounts} onChange={(e) => setWithAccounts(e.target.checked)} />
-                With open accounts only
-              </label>
-              <label className="relative w-full sm:ml-auto sm:w-auto">
-                <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <label className="relative w-full sm:ml-auto sm:w-64">
+                <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Name or id"
-                  aria-label="Filter entities by name or id"
-                  className="w-full rounded-md border border-slate-200 py-1.5 pl-8 pr-2 text-sm sm:w-56"
+                  placeholder="Name or reference"
+                  aria-label="Find a business by name or reference"
+                  className="w-full rounded-lg border border-line bg-white py-2 pl-8 pr-2 text-sm placeholder:text-ink-soft"
                 />
+              </label>
+              <label className="flex items-center gap-2 text-sm text-ink-muted">
+                <input type="checkbox" checked={withAccounts} onChange={(e) => setWithAccounts(e.target.checked)} className="h-4 w-4 accent-[#1f5eff]" />
+                Open accounts only
               </label>
             </div>
 
             {rows.length === 0 ? (
-              <p className="p-6 text-sm text-slate-500">No entity matches.</p>
+              <div className="px-5 py-8 text-center text-sm text-ink-muted">
+                <p className="font-medium text-ink">No customer matches.</p>
+                <p className="mt-1">
+                  {query ? 'Check the name or reference, ' : ''}
+                  {withAccounts ? 'or include customers with no open accounts.' : 'or choose another type.'}
+                </p>
+              </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-left text-slate-500">
-                    <tr>
-                      <th className="px-4 py-2 font-medium">Entity</th>
-                      <th className="px-4 py-2 font-medium">Type</th>
-                      <th className="px-4 py-2 font-medium">Status</th>
-                      <th className="px-4 py-2 font-medium">Owners on file</th>
-                      <th className="px-4 py-2 font-medium">Who can act</th>
-                      <th className="px-4 py-2 font-medium text-right">Open accounts</th>
-                      <th className="px-4 py-2 font-medium text-right">Balance</th>
-                      <th className="px-4 py-2 font-medium">{t.insurance.Kind}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {rows.slice(0, shown).map(({ entity, accounts, coverage }) => {
-                      const owners = Array.isArray(entity.owners) ? entity.owners : [];
-                      const pct = owners.reduce((s, o) => s + (Number(o.percent) || 0), 0);
-                      return (
-                        <tr key={entity.id}>
-                          <td className="max-w-xs px-4 py-2.5"><EntityLink entity={entity} /></td>
-                          <td className="px-4 py-2.5"><TypeChip type={entity.type} /></td>
-                          <td className="px-4 py-2.5 text-slate-600">{entity.status}</td>
-                          <td className="px-4 py-2.5">
-                            {owners.length === 0 ? <span className="text-slate-400">None</span> : (
-                              <span>{owners.length} <span className="text-slate-500">· {pct}% accounted for</span></span>
-                            )}
-                          </td>
-                          <td className="px-4 py-2.5 text-slate-400">Not recorded</td>
-                          <td className="px-4 py-2.5 text-right tabular-nums">{accounts.length}</td>
-                          <td className="px-4 py-2.5 text-right tabular-nums">{formatCents(coverage.balanceCents)}</td>
-                          <td className="px-4 py-2.5">
-                            {book.truncated ? <span className="text-slate-400">Not determined: partial read</span>
-                              : accounts.length ? <StatusChip status={coverage.status} overLimit={coverage.uninsuredCents > 0} />
-                              : <span className="text-slate-400">No open accounts</span>}
+              <>
+                {/* Wide screens: a table. */}
+                <div className="hidden md:block">
+                  <table className="w-full text-sm">
+                    <thead className="text-left text-xs text-ink-muted">
+                      <tr className="border-b border-line">
+                        <th scope="col" className="px-5 py-2.5 font-medium">Business</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">{t.Customer} status</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Open accounts</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Needs attention</th>
+                        <th scope="col" className="px-5 py-2.5"><span className="sr-only">Open</span></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {visible.map((x) => (
+                        <tr key={x.entity.id} className="align-top">
+                          <td className="max-w-xs px-5 py-3.5"><NameCell entity={x.entity} /></td>
+                          <td className="px-4 py-3.5"><Pill tone={statusTone(x.entity.status)}>{statusLabel(x.entity.status)}</Pill></td>
+                          <td className="px-4 py-3.5"><BalanceCell accounts={x.accounts} cents={x.coverage.balanceCents} /></td>
+                          <td className="px-4 py-3.5"><AttentionLines items={attention(x)} /></td>
+                          <td className="px-5 py-3.5 text-right">
+                            <Link href={`/members/${x.entity.id}`} className={buttonClass.primary} aria-label={`Open customer ${x.entity.name ?? ''} ${shortRef(x.entity.id)}`}>
+                              Open customer
+                            </Link>
                           </td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Phones and narrow tablets: one card per customer. */}
+                <ul className="divide-y divide-line md:hidden">
+                  {visible.map((x) => (
+                    <li key={x.entity.id} className="space-y-3 px-4 py-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <NameCell entity={x.entity} />
+                        <Pill tone={statusTone(x.entity.status)}>{statusLabel(x.entity.status)}</Pill>
+                      </div>
+                      <BalanceCell accounts={x.accounts} cents={x.coverage.balanceCents} />
+                      <AttentionLines items={attention(x)} />
+                      <Link href={`/members/${x.entity.id}`} className={`${buttonClass.primary} w-full`}>Open customer</Link>
+                    </li>
+                  ))}
+                </ul>
+
                 {rows.length > shown && (
-                  <div className="border-t border-slate-100 p-3 text-center">
+                  <div className="border-t border-line p-3 text-center">
                     <button onClick={() => setShown((n) => n + PAGE)} className="text-sm font-medium text-accent hover:text-accent-deep">
                       Show {Math.min(PAGE, rows.length - shown)} more of {rows.length - shown}
                     </button>
                   </div>
                 )}
-              </div>
+              </>
             )}
-          </div>
-
-          <p className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Info size={12} /> Read-only, as of {formatWhen(book.readAt)}. Ownership percentages are as the core holds them; a
-            beneficial-ownership certification below 100% is normal (only owners of 25% or more are named).
-          </p>
+            <div className="border-t border-line px-5 py-2.5 text-xs text-ink-muted">
+              {rows.length.toLocaleString()} matching {rows.length === 1 ? 'record' : 'records'} · synthetic demo records · read {formatWhen(book.readAt)}
+            </div>
+          </Panel>
         </div>
       )}
     </MainLayout>
+  );
+}
+
+function NameCell({ entity }) {
+  return (
+    <div className="min-w-0">
+      <Link href={`/members/${entity.id}`} className="font-semibold text-accent hover:text-accent-deep hover:underline">
+        {entity.name || 'Unnamed'}
+      </Link>
+      <div className="mt-0.5 text-xs text-ink-muted">
+        {TYPE_LABEL[entity.type] ?? 'Customer'} · Ref. <span className="font-mono">{shortRef(entity.id)}</span>
+      </div>
+    </div>
+  );
+}
+
+function BalanceCell({ accounts, cents }) {
+  if (!accounts.length) return <span className="text-sm text-ink-soft">No open accounts</span>;
+  return (
+    <div>
+      <div className="font-semibold tabular-nums text-ink">{formatCents(cents)}</div>
+      <div className="text-xs text-ink-muted">Across {accounts.length} open account{accounts.length === 1 ? '' : 's'}</div>
+    </div>
+  );
+}
+
+function AttentionLines({ items }) {
+  if (!items.length) return <span className="text-sm text-ink-soft">Nothing flagged</span>;
+  return (
+    <ul className="space-y-0.5 text-sm">
+      {items.map((it) => (
+        <li key={it.id} className={`flex gap-1.5 ${it.pending ? 'text-ink-soft' : 'text-ink'}`}>
+          <span aria-hidden="true" className={it.pending ? 'text-ink-soft' : 'text-amber-600'}>•</span>
+          {it.short}
+        </li>
+      ))}
+    </ul>
   );
 }

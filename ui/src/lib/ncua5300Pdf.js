@@ -54,6 +54,8 @@ export async function buildFilingPdfBytes({
   form = FORM_5300,
   period, instanceId, institution = 'Pynthia Banking',
   sourcedByCode = {}, keyed = {}, generatedAt = new Date(),
+  // When the core figures were read; printed beside the generation time.
+  sourcedAt = null,
   // { regular, bold }: TrueType bytes of a Unicode font (Noto Sans, from
   // /fonts). With them, every letter prints as keyed (Ł, ę, ễ, ș); without,
   // the standard WinAnsi fonts are used and other letters are transliterated.
@@ -175,7 +177,7 @@ export async function buildFilingPdfBytes({
   if (instanceId) metaRight('Instance', String(instanceId), muted);
 
   down(20);
-  const chip = 'DRAFT · PARTIAL — NOT FOR SUBMISSION';
+  const chip = 'PARTIAL DRAFT · NOT READY TO FILE';
   const chipW = widthOf(chip, bold, 8.5) + 16;
   rect(ML, y - 3, chipW, 16, amberBg);
   drawAt(chip, ML + 8, y + 1, 8.5, bold, amberInk);
@@ -192,6 +194,7 @@ export async function buildFilingPdfBytes({
   )) { draw(ln, ML, 9, font, muted); down(12); }
   for (const ln of wrap(
     'A cell the core sources shows a live figure; a cell the preparer keyed shows that; every other cell is blank — unknown, not zero.'
+    + (sourcedAt ? ` Core figures read ${new Date(sourcedAt).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : ' No core figures are included.')
     + (form.amountsNote ? ` ${form.amountsNote}` : ''),
     font, 8.5, RIGHT - ML,
   )) { draw(ln, ML, 8.5, font, faint); down(11); }

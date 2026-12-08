@@ -232,6 +232,17 @@ function toKycSummary(rows) {
   };
 }
 
+/**
+ * One entity's verification posture alone, for lists that show whether a
+ * verification record is on file without loading the whole profile.
+ */
+export async function fetchVerificationSummary(entityId) {
+  const rows = await get(`entities/${entityId}/verifications`)
+    .then((b) => b.verifications ?? [])
+    .catch(() => null);
+  return toKycSummary(rows);
+}
+
 export async function fetchMemberProfile(memberId) {
   const entity = await get(`entities/${memberId}`);
   // A failed read is kept apart from an empty one: the insurance card must not

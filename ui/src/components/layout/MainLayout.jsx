@@ -157,7 +157,7 @@ const initials = (name = '') =>
  * passes the core's live heartbeat); `statusCompact` replaces it below 1024px. It is per-page on purpose: the heartbeat
  * polls the core, and pages that do not show live figures should not pay for it.
  */
-export default function MainLayout({ children, title, subtitle, actions, status, statusCompact }) {
+export default function MainLayout({ children, eyebrow, title, subtitle, actions, status, statusCompact }) {
   const { user } = useSession();
   const { t, institution } = useCharter();
   const NAV = navFor(t);
@@ -254,6 +254,9 @@ export default function MainLayout({ children, title, subtitle, actions, status,
         <main className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
           <div className="mb-5 flex flex-wrap gap-3 justify-between items-end">
             <div className="min-w-0">
+              {eyebrow && (
+                <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">{eyebrow}</div>
+              )}
               <h1 className="text-[26px] leading-tight font-bold tracking-tight">{title}</h1>
               {subtitle && <p className="text-sm text-ink-muted mt-0.5">{subtitle}</p>}
             </div>

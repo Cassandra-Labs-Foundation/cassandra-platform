@@ -2,7 +2,7 @@
 //
 // The quarterly Call Report as a working filing surface. The charter picks the
 // form: a credit union files the NCUA 5300 (all 11 subsections, from
-// lib/ncua5300Shell), a bank the FFIEC 051 (all 18 schedules, from
+// lib/ncua5300Shell), a bank the FFIEC 051 (all 20 schedules, from
 // lib/ffiec051Shell). Both are rendered as real form pages you navigate
 // between, from one workspace driven by the form's descriptor (FORM_5300,
 // FORM_051).
@@ -24,6 +24,8 @@ import {
   FileSpreadsheet, Landmark, Coins, Layers, CircleSlash, Circle,
 } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
+import { AttentionList, Banner, Panel, Pill, SourceTag, buttonClass } from '../components/ui/Console';
+import { TabRow } from '../components/coverage/CoverageParts';
 import { useCharter } from '../lib/context/CharterContext';
 import { fetch5300Inputs, formatCents, formatWhen } from '../lib/api';
 import { LiveBadge, LiveValue } from '../components/live/Live';
@@ -77,8 +79,8 @@ export default function CallReport() {
   if (!resolved) {
     return (
       <MainLayout title="Call Report" subtitle="Loading…">
-        <div className="p-8 text-center bg-white rounded-2xl border border-slate-200">
-          <div className="animate-spin inline-block w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full mb-2" />
+        <div className="p-8 text-center bg-white rounded-xl border border-slate-200">
+          <div className="animate-spin inline-block w-6 h-6 border-2 border-accent border-t-transparent rounded-full mb-2" />
         </div>
       </MainLayout>
     );
@@ -229,6 +231,7 @@ function CallReportWorkspace({ form }) {
         sourcedByCode,
         keyed,
         generatedAt: new Date(),
+        sourcedAt: Object.keys(sourcedByCode).length ? merged?.readAt : null,
       });
     } catch (err) {
       console.error('PDF export failed:', err);
@@ -240,6 +243,7 @@ function CallReportWorkspace({ form }) {
 
   return (
     <MainLayout
+      eyebrow="Reporting / Call Report"
       title={form.pageTitle}
       subtitle={subtitle}
       actions={
@@ -267,35 +271,21 @@ function CallReportWorkspace({ form }) {
         </div>
       }
     >
-      <div className="flex gap-6 border-b border-slate-200 mb-6">
-        {[['filing', 'Filing'], ['myview', 'My view']].map(([id, label]) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            aria-pressed={tab === id}
-            className={`relative pb-3 text-sm font-medium transition-colors ${tab === id ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-800'}`}
-          >
-            {label}
-            {tab === id && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-indigo-600" />}
-          </button>
-        ))}
+      <div className="mb-6">
+        <TabRow label="Call Report view" tabs={[{ id: 'filing', label: 'Filing' }, { id: 'myview', label: 'My view' }]} value={tab} onChange={setTab} />
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
-          <h3 className="font-medium text-red-800">Could not load the call report</h3>
-          <p className="text-sm text-red-600 mt-0.5">{error}</p>
-        </div>
+        <Banner tone="bad" className="mb-4" title="Could not load the call report">{error}</Banner>
       )}
 
       {merged?.truncated && !merged.unreadable && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
-          <h3 className="font-medium text-red-800">The account read was cut short</h3>
-          <p className="text-sm text-red-600 mt-0.5">
+        <Banner tone="bad" className="mb-4" title="The account read was cut short">
+          <p>
             The core returned more accounts than this page reads, or stopped paging before the end, so no figure is filled from it: a part of the book would
             file as if it were all of it. Every line is keyable.
           </p>
-        </div>
+        </Banner>
       )}
 
       {!isOpenPeriod && merged && (
@@ -306,8 +296,8 @@ function CallReportWorkspace({ form }) {
       )}
 
       {isLoading ? (
-        <div className="p-8 text-center bg-white rounded-2xl border border-slate-200">
-          <div className="animate-spin inline-block w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full mb-2" />
+        <div className="p-8 text-center bg-white rounded-xl border border-slate-200">
+          <div className="animate-spin inline-block w-6 h-6 border-2 border-accent border-t-transparent rounded-full mb-2" />
           <div className="text-slate-500 text-sm">Loading call report…</div>
         </div>
       ) : !merged ? null : tab === 'filing' ? (
@@ -367,7 +357,7 @@ function StatusDot({ state }) {
 }
 
 function HeroStat({ value, label, tone = 'default' }) {
-  const cls = { default: 'text-slate-900', good: 'text-emerald-700', muted: 'text-slate-400' }[tone];
+  const cls = { default: 'text-ink', good: 'text-emerald-700', muted: 'text-slate-400' }[tone];
   return (
     <div className="px-5 py-4">
       <div className={`text-2xl font-semibold tabular-nums ${cls}`}>{value}</div>
@@ -377,6 +367,32 @@ function HeroStat({ value, label, tone = 'default' }) {
 }
 
 // ───────────────────────────────────────────────────── the filing workspace
+
+/** What stands between this draft and a filing, one line each. */
+function readinessItems({ form, readiness, keyedCount, period, regulator }) {
+  const items = [];
+  const empty = readiness.applicable - readiness.withData;
+  if (empty > 0) {
+    items.push({ id: 'empty', title: `${empty} applicable ${form.scheduleNoun.toLowerCase()} have no data yet`,
+      body: 'The core does not source them. Key their figures or leave them out of this draft; the rail shows which.' });
+  }
+  if (readiness.withData > 0) {
+    items.push({ id: 'partial', title: `${readiness.withData} ${form.scheduleNoun.toLowerCase()} are only partly filled`,
+      body: 'A figure from the core is a live reading, not a reviewed quarter-end balance. Check each against the general ledger.' });
+  }
+  if (readiness.conditional > 0) {
+    items.push({ id: 'conditional', title: `Confirm whether ${readiness.conditional} conditional ${form.scheduleNoun.toLowerCase()} apply`,
+      body: 'Each applies only if the institution holds that kind of business. Nobody has confirmed it in this console.' });
+  }
+  if (keyedCount > 0) {
+    items.push({ id: 'keyed', title: `${keyedCount} keyed figure${keyedCount === 1 ? ' is' : 's are'} saved only in this browser`,
+      body: 'They are not in the core, have no reviewer and would be lost with this browser\'s data.' });
+  }
+  if (form.amountsNote) items.push({ id: 'units', title: 'Amounts are in dollars', body: form.amountsNote + ' Convert before filing.' });
+  items.push({ id: 'file', title: 'Filing happens outside this console',
+    body: `This page builds a draft for ${period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} only. The return is filed with ${regulator ?? 'the regulator'}.` });
+  return items;
+}
 
 function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadPdf, pdfBusy, pdfError }) {
   const [selectedId, setSelectedId] = useState(form.firstSchedule);
@@ -391,14 +407,14 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
 
   return (
     <div className="space-y-5">
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-indigo-600">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-accent">
               <FileText size={14} />
               {form.heading}
             </div>
-            <h2 className="mt-2 text-xl font-semibold text-slate-900">
+            <h2 className="mt-2 text-xl font-semibold text-ink">
               {period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1')} Call Report
             </h2>
             <p className="mt-1 text-sm text-slate-500">
@@ -406,14 +422,13 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
               {data.instanceId && <span className="ml-2 font-mono text-xs text-slate-400">{data.instanceId}</span>}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
-                <AlertTriangle size={12} />
-                Draft · partial — not submittable
-              </span>
+              <Pill tone="warn"><AlertTriangle size={12} aria-hidden="true" /> Partial draft · Not ready to file</Pill>
               {keyedCount > 0 && (
-                <button onClick={clearAll} className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600">
-                  <Circle size={9} className="fill-indigo-400 text-indigo-400" /> {keyedCount} keyed · clear
-                </button>
+                <>
+                  <SourceTag source="manual" />
+                  <span className="text-xs text-ink-muted">{keyedCount} figure{keyedCount === 1 ? '' : 's'} keyed, saved only in this browser.</span>
+                  <button onClick={clearAll} className="text-xs font-medium text-accent hover:text-accent-deep">Clear keyed figures</button>
+                </>
               )}
             </div>
           </div>
@@ -422,10 +437,10 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
             <button
               onClick={() => onDownloadPdf(keyed)}
               disabled={pdfBusy}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-60"
+              className={buttonClass.primary}
             >
               {pdfBusy ? <RefreshCw size={16} className="animate-spin" /> : <Download size={16} />}
-              {pdfBusy ? 'Building PDF…' : 'Download PDF'}
+              {pdfBusy ? 'Building PDF…' : 'Download draft PDF'}
             </button>
             {pdfError && <span className="text-xs text-rose-600">{pdfError}</span>}
           </div>
@@ -433,15 +448,19 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
 
         <div className="grid grid-cols-2 divide-x divide-slate-100 border-t border-slate-100 bg-slate-50/60 sm:grid-cols-4">
           <HeroStat value={readiness.total} label={form.scheduleNoun} />
-          <HeroStat value={readiness.applicable} label="Apply to us" />
-          <HeroStat value={readiness.withData} label="Have data" tone="good" />
+          <HeroStat value={readiness.applicable} label="Shown as applicable" />
+          <HeroStat value={readiness.withData} label="Contain data · partial" tone="good" />
           {readiness.conditional ? (
-            <HeroStat value={readiness.conditional} label="Depend on the bank" tone="muted" />
+            <HeroStat value={readiness.conditional} label="Applicability to confirm" tone="muted" />
           ) : (
             <HeroStat value={readiness.notRequired} label="Not required" tone="muted" />
           )}
         </div>
       </div>
+
+      <Panel title="Before this report is ready" meta="This draft cannot be filed until each of these is settled.">
+        <AttentionList items={readinessItems({ form, readiness, keyedCount, period, regulator: terms.callReport?.regulator })} />
+      </Panel>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[264px_minmax(0,1fr)]">
         <ScheduleRail form={form} ctx={ctx} selectedId={selectedId} onSelect={setSelectedId} />
@@ -467,7 +486,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
 
 function ScheduleRail({ form, ctx, selectedId, onSelect }) {
   return (
-    <nav className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm lg:sticky lg:top-4 lg:self-start">
+    <nav className="rounded-xl border border-line bg-white p-2 shadow-[0_1px_2px_rgb(11_31_58/0.04)] lg:sticky lg:top-4 lg:self-start">
       {form.groups.map((group) => {
         const items = form.schedules.filter((s) => s.group === group);
         if (items.length === 0) return null;
@@ -489,7 +508,7 @@ function ScheduleRail({ form, ctx, selectedId, onSelect }) {
                   className={`group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50'}`}
                 >
                   {badge ? (
-                    <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 text-[11px] font-semibold ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>{badge}</span>
+                    <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 text-[11px] font-semibold ${active ? 'bg-accent text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>{badge}</span>
                   ) : (
                     <span className="h-5 w-5 shrink-0" />
                   )}
@@ -514,14 +533,14 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               {badge && (
-                <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-indigo-600 px-1.5 text-xs font-semibold text-white">{badge}</span>
+                <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-accent px-1.5 text-xs font-semibold text-white">{badge}</span>
               )}
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-ink">
                 {form.scheduleLabel(selected)}
               </h2>
             </div>
@@ -539,7 +558,13 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
         )}
         {st.total > 0 && (
           <div className="mt-3 text-xs text-slate-400">
-            {st.detail} · blank cells are keyable and saved locally{form.amountsNote ? ` · ${form.amountsNote}` : ''}
+            {st.detail}{form.amountsNote ? ` · ${form.amountsNote}` : ''}
+          </div>
+        )}
+        {st.total > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+            <SourceTag source="core" /> <span>read-only, filled from the core</span>
+            <SourceTag source="manual" /> <span>blank cells you key; they are not saved to the core and another browser will not see them</span>
           </div>
         )}
       </div>
@@ -549,7 +574,7 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
       )}
 
       {selected.kind === 'threshold' && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 text-center shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-5 text-center shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
           <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100">
             <CircleSlash size={18} className="text-slate-400" />
           </div>
@@ -592,9 +617,9 @@ function BalanceTiles({ form, terms, sourcedByCode, keyed, data, periodClosed })
     : null;
 
   const Tile = ({ label, code, cents }) => (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
       <div className="text-xs font-medium text-slate-500">{label} <span className="font-mono text-[11px] text-slate-400">({code})</span></div>
-      <div className="mt-1.5 text-2xl font-semibold tabular-nums text-slate-900">
+      <div className="mt-1.5 text-2xl font-semibold tabular-nums text-ink">
         {cents == null ? <span className="text-lg text-slate-400">Not computable</span> : formatCents(cents)}
       </div>
     </div>
@@ -605,7 +630,7 @@ function BalanceTiles({ form, terms, sourcedByCode, keyed, data, periodClosed })
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Tile label={assetsLine.label} code={assetsLine.code} cents={assets} />
         <Tile label={liabEqLine.label} code={liabEqLine.code} cents={liabEq} />
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
           <div className="text-xs font-medium text-slate-500">Balance check <span className="font-mono text-[11px] text-slate-400">({check})</span></div>
           <div className={`mt-1.5 text-2xl font-semibold ${balances === null ? 'text-slate-400' : balances ? 'text-emerald-700' : 'text-rose-700'}`}>
             {balances === null ? <span className="text-lg">Cannot tell</span> : balances ? <span className="inline-flex items-center gap-1.5"><Check size={20} /> Balances</span> : 'Out of balance'}
@@ -619,7 +644,7 @@ function BalanceTiles({ form, terms, sourcedByCode, keyed, data, periodClosed })
         </p>
       )}
       {fbo && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 text-sm shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 text-sm shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
           <div className="flex items-start gap-2.5">
             <Activity size={16} className="mt-0.5 shrink-0 text-slate-400" />
             <div>
@@ -645,7 +670,7 @@ function SectionTable({ form, sec, sourcedByCode, keyed, setValue, quarter }) {
   const multi = columns.length > 1;
 
   return (
-    <div className="mb-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div className="mb-4 overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
         <h3 className="text-sm font-semibold text-slate-800">
           {sec.n != null && <span className="mr-1.5 font-mono text-[11px] font-normal text-slate-400">§{sec.n}</span>}
@@ -732,7 +757,7 @@ function AmountInput({ form, code, keyed, setValue }) {
           aria-invalid={invalid || undefined}
           value={read && !invalid ? read.value : ''}
           onChange={(e) => { setDraft(e.target.value); setValue(code, e.target.value); }}
-          className={`max-w-[16rem] rounded-md border bg-white px-2 py-1 text-sm text-slate-900 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-200 ${invalid ? 'border-rose-300' : 'border-slate-200'}`}
+          className={`max-w-[16rem] rounded-md border bg-white px-2 py-1 text-sm text-ink focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-200 ${invalid ? 'border-rose-300' : 'border-slate-200'}`}
         >
           <option value="">{kind === 'yesonly' ? '— (blank is No)' : '—'}</option>
           {options.map(([o, meaning]) => <option key={o} value={o}>{meaning ? `${o} — ${meaning}` : o}</option>)}
@@ -756,7 +781,7 @@ function AmountInput({ form, code, keyed, setValue }) {
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => setValue(code, e.target.value)}
           placeholder={text ? 'text' : '—'}
-          className={`w-28 rounded-md border px-2 py-1 text-right text-sm tabular-nums text-slate-900 placeholder:text-slate-300 focus:bg-white focus:outline-none focus:ring-1 ${invalid ? 'border-rose-300 bg-rose-50 focus:border-rose-400 focus:ring-rose-200' : 'border-transparent bg-transparent hover:border-slate-200 focus:border-indigo-400 focus:ring-indigo-200'}`}
+          className={`w-28 rounded-md border px-2 py-1 text-right text-sm tabular-nums text-ink placeholder:text-slate-300 focus:bg-white focus:outline-none focus:ring-1 ${invalid ? 'border-rose-300 bg-rose-50 focus:border-rose-400 focus:ring-rose-200' : 'border-transparent bg-transparent hover:border-slate-200 focus:border-indigo-400 focus:ring-indigo-200'}`}
         />
         {kind === 'percent' && <span className="ml-1 text-xs text-slate-400">%</span>}
       </span>
@@ -771,7 +796,7 @@ function SourcedValue({ cents, count = false }) {
     <span className="inline-flex items-center gap-1.5">
       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="live from core" />
       <LiveValue value={cents}>
-        <span className="tabular-nums font-medium text-slate-900">{count ? cents.toLocaleString() : formatCents(cents)}</span>
+        <span className="tabular-nums font-medium text-ink">{count ? cents.toLocaleString() : formatCents(cents)}</span>
       </LiveValue>
     </span>
   );
@@ -834,7 +859,7 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
   const open = data.accounts.filter((a) => a.status === 'open').length;
 
   if (data.unreadable) {
-    return <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">{note}</div>;
+    return <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">{note}</div>;
   }
 
   return (
@@ -842,7 +867,7 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
       {note && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{note}</div>
       )}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
         <div className="mb-2 text-sm font-medium text-slate-700">Show</div>
         <div className="flex flex-wrap gap-2">
           {TILES.map((t) => (
@@ -860,7 +885,7 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {prefs.fbo && (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
             <div className="flex items-center text-sm font-medium text-slate-500">
               <Activity size={15} className={`mr-1.5 ${data.readFailed ? 'text-slate-400' : 'text-emerald-600'}`} />
               {data.readFailed ? `FBO position — last read ${formatWhen(data.readAt)}, refresh failed` : 'FBO position — live'}
@@ -876,14 +901,14 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
           </div>
         )}
         {prefs.accounts && (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
             <div className="text-sm font-medium text-slate-500">Accounts</div>
             <div className="mt-1.5 text-2xl font-semibold tabular-nums">{data.accounts.length}</div>
             <div className="mt-1.5 text-xs text-slate-500">{open} open</div>
           </div>
         )}
         {prefs.shares && (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
             <div className="text-sm font-medium text-slate-500">{form.deposits.total.label}</div>
             <div className="mt-1.5 text-2xl font-semibold tabular-nums">{formatCents(sourcedByCode[form.deposits.total.code])}</div>
             <div className="mt-1.5 text-xs text-slate-500">{shareCodes.map(([c]) => c).join(', ') || 'no balances'}</div>
@@ -892,7 +917,7 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
       </div>
 
       {prefs.shares && shareCodes.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
           <div className="border-b border-slate-100 px-5 py-3"><h3 className="text-sm font-semibold text-slate-800">{form.deposits.heading}</h3></div>
           <table className="w-full">
             <tbody>
@@ -900,7 +925,7 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
                 <tr key={c} className="border-b border-slate-100 last:border-b-0">
                   <td className="w-16 py-2.5 pl-5 font-mono text-[11px] text-slate-400">{c}</td>
                   <td className="py-2.5 text-sm text-slate-800">{label}</td>
-                  <td className="w-48 py-2.5 pr-5 text-right text-sm tabular-nums text-slate-900">{formatCents(sourcedByCode[c])}</td>
+                  <td className="w-48 py-2.5 pr-5 text-right text-sm tabular-nums text-ink">{formatCents(sourcedByCode[c])}</td>
                 </tr>
               ))}
             </tbody>
@@ -909,7 +934,7 @@ function MyViewTab({ form, data, sourcedByCode, prefs, toggle, note }) {
       )}
 
       {(prefs.settled || prefs.alerts) && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(11_31_58/0.04)]">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
             <h3 className="text-sm font-semibold text-slate-800">Daily aggregation</h3>
             <span className="text-xs text-slate-400">{rows.length} day(s){data.stale ? ` · today's run has not landed` : ''}</span>
