@@ -544,9 +544,10 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
           </p>
         )}
         <p>
-          In the PDF, an entry that was not accepted prints as &ldquo;NOT VALID&rdquo; with what was typed. Keyed text
-          prints with its spacing collapsed, and letters the PDF font lacks (Chinese, Japanese, emoji) print as
-          &ldquo;?&rdquo;: review a narrative on this page, not in the PDF.
+          The PDF can change keyed text: it collapses spacing, may print a letter its fonts lack as a plainer one
+          (&ldquo;Ł&rdquo; as &ldquo;L&rdquo;) or as &ldquo;?&rdquo;, and prints an entry that was not accepted as
+          &ldquo;NOT VALID&rdquo; with only its first 40 characters. Review keyed text and rejected entries on this page,
+          not in the PDF.
         </p>
       </Disclosure>
     </div>
