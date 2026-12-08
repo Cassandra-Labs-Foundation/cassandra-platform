@@ -49149,19 +49149,19 @@
   },
   "business.jsx": {
    "file": "ui/src/pages/business.jsx",
-   "lines": 220,
-   "about": "src/pages/business.jsx Business banking: every entity that is not one person. Businesses, trusts and joint owners, with who owns them, what they hold, and where their deposit insurance stands. What is live: the entities and their type (GET /entities), their owners and ownership percentages (the entity's `owners`), and their accounts (GET /accounts). What is not: who may act for the entity — signers, authorized users, the controlling person, trustees. The core has no record of that yet; GET /entities/{id}/roles is declared under x-proposed-paths in core/core-api.yaml, and this page says so in t",
+   "lines": 280,
+   "about": "src/pages/business.jsx Business banking: every customer that is not one person — businesses, trusts and joint customers — with its status, what it holds, what needs a person, and the way into its record. What is live: the entities and their type and status (GET /entities), every account (GET /accounts), and each listed customer's verification history (GET /entities/{id}/verifications, read for the rows on screen). What is not: who may act for the customer. The core has no record of signers or authorized users yet (GET /entities/{id}/roles is only proposed in core/core-api.yaml), so every row s",
    "ops": [
     "GET /accounts",
     "GET /entities",
     "GET /entities/{id}",
-    "POST /entities"
+    "GET /entities/{id}/verifications"
    ]
   },
   "call-report.jsx": {
    "file": "ui/src/pages/call-report.jsx",
-   "lines": 958,
-   "about": "src/pages/call-report.jsx The quarterly Call Report as a working filing surface. The charter picks the form: a credit union files the NCUA 5300 (all 11 subsections, from lib/ncua5300Shell), a bank the FFIEC 051 (all 18 schedules, from lib/ffiec051Shell). Both are rendered as real form pages you navigate between, from one workspace driven by the form's descriptor (FORM_5300, FORM_051). Three honesty rules, one per level, all intact: · Value level — a cell the core can source shows a live figure, read-only; every other cell is a blank a person keys. Nothing invented. · Schedule level — a schedul",
+   "lines": 987,
+   "about": "src/pages/call-report.jsx The quarterly Call Report as a working filing surface. The charter picks the form: a credit union files the NCUA 5300 (all 11 subsections, from lib/ncua5300Shell), a bank the FFIEC 051 (all 20 schedules, from lib/ffiec051Shell). Both are rendered as real form pages you navigate between, from one workspace driven by the form's descriptor (FORM_5300, FORM_051). Three honesty rules, one per level, all intact: · Value level — a cell the core can source shows a live figure, read-only; every other cell is a blank a person keys. Nothing invented. · Schedule level — a schedul",
    "ops": []
   },
   "compliance/dashboard/[policy].jsx": {
@@ -49188,8 +49188,8 @@
   },
   "coverage.jsx": {
    "file": "ui/src/pages/coverage.jsx",
-   "lines": 212,
-   "about": "src/pages/coverage.jsx Deposit insurance (a bank, FDIC) or share insurance (a credit union, NCUSIF), per depositor, for the whole book. Computed here from every entity and every account (lib/coverage.js) until the core serves GET /deposit-insurance/coverage, which core/core-api.yaml declares under x-proposed-paths. The page is the shape that endpoint has to fill: one row per depositor, money kept in three piles that never mix — insured, uninsured, and not yet determined. A pile of \"not determined\" is the honest answer for a business with no independent-activity review or a trust with no benefi",
+   "lines": 394,
+   "about": "src/pages/coverage.jsx Deposit insurance (a bank, FDIC) or share insurance (a credit union, NCUSIF), per depositor, for the whole book. Computed here from every entity and every account (lib/coverage.js) until the core serves GET /deposit-insurance/coverage, which core/core-api.yaml declares under x-proposed-paths. Money is kept in three piles that never mix: insured, uninsured, and not yet determined. \"Not determined\" is the honest answer for a business with no independent-activity review or a trust with no beneficiaries; it is its own figure, never folded into zero. Because the figures are w",
    "ops": []
   },
   "index.jsx": {
@@ -49208,13 +49208,12 @@
   },
   "members/[id].jsx": {
    "file": "ui/src/pages/members/[id].jsx",
-   "lines": 452,
-   "about": "src/pages/members/[id].jsx One member, everything the core will say about them. This is the page the app had nowhere to click to. The teller panel could find a member and then dead-ended: \"View Full Profile\" rendered as a button and did nothing, because no route existed behind it. Read-only, like everything else the browser reaches. The proxy in pages/api/core/ forwards GETs against an allowlist and nothing else, so there is no edit affordance here — an \"Edit Member\" control with no PATCH behind it is the thing this page was written to stop repeating.",
+   "lines": 440,
+   "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Read-only, like everything the browser reaches: the proxy in pages/api/core/ forwards GETs against an allowlist and nothing else, so there is no edit control here. What the core does not hold is said in words, never filled in: - who may act for a business, trust or joint customer (signers, authorized users, the controlling person) has no record yet; GET /entities/{id}/roles is",
    "ops": [
     "GET /accounts/{id}",
     "GET /entities",
-    "GET /entities/{id}",
-    "POST /entities"
+    "GET /entities/{id}"
    ]
   },
   "reports.jsx": {
