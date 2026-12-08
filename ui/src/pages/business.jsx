@@ -146,7 +146,7 @@ export default function BusinessBanking() {
           <Panel>
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
               <TabRow
-                label="Customer type"
+                label={`${t.Customer} type`}
                 tabs={TYPES.map((ty) => ({ id: ty.id, label: ty.label, count: counts[ty.id] ?? 0 }))}
                 value={type}
                 onChange={setType}
@@ -248,7 +248,7 @@ function NameCell({ entity }) {
         {entity.name || 'Unnamed'}
       </Link>
       <div className="mt-0.5 text-xs text-ink-muted">
-        {TYPE_LABEL[entity.type] ?? 'Customer'} · Ref. <span className="font-mono">{shortRef(entity.id)}</span>
+        {TYPE_LABEL[entity.type] ?? 'Type not on file'} · Ref. <span className="font-mono">{shortRef(entity.id)}</span>
       </div>
     </div>
   );

@@ -46,7 +46,7 @@ const COVERAGE_TEXT = {
   },
   unknown_category: {
     short: 'Ownership category unknown',
-    body: 'The customer has no type on file, so its ownership category and coverage are unknown.',
+    body: 'This record has no type on file, so its ownership category and coverage are unknown.',
   },
 };
 
@@ -60,7 +60,7 @@ const COVERAGE_TEXT = {
  */
 export function attentionFor({ entity, kyc, coverageStatus, insuranceKind = 'deposit insurance' }) {
   const items = [];
-  const noun = entity?.type === 'person' ? 'person' : (TYPE_LABEL[entity?.type] ?? 'customer').toLowerCase();
+  const noun = entity?.type === 'person' ? 'person' : (TYPE_LABEL[entity?.type] ?? 'record').toLowerCase();
 
   if (kyc === undefined) {
     items.push({ id: 'verification', pending: true, short: 'Checking verification…', title: 'Verification', body: 'Reading the verification history.' });

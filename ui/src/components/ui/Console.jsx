@@ -99,19 +99,22 @@ export function AttentionList({ items, emptyText = 'Nothing needs attention.' })
       {items.map((it, i) => (
         <li key={it.id ?? i} className="flex gap-3 px-5 py-3.5">
           <span className="mt-0.5 grid h-5.5 w-5.5 shrink-0 place-items-center rounded-full bg-amber-100 text-xs font-semibold text-amber-900" aria-hidden="true">{i + 1}</span>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold text-ink">{it.title}</div>
-            {it.body && <p className="mt-0.5 text-sm text-ink-muted">{it.body}</p>}
+          {/* On a phone the link drops under the text, so the text keeps the row's width. */}
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold text-ink">{it.title}</div>
+              {it.body && <p className="mt-0.5 text-sm text-ink-muted">{it.body}</p>}
+            </div>
+            {it.onSelect ? (
+              <button type="button" onClick={it.onSelect} className="inline-flex shrink-0 items-center gap-0.5 self-start text-sm font-medium text-accent hover:text-accent-deep sm:self-center">
+                {it.linkLabel ?? 'Review'} <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            ) : it.href ? (
+              <Link href={it.href} className="inline-flex shrink-0 items-center gap-0.5 self-start text-sm font-medium text-accent hover:text-accent-deep sm:self-center">
+                {it.linkLabel ?? 'Review'} <ChevronRight size={14} aria-hidden="true" />
+              </Link>
+            ) : null}
           </div>
-          {it.onSelect ? (
-            <button type="button" onClick={it.onSelect} className="inline-flex shrink-0 items-center gap-0.5 self-center text-sm font-medium text-accent hover:text-accent-deep">
-              {it.linkLabel ?? 'Review'} <ChevronRight size={14} aria-hidden="true" />
-            </button>
-          ) : it.href ? (
-            <Link href={it.href} className="inline-flex shrink-0 items-center gap-0.5 self-center text-sm font-medium text-accent hover:text-accent-deep">
-              {it.linkLabel ?? 'Review'} <ChevronRight size={14} aria-hidden="true" />
-            </Link>
-          ) : null}
         </li>
       ))}
     </ol>

@@ -186,7 +186,9 @@ export function coverageBook(entities, accounts) {
     totals.insuredCents += d.insuredCents;
     totals.uninsuredCents += d.uninsuredCents;
     totals.pendingCents += d.pendingCents;
-    if (d.pendingCents > 0) totals.pendingDepositors += 1;
+    // Counted by status, like the page's "Review needed" filter: a depositor whose
+    // held accounts are at zero still waits on its review.
+    if (d.status !== 'determined') totals.pendingDepositors += 1;
     if (d.uninsuredCents > 0) totals.overLimitDepositors += 1;
   }
   totals.balanceCents += totals.holderlessCents;

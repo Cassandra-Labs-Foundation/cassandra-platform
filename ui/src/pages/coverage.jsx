@@ -212,7 +212,7 @@ export default function Coverage() {
         id: 'holderless',
         short: 'No depositor',
         title: `${formatCents(totals.holderlessCents)} in ${totals.holderlessAccounts.toLocaleString()} accounts with no depositor`,
-        body: 'These accounts have no linked depositor, so they sit outside the insured, uninsured and not-determined amounts. Link each to its holder. Suggested owner: customer services.',
+        body: `These accounts have no linked depositor, so they sit outside the insured, uninsured and not-determined amounts. Link each to its holder. Suggested owner: ${t.customerServices}.`,
       });
     }
     const orphaned = computed.depositors.filter((d) => d.entity.missing);
@@ -220,12 +220,12 @@ export default function Coverage() {
       out.push({
         id: 'orphaned',
         short: 'Depositor record missing',
-        title: `${orphaned.length.toLocaleString()} depositors with no customer record`,
-        body: 'Their accounts point at a depositor the core does not return, so the ownership category is unknown. Suggested owner: customer services.',
+        title: `${orphaned.length.toLocaleString()} depositors with no ${t.customer} record`,
+        body: `Their accounts point at a depositor the core does not return, so the ownership category is unknown. Suggested owner: ${t.customerServices}.`,
       });
     }
     return out;
-  }, [computed, totals]);
+  }, [computed, totals, t]);
 
   return (
     <MainLayout
@@ -237,7 +237,7 @@ export default function Coverage() {
         <Banner tone="bad" title="Could not read the deposit book">{error}</Banner>
       )}
 
-      {!computed && !error && <LoadingPanel>Reading every customer and account…</LoadingPanel>}
+      {!computed && !error && <LoadingPanel>Reading every {t.customer} and account…</LoadingPanel>}
 
       {computed && book.truncated && (
         <Banner tone="bad" title="Coverage cannot be determined from a partial read">
@@ -273,7 +273,7 @@ export default function Coverage() {
 
           {reviewId && computed && !reviewed && (
             <Banner tone="warn" title="Depositor not in this view">
-              No open accounts were found for that customer, so there is nothing to insure here.{' '}
+              No open accounts were found for that {t.customer}, so there is nothing to insure here.{' '}
               <button type="button" className="font-semibold underline" onClick={() => setReview(null)}>Close</button>
             </Banner>
           )}
@@ -382,7 +382,7 @@ export default function Coverage() {
               </p>
               <p className="flex flex-wrap items-center gap-2">
                 <Pill tone="info">Calculated in this browser</Pill>
-                <span>Read {formatWhen(book.readAt)} from the core&rsquo;s customers and accounts.</span>
+                <span>Read {formatWhen(book.readAt)} from the core&rsquo;s {t.customer} and account records.</span>
               </p>
             </div>
           </Panel>

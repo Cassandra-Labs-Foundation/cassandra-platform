@@ -16,7 +16,7 @@
 //     grants authority.
 //   - beneficial ownership is kept apart from authority: owning a share of a
 //     business does not make someone a signer.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -113,22 +113,31 @@ export default function CustomerRecord() {
   }, [id]);
 
   // Next changes the address before it re-renders this page with the new id,
-  // so hide the record the moment a move to another record starts, before the
-  // address changes, and show it again only if that move is cancelled.
+  // so hide the record the moment a move to another record starts and show it
+  // again only if that move is cancelled. A link starts the move before the
+  // address changes (routeChangeStart); Back and Forward change the address
+  // first and only then tell the router (popstate), so both are watched, and
+  // both compare against the record on screen, not the address bar.
   const [leaving, setLeaving] = useState(false);
+  const shownPath = useRef(null);
   useEffect(() => {
-    const start = (url) => {
-      const next = url.split(/[?#]/)[0];
-      if (next !== window.location.pathname) flushSync(() => setLeaving(true));
+    shownPath.current = window.location.pathname;
+    const hideIfElsewhere = (path) => {
+      if (path !== shownPath.current) flushSync(() => setLeaving(true));
     };
-    const stop = () => setLeaving(false);
+    const start = (url) => hideIfElsewhere(url.split(/[?#]/)[0]);
+    const pop = () => hideIfElsewhere(window.location.pathname);
+    const done = () => { shownPath.current = window.location.pathname; setLeaving(false); };
+    const cancelled = () => setLeaving(false);
+    window.addEventListener('popstate', pop);
     router.events.on('routeChangeStart', start);
-    router.events.on('routeChangeError', stop);
-    router.events.on('routeChangeComplete', stop);
+    router.events.on('routeChangeError', cancelled);
+    router.events.on('routeChangeComplete', done);
     return () => {
+      window.removeEventListener('popstate', pop);
       router.events.off('routeChangeStart', start);
-      router.events.off('routeChangeError', stop);
-      router.events.off('routeChangeComplete', stop);
+      router.events.off('routeChangeError', cancelled);
+      router.events.off('routeChangeComplete', done);
     };
   }, [router.events]);
   const current = !leaving && id && loaded.forId === id ? loaded : null;
