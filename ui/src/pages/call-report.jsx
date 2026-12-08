@@ -518,7 +518,9 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
         {hasCoreFigures ? (
           <p>
             Sources: figures marked &ldquo;Source: core&rdquo; are read from the core
-            {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}; everything else is keyed in this browser. The
+            {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}. Figures marked &ldquo;Zero by rule&rdquo; are
+            not read: {form.zeroRule?.replace(/^Zero by rule: /, '').replace(/ Not read from the core\.$/, '')} Everything
+            else is keyed in this browser. The
             PDF does not mark which figures came from the core, so check sources on this page. The
             read time is not the quarter end ({formatDay(period.asOf)}), and keyed figures are not saved anywhere shared.
           </p>
@@ -877,10 +879,17 @@ function AmountInput({ form, code, keyed, setValue, missingHint = false }) {
   );
 }
 
-function SourcedValue({ cents, count = false }) {
+// Where a filled figure came from: read from the core, or zero by a stated rule.
+function SourceNote({ form, code }) {
+  return form.zeroByRule?.has(code)
+    ? <span className="mt-0.5 text-[11px] text-ink-muted" title={form.zeroRule}>Zero by rule</span>
+    : <span className="mt-0.5 text-[11px] text-ink-muted">Source: core</span>;
+}
+
+function SourcedValue({ cents, count = false, byRule = false }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="live from core" />
+      <span className={`h-1.5 w-1.5 rounded-full ${byRule ? 'bg-slate-400' : 'bg-emerald-500'}`} title={byRule ? 'zero by rule' : 'live from core'} />
       <LiveValue value={cents}>
         <span className="tabular-nums font-medium text-ink">{count ? cents.toLocaleString() : formatCents(cents)}</span>
       </LiveValue>
@@ -905,8 +914,8 @@ function SingleRow({ form, ln, sourcedByCode, keyed, setValue, missingHint }) {
       <td className="w-44 py-2 pr-5 text-right align-top">
         {isHeader ? null : sourced ? (
           <span className="inline-flex flex-col items-end">
-            <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} />
-            <span className="mt-0.5 text-[11px] text-ink-muted">Source: core</span>
+            <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} byRule={!!form.zeroByRule?.has(code)} />
+            <SourceNote form={form} code={code} />
           </span>
         ) : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} missingHint={missingHint} />}
       </td>
@@ -934,8 +943,8 @@ function MultiRow({ form, ln, columns, sourcedByCode, keyed, setValue, missingHi
                 <span className="font-mono text-[9px] leading-none text-slate-300">{code}</span>
                 {sourced ? (
                   <>
-                    <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} />
-                    <span className="mt-0.5 text-[11px] text-ink-muted">Source: core</span>
+                    <SourcedValue cents={sourcedByCode[code]} count={form.countCodes.has(code)} byRule={!!form.zeroByRule?.has(code)} />
+                    <SourceNote form={form} code={code} />
                   </>
                 ) : <AmountInput form={form} code={code} keyed={keyed} setValue={setValue} missingHint={missingHint} />}
               </div>

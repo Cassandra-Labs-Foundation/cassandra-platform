@@ -152,6 +152,8 @@ export function codesOf(sections) {
 //     So while any retirement balance exists, the savings and time-deposit
 //     split (Memorandum item 2) is left for a person to key rather than filed
 //     short.
+// Codes set to zero by the first decision, not read from any account.
+const ZERO_BY_RULE = new Set(['RCON2202', 'RCON2520', 'RCON2203', 'RCON2530', 'RCONB551', 'RCONB552', 'RCON2213', 'RCON2236', 'RCON2216', 'RCON2377']);
 const TRANSACTION = new Set(['checking', 'share_draft']);
 const RETIREMENT = new Set(['ira', 'keogh']);
 const PRODUCT = { share: 'savings', share_certificate: 'certificate', share_draft: 'checking' };
@@ -197,7 +199,7 @@ export function computeSourced({ accounts = [] } = {}) {
     // balances would be filed as if they were that figure.
   };
   // RC-E items 2-6 (government, banks, foreign) are zero by the decision above.
-  for (const c of ['RCON2202', 'RCON2520', 'RCON2203', 'RCON2530', 'RCONB551', 'RCONB552', 'RCON2213', 'RCON2236', 'RCON2216', 'RCON2377']) map[c] = 0;
+  for (const c of ZERO_BY_RULE) map[c] = 0;
   if (retirement === 0 && other === 0) {
     map.RCON6810 = mmda;
     map.RCON0352 = savings;
@@ -247,6 +249,8 @@ export const FORM_051 = {
   summary: `Report of Income and Report of Condition · ${SCHEDULES.length} schedules · ${SHELL_COUNTS.lines} items`,
   appliesTo: 'apply to this bank',
   scheduleNoun: 'Schedules',
+  zeroByRule: ZERO_BY_RULE,
+  zeroRule: 'Zero by rule: every account belongs to a partner program for individuals and businesses, so no deposit is a government’s, another bank’s or foreign. Not read from the core.',
   firstSchedule: 'RC',
   groups: SCHEDULE_GROUPS,
   schedules: SCHEDULES,

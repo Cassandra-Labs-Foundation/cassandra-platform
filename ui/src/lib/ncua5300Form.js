@@ -113,6 +113,9 @@ export function codesOf(sections) {
  * Schedule D's maturity table uses SH0013/SH0018 and the per-product codes — so
  * both are filled from the one reading.
  */
+// Codes set to zero by the 2026-08-16 decision, not read from any account.
+const ZERO_BY_RULE = new Set(['880', 'SH0880']);
+
 export function computeSourced({ accounts = [] } = {}) {
   const { cents } = bucketShares(accounts); // { 902, 657, 911, 908C, 906C, 630 }
   const total = Object.values(cents).reduce((a, b) => a + b, 0);
@@ -174,6 +177,8 @@ export const FORM_5300 = {
   summary: 'Quarterly financial statement + 9 schedules · 537 lines',
   appliesTo: 'apply to this credit union',
   scheduleNoun: 'Subsections',
+  zeroByRule: ZERO_BY_RULE,
+  zeroRule: 'Zero by rule: the credit union takes no non-member deposits (decision of 2026-08-16). Not read from the core.',
   firstSchedule: 'sofc',
   groups: SCHEDULE_GROUPS,
   schedules: SCHEDULES,
