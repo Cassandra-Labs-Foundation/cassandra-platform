@@ -369,7 +369,7 @@ function readinessItems({ form, ctx, readiness, keyedCount, period, regulator })
   const partial = states.filter((st) => st === 'partial').length;
   if (empty > 0) {
     items.push({ id: 'empty', title: `${empty} applicable ${form.scheduleNoun.toLowerCase()} have no data yet`,
-      body: `The core does not source them, so they print blank in the draft PDF. Open them from “Show all” under ${form.scheduleNoun} with data and key their figures.` });
+      body: `The core does not source them, so they print blank in the draft PDF. Open them from “Show all ${readiness.total}” and key their figures.` });
   }
   if (partial > 0) {
     items.push({ id: 'partial', title: `${partial} ${form.scheduleNoun.toLowerCase()} ${partial === 1 ? 'is' : 'are'} only partly filled`,
@@ -407,8 +407,13 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
   const pickFromAll = (id) => {
     setSelectedId(id);
     if (allRef.current) allRef.current.open = false;
-    requestAnimationFrame(() => document.getElementById('schedule-pane')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => {
+      const pane = document.getElementById('schedule-pane');
+      pane?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      pane?.focus({ preventScroll: true });
+    });
   };
+  const hasCoreFigures = Object.keys(sourcedByCode).length > 0;
   const allPartial = withData.length > 0 && withData.every((s) => form.subsectionStatus(s, ctx).state === 'partial');
 
   return (
@@ -460,12 +465,12 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
       </Panel>
 
       <Panel
-        title={`${form.scheduleNoun} with data`}
+        title={withData.length ? `${form.scheduleNoun} with data` : `No ${noun} with data yet`}
         action={withData.length > 0 ? <span className="text-sm text-ink-muted">{allPartial ? (withData.length === 2 ? 'Both remain partial' : 'All remain partial') : `${withData.length} with data`}</span> : null}
       >
         <div className="border-b border-line px-5 py-3">
           <TabRow
-            label={`${form.scheduleNoun} with data`}
+            label={withData.length ? `${form.scheduleNoun} with data` : `Suggested ${noun.replace(/s$/, '')} to start with`}
             tabs={tabs.map((s) => ({ id: s.id, label: `${form.badge(s) ? `${form.badge(s)} · ` : ''}${s.short}` }))}
             value={tabs.some((s) => s.id === selected.id) ? selected.id : null}
             onChange={setSelectedId}
@@ -483,7 +488,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
         </details>
       </Panel>
 
-      <div id="schedule-pane" className="scroll-mt-4" />
+      <div id="schedule-pane" tabIndex={-1} aria-label={`${form.scheduleLabel(selected)}, selected`} className="scroll-mt-4 outline-none" />
       <SchedulePane
         key={selected.id}
         quarter={period.quarter}
@@ -498,21 +503,29 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
         ctx={ctx}
       />
 
-      <FboReconciliation terms={terms} data={data} periodClosed={!!period.closed} />
+      <FboReconciliation terms={terms} data={data} periodClosed={!!period.closed} totalLine={form.deposits?.total?.label} />
 
       <Disclosure title="Draft export and source details">
         <p>
           &ldquo;Download draft PDF&rdquo; builds the whole {terms.callReport?.form ?? 'report'} for {quarterLabel}. Its first
-          page carries &ldquo;Partial draft — not ready to file&rdquo;, the reporting period and the time the core was
-          read{form.amountsNote ? ', and says the amounts are in dollars' : ''}; every later page carries only a draft footer
+          page carries &ldquo;Partial draft — not ready to file&rdquo;, the reporting period
+          {hasCoreFigures ? ' and the time the core was read' : ' and a line saying no core figures are included'}
+          {form.amountsNote ? ', and says the amounts are in dollars' : ''}; every later page carries only a draft footer
           and the time it was built, so keep the pages together. It stays available while work continues and is never
           a filing; the return is filed with {terms.callReport?.regulator ?? 'the regulator'}.
         </p>
-        <p>
-          Sources: figures marked &ldquo;Source: core&rdquo; are read from the core
-          {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}; everything else is keyed in this browser. The
-          read time is not the quarter end ({formatDay(period.asOf)}), and keyed figures are not saved anywhere shared.
-        </p>
+        {hasCoreFigures ? (
+          <p>
+            Sources: figures marked &ldquo;Source: core&rdquo; are read from the core
+            {data.readAt ? `, last read ${formatWhen(data.readAt)}` : ''}; everything else is keyed in this browser. The
+            read time is not the quarter end ({formatDay(period.asOf)}), and keyed figures are not saved anywhere shared.
+          </p>
+        ) : (
+          <p>
+            Sources: {period.closed ? 'the core keeps no quarter-end balances, so for a closed quarter' : 'for now'} every
+            figure is keyed in this browser and nothing is read from the core. Keyed figures are not saved anywhere shared.
+          </p>
+        )}
       </Disclosure>
     </div>
   );
@@ -693,7 +706,7 @@ function Disclosure({ title, children }) {
  * The FBO reconciliation: today's control, read from the core now. It belongs
  * to the open quarter only, and only after a read that worked.
  */
-function FboReconciliation({ terms, data, periodClosed }) {
+function FboReconciliation({ terms, data, periodClosed, totalLine }) {
   const fboPos = data.fboPositionCents;
   const memberShare = data.memberShareCents;
   const current = !periodClosed && !data.readFailed && !data.truncated;
@@ -711,10 +724,13 @@ function FboReconciliation({ terms, data, periodClosed }) {
             {fbo.ties ? '.' : '. Expected until an inbound funding rail emits.'} Read {formatWhen(data.readAt)}.
           </p>
           <p>
-            Scope: the FBO account of this instance&rsquo;s partner program{data.instanceId ? <> (<span className="font-mono">{data.instanceId}</span>)</> : ''} and
-            the {terms.customer} balances held through that program. The report&rsquo;s deposit line counts every held
-            account in the core, so it can be larger than these figures. This is a control total, not a filed line: a
-            tie here does not show that the balance sheet is complete or balanced.
+            Scope: {terms.customer} accounts that are not closed, held through the partner programs of this
+            instance{data.instanceId ? <> (<span className="font-mono">{data.instanceId}</span>)</> : ''}. The core has no
+            separate custody balance yet: it models the FBO position from those same accounts, so for now the two figures
+            tie by construction and a tie does not confirm a custodian&rsquo;s statement. {totalLine ? <>The report&rsquo;s
+            line &ldquo;{totalLine}&rdquo;</> : 'The report’s deposit total'} counts every held account in the core,
+            so it can be larger. This is a control total, not a filed line, and a tie does not show that the balance
+            sheet is complete or balanced.
           </p>
         </>
       ) : (
