@@ -379,7 +379,7 @@ function readinessItems({ form, ctx, readiness, keyedCount, toFixCount, period, 
     items.push({ id: 'conditional', title: readiness.conditional === 1
         ? `Confirm whether 1 conditional or optional ${form.scheduleNoun.toLowerCase().replace(/s$/, '')} applies`
         : `Confirm whether ${readiness.conditional} conditional or optional ${form.scheduleNoun.toLowerCase()} apply`,
-      body: form.conditionalNote });
+      body: typeof form.conditionalNote === 'function' ? form.conditionalNote(ctx) : form.conditionalNote });
   }
   items.push(keyedCount > 0
     ? { id: 'keyed', title: `${keyedCount} keyed figure${keyedCount === 1 ? ' is' : 's are'} saved only in this browser`,

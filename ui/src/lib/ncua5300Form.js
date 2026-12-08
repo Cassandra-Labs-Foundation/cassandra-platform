@@ -33,7 +33,7 @@ export const SCHEDULE_GROUPS = [
  *   statement — the income statement (rendered generically).
  *   schedule  — a lettered schedule A–G (rendered generically).
  *   threshold — H / I, which only apply when quarter-end total assets (010)
- *               exceed $500M; H also needs the credit union to opt in.
+ *               exceed $500M; H also needs a CCULR election (LR0001: Yes).
  * Everything renders its lines from SHELL_SECTIONS; `kind` only adds or gates
  * the extras around them.
  */
@@ -116,8 +116,9 @@ export function codesOf(sections) {
  * both are filled from the one reading.
  */
 // Boxes that are not dollar amounts. The shell (generated) carries no kinds;
-// AS0010 asks whether CECL has been adopted, Yes or No.
-const KINDS = { AS0010: 'yesno' };
+// AS0010 asks whether CECL has been adopted; LR0001 and LR0008 (Schedule H)
+// whether a CCULR election is in effect and continued. Each is Yes or No.
+const KINDS = { AS0010: 'yesno', LR0001: 'yesno', LR0008: 'yesno' };
 
 // Boxes that hold a number of things (loans, members, accounts, employees),
 // not dollars: every code in a column the form heads "Number", "Number of …"
@@ -194,8 +195,9 @@ export function thresholdGate(sched, ctx) {
     return {
       state: 'conditional', required: false, short: 'Depends on total assets (010)',
       title: 'Depends on total assets',
-      body: `Applies only if quarter-end total assets exceed $500,000,000${optIn ? ' and the credit union opts in' : ''}. `
+      body: `Applies only if quarter-end total assets exceed $500,000,000${optIn ? ' and a CCULR election is in effect (LR0001, on this schedule)' : ''}. `
         + 'The core cannot compute total assets (Account 010). Key it on the Statement of Financial Condition to settle this.',
+      todo: 'Key total assets (Account 010) on the Statement of Financial Condition: Schedules H and I apply only above $500,000,000, and H only with a CCULR election. The core cannot compute total assets.',
     };
   }
   if (assets <= RBC_THRESHOLD_CENTS) {
@@ -206,10 +208,28 @@ export function thresholdGate(sched, ctx) {
     };
   }
   if (optIn) {
+    // LR0001, on this schedule: is a CCULR election in effect at quarter-end?
+    const r = readKeyed('yesno', ctx.keyed?.LR0001);
+    const election = r && !r.invalid ? r.value : null;
+    if (election === 'No') {
+      return {
+        state: 'na', required: false, short: 'Not required — no CCULR election (LR0001: No)',
+        title: 'Not required this period',
+        body: `Total assets (Account 010) are keyed at ${fmtUsd(assets)}, over $500,000,000, but LR0001 says no CCULR election is in effect.`,
+      };
+    }
+    if (election === 'Yes') {
+      return {
+        state: 'required', required: true, short: 'Required — CCULR election in effect (LR0001: Yes)',
+        title: 'Required this period',
+        body: `Total assets (Account 010) are keyed at ${fmtUsd(assets)}, over $500,000,000, and LR0001 says a CCULR election is in effect. Key this schedule's figures below.`,
+      };
+    }
     return {
-      state: 'conditional', required: false, short: 'Assets over $500M · applies only if you opt in',
-      title: 'Applies only if you opt in',
-      body: `Total assets (Account 010) are keyed at ${fmtUsd(assets)}, over $500,000,000. File this schedule only if the credit union elects the CCULR framework.`,
+      state: 'conditional', required: false, short: 'Assets over $500M · answer LR0001 (CCULR election)',
+      title: 'Answer the election question',
+      body: `Total assets (Account 010) are keyed at ${fmtUsd(assets)}, over $500,000,000. Answer LR0001 below, Yes or No: a CCULR election in effect makes this schedule required; No means it is not.`,
+      todo: 'Answer LR0001 on Schedule H (is a CCULR election in effect?): Yes makes Schedule H required; No means it is not.',
     };
   }
   return {
@@ -264,8 +284,9 @@ export const FORM_5300 = {
   computeSourced,
   subsectionStatus,
   formReadiness,
-  conditionalNote: 'Schedules H and I apply only if quarter-end total assets (Account 010) exceed $500,000,000, and H only if the credit union opts in. The core cannot compute total assets; key 010 on the Statement of Financial Condition to settle them.',
-  conditionalOn: 'total assets or an opt-in',
+  // What is still open, from the gates themselves, so the list never asks for a step already taken.
+  conditionalNote: (ctx) => [...new Set(SCHEDULES.map((s) => subsectionStatus(s, ctx).gate?.todo).filter(Boolean))].join(' '),
+  conditionalOn: 'total assets or the CCULR election',
   keyedCents,
   countCodes: COUNT_CODES,
   kinds: KINDS,
