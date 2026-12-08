@@ -222,6 +222,11 @@ export async function buildFilingPdfBytes({
     const titleW = RIGHT - ML - widthOf(meta.label, bold, 9) - 16;
     for (const ln of wrap(titleStr, bold, 13, titleW)) { draw(ln, ML, 13, bold, ink); down(15); }
     for (const ln of wrap(`When: ${sched.when}`, font, 8.5, RIGHT - ML)) { draw(ln, ML, 8.5, font, muted); down(11); }
+    // A schedule whose applicability turns on the preparer's figures (5300 H
+    // and I) prints the decision the page shows, not just the rule.
+    if (st.gate) {
+      for (const ln of wrap(`Applicability: ${st.gate.title}. ${st.gate.body}`, bold, 8.5, RIGHT - ML)) { draw(ln, ML, 8.5, bold, ink); down(11); }
+    }
     line(ML, RIGHT, y + 2, hair, 0.75);
     down(12);
   };
