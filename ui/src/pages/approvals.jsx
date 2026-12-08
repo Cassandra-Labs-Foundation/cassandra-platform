@@ -100,6 +100,7 @@ function HeldWires() {
   const { can } = useSession();
   const [rows, setRows] = useState(null);
   const [holders, setHolders] = useState(null);
+  const [partial, setPartial] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
     let cancelled = false;
@@ -108,11 +109,18 @@ function HeldWires() {
     Promise.all([
       fetchWires({ status: 'in_review' }),
       fetchWires({ status: 'pending_approval' })
-        .then((ws) => ws.filter((w) => w.limit_exception?.outcome === 'approve'))
-        .catch(() => []),
+        .then((ws) => {
+          if (ws.hitCap && !cancelled) setPartial('Not every prepared wire could be read, so an approved wire that never reached the ledger may be missing here.');
+          return ws.filter((w) => w.limit_exception?.outcome === 'approve');
+        })
+        .catch((err) => {
+          if (!cancelled) setPartial(`Could not check for approved wires that never reached the ledger (${err.message}).`);
+          return [];
+        }),
     ])
       .then(async ([held, stalled]) => {
         if (cancelled) return;
+        if (held.hitCap) setPartial('Not every held wire could be read; this list may be incomplete.');
         const wires = [...held, ...stalled];
         // Oldest first: a work queue is cleared in arrival order.
         setRows([...wires].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))));
@@ -126,7 +134,7 @@ function HeldWires() {
   const nextStep = (w) => {
     const ex = w.limit_exception ?? {};
     if (w.status === 'pending_approval') {
-      return { text: 'Bank approved, but the wire did not reach the ledger: an engineer must resubmit it', mine: false, action: 'Open' };
+      return { text: 'Bank approved, but the wire never reached the ledger: raise it with engineering (no console action)', mine: false, action: 'Open' };
     }
     if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
     if (ex.outcome) {
@@ -151,6 +159,7 @@ function HeldWires() {
       <p className="text-sm text-slate-500 mb-4">
         A TFE analyst recommends release or decline, then the bank decides. Approved wires still need the client&rsquo;s second approver.
       </p>
+      {partial && <div className="mb-3 bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800" role="alert">{partial}</div>}
       {error ? (
         <div className="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-700">Could not load held wires: {error}</div>
       ) : rows === null ? (

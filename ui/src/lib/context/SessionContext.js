@@ -16,15 +16,27 @@ export function SessionProvider({ children }) {
   const [directory, setDirectory] = useState([]);
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/auth/me')
-      .then((r) => (r.ok ? r.json() : null))
+    // A page reached without a session (browser Back after signing out serves
+    // the page from history, past the middleware) goes to sign-in, not an
+    // empty shell.
+    const toLogin = () => {
+      if (window.location.pathname === '/login') return;
+      window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`);
+    };
+    const onShow = (e) => { if (e.persisted) window.location.reload(); };
+    window.addEventListener('pageshow', onShow);
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((r) => {
+        if (r.status === 401) { toLogin(); return null; }
+        return r.ok ? r.json() : null;
+      })
       .then((me) => {
         if (cancelled || !me) return;
         setUser({ name: me.name, role: me.seatLabel, org: me.org, email: me.email, seat: me.seat, can: me.can ?? [] });
         setDirectory(me.directory ?? []);
       })
       .catch(() => {});
-    return () => { cancelled = true; };
+    return () => { cancelled = true; window.removeEventListener('pageshow', onShow); };
   }, []);
 
   // Teller drawer state
@@ -52,7 +64,7 @@ export function SessionProvider({ children }) {
     can: (action) => (user.can ?? []).includes(action),
     signOut: async () => {
       await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-      window.location.href = '/login';
+      window.location.replace('/login');
     },
     
     // Teller drawer context

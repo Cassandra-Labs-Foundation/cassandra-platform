@@ -26,6 +26,11 @@ export const WIRE_STATUS = {
 /** What the second-approver rule (EPS-06) says about this wire, in words. */
 export function dualControlText(w) {
   if (w.status === 'in_review') return 'Held before the second approver: over the daily sending limit';
+  // Approved over the limit but never handed to the ledger: the client's
+  // approval opens only after that, so it is not waiting on the client.
+  if (w.status === 'pending_approval' && w.limit_exception?.outcome === 'approve') {
+    return 'Not reached: the wire never got to the ledger';
+  }
   // A stopped wire has no next approval, whatever the rule said before it stopped.
   if (['rejected', 'canceled'].includes(w.status) && w.dual_control_status === 'required') {
     return 'None: the wire was stopped before approval';
@@ -125,7 +130,7 @@ export function WireActions({ wire, onDone }) {
   if (wire.status === 'pending_approval' && ex.outcome === 'approve') {
     return (
       <p className="text-sm text-ink-muted" data-testid="wire-next-step">
-        The bank approved the exception, but the wire did not reach the ledger. It is not retried automatically: an engineer must resubmit it. It stays in Approvals until then.
+        The bank approved the exception, but the wire did not reach the ledger, and nothing retries it automatically. There is no console action for this: raise it with engineering. It stays listed in Approvals until it is resolved.
       </p>
     );
   }
@@ -232,7 +237,7 @@ export function WireTable({ wires, showAccount = false }) {
             {showAccount && <th scope="col" className="px-4 py-2.5 font-medium">From account</th>}
             <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
             <th scope="col" className="px-4 py-2.5 font-medium">Second approver</th>
-            <th scope="col" className="px-5 py-2.5 text-right font-medium">Amount</th>
+            <th scope="col" className="px-5 py-2.5 text-right font-medium" title="The amount the wire was prepared for. A partial settlement can move less.">Amount prepared</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">

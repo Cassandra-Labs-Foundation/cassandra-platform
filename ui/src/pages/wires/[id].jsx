@@ -54,7 +54,7 @@ export default function WireDetail() {
         <div className="space-y-4">
           <Panel title="Wire" action={<WireStatusPill status={wire.status} />}>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-3">
-              <Field label="Amount" value={formatCents(wire.amount_cents)} />
+              <Field label="Amount prepared" value={formatCents(wire.amount_cents)} hint="A partial settlement can move less than this." />
               <Field label="Payee" value={beneficiaryName(wire)} hint={b.routing_number ? `Routing ${b.routing_number}${b.account_number ? ` · account ending ${String(b.account_number).slice(-4)}` : ''}` : null} />
               <Field label="Purpose" value={wire.purpose} />
               <Field

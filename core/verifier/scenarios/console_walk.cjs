@@ -297,7 +297,7 @@ async function s1() {
   });
   await check(S, "end", "the record shows the two wires to Maple Parts, $158,000 in all", { item: "K1",}, async () => {
     const t = await open(`/members/${f.bright}#activity`);
-    must(/Maple Parts/.test(t) && t.includes(`${money(158000)} in completed wires`), "the record's Activity tab does not show the wires sent");
+    must(/Maple Parts/.test(t) && t.includes(`${money(158000)} prepared in completed wires`), "the record's Activity tab does not show the wires sent");
   });
 }
 
