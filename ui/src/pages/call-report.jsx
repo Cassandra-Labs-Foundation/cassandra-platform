@@ -369,15 +369,19 @@ function HeroStat({ value, label, tone = 'default' }) {
 // ───────────────────────────────────────────────────── the filing workspace
 
 /** What stands between this draft and a filing, one line each. */
-function readinessItems({ form, readiness, keyedCount, period, regulator }) {
+function readinessItems({ form, ctx, readiness, keyedCount, period, regulator }) {
   const items = [];
-  const empty = readiness.applicable - readiness.withData;
+  // Count from each schedule's own state, so a figure keyed in a conditional or
+  // optional schedule never makes an applicable one look filled.
+  const states = form.schedules.map((s) => form.subsectionStatus(s, ctx).state);
+  const empty = states.filter((st) => st === 'empty').length;
+  const partial = states.filter((st) => st === 'partial').length;
   if (empty > 0) {
     items.push({ id: 'empty', title: `${empty} applicable ${form.scheduleNoun.toLowerCase()} have no data yet`,
       body: 'The core does not source them. Key their figures or leave them out of this draft; the rail shows which.' });
   }
-  if (readiness.withData > 0) {
-    items.push({ id: 'partial', title: `${readiness.withData} ${form.scheduleNoun.toLowerCase()} are only partly filled`,
+  if (partial > 0) {
+    items.push({ id: 'partial', title: `${partial} ${form.scheduleNoun.toLowerCase()} ${partial === 1 ? 'is' : 'are'} only partly filled`,
       body: 'A figure from the core is a live reading, not a reviewed quarter-end balance. Check each against the general ledger.' });
   }
   if (readiness.conditional > 0) {
@@ -459,7 +463,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
       </div>
 
       <Panel title="Before this report is ready" meta="This draft cannot be filed until each of these is settled.">
-        <AttentionList items={readinessItems({ form, readiness, keyedCount, period, regulator: terms.callReport?.regulator })} />
+        <AttentionList items={readinessItems({ form, ctx, readiness, keyedCount, period, regulator: terms.callReport?.regulator })} />
       </Panel>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[264px_minmax(0,1fr)]">

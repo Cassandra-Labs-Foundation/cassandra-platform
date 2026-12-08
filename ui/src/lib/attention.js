@@ -102,3 +102,24 @@ export function attentionFor({ entity, kyc, coverageStatus, insuranceKind = 'dep
   }
   return items;
 }
+
+/**
+ * How to describe a customer's held accounts (every status but closed). The
+ * balance and coverage figures count frozen and other non-closed accounts too,
+ * so the words say "open" only when every one of them is open, and otherwise
+ * name the others: "10 accounts (9 open, 1 frozen)".
+ */
+export function heldAccountsPhrase(accounts) {
+  const n = accounts.length;
+  const byStatus = {};
+  for (const a of accounts) {
+    const s = a.status || 'no status';
+    byStatus[s] = (byStatus[s] ?? 0) + 1;
+  }
+  const others = Object.entries(byStatus).filter(([s]) => s !== 'open');
+  if (!others.length) return { allOpen: true, label: `${n} open account${n === 1 ? '' : 's'}`, detail: null };
+  const parts = [];
+  if (byStatus.open) parts.push(`${byStatus.open} open`);
+  for (const [s, c] of others) parts.push(`${c} ${s}`);
+  return { allOpen: false, label: `${n} account${n === 1 ? '' : 's'} (${parts.join(', ')})`, detail: parts.join(', ') };
+}

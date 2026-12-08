@@ -25,7 +25,7 @@ import { CoverageCard, TabRow } from '../../components/coverage/CoverageParts';
 import { AttentionList, Banner, Field, LoadingPanel, Panel, Pill, StatTile } from '../../components/ui/Console';
 import { fetchEntityNames, fetchMemberProfile, formatCents, formatWhen } from '../../lib/api';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
-import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL } from '../../lib/attention';
+import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase } from '../../lib/attention';
 import { useCharter } from '../../lib/context/CharterContext';
 
 const KYC_PILL = {
@@ -92,7 +92,10 @@ export default function CustomerRecord() {
   const setView = (v) => {
     setViewState(v);
     const url = `${window.location.pathname}${window.location.search}${v === 'overview' ? '' : `#${v}`}`;
-    window.history.replaceState(window.history.state, '', url);
+    // Next keeps its own copy of the address in history.state.as and restores
+    // that on Back, so the tab must go into it too or Back drops the #view.
+    const st = window.history.state;
+    window.history.replaceState(st && typeof st === 'object' && 'as' in st ? { ...st, as: url } : st, '', url);
   };
 
   useEffect(() => {
@@ -135,6 +138,7 @@ export default function CustomerRecord() {
   const accountsKnown = profile && !profile.accountsError && !profile.accountsTruncated;
   const openAccounts = useMemo(() => (profile?.accounts ?? []).filter((a) => isHeld({ status: a.status })), [profile]);
   const openBalance = openAccounts.reduce((s, a) => s + (Number(a.balanceCents) || 0), 0);
+  const held = heldAccountsPhrase(openAccounts);
 
   const transfers = useMemo(() => {
     const list = [...(profile?.transactions ?? [])];
@@ -189,13 +193,13 @@ export default function CustomerRecord() {
               label="Total account balance"
               value={accountsKnown ? formatCents(openBalance) : 'Unavailable'}
               tone={accountsKnown ? 'default' : 'muted'}
-              note={accountsKnown ? 'Open accounts only' : 'The account list could not be read in full'}
+              note={accountsKnown ? (held.allOpen ? 'Open accounts only' : `Includes ${held.detail}; closed not counted`) : 'The account list could not be read in full'}
             />
             <StatTile
-              label="Open accounts"
+              label={held.allOpen ? 'Open accounts' : 'Accounts held'}
               value={accountsKnown ? openAccounts.length : 'Unavailable'}
               tone={accountsKnown ? 'default' : 'muted'}
-              note={accountsKnown && profile.accounts.length > openAccounts.length ? `${profile.accounts.length - openAccounts.length} closed not counted` : null}
+              note={accountsKnown ? [held.allOpen ? null : held.detail, profile.accounts.length > openAccounts.length ? `${profile.accounts.length - openAccounts.length} closed not counted` : null].filter(Boolean).join(' · ') || null : null}
             />
             <div className="min-w-0 rounded-xl border border-line bg-white px-4 py-3.5">
               <div className="text-xs font-medium text-ink-muted">{terms.Customer} status</div>
@@ -298,7 +302,7 @@ export default function CustomerRecord() {
           {view === 'accounts' && (
             <Panel
               title="Accounts"
-              meta={accountsKnown ? `${openAccounts.length} open · ${formatCents(openBalance)}` : null}
+              meta={accountsKnown ? `${held.label} · ${formatCents(openBalance)}` : null}
             >
               {profile.accountsError ? (
                 <p className="px-5 py-4 text-sm text-rose-700">Could not read the accounts: {profile.accountsError}</p>

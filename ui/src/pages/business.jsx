@@ -22,7 +22,7 @@ import { TabRow } from '../components/coverage/CoverageParts';
 import { Banner, LoadingPanel, Panel, Pill, buttonClass } from '../components/ui/Console';
 import { fetchDepositBook, fetchVerificationSummary, formatCents, formatWhen } from '../lib/api';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../lib/coverage';
-import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL } from '../lib/attention';
+import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase } from '../lib/attention';
 import { useCharter } from '../lib/context/CharterContext';
 
 const TYPES = [
@@ -163,7 +163,7 @@ export default function BusinessBanking() {
               </label>
               <label className="flex items-center gap-2 text-sm text-ink-muted">
                 <input type="checkbox" checked={withAccounts} onChange={(e) => setWithAccounts(e.target.checked)} className="h-4 w-4 accent-[#1f5eff]" />
-                Open accounts only
+                Held accounts only
               </label>
             </div>
 
@@ -172,7 +172,7 @@ export default function BusinessBanking() {
                 <p className="font-medium text-ink">No customer matches.</p>
                 <p className="mt-1">
                   {query ? 'Check the name or reference, ' : ''}
-                  {withAccounts ? 'or include customers with no open accounts.' : 'or choose another type.'}
+                  {withAccounts ? 'or include customers with no held accounts.' : 'or choose another type.'}
                 </p>
               </div>
             ) : (
@@ -184,7 +184,7 @@ export default function BusinessBanking() {
                       <tr className="border-b border-line">
                         <th scope="col" className="px-5 py-2.5 font-medium">Business</th>
                         <th scope="col" className="px-4 py-2.5 font-medium">{t.Customer} status</th>
-                        <th scope="col" className="px-4 py-2.5 font-medium">Open accounts</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Held accounts</th>
                         <th scope="col" className="px-4 py-2.5 font-medium">Needs attention</th>
                         <th scope="col" className="px-5 py-2.5"><span className="sr-only">Open</span></th>
                       </tr>
@@ -255,11 +255,11 @@ function NameCell({ entity }) {
 }
 
 function BalanceCell({ accounts, cents }) {
-  if (!accounts.length) return <span className="text-sm text-ink-soft">No open accounts</span>;
+  if (!accounts.length) return <span className="text-sm text-ink-soft">No held accounts</span>;
   return (
     <div>
       <div className="font-semibold tabular-nums text-ink">{formatCents(cents)}</div>
-      <div className="text-xs text-ink-muted">Across {accounts.length} open account{accounts.length === 1 ? '' : 's'}</div>
+      <div className="text-xs text-ink-muted">Across {heldAccountsPhrase(accounts).label}</div>
     </div>
   );
 }
