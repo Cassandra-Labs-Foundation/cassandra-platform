@@ -488,7 +488,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
         </details>
       </Panel>
 
-      <div id="schedule-pane" tabIndex={-1} aria-label={`${form.scheduleLabel(selected)}, selected`} className="scroll-mt-4 outline-none" />
+      <div id="schedule-pane" role="region" tabIndex={-1} aria-label={`${form.scheduleLabel(selected)}, selected`} className="scroll-mt-4 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4">
       <SchedulePane
         key={selected.id}
         quarter={period.quarter}
@@ -502,6 +502,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
         setValue={setValue}
         ctx={ctx}
       />
+      </div>
 
       <FboReconciliation terms={terms} data={data} periodClosed={!!period.closed} totalLine={form.deposits?.total?.label} />
 
@@ -542,7 +543,7 @@ function CountTile({ value, label }) {
 
 function ScheduleRail({ form, ctx, selectedId, onSelect }) {
   return (
-    <nav aria-label="All schedules" className="grid gap-x-4 sm:grid-cols-2 xl:grid-cols-4">
+    <nav aria-label={`All ${form.scheduleNoun.toLowerCase()}`} className="grid gap-x-4 sm:grid-cols-2 xl:grid-cols-4">
       {form.groups.map((group) => {
         const items = form.schedules.filter((s) => s.group === group);
         if (items.length === 0) return null;

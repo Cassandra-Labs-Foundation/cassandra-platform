@@ -181,7 +181,8 @@ export default function Coverage() {
   );
 
   // A depositor opened by address (?review=<id>, e.g. from a record) is shown
-  // first and opened, whatever the tab or search.
+  // first and opened. It arrives on a tab that holds it; after that the tab
+  // and search rule, so it drops out like any other row that doesn't match.
   const rows = useMemo(() => {
     if (!computed) return [];
     const f = FILTERS.find((x) => x.id === filter) ?? FILTERS[0];
@@ -191,15 +192,16 @@ export default function Coverage() {
       .filter((d) => !needle
         || (d.entity.name ?? '').toLowerCase().includes(needle)
         || d.entity.id.toLowerCase().includes(needle))
-      .filter((d) => d !== reviewed)
       .sort((a, b) => (b.uninsuredCents - a.uninsuredCents) || (b.pendingCents - a.pendingCents) || (b.balanceCents - a.balanceCents));
-    return reviewed ? [reviewed, ...list] : list;
+    return reviewed && list.includes(reviewed) ? [reviewed, ...list.filter((d) => d !== reviewed)] : list;
   }, [computed, filter, query, reviewed]);
 
   useEffect(() => { setShown(PAGE); }, [filter, query]);
 
   useEffect(() => {
     if (!reviewed) return;
+    setQuery('');
+    setFilter((f) => ((FILTERS.find((x) => x.id === f) ?? FILTERS[0]).test(reviewed) ? f : 'all'));
     setOpenIds((s) => new Set(s).add(reviewed.entity.id));
     document.getElementById(`depositor-${reviewed.entity.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [reviewed]);
