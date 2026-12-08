@@ -326,4 +326,6 @@ Not pushed: the pre-push rule forbids an ordinary push on FAIL. Waiting on Loren
 - Pre-existing, out of scope, open for the 5300 form owner: (1) 5300 count boxes such as 083 (number of current members) are treated as money, because the form's `countCodes` is empty; (2) Schedule I's "assets well under $500M" is concluded from shares while total assets are not computable.
 - Fixed in 5029a43: accurate text note in the page and PDF legend; rejected entries counted as "to fix"; FBO shows the position's last update. Checked locally.
 - Verifier round 12 on 5029a43: FAIL on one Major: the text-conversion note showed only in an open quarter. Minor: the PDF legend called every other cell blank though rejected entries print NOT VALID. Pre-existing 5300 issues re-observed (proposed as a separate session).
-- Fixed in 50603be: both notes show in every quarter; the PDF legend names NOT VALID. Checked locally in both charters and quarters. Verifier round 13 pending.
+- Fixed in 50603be: both notes show in every quarter; the PDF legend names NOT VALID. Checked locally in both charters and quarters.
+- Verifier round 13 on 50603be: FAIL on two Majors, both my notes being too specific: rejected entries print only their first 40 characters, and the PDF's fonts transliterate some letters (Ł→L). Minor: empty boxes print a dash or their code, not blank.
+- Fixed in d9504fa: the notes describe the renderer's changes in general terms and send readers to the page to check text. Checked locally. Verifier round 14 pending.
