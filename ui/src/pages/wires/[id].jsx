@@ -26,8 +26,8 @@ export default function WireDetail() {
       const w = await fetchWire(id);
       setWire(w);
       if (w.account_id) {
-        const p = await fetchAccountProfile(w.account_id).catch(() => null);
-        setHolder(p?.holder ?? null);
+        const p = await fetchAccountProfile(w.account_id).catch(() => undefined);
+        setHolder(p === undefined ? undefined : (p?.holder ?? null));
       }
       setHolderRead(true);
     } catch (err) {
@@ -55,12 +55,12 @@ export default function WireDetail() {
           <Panel title="Wire" action={<WireStatusPill status={wire.status} />}>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-3">
               <Field label="Amount" value={formatCents(wire.amount_cents)} />
-              <Field label="Payee" value={beneficiaryName(wire)} hint={b.routing_number ? `Routing ${b.routing_number} · account ending ${String(b.account_number ?? '').slice(-4)}` : null} />
+              <Field label="Payee" value={beneficiaryName(wire)} hint={b.routing_number ? `Routing ${b.routing_number}${b.account_number ? ` · account ending ${String(b.account_number).slice(-4)}` : ''}` : null} />
               <Field label="Purpose" value={wire.purpose} />
               <Field
-                label="Sent by"
+                label="From"
                 value={holder ? <Link href={`/members/${holder.id}`} className="text-accent hover:text-accent-deep">{holder.name}</Link> : null}
-                empty={holderRead ? 'Holder not linked' : 'Loading…'}
+                empty={!holderRead ? 'Loading…' : holder === undefined ? 'Could not load the client' : 'Holder not linked'}
               />
               <Field label="From account" value={wire.account_id ? <Link href={`/accounts/${wire.account_id}`} className="font-mono text-accent">{wire.account_id}</Link> : null} />
               <Field label="Prepared" value={formatWhen(wire.created_at)} />

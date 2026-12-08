@@ -250,6 +250,11 @@ export default function MainLayout({ children, eyebrow, title, subtitle, actions
             <GlobalSearch />
           </div>
           <div className="ml-auto flex items-center gap-4">
+            {/* The rail shows only initials below md; the full name and seat stay readable here. */}
+            <div className="md:hidden min-w-0 max-w-[9rem] text-right leading-tight" data-testid="signed-in-name-narrow">
+              <div className="truncate text-xs font-semibold text-ink">{user.name}</div>
+              <div className="truncate text-[11px] text-ink-muted">{user.role}</div>
+            </div>
             {status && <div className="hidden lg:block">{status}</div>}
             {statusCompact && <div className="lg:hidden">{statusCompact}</div>}
             <NotificationBell />

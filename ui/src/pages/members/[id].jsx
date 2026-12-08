@@ -134,7 +134,7 @@ function RecordExport({ entityId }) {
   }
 
   return (
-    <Panel title="Records export" meta="Logs that this record was exported, with the purpose, for an examiner or the bank">
+    <Panel title="Records export log" meta="Records in the audit trail that this client's records are being exported, and why. The console does not produce the export file yet.">
       <div className="space-y-3 px-5 py-4 text-sm">
         {allowed ? (
           <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
@@ -143,17 +143,16 @@ function RecordExport({ entityId }) {
               <input value={purpose} onChange={(e) => setPurpose(e.target.value)} required placeholder="e.g. Bank exam request, December 2026" className="mt-1 w-full rounded-lg border border-line px-3 py-2" />
             </label>
             <button type="submit" disabled={busy || !purpose.trim()} className={buttonClass.secondary}>
-              {busy ? 'Exporting…' : 'Export records'}
+              {busy ? 'Logging…' : 'Log an export'}
             </button>
           </form>
         ) : (
-          <p className="text-ink-muted">TFE staff run exports. Your seat cannot run one.</p>
+          <p className="text-ink-muted">TFE staff log exports. Your seat cannot log one.</p>
         )}
         {error && <p className="text-rose-700" role="alert">{error}</p>}
         {done && (
           <p className="text-emerald-700" role="status">
             Export logged{done.id ? <> as <span className="font-mono">{done.id}</span></> : null} · {formatWhen(done.at)} · purpose: {done.purpose}.
-            {' '}<span className="text-ink-muted">The export is on the record; the console does not produce the file itself yet.</span>
           </p>
         )}
       </div>
@@ -475,7 +474,7 @@ export default function CustomerRecord() {
           {view === 'activity' && (
             <Panel
               title="Wires"
-              meta={`${profile.wiresTruncated ? 'At least ' : ''}${profile.wires.length} ${profile.wires.length === 1 ? 'wire' : 'wires'} · ${formatCents(profile.wires.filter((w) => w.status === 'completed').reduce((t, w) => t + Number(w.amount_cents || 0), 0))} sent in all`}
+              meta={`${profile.wiresTruncated ? 'At least ' : ''}${profile.wires.length} ${profile.wires.length === 1 ? 'wire' : 'wires'} · ${formatCents(profile.wires.filter((w) => w.status === 'completed').reduce((t, w) => t + Number(w.amount_cents || 0), 0))} in completed wires`}
             >
               {profile.wiresError && (
                 <p className="px-5 py-4 text-sm text-rose-700" role="alert">Could not read every account&rsquo;s wires: {profile.wiresError}</p>

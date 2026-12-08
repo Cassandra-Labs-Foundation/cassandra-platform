@@ -68,8 +68,8 @@ export function heldReason(w) {
   const ex = w.limit_exception;
   const limit = ex?.limit_cents;
   return limit
-    ? `Over the ${formatCents(limit)} daily sending limit`
-    : 'Over the daily sending limit';
+    ? `Over the ${formatCents(limit)} daily sending limit, counting the day's earlier wires`
+    : "Over the daily sending limit, counting the day's earlier wires";
 }
 
 /** The limit-exception record: the limit, the recommendation, the decision. */
@@ -121,8 +121,15 @@ export function WireActions({ wire, onDone }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (wire.status !== 'in_review') return null;
   const ex = wire.limit_exception ?? {};
+  if (wire.status === 'pending_approval' && ex.outcome === 'approve') {
+    return (
+      <p className="text-sm text-ink-muted" data-testid="wire-next-step">
+        The bank approved the exception, but the wire has not reached the ledger yet. The ledger reconciler retries it; if it stays here, check the reconciler.
+      </p>
+    );
+  }
+  if (wire.status !== 'in_review') return null;
   const step = !ex.recommendation ? 'recommend' : !ex.outcome ? 'decide' : 'finish';
   if (step === 'finish') return <FinishDecision wire={wire} onDone={onDone} />;
   const allowed = can(step === 'recommend' ? 'wire.recommend' : 'wire.decide');

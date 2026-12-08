@@ -297,7 +297,7 @@ async function s1() {
   });
   await check(S, "end", "the record shows the two wires to Maple Parts, $158,000 in all", { item: "K1",}, async () => {
     const t = await open(`/members/${f.bright}#activity`);
-    must(/Maple Parts/.test(t) && t.includes(`${money(158000)} sent in all`), "the record's Activity tab does not show the wires sent");
+    must(/Maple Parts/.test(t) && t.includes(`${money(158000)} in completed wires`), "the record's Activity tab does not show the wires sent");
   });
 }
 
@@ -395,13 +395,13 @@ async function s4() {
     await as("tfe_analyst");
     await open(`/members/${f.harbor}`);
     await page.getByPlaceholder(/exam request/i).fill("Console walk: bank exam request for Harbor Analytics");
-    await page.getByRole("button", { name: "Export records" }).click();
+    await page.getByRole("button", { name: "Log an export" }).click();
     await page.getByText(/Export logged as mexp_/).waitFor({ timeout: 30000 });
   });
   await check(S, "3", "the bank seat sees the export but cannot run one", { item: "K7", needs: [f.harbor] }, async () => {
     await as("bank_reviewer");
     const t = await open(`/members/${f.harbor}`);
-    const offered = await control(/^Export records$/);
+    const offered = await control(/^Log an export$/);
     await as("tfe_analyst");
     must(!offered && /TFE staff run exports/.test(t), "the bank seat is offered the export");
   });

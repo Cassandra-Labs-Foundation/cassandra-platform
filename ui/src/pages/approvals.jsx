@@ -108,7 +108,7 @@ function HeldWires() {
         if (cancelled) return;
         // Oldest first: a work queue is cleared in arrival order.
         setRows([...wires].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))));
-        const h = await fetchAccountHolders(wires.map((w) => w.account_id)).catch(() => ({}));
+        const h = await fetchAccountHolders(wires.map((w) => w.account_id)).catch(() => ({ failed: true }));
         if (!cancelled) setHolders(h);
       })
       .catch((err) => { if (!cancelled) setError(err.message); });
@@ -166,7 +166,7 @@ function HeldWires() {
                 return (
                   <tr key={w.id} className="align-top" data-wire-id={w.id}>
                     <td className="px-4 py-3">
-                      {holder ? <Link href={`/members/${holder.entityId}`} className="font-medium text-blue-600 hover:underline">{holder.name}</Link> : <span className="text-slate-500">{holders ? 'Holder not linked' : 'Loading client…'}</span>}
+                      {holder ? <Link href={`/members/${holder.entityId}`} className="font-medium text-blue-600 hover:underline">{holder.name}</Link> : <span className="text-slate-500">{!holders ? 'Loading client…' : holders.failed ? 'Could not load the client' : 'Holder not linked'}</span>}
                       <div className="font-mono text-xs text-slate-400">{w.id}</div>
                     </td>
                     <td className="px-4 py-3">{beneficiaryName(w)}</td>

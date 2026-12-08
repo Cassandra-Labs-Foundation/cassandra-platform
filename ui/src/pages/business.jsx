@@ -96,6 +96,7 @@ export default function BusinessBanking() {
   // book fresh once for that search before saying there is no match.
   const [checkedFresh, setCheckedFresh] = useState('');
   const [checking, setChecking] = useState(false);
+  const [freshError, setFreshError] = useState('');
   const needle = query.trim().toLowerCase();
   useEffect(() => {
     if (!book || !needle || rows.length || checking || checkedFresh === needle) return;
@@ -103,8 +104,8 @@ export default function BusinessBanking() {
       setChecking(true);
       setCheckedFresh(needle);
       fetchDepositBook({ fresh: true })
-        .then((b) => setBook(b))
-        .catch(() => {})
+        .then((b) => { setBook(b); setFreshError(''); })
+        .catch((e) => setFreshError(e?.message || 'could not read the latest records'))
         .finally(() => setChecking(false));
     }, 400);
     return () => clearTimeout(timer);
@@ -193,6 +194,7 @@ export default function BusinessBanking() {
             ) : rows.length === 0 ? (
               <div className="px-5 py-8 text-center text-sm text-ink-muted">
                 <p className="font-medium text-ink">No {t.customer} matches.</p>
+                {freshError && needle && <p className="mt-1 text-rose-700" role="alert">Could not check the latest records ({freshError}), so a {t.customer} added in the last few minutes may be missing.</p>}
                 <p className="mt-1">
                   {query ? 'Check the name or reference, ' : ''}
                   {withAccounts ? `or include ${t.customers} with no held accounts.` : 'or choose another type.'}
