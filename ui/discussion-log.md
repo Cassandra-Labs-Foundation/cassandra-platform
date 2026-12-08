@@ -262,3 +262,24 @@ Five rounds:
    - P1 Major, pre-existing: browser Back/Forward between two records leaves the previous record in the document at popstate. Proposed fix: hide the record from `router.beforePopState` (same flushSync as routeChangeStart).
    - P2 Minor, pre-existing: a direct `?charter=bank` URL renders credit-union words until hydration.
    Not verifiable with live data: a frozen account on a business row (none exists in the core); the approved design images were not given to the verifier.
+
+## 2026-12-08 — Round 6: fixes for the round-5 findings (417109a, not pushed)
+
+Lorenzo answered "Fix, verify, push". Commit 417109a fixed the four open findings:
+- Needs-attention rows stack their link under the text below 640px. The text was 45px wide on a phone; it is now 203px.
+- The customer record also hides itself on `popstate`, comparing against the record on screen, so Back/Forward never paints the previous record.
+- Coverage and Business Banking take "member"/"customer" from the charter.
+- The Not determined tile counts depositors by status, the same rule as the Review needed filter: both show 101.
+
+Independent Codex verifier (report in the session scratchpad, `prepush-417109a/report.md`): **FAIL**.
+- R-a to R-n, the four fixes and every card requirement pass in both charters at 1280px and 375px.
+- Still failing, **R-l at event time**: a listener registered *before* the app's code sees the old record under the new URL at the very start of `popstate`.
+  - Listeners after the app's, and all 945 sampled frames, saw only the loading state or the right record. Nothing stale was painted.
+  - The browser updates the address before dispatching `popstate`, so no page code can change the DOM earlier. The open question is whether that test condition is the right bar.
+- New Minor: at 375px the coverage review table scrolls sideways (641px in a 277px box).
+- Pre-existing Minors:
+  - `?charter=bank` shows credit-union words before hydration.
+  - The rail highlights Customer Services on a business record.
+- Blocked: there are no reference frames to compare against, and no business in the core holds a frozen account.
+
+Not pushed: the pre-push rule forbids an ordinary push on FAIL. Waiting on Lorenzo to decide whether to accept R-l as met (nothing painted) and push.
