@@ -18,14 +18,14 @@ export const SEATS = {
     org: 'TFE',
     actor: 'pynthia_ops',
     roles: [],
-    can: ['wire.recommend', 'records.export'],
+    can: ['wire.recommend'],
   },
   tfe_compliance: {
     label: 'TFE compliance',
     org: 'TFE',
     actor: 'pynthia_ops',
     roles: ['bsa_investigator'],
-    can: ['wire.recommend', 'records.export'],
+    can: ['wire.recommend'],
   },
   bank_reviewer: {
     label: 'Bank reviewer',

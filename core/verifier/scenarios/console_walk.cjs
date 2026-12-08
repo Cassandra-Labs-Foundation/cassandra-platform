@@ -391,19 +391,12 @@ async function s4() {
     const t = await open("/compliance");
     must(/exam request|record request/i.test(t), "no exam-request queue");
   });
-  await check(S, "3", "staff can run Harbor's record export from the console", { item: "K7", kind: "act", needs: [f.harbor] }, async () => {
+  // The export control was taken out on 2026-12-08 until the core produces a
+  // real export (G14): its endpoint only wrote a "completed" event with no file.
+  await check(S, "3", "staff can run Harbor's record export from the console", { item: "K7", kind: "act", core: "G14", needs: [f.harbor] }, async () => {
     await as("tfe_analyst");
     await open(`/members/${f.harbor}`);
-    await page.getByPlaceholder(/exam request/i).fill("Console walk: bank exam request for Harbor Analytics");
-    await page.getByRole("button", { name: "Log an export" }).click();
-    await page.getByText(/Export logged as mexp_/).waitFor({ timeout: 30000 });
-  });
-  await check(S, "3", "the bank seat sees the export but cannot run one", { item: "K7", needs: [f.harbor] }, async () => {
-    await as("bank_reviewer");
-    const t = await open(`/members/${f.harbor}`);
-    const offered = await control(/^Log an export$/);
-    await as("tfe_analyst");
-    must(!offered && /TFE staff log exports/.test(t), "the bank seat is offered the export");
+    must(await control(/export/i), "no record-export control (held back until the core produces the export, G14)");
   });
   await check(S, "4", "TFE releases the complete bundle to the bank seat from the console", { item: "T13", kind: "act", core: "G14" }, async () => {
     must(await control(/release/i), "no release control");

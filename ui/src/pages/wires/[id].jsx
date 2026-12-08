@@ -27,7 +27,7 @@ export default function WireDetail() {
       setWire(w);
       if (w.account_id) {
         const p = await fetchAccountProfile(w.account_id).catch(() => undefined);
-        setHolder(p === undefined ? undefined : (p?.holder ?? null));
+        setHolder(p === undefined || p.holderUnknown ? undefined : (p.holder ?? null));
       }
       setHolderRead(true);
     } catch (err) {
@@ -44,9 +44,9 @@ export default function WireDetail() {
       title={wire ? `${formatCents(wire.amount_cents)} to ${beneficiaryName(wire)}` : 'Wire'}
       subtitle={wire ? <span>Ref. <span className="font-mono">{wire.id}</span></span> : null}
     >
-      <Link href={wire?.status === 'in_review' ? '/approvals' : wire?.account_id ? `/accounts/${wire.account_id}` : '/approvals'} className="mb-4 inline-flex items-center text-sm font-medium text-accent hover:text-accent-deep">
+      <Link href={wire?.status !== 'in_review' && wire?.account_id ? `/accounts/${wire.account_id}` : '/approvals'} className="mb-4 inline-flex items-center text-sm font-medium text-accent hover:text-accent-deep">
         <ArrowLeft size={16} className="mr-1" aria-hidden="true" />
-        {wire?.status === 'in_review' ? 'Back to Approvals' : 'Back to the account'}
+        {wire?.status !== 'in_review' && wire?.account_id ? 'Back to the account' : 'Back to Approvals'}
       </Link>
       {error && <Banner tone="bad" title="Could not load this wire">{error}</Banner>}
       {!wire && !error && <LoadingPanel>Loading the wire…</LoadingPanel>}

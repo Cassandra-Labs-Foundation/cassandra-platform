@@ -103,9 +103,17 @@ function HeldWires() {
   const [error, setError] = useState('');
   useEffect(() => {
     let cancelled = false;
-    fetchWires({ status: 'in_review' })
-      .then(async (wires) => {
+    // Held wires, plus any the bank approved that never reached the ledger:
+    // those are no longer held but still need someone, so they stay listed.
+    Promise.all([
+      fetchWires({ status: 'in_review' }),
+      fetchWires({ status: 'pending_approval' })
+        .then((ws) => ws.filter((w) => w.limit_exception?.outcome === 'approve'))
+        .catch(() => []),
+    ])
+      .then(async ([held, stalled]) => {
         if (cancelled) return;
+        const wires = [...held, ...stalled];
         // Oldest first: a work queue is cleared in arrival order.
         setRows([...wires].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))));
         const h = await fetchAccountHolders(wires.map((w) => w.account_id)).catch(() => ({ failed: true }));
@@ -117,6 +125,9 @@ function HeldWires() {
 
   const nextStep = (w) => {
     const ex = w.limit_exception ?? {};
+    if (w.status === 'pending_approval') {
+      return { text: 'Bank approved, but the wire did not reach the ledger: an engineer must resubmit it', mine: false, action: 'Open' };
+    }
     if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
     if (ex.outcome) {
       return { text: `The bank's ${ex.outcome} is recorded but did not finish`, mine: can('wire.decide'), action: 'Finish' };

@@ -125,7 +125,7 @@ export function WireActions({ wire, onDone }) {
   if (wire.status === 'pending_approval' && ex.outcome === 'approve') {
     return (
       <p className="text-sm text-ink-muted" data-testid="wire-next-step">
-        The bank approved the exception, but the wire has not reached the ledger yet. The ledger reconciler retries it; if it stays here, check the reconciler.
+        The bank approved the exception, but the wire did not reach the ledger. It is not retried automatically: an engineer must resubmit it. It stays in Approvals until then.
       </p>
     );
   }

@@ -59,7 +59,6 @@ export async function coreFlag(payload) {
 const STAFF_WRITES = {
   wireRecommend: (id) => `payments/wire/${id}/limit-exception`,
   wireDecide: (id) => `payments/wire/${id}/limit-exception/decision`,
-  recordExport: (id) => `members/${id}/records/export`,
 };
 const ID = /^[A-Za-z0-9_:-]{1,80}$/;
 

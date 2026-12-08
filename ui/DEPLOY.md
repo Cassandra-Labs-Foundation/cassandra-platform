@@ -13,7 +13,7 @@ the zero-config fit; any Node host works too.
 signed-in person (`src/middleware.js`); an anonymous browser gets the sign-in
 page or a 401. Each person has a seat (TFE analyst, TFE compliance, bank
 reviewer, bank BSA officer, `src/lib/seats.js`) and their own core API token,
-so a staff action (recommending or deciding a held wire, exporting a record)
+so a staff action (recommending or deciding a held wire)
 reaches the core as that person and the core records who acted. Reads still use
 the server's `CORE_API_KEY`. The core behind it holds **synthetic demo data**.
 

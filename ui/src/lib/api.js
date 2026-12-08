@@ -448,13 +448,16 @@ export async function fetchAccount(accountId) {
  */
 export async function fetchAccountProfile(accountId) {
   const raw = await get(`accounts/${accountId}`);
+  let holderUnknown = false;
   const [table, transactions] = await Promise.all([
-    accountTable().catch(() => new Map()),
+    accountTable().catch(() => { holderUnknown = true; return new Map(); }),
     fetchAccountTransactions(accountId).catch(() => []),
   ]);
+  if (table.entitiesFailed) holderUnknown = true;
   const entityId = raw.entity_id ?? table.get(accountId)?.entityId ?? null;
-  const holder = entityId ? await fetchMember(entityId).catch(() => null) : null;
-  return { raw, account: toAccount(raw, null), holder, transactions };
+  const holder = entityId ? await fetchMember(entityId).catch(() => { holderUnknown = true; return null; }) : null;
+  // holderUnknown: the holder could not be read, which is not "no holder".
+  return { raw, account: toAccount(raw, null), holder, holderUnknown: holderUnknown && !holder, transactions };
 }
 
 // -------------------------------------------------------------- transactions
@@ -530,12 +533,13 @@ let acctTablePromise = null;
 function accountTable() {
   if (acctTablePromise) return acctTablePromise;
   acctTablePromise = (async () => {
+    let entitiesFailed = false;
     const [accounts, entities] = await Promise.all([
       getAll("accounts"),
-      getAll("entities").catch(() => []),
+      getAll("entities").catch(() => { entitiesFailed = true; return []; }),
     ]);
     const nameByEntityId = new Map(entities.map((e) => [e.id, e.name]));
-    return new Map(
+    const table = new Map(
       accounts.map((a) => [
         a.id,
         {
@@ -544,6 +548,10 @@ function accountTable() {
         },
       ]),
     );
+    // Without the entity list an unlinked row and an unread name look alike:
+    // callers that name holders must say they could not, not "not linked".
+    table.entitiesFailed = entitiesFailed;
+    return table;
   })();
   // A failed walk must not poison every later call with the same rejection.
   acctTablePromise.catch(() => {
@@ -1137,12 +1145,11 @@ export const recommendWire = (wireId, recommendation, reason) =>
   staffPost("wire-review", { wire_id: wireId, recommendation, reason });
 export const decideWire = (wireId, outcome, reason) =>
   staffPost("wire-decision", { wire_id: wireId, outcome, reason });
-export const exportRecords = (memberId, purpose) =>
-  staffPost("record-export", { member_id: memberId, purpose });
 
 /** account id -> { name, entityId } of its holder, for a handful of accounts. */
 export async function fetchAccountHolders(accountIds) {
   const table = await accountTable();
+  if (table.entitiesFailed) return { failed: true };
   return Object.fromEntries(
     [...new Set(accountIds.filter(Boolean))].map((id) => {
       const row = table.get(id);

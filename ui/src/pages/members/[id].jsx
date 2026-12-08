@@ -5,8 +5,8 @@
 // insurance coverage), Accounts, and Activity.
 //
 // Reads go through the proxy in pages/api/core/ (GETs against an allowlist).
-// The one control here is the records export, a staff action sent as the
-// signed-in person (pages/api/staff/record-export.js).
+// Read-only. A records export control waits for the core to produce a real
+// export (scenario gap G14): its endpoint today only writes a "completed" event.
 //
 // What the core does not hold is said in words, never filled in:
 //   - who may act for a business, trust or joint customer (signers, authorized
@@ -24,7 +24,7 @@ import { ArrowLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { CoverageCard, TabRow } from '../../components/coverage/CoverageParts';
 import { AttentionList, Banner, Field, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../../components/ui/Console';
-import { exportRecords, fetchEntityNames, fetchMemberProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
+import { fetchEntityNames, fetchMemberProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
 import { WireTable } from '../../components/wires/WireParts';
 import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
@@ -105,60 +105,6 @@ function VerificationPanel({ rows }) {
   );
 }
 
-/**
- * Export this client's records with a stated purpose (core: POST
- * /members/{id}/records/export). Staff seats that may export see the control;
- * the core records who ran it and why.
- */
-function RecordExport({ entityId }) {
-  const { can } = useSession();
-  const [purpose, setPurpose] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(null);
-  const [error, setError] = useState('');
-  const allowed = can('records.export');
-
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      const r = await exportRecords(entityId, purpose);
-      setDone({ id: r?.data?.id ?? null, purpose, at: new Date().toISOString() });
-      setPurpose('');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Panel title="Records export log" meta="Records in the audit trail that this client's records are being exported, and why. The console does not produce the export file yet.">
-      <div className="space-y-3 px-5 py-4 text-sm">
-        {allowed ? (
-          <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-            <label className="min-w-64 flex-1">
-              <span className="text-ink-muted">Purpose</span>
-              <input value={purpose} onChange={(e) => setPurpose(e.target.value)} required placeholder="e.g. Bank exam request, December 2026" className="mt-1 w-full rounded-lg border border-line px-3 py-2" />
-            </label>
-            <button type="submit" disabled={busy || !purpose.trim()} className={buttonClass.secondary}>
-              {busy ? 'Logging…' : 'Log an export'}
-            </button>
-          </form>
-        ) : (
-          <p className="text-ink-muted">TFE staff log exports. Your seat cannot log one.</p>
-        )}
-        {error && <p className="text-rose-700" role="alert">{error}</p>}
-        {done && (
-          <p className="text-emerald-700" role="status">
-            Export logged{done.id ? <> as <span className="font-mono">{done.id}</span></> : null} · {formatWhen(done.at)} · purpose: {done.purpose}.
-          </p>
-        )}
-      </div>
-    </Panel>
-  );
-}
 
 const VIEWS = ['overview', 'accounts', 'activity'];
 
@@ -421,8 +367,6 @@ export default function CustomerRecord() {
               <VerificationPanel rows={profile.verifications} />
 
               <CoverageCard summary={coverage} entityType={entity.type} />
-
-              <RecordExport entityId={entity.id} />
 
               <p className="text-xs text-ink-muted">
                 Record reference <span className="font-mono">{entity.id}</span> · synthetic demo data
