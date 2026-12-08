@@ -221,10 +221,12 @@ export default function MainLayout({ children, eyebrow, title, subtitle, actions
           <NavItem href="/administrator" label="Admin" Icon={Shield} active={currentPath === '/administrator'} />
         </ul>
 
-        <div className="flex items-center justify-center md:justify-start gap-2.5 px-1.5 pt-2.5 mt-1 shadow-[0_-1px_0_rgb(255_255_255/0.07)]">
+        <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-1.5 md:gap-2.5 px-1.5 pt-2.5 mt-1 shadow-[0_-1px_0_rgb(255_255_255/0.07)]">
           <span
             className="grid place-items-center shrink-0 w-7.5 h-7.5 rounded-full bg-[#dbe6ff] text-ink text-xs font-bold ring-2 ring-white/10"
             title={`${user.name} · ${user.role}`}
+            aria-label={`Signed in as ${user.name}, ${user.role}`}
+            role="img"
           >
             {initials(user.name)}
           </span>
@@ -235,7 +237,7 @@ export default function MainLayout({ children, eyebrow, title, subtitle, actions
           <button
             type="button"
             onClick={signOut}
-            className="hidden md:block shrink-0 rounded-md px-2 py-1 text-xs font-medium text-[#a9b8cf] hover:bg-white/10 hover:text-white"
+            className="block shrink-0 rounded-md px-1.5 md:px-2 py-1 text-[11px] md:text-xs font-medium text-[#a9b8cf] hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
           >
             Sign out
           </button>

@@ -259,7 +259,7 @@ async function s1() {
     must(row.includes(money(30000)) && /Bright Labs/.test(row) && /limit/i.test(row),
       `the row does not name the client, the amount and the limit (${row.replace(/\s+/g, " ").slice(0, 160)})`);
   });
-  await check(S, "14-15", "the TFE analyst can record a release recommendation from the console", { item: "K3", kind: "act", needs: [held] }, async () => {
+  await check(S, "14-15", "the TFE analyst can record a recommendation from the console (decline, so no money moves)", { item: "K3", kind: "act", needs: [held] }, async () => {
     await open(`/wires/${held}`);
     await page.getByText("Recommend decline", { exact: true }).click();
     await page.locator("textarea").fill("Console walk: the analyst recommends declining this test wire");
@@ -396,7 +396,7 @@ async function s4() {
     await open(`/members/${f.harbor}`);
     await page.getByPlaceholder(/exam request/i).fill("Console walk: bank exam request for Harbor Analytics");
     await page.getByRole("button", { name: "Export records" }).click();
-    await page.getByText(/Export recorded as mexp_/).waitFor({ timeout: 30000 });
+    await page.getByText(/Export logged as mexp_/).waitFor({ timeout: 30000 });
   });
   await check(S, "3", "the bank seat sees the export but cannot run one", { item: "K7", needs: [f.harbor] }, async () => {
     await as("bank_reviewer");

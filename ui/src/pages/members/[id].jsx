@@ -72,6 +72,13 @@ const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied' };
 
 /** Every identity check on file: who ran it, the result, the OFAC screen, when. */
 function VerificationPanel({ rows }) {
+  if (rows === null) {
+    return (
+      <Panel title="Identity and sanctions checks">
+        <p className="px-5 py-4 text-sm text-rose-700" role="alert">Could not read the identity checks. Reload to try again; this does not mean none are on file.</p>
+      </Panel>
+    );
+  }
   return (
     <Panel title="Identity and sanctions checks" meta={`${rows.length} ${rows.length === 1 ? 'check' : 'checks'} on file, newest first`}>
       {rows.length === 0 ? (
@@ -127,7 +134,7 @@ function RecordExport({ entityId }) {
   }
 
   return (
-    <Panel title="Records export" meta="A copy of this record for an examiner or the bank, with the reason kept">
+    <Panel title="Records export" meta="Logs that this record was exported, with the purpose, for an examiner or the bank">
       <div className="space-y-3 px-5 py-4 text-sm">
         {allowed ? (
           <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
@@ -140,12 +147,13 @@ function RecordExport({ entityId }) {
             </button>
           </form>
         ) : (
-          <p className="text-ink-muted">TFE staff run exports. Your seat can see them but not run one.</p>
+          <p className="text-ink-muted">TFE staff run exports. Your seat cannot run one.</p>
         )}
         {error && <p className="text-rose-700" role="alert">{error}</p>}
         {done && (
           <p className="text-emerald-700" role="status">
-            Export recorded{done.id ? <> as <span className="font-mono">{done.id}</span></> : null} · {formatWhen(done.at)} · purpose: {done.purpose}
+            Export logged{done.id ? <> as <span className="font-mono">{done.id}</span></> : null} · {formatWhen(done.at)} · purpose: {done.purpose}.
+            {' '}<span className="text-ink-muted">The export is on the record; the console does not produce the file itself yet.</span>
           </p>
         )}
       </div>
@@ -411,7 +419,7 @@ export default function CustomerRecord() {
                 </div>
               </div>
 
-              <VerificationPanel rows={profile.verifications ?? []} />
+              <VerificationPanel rows={profile.verifications} />
 
               <CoverageCard summary={coverage} entityType={entity.type} />
 
@@ -467,13 +475,14 @@ export default function CustomerRecord() {
           {view === 'activity' && (
             <Panel
               title="Wires"
-              meta={profile.wiresError ? null : `${profile.wires.length} ${profile.wires.length === 1 ? 'wire' : 'wires'} sent · ${formatCents(profile.wires.filter((w) => w.status === 'completed').reduce((t, w) => t + Number(w.amount_cents || 0), 0))} sent in all`}
+              meta={`${profile.wiresTruncated ? 'At least ' : ''}${profile.wires.length} ${profile.wires.length === 1 ? 'wire' : 'wires'} · ${formatCents(profile.wires.filter((w) => w.status === 'completed').reduce((t, w) => t + Number(w.amount_cents || 0), 0))} sent in all`}
             >
-              {profile.wiresError ? (
-                <p className="px-5 py-4 text-sm text-rose-700">Could not read the wires: {profile.wiresError}</p>
-              ) : profile.wires.length === 0 ? (
+              {profile.wiresError && (
+                <p className="px-5 py-4 text-sm text-rose-700" role="alert">Could not read every account&rsquo;s wires: {profile.wiresError}</p>
+              )}
+              {profile.wires.length === 0 ? (profile.wiresError ? null : (
                 <p className="px-5 py-4 text-sm text-ink-muted">No wires sent from this {terms.customer}&rsquo;s accounts.</p>
-              ) : (
+              )) : (
                 <WireTable wires={profile.wires} />
               )}
             </Panel>

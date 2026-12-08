@@ -1213,7 +1213,12 @@ export async function postWireLimitExceptionDecision(
     });
   }
 
-  const decision = {
+  // The decided event is written first: its id is unique, so it is the lock
+  // that stops two bank decisions racing. Events are append-only (Decision 4),
+  // so if a later step fails the event stays and the wire stays held. A retry
+  // with the same outcome then finishes the work from the recorded decision
+  // instead of being refused; a different outcome is refused.
+  let decision: Record<string, unknown> = {
     wire_id: wireId,
     outcome: parsed.value,
     reason: parsed.reason,
@@ -1233,13 +1238,22 @@ export async function postWireLimitExceptionDecision(
     provenance: provenanceFor("core", ctx),
   });
   if (evtErr) {
-    if ((evtErr as { code?: string }).code === "23505") {
+    if ((evtErr as { code?: string }).code !== "23505") return internalErrorResponse(requestId, evtErr);
+    let prior;
+    try {
+      prior = await readEvent(db, `evt_${wireId}_limit_exception_decided`);
+    } catch (err) {
+      return internalErrorResponse(requestId, err);
+    }
+    if (!prior || prior.payload.outcome !== parsed.value) {
       return apiError(409, "already_decided", requestId, {
         title: "Already Decided",
-        detail: `the bank already decided the limit exception for wire_transfer ${wireId}`,
+        detail: `the bank already decided the limit exception for wire_transfer ${wireId}` +
+          (prior ? ` (${prior.payload.outcome})` : ""),
       });
     }
-    return internalErrorResponse(requestId, evtErr);
+    // Same outcome on a wire still held: finish the earlier decision.
+    decision = prior.payload;
   }
 
   if (parsed.value === "decline") {
@@ -1270,6 +1284,9 @@ export async function postWireLimitExceptionDecision(
       limitException: true,
     });
   } catch (err) {
+    // Back on hold, so the bank can record the decision again to finish it.
+    await db.schema("core").from("wire_transfer")
+      .update({ status: "in_review" }).eq("id", wireId).eq("status", "pending_approval");
     return internalErrorResponse(requestId, err);
   }
   if (gate.blocked) return jsonResponse({ ...gate.body, limit_exception: decision }, gate.status, requestId);

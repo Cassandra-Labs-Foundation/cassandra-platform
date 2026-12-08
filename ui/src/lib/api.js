@@ -290,11 +290,14 @@ export async function fetchMemberProfile(memberId) {
 
   // Wires are their own core table; /transfers never returns them. Read per
   // account, apart, so a failed wire read does not hide the rest.
-  let wiresError = null;
-  const wires = (await Promise.all(
-    accounts.map((a) => fetchWires({ accountId: a.id })),
-  ).catch((err) => { wiresError = err.message || "could not read wires"; return []; }))
-    .flat()
+  const wireReads = await Promise.allSettled(accounts.map((a) => fetchWires({ accountId: a.id })));
+  const failed = wireReads.filter((r) => r.status === "rejected");
+  const wiresError = failed.length
+    ? `${failed.length} of ${accounts.length} accounts: ${failed[0].reason?.message || "could not read wires"}`
+    : null;
+  const wiresTruncated = wireReads.some((r) => r.status === "fulfilled" && r.value.hitCap);
+  const wires = wireReads
+    .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   return {
@@ -302,8 +305,9 @@ export async function fetchMemberProfile(memberId) {
     entity,
     wires,
     wiresError,
+    wiresTruncated,
     // Every verification, newest first: provider, result, OFAC result, time.
-    verifications: verifications ?? [],
+    verifications,
     accounts: accounts.map((a) => toAccount(a, new Map([[entity.id, entity.name]]))),
     transactions,
     transactionsByAccount,

@@ -17,6 +17,7 @@ export default function WireDetail() {
   const { id } = router.query;
   const [wire, setWire] = useState(null);
   const [holder, setHolder] = useState(null);
+  const [holderRead, setHolderRead] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -28,6 +29,7 @@ export default function WireDetail() {
         const p = await fetchAccountProfile(w.account_id).catch(() => null);
         setHolder(p?.holder ?? null);
       }
+      setHolderRead(true);
     } catch (err) {
       setError(err.message);
     }
@@ -58,12 +60,12 @@ export default function WireDetail() {
               <Field
                 label="Sent by"
                 value={holder ? <Link href={`/members/${holder.id}`} className="text-accent hover:text-accent-deep">{holder.name}</Link> : null}
-                empty="Holder not linked"
+                empty={holderRead ? 'Holder not linked' : 'Loading…'}
               />
               <Field label="From account" value={wire.account_id ? <Link href={`/accounts/${wire.account_id}`} className="font-mono text-accent">{wire.account_id}</Link> : null} />
               <Field label="Prepared" value={formatWhen(wire.created_at)} />
               <Field label="Second approver" value={dualControlText(wire)} />
-              <Field label="Fed reference (IMAD)" value={wire.imad} empty="Not sent yet" />
+              <Field label="Fed reference (IMAD)" value={wire.imad} empty={['completed', 'returned', 'return_requested'].includes(wire.status) ? 'Not recorded' : 'Not sent yet'} />
             </dl>
           </Panel>
           {wire.limit_exception && (

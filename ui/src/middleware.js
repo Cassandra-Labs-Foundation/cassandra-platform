@@ -37,6 +37,10 @@ export async function middleware(req) {
 }
 
 export const config = {
-  // Everything but Next's own assets and the static files in public/.
-  matcher: ['/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|svg|ico|jpg|jpeg|webp|json|txt|woff2?)$).*)'],
+  // Every API route, whatever its path ends in (an id can end in ".json"),
+  // and every page but Next's own assets and the static files in public/.
+  matcher: [
+    '/api/:path*',
+    '/((?!api/|_next/static|_next/image|favicon\\.ico|.*\\.(?:png|svg|ico|jpg|jpeg|webp|json|txt|woff2?)$).*)',
+  ],
 };

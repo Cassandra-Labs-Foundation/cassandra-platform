@@ -171,8 +171,8 @@ export default function AccountDetail() {
             <div className="p-6 pb-3">
               <h2 className="text-lg font-semibold flex items-center">
                 <ArrowRightLeft size={18} className="mr-2 text-slate-400" />
-                Wires sent
-                <span className="ml-2 text-sm font-normal text-slate-500">{wires ? wires.length : '…'}</span>
+                Wires
+                <span className="ml-2 text-sm font-normal text-slate-500">{wires ? `${wires.hitCap ? 'at least ' : ''}${wires.length}` : '…'}</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">Newest first. Open a wire for its approvals and any limit exception.</p>
             </div>

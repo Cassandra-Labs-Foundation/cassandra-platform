@@ -99,7 +99,7 @@ function SubjectCell({ subjectRef }) {
 function HeldWires() {
   const { can } = useSession();
   const [rows, setRows] = useState(null);
-  const [holders, setHolders] = useState({});
+  const [holders, setHolders] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let cancelled = false;
@@ -118,6 +118,9 @@ function HeldWires() {
   const nextStep = (w) => {
     const ex = w.limit_exception ?? {};
     if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
+    if (ex.outcome) {
+      return { text: `The bank's ${ex.outcome} is recorded but did not finish`, mine: can('wire.decide'), action: 'Finish' };
+    }
     return {
       text: `TFE recommends ${ex.recommendation}; needs the bank's decision`,
       mine: can('wire.decide'),
@@ -158,12 +161,12 @@ function HeldWires() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((w) => {
-                const holder = holders[w.account_id];
+                const holder = holders?.[w.account_id];
                 const step = nextStep(w);
                 return (
                   <tr key={w.id} className="align-top" data-wire-id={w.id}>
                     <td className="px-4 py-3">
-                      {holder ? <Link href={`/members/${holder.entityId}`} className="font-medium text-blue-600 hover:underline">{holder.name}</Link> : <span className="text-slate-500">Holder not linked</span>}
+                      {holder ? <Link href={`/members/${holder.entityId}`} className="font-medium text-blue-600 hover:underline">{holder.name}</Link> : <span className="text-slate-500">{holders ? 'Holder not linked' : 'Loading client…'}</span>}
                       <div className="font-mono text-xs text-slate-400">{w.id}</div>
                     </td>
                     <td className="px-4 py-3">{beneficiaryName(w)}</td>

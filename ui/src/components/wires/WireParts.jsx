@@ -26,6 +26,10 @@ export const WIRE_STATUS = {
 /** What the second-approver rule (EPS-06) says about this wire, in words. */
 export function dualControlText(w) {
   if (w.status === 'in_review') return 'Held before the second approver: over the daily sending limit';
+  // A stopped wire has no next approval, whatever the rule said before it stopped.
+  if (['rejected', 'canceled'].includes(w.status) && w.dual_control_status === 'required') {
+    return 'None: the wire was stopped before approval';
+  }
   switch (w.dual_control_status) {
     case 'required':
       return ['submitted', 'pending_approval'].includes(w.status)
@@ -119,8 +123,8 @@ export function WireActions({ wire, onDone }) {
   const [error, setError] = useState('');
   if (wire.status !== 'in_review') return null;
   const ex = wire.limit_exception ?? {};
-  const step = !ex.recommendation ? 'recommend' : !ex.outcome ? 'decide' : null;
-  if (!step) return null;
+  const step = !ex.recommendation ? 'recommend' : !ex.outcome ? 'decide' : 'finish';
+  if (step === 'finish') return <FinishDecision wire={wire} onDone={onDone} />;
   const allowed = can(step === 'recommend' ? 'wire.recommend' : 'wire.decide');
   if (!allowed) {
     return (
@@ -155,7 +159,7 @@ export function WireActions({ wire, onDone }) {
       <div className="text-sm font-semibold">{step === 'recommend' ? 'Your recommendation' : "The bank's decision"}</div>
       <div className="flex flex-wrap gap-2" role="radiogroup">
         {options.map(([value, label]) => (
-          <label key={value} className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${choice === value ? 'border-accent bg-[#edf3ff] font-medium' : 'border-line'}`}>
+          <label key={value} className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-1 ${choice === value ? 'border-accent bg-[#edf3ff] font-medium' : 'border-line'}`}>
             <input type="radio" name={`choice-${wire.id}`} value={value} checked={choice === value} onChange={() => setChoice(value)} className="sr-only" />
             {label}
           </label>
@@ -170,6 +174,42 @@ export function WireActions({ wire, onDone }) {
         {busy ? 'Saving…' : step === 'recommend' ? 'Record recommendation' : 'Record decision'}
       </button>
     </form>
+  );
+}
+
+/**
+ * The bank's decision is recorded but the wire is still held: a step after
+ * the record failed. Recording the same decision again finishes it.
+ */
+function FinishDecision({ wire, onDone }) {
+  const { can } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const ex = wire.limit_exception;
+  const word = ex.outcome === 'approve' ? 'approval' : 'decline';
+  if (!can('wire.decide')) {
+    return <p className="text-sm text-ink-muted" data-testid="wire-next-step">Next: the bank finishes its recorded {word}.</p>;
+  }
+  async function finish() {
+    setBusy(true);
+    setError('');
+    try {
+      await decideWire(wire.id, ex.outcome, ex.decision_reason || 'Finishing the recorded decision');
+      await onDone?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-2 rounded-lg border border-line px-4 py-3 text-sm">
+      <p>The bank&rsquo;s {word} is recorded, but the wire is still held: a step after it did not finish.</p>
+      {error && <p className="text-rose-700" role="alert">{error}</p>}
+      <button type="button" onClick={finish} disabled={busy} className={buttonClass.primary}>
+        {busy ? 'Finishing…' : `Finish the ${word}`}
+      </button>
+    </div>
   );
 }
 
