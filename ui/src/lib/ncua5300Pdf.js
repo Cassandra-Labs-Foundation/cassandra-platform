@@ -14,7 +14,7 @@
 // accepts 5300s only through CUOnline, and the FFIEC takes Call Reports through
 // its Central Data Repository. pdf-lib is imported on demand.
 import { FORM_5300 } from './ncua5300Form';
-import { fieldKind, formatValue, isTextCode, lineLabel, noteQuarters, readKeyed } from './filingFields';
+import { boxSources, describeSources, fieldKind, formatValue, isTextCode, lineLabel, noteQuarters, readKeyed } from './filingFields';
 
 export { isTextCode };
 
@@ -194,7 +194,7 @@ export async function buildFilingPdfBytes({
   const fr = formReadiness(ctx);
   for (const ln of wrap(
     `${form.edition}. ${fr.total} ${form.scheduleNoun.toLowerCase()} · ${fr.applicable} ${form.appliesTo} · `
-    + `${fr.withData} with data · `
+    + `${fr.withData} with data (filled boxes: ${describeSources(boxSources(form, ctx))}) · `
     + [fr.conditional ? `${fr.conditional} ${fr.conditional === 1 ? 'depends' : 'depend'} on ${form.conditionalOn ?? 'the bank'}` : '', fr.notRequired || !fr.conditional ? `${fr.notRequired} not required` : ''].filter(Boolean).join(' · ') + '.',
     font, 9, RIGHT - ML,
   )) { draw(ln, ML, 9, font, muted); down(12); }

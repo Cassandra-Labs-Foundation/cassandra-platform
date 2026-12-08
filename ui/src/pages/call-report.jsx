@@ -35,7 +35,7 @@ import { FORM_5300 } from '../lib/ncua5300Form';
 import { FORM_051 } from '../lib/ffiec051Form';
 import { useFormValues } from '../lib/useFormValues';
 import { downloadFilingPdf } from '../lib/ncua5300Pdf';
-import { countKeyed, fieldKind, kindHint, lineLabel, noteQuarters, readKeyed } from '../lib/filingFields';
+import { countKeyed, fieldKind, kindHint, lineLabel, noteQuarters, readKeyed, boxSources, describeSources } from '../lib/filingFields';
 
 const PREFS_KEY = 'callReport.myView.v1';
 const INSTANCE_KEY = 'callReport.lastInstance.v1';
@@ -372,8 +372,15 @@ function readinessItems({ form, ctx, readiness, keyedCount, toFixCount, period, 
       body: `The core does not source them, so the draft PDF prints their boxes with no figure (a dash, or the code alone; an entry waiting to be fixed prints as NOT VALID). Open them from “Show all ${readiness.total}” and key their figures.` });
   }
   if (partial > 0) {
+    // Say where the filled boxes came from, and give advice that fits those sources.
+    const src = boxSources(form, ctx);
+    const advice = [
+      src.live ? 'A figure from the core is a live reading, not a reviewed quarter-end balance: check each against the general ledger.' : '',
+      src.byRule ? 'A zero by rule is set by a mapping decision, not read from an account.' : '',
+      src.keyed ? 'A keyed figure has no reviewer: check it against its source.' : '',
+    ].filter(Boolean).join(' ');
     items.push({ id: 'partial', title: `${partial} ${form.scheduleNoun.toLowerCase()} ${partial === 1 ? 'is' : 'are'} only partly filled`,
-      body: 'A figure from the core is a live reading, not a reviewed quarter-end balance. Check each against the general ledger.' });
+      body: `Filled boxes: ${describeSources(src)}. ${advice}` });
   }
   if (readiness.conditional > 0) {
     items.push({ id: 'conditional', title: readiness.conditional === 1
@@ -526,8 +533,9 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
           &ldquo;Download draft PDF&rdquo; builds the whole {terms.callReport?.form ?? 'report'} for {quarterLabel}. Its first
           page carries &ldquo;Partial draft — not ready to file&rdquo;, the reporting period
           {hasCoreFigures ? ' and the time the core was read' : ' and a line saying no core figures are included'}
-          {form.amountsNote ? ', and says the amounts are in dollars' : ''}; every later page carries only a draft footer
-          and the time it was built, so keep the pages together. It stays available while work continues and is never
+          {form.amountsNote ? ', and says the amounts are in dollars' : ''}; the later pages hold the schedules, and
+          each repeats only a numbered draft footer with the time it was built (not the period or the source line), so keep
+          the pages together. It stays available while work continues and is never
           a filing; the return is filed with {terms.callReport?.regulator ?? 'the regulator'}.
         </p>
         {hasCoreFigures ? (
@@ -743,7 +751,8 @@ function FboReconciliation({ terms, data, periodClosed, totalLine }) {
       {fbo ? (
         <>
           <p>
-            FBO position: <span className="font-medium text-ink tabular-nums">{formatCents(fbo.fboPos)}</span>. Compared{' '}
+            FBO position (one modelled total for all partner programs of this instance, not a single custodian
+            account): <span className="font-medium text-ink tabular-nums">{formatCents(fbo.fboPos)}</span>. Compared{' '}
             {terms.customer} {terms.depositsShort} control total: <span className="font-medium text-ink tabular-nums">{formatCents(fbo.memberShare)}</span>.
             Difference: <span className={`font-medium tabular-nums ${fbo.ties ? 'text-ink' : 'text-rose-700'}`}>{formatCents(Math.abs(fbo.diff))}</span>
             {fbo.ties ? '.' : '. Expected until an inbound funding rail emits.'}

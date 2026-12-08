@@ -159,3 +159,23 @@ export function noteQuarters(note) {
   // left for the preparer to read rather than marked one way.
   return found.length === 1 ? found[0] : null;
 }
+
+/**
+ * Where the draft's filled boxes come from, each box counted once across the
+ * form: read from the core, set to zero by a mapping rule, or keyed (accepted
+ * entries only). The page's summary and the PDF cover both read this.
+ */
+export function boxSources(form, { sourcedByCode = {}, keyed = {} } = {}) {
+  const codes = [...new Set(form.schedules.flatMap((s) => form.sectionsFor(s.id)
+    .flatMap((sec) => sec.lines.flatMap((l) => (l.codes || []).filter(Boolean)))))];
+  const inCore = codes.filter((c) => c in sourcedByCode);
+  const byRule = inCore.filter((c) => form.zeroByRule?.has(c)).length;
+  const { valid } = countKeyed(form, codes, keyed, sourcedByCode);
+  return { live: inCore.length - byRule, byRule, keyed: valid };
+}
+
+/** "N from the core · N zero by rule · N keyed", leaving out the zeros. */
+export function describeSources({ live, byRule, keyed }) {
+  const parts = [live && `${live} from the core`, byRule && `${byRule} zero by rule`, keyed && `${keyed} keyed`].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'none';
+}
