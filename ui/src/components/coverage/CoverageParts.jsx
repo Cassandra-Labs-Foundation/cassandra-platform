@@ -62,9 +62,9 @@ export function CoverageCard({ summary, entityType }) {
   const { t } = useCharter();
   const ins = t.insurance;
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
-      <div className="flex items-start justify-between gap-4 p-5 pb-3">
-        <div>
+    <div className="min-w-0 rounded-xl border border-line bg-white">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-5 pb-3">
+        <div className="min-w-0">
           <h2 className="flex items-center text-base font-semibold text-ink">
             <Umbrella size={18} className="mr-2 text-slate-400" />
             {ins.Kind}

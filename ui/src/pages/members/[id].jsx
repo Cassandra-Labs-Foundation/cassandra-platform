@@ -103,6 +103,10 @@ export default function CustomerRecord() {
     // the id avoids firing GET /entities/undefined and rendering its 404.
     if (!id) return;
     let cancelled = false;
+    // Drop the previous record first: following an owner link must never show
+    // one customer's data under another customer's address while loading.
+    setProfile(null);
+    setOwnerNames({});
     setIsLoading(true);
     setError('');
     fetchMemberProfile(id)

@@ -23,7 +23,7 @@ import { StatusChip, TabRow } from '../components/coverage/CoverageParts';
 import { AttentionList, Banner, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../components/ui/Console';
 import { fetchDepositBook, formatCents, formatWhen } from '../lib/api';
 import { CATEGORY_LABEL, coverageBook, STANDARD_MAX_CENTS, STATUS } from '../lib/coverage';
-import { shortRef, TYPE_LABEL } from '../lib/attention';
+import { shortRef, TYPE_LABEL, heldAccountsPhrase } from '../lib/attention';
 import { useCharter } from '../lib/context/CharterContext';
 
 const PAGE = 100;
@@ -70,11 +70,11 @@ function ReviewPanel({ d, readAt, onClose }) {
     <Panel
       id="depositor-review"
       title={d.entity.name || 'Name not on file'}
-      meta={<>{typeLabel(d.entity.type)} · Ref. <span className="font-mono">{shortRef(d.entity.id)}</span> · {d.accountCount} open account{d.accountCount === 1 ? '' : 's'}</>}
+      meta={<>{typeLabel(d.entity.type)} · Ref. <span className="font-mono">{shortRef(d.entity.id)}</span> · {heldAccountsPhrase(d.rows.flatMap((r) => r.accounts)).label}</>}
       action={(
         <>
           {!d.entity.missing && (
-            <Link href={`/members/${d.entity.id}`} className={buttonClass.secondary}>Open customer record</Link>
+            <Link href={`/members/${d.entity.id}`} className={buttonClass.secondary}>Open {t.customer} record</Link>
           )}
           <button type="button" onClick={onClose} className={buttonClass.secondary} aria-label="Close depositor review">
             <X size={15} aria-hidden="true" /> Close
@@ -83,7 +83,7 @@ function ReviewPanel({ d, readAt, onClose }) {
       )}
     >
       <div className="grid gap-3 border-b border-line p-5 sm:grid-cols-3">
-        <StatTile size="sm" label="Balance in scope" value={formatCents(d.balanceCents)} note="Open accounts only" />
+        <StatTile size="sm" label="Balance in scope" value={formatCents(d.balanceCents)} note="Every account except closed ones" />
         <StatTile size="sm" label="Estimated insured" value={d.status === 'determined' ? formatCents(d.insuredCents) : 'Not determined'}
           tone={d.status === 'determined' ? 'good' : 'muted'} note="Prototype estimate" />
         <StatTile size="sm" label="Estimated uninsured" value={d.status === 'determined' ? formatCents(d.uninsuredCents) : 'Not determined'}
@@ -256,7 +256,7 @@ export default function Coverage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile label="Deposits in scope" value={formatCents(totals.balanceCents)}
-              note={`${totals.depositors.toLocaleString()} depositors, open accounts only`} />
+              note={`${totals.depositors.toLocaleString()} depositors · every account except closed ones`} />
             <StatTile label="Estimated insured" value={formatCents(totals.insuredCents)} tone="good"
               note="Calculated depositors only" />
             <StatTile label="Estimated uninsured" value={formatCents(totals.uninsuredCents)} tone={totals.uninsuredCents ? 'bad' : 'default'}
@@ -266,7 +266,7 @@ export default function Coverage() {
           </div>
 
           {exceptions.length > 0 && (
-            <Panel title="Data exceptions need review" meta={`${exceptions.length} kind${exceptions.length === 1 ? '' : 's'} of record left out of the figures`}>
+            <Panel title="Data exceptions need review" meta={`${exceptions.length} kind${exceptions.length === 1 ? '' : 's'} of record the estimates cannot place`}>
               <AttentionList items={exceptions} />
             </Panel>
           )}

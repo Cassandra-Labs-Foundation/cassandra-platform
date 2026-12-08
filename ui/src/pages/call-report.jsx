@@ -385,8 +385,8 @@ function readinessItems({ form, ctx, readiness, keyedCount, period, regulator })
       body: 'A figure from the core is a live reading, not a reviewed quarter-end balance. Check each against the general ledger.' });
   }
   if (readiness.conditional > 0) {
-    items.push({ id: 'conditional', title: `Confirm whether ${readiness.conditional} conditional ${form.scheduleNoun.toLowerCase()} apply`,
-      body: 'Each applies only if the institution holds that kind of business. Nobody has confirmed it in this console.' });
+    items.push({ id: 'conditional', title: `Confirm whether ${readiness.conditional} conditional or optional ${form.scheduleNoun.toLowerCase()} apply`,
+      body: 'Most apply only if the institution holds that kind of business; the narrative statement is optional. Nobody has confirmed either in this console.' });
   }
   if (keyedCount > 0) {
     items.push({ id: 'keyed', title: `${keyedCount} keyed figure${keyedCount === 1 ? ' is' : 's are'} saved only in this browser`,

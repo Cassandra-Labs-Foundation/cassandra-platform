@@ -197,8 +197,8 @@ export default function BusinessBanking() {
                           <td className="px-4 py-3.5"><BalanceCell accounts={x.accounts} cents={x.coverage.balanceCents} /></td>
                           <td className="px-4 py-3.5"><AttentionLines items={attention(x)} /></td>
                           <td className="px-5 py-3.5 text-right">
-                            <Link href={`/members/${x.entity.id}`} className={buttonClass.primary} aria-label={`Open customer ${x.entity.name ?? ''} ${shortRef(x.entity.id)}`}>
-                              Open customer
+                            <Link href={`/members/${x.entity.id}`} className={buttonClass.primary} aria-label={`Open ${t.customer} ${x.entity.name ?? ''} ${shortRef(x.entity.id)}`}>
+                              Open {t.customer}
                             </Link>
                           </td>
                         </tr>
@@ -217,7 +217,7 @@ export default function BusinessBanking() {
                       </div>
                       <BalanceCell accounts={x.accounts} cents={x.coverage.balanceCents} />
                       <AttentionLines items={attention(x)} />
-                      <Link href={`/members/${x.entity.id}`} className={`${buttonClass.primary} w-full`}>Open customer</Link>
+                      <Link href={`/members/${x.entity.id}`} className={`${buttonClass.primary} w-full`}>Open {t.customer}</Link>
                     </li>
                   ))}
                 </ul>
