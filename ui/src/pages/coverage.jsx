@@ -327,7 +327,9 @@ export default function Coverage() {
           <Panel
             title="Depositor review"
             meta="Largest uninsured amount first, then largest not-determined amount."
-            action={anyMissing ? <Pill tone="warn">Records missing</Pill> : <Pill tone="good">All determined</Pill>}
+            action={filter === 'over'
+              ? ((counts.over ?? 0) > 0 ? <Pill tone="warn">Exposure review</Pill> : <Pill tone="good">None over the limit</Pill>)
+              : anyMissing ? <Pill tone="warn">Records missing</Pill> : <Pill tone="good">All determined</Pill>}
           >
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
               <TabRow

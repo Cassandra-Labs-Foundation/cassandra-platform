@@ -501,7 +501,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
         <details ref={allRef} className="group px-5 py-3">
           <summary className="cursor-pointer list-none text-sm text-ink-muted">
             <span className="inline-block transition-transform group-open:rotate-90" aria-hidden="true">▸</span>{' '}
-            {readiness.total - withData.length} other {noun} contain no data. Their applicability and completion still need review.{' '}
+            {readiness.total - withData.length} other {noun} contain no data. {readiness.conditional ? 'Their applicability and completion still need review.' : 'Those that apply still need their figures.'}{' '}
             <span className="font-medium text-accent">Show all {readiness.total}</span>
           </summary>
           <div className="mt-3">
@@ -533,8 +533,8 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
           &ldquo;Download draft PDF&rdquo; builds the whole {terms.callReport?.form ?? 'report'} for {quarterLabel}. Its first
           page carries &ldquo;Partial draft — not ready to file&rdquo;, the reporting period
           {hasCoreFigures ? ' and the time the core was read' : ' and a line saying no core figures are included'}
-          {form.amountsNote ? ', and says the amounts are in dollars' : ''}; the later pages hold the schedules, and
-          each repeats only a numbered draft footer with the time it was built (not the period or the source line), so keep
+          {form.amountsNote ? ', and says the amounts are in dollars' : ''}; the schedules start below that on the
+          same page and run on to the later pages, each of which repeats only a numbered draft footer with the time it was built (not the period or the source line), so keep
           the pages together. It stays available while work continues and is never
           a filing; the return is filed with {terms.callReport?.regulator ?? 'the regulator'}.
         </p>

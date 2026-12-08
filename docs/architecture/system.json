@@ -49160,7 +49160,7 @@
   },
   "call-report.jsx": {
    "file": "ui/src/pages/call-report.jsx",
-   "lines": 987,
+   "lines": 1119,
    "about": "src/pages/call-report.jsx The quarterly Call Report as a working filing surface. The charter picks the form: a credit union files the NCUA 5300 (all 11 subsections, from lib/ncua5300Shell), a bank the FFIEC 051 (all 20 schedules, from lib/ffiec051Shell). Both are rendered as real form pages you navigate between, from one workspace driven by the form's descriptor (FORM_5300, FORM_051). Three honesty rules, one per level, all intact: · Value level — a cell the core can source shows a live figure, read-only; every other cell is a blank a person keys. Nothing invented. · Schedule level — a schedul",
    "ops": []
   },
@@ -49188,7 +49188,7 @@
   },
   "coverage.jsx": {
    "file": "ui/src/pages/coverage.jsx",
-   "lines": 394,
+   "lines": 409,
    "about": "src/pages/coverage.jsx Deposit insurance (a bank, FDIC) or share insurance (a credit union, NCUSIF), per depositor, for the whole book. Computed here from every entity and every account (lib/coverage.js) until the core serves GET /deposit-insurance/coverage, which core/core-api.yaml declares under x-proposed-paths. Money is kept in three piles that never mix: insured, uninsured, and not yet determined. \"Not determined\" is the honest answer for a business with no independent-activity review or a trust with no beneficiaries; it is its own figure, never folded into zero. Because the figures are w",
    "ops": []
   },
@@ -49208,7 +49208,7 @@
   },
   "members/[id].jsx": {
    "file": "ui/src/pages/members/[id].jsx",
-   "lines": 440,
+   "lines": 441,
    "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Read-only, like everything the browser reaches: the proxy in pages/api/core/ forwards GETs against an allowlist and nothing else, so there is no edit control here. What the core does not hold is said in words, never filled in: - who may act for a business, trust or joint customer (signers, authorized users, the controlling person) has no record yet; GET /entities/{id}/roles is",
    "ops": [
     "GET /accounts/{id}",
