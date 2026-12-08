@@ -113,6 +113,10 @@ export function codesOf(sections) {
  * Schedule D's maturity table uses SH0013/SH0018 and the per-product codes — so
  * both are filled from the one reading.
  */
+// Boxes that are not dollar amounts. The shell (generated) carries no kinds;
+// AS0010 asks whether CECL has been adopted, Yes or No.
+const KINDS = { AS0010: 'yesno' };
+
 // Codes set to zero by the 2026-08-16 decision, not read from any account.
 const ZERO_BY_RULE = new Set(['880', 'SH0880']);
 
@@ -151,7 +155,7 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {}, shares
   const uniq = [...new Set(codesOf(sectionsFor(sched.id)))];
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
   const byRule = uniq.filter((c) => c in sourcedByCode && ZERO_BY_RULE.has(c)).length;
-  const { valid: keyedN, invalid } = countKeyed({ countCodes: new Set() }, uniq, keyed, sourcedByCode);
+  const { valid: keyedN, invalid } = countKeyed({ countCodes: new Set(), kinds: KINDS }, uniq, keyed, sourcedByCode);
   const filled = sourced + keyedN;
   const state = filled === 0 ? 'empty' : filled >= uniq.length ? 'complete' : 'partial';
   const detail = filled === 0
@@ -190,6 +194,7 @@ export const FORM_5300 = {
   formReadiness: (ctx) => formReadiness({ ...ctx, sharesSourcedCents: ctx?.sourcedByCode?.['013'] ?? 0 }),
   keyedCents,
   countCodes: new Set(),
+  kinds: KINDS,
   scheduleLabel: (s) => (s.letter ? `Schedule ${s.letter} — ` : '') + s.title,
   badge: (s) => s.letter ?? null,
   balance: {

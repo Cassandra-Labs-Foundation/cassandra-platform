@@ -401,7 +401,11 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
   const readiness = form.formReadiness(ctx);
   const quarterLabel = period.quarter.replace(/(\d{4})-Q(\d)/, 'Q$2 $1');
   const noun = form.scheduleNoun.toLowerCase();
-  const withData = form.schedules.filter((s) => ['partial', 'complete'].includes(form.subsectionStatus(s, ctx).state));
+  // A schedule holds data when any of its boxes is filled, from the core or
+  // keyed, whatever its applicability (a threshold schedule can be keyed too).
+  const hasFigures = (s) => form.sectionsFor(s.id).flatMap((sec) => sec.lines.flatMap((l) => (l.codes || []).filter(Boolean))).some((c) => c in sourcedByCode || String(keyed[c] ?? '').trim() !== '');
+  const withData = form.schedules.filter(hasFigures);
+  const completeCount = withData.filter((s) => form.subsectionStatus(s, ctx).state === 'complete').length;
   const tabs = withData.length ? withData : [form.schedules.find((s) => s.id === form.firstSchedule) ?? form.schedules[0]];
   const allRef = useRef(null);
   const pickFromAll = (id) => {
@@ -423,7 +427,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
           <AlertTriangle size={18} className="text-amber-700" aria-hidden="true" /> Partial draft · Not ready to file
         </h2>
         <p className="mt-1 text-sm">
-          {readiness.withData === 0 ? `No ${noun} contain data yet.` : `${readiness.withData} ${readiness.withData === 1 ? form.scheduleNoun.toLowerCase().replace(/s$/, '') + ' contains' : noun + ' contain'} data.`}{' '}
+          {withData.length === 0 ? `No ${noun} contain data yet.` : `${withData.length} ${withData.length === 1 ? form.scheduleNoun.toLowerCase().replace(/s$/, '') + ' contains' : noun + ' contain'} data${completeCount ? `, ${completeCount} of them complete` : ''}.`}{' '}
           Missing amounts, applicability decisions and report checks remain unresolved.
         </p>
         {keyedCount > 0 && (
@@ -452,7 +456,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <CountTile value={readiness.total} label={form.scheduleNoun} />
         <CountTile value={readiness.applicable} label="Shown as applicable" />
-        <CountTile value={readiness.withData} label="Contain data · partial" />
+        <CountTile value={withData.length} label={completeCount ? `Contain data · ${completeCount} complete` : 'Contain data · partial'} />
         {readiness.conditional ? (
           <CountTile value={readiness.conditional} label="Applicability to confirm" />
         ) : (
