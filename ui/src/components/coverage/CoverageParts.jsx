@@ -146,7 +146,9 @@ export function CoverageCard({ summary, entityType }) {
 export function TabRow({ label, tabs, value, onChange }) {
   const refs = React.useRef({});
   const move = (e) => {
-    const i = tabs.findIndex((t) => t.id === value);
+    // With nothing in this row selected, move from the tab that has focus.
+    const sel = tabs.findIndex((t) => t.id === value);
+    const i = sel >= 0 ? sel : Math.max(0, tabs.findIndex((t) => refs.current[t.id] === document.activeElement));
     let n = null;
     if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
     else if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;

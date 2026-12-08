@@ -18,7 +18,7 @@
 //
 // Keyed figures persist locally per quarter (lib/useFormValues); the live core
 // reading always wins over a keyed value, so each number has exactly one source.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, Activity, Download, RefreshCw, Check,
   FileSpreadsheet, Landmark, Coins, Layers, CircleSlash, Circle,
@@ -369,7 +369,7 @@ function readinessItems({ form, ctx, readiness, keyedCount, period, regulator })
   const partial = states.filter((st) => st === 'partial').length;
   if (empty > 0) {
     items.push({ id: 'empty', title: `${empty} applicable ${form.scheduleNoun.toLowerCase()} have no data yet`,
-      body: 'The core does not source them, so they print blank in the draft PDF. Open them from “Show all” under Schedules with data and key their figures.' });
+      body: `The core does not source them, so they print blank in the draft PDF. Open them from “Show all” under ${form.scheduleNoun} with data and key their figures.` });
   }
   if (partial > 0) {
     items.push({ id: 'partial', title: `${partial} ${form.scheduleNoun.toLowerCase()} ${partial === 1 ? 'is' : 'are'} only partly filled`,
@@ -403,6 +403,12 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
   const noun = form.scheduleNoun.toLowerCase();
   const withData = form.schedules.filter((s) => ['partial', 'complete'].includes(form.subsectionStatus(s, ctx).state));
   const tabs = withData.length ? withData : [form.schedules.find((s) => s.id === form.firstSchedule) ?? form.schedules[0]];
+  const allRef = useRef(null);
+  const pickFromAll = (id) => {
+    setSelectedId(id);
+    if (allRef.current) allRef.current.open = false;
+    requestAnimationFrame(() => document.getElementById('schedule-pane')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const allPartial = withData.length > 0 && withData.every((s) => form.subsectionStatus(s, ctx).state === 'partial');
 
   return (
@@ -465,18 +471,19 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
             onChange={setSelectedId}
           />
         </div>
-        <details className="group px-5 py-3">
+        <details ref={allRef} className="group px-5 py-3">
           <summary className="cursor-pointer list-none text-sm text-ink-muted">
             <span className="inline-block transition-transform group-open:rotate-90" aria-hidden="true">▸</span>{' '}
             {readiness.total - withData.length} other {noun} contain no data. Their applicability and completion still need review.{' '}
             <span className="font-medium text-accent">Show all {readiness.total}</span>
           </summary>
           <div className="mt-3">
-            <ScheduleRail form={form} ctx={ctx} selectedId={selected.id} onSelect={setSelectedId} />
+            <ScheduleRail form={form} ctx={ctx} selectedId={selected.id} onSelect={pickFromAll} />
           </div>
         </details>
       </Panel>
 
+      <div id="schedule-pane" className="scroll-mt-4" />
       <SchedulePane
         key={selected.id}
         quarter={period.quarter}
@@ -495,10 +502,11 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
 
       <Disclosure title="Draft export and source details">
         <p>
-          &ldquo;Download draft PDF&rdquo; builds the whole {terms.callReport?.form ?? 'report'} for {quarterLabel}. Every page carries
-          &ldquo;Partial draft — not ready to file&rdquo;, the reporting period, the time the core was read and the
-          units. It stays available while work continues and is never a filing; the return is filed with{' '}
-          {terms.callReport?.regulator ?? 'the regulator'}.
+          &ldquo;Download draft PDF&rdquo; builds the whole {terms.callReport?.form ?? 'report'} for {quarterLabel}. Its first
+          page carries &ldquo;Partial draft — not ready to file&rdquo;, the reporting period and the time the core was
+          read{form.amountsNote ? ', and says the amounts are in dollars' : ''}; every later page carries only a draft footer
+          and the time it was built, so keep the pages together. It stays available while work continues and is never
+          a filing; the return is filed with {terms.callReport?.regulator ?? 'the regulator'}.
         </p>
         <p>
           Sources: figures marked &ldquo;Source: core&rdquo; are read from the core
@@ -703,8 +711,10 @@ function FboReconciliation({ terms, data, periodClosed }) {
             {fbo.ties ? '.' : '. Expected until an inbound funding rail emits.'} Read {formatWhen(data.readAt)}.
           </p>
           <p>
-            This is a control total, not a filed line. It ties only within its own scope and does not show that the
-            balance sheet is complete or balanced.
+            Scope: the FBO account of this instance&rsquo;s partner program{data.instanceId ? <> (<span className="font-mono">{data.instanceId}</span>)</> : ''} and
+            the {terms.customer} balances held through that program. The report&rsquo;s deposit line counts every held
+            account in the core, so it can be larger than these figures. This is a control total, not a filed line: a
+            tie here does not show that the balance sheet is complete or balanced.
           </p>
         </>
       ) : (
