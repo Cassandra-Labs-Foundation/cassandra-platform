@@ -444,7 +444,7 @@ function FilingWorkspace({ form, terms, data, period, sourcedByCode, onDownloadP
         </h2>
         <p className="mt-1 text-sm">
           {withData.length === 0 ? `No ${noun} contain data yet.` : `${withData.length} ${withData.length === 1 ? form.scheduleNoun.toLowerCase().replace(/s$/, '') + ' contains' : noun + ' contain'} data${completeCount ? `, ${completeCount} of them complete` : ''}.`}{' '}
-          Missing amounts, applicability decisions and report checks remain unresolved.
+          {readiness.conditional ? 'Missing amounts, applicability decisions and report checks remain unresolved.' : 'Missing amounts and report checks remain unresolved.'}
         </p>
         {savedCount > 0 && (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">

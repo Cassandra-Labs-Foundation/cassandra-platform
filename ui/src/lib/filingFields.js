@@ -79,6 +79,13 @@ export function readKeyed(kind, raw) {
   // (12), $1,000. Commas only between groups of three; no inner spaces; a
   // percent sign only in a percentage box. "12%" in a dollar box, or "1 2",
   // is a typing mistake, not 12.
+  // A count is a whole number of things: digits, with commas between groups
+  // of three, and nothing else (no sign, no decimals, no dollar sign).
+  if (kind === 'count') {
+    if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)$/.test(s)) return { invalid: true };
+    const n = Number(s.replace(/,/g, ''));
+    return Number.isSafeInteger(n) ? { value: n } : { invalid: true };
+  }
   const unit = kind === 'percent' ? s.replace(/\s*%$/, '') : s.replace(/^\$\s*/, '').replace(/^(-|\()\$/, '$1');
   const m = /^(\()?(-)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(\))?$/.exec(unit);
   if (!m || (!!m[1] !== !!m[4]) || (m[1] && m[2])) return { invalid: true };
