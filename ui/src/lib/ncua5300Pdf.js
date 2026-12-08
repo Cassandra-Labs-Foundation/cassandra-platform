@@ -159,7 +159,7 @@ export async function buildFilingPdfBytes({
     }
     const r = readKeyed(fieldKind(form, code), keyed[code]);
     if (!r) return null;
-    return r.invalid ? { invalid: true, raw: String(keyed[code]).slice(0, 40), live: false } : { value: r.value, live: false };
+    return r.invalid ? { invalid: true, raw: Array.from(String(keyed[code])).slice(0, 40).join(""), live: false } : { value: r.value, live: false };
   };
 
   const ctx = { sourcedByCode, keyed };
