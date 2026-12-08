@@ -322,3 +322,20 @@ Not committed or pushed.
 - Test logins: four labelled `dev+e2e-console-<seat>@cassandralabs.org` accounts (`staff.mjs add --test`),
   passwords in untracked `ui/.env.e2e`. Deploying to Vercel needs `CONSOLE_STAFF` and `CONSOLE_SESSION_SECRET`
   set there first (DEPLOY.md), or nobody can sign in.
+
+## 2026-12-08 (night): pre-push review of the console gaps work
+
+Lorenzo asked to set the Vercel env vars, then review and push. Done: `CONSOLE_STAFF` (four labelled test seats only)
+and a fresh `CONSOLE_SESSION_SECRET` set on Vercel (cassandra-labs/cassandra-platform, Production and Preview).
+Pre-push review ran five independent Codex verifier rounds against clean local builds of each candidate on the demo
+core. Fixed between rounds: sign-in gate covering `.json`/`.txt` API paths; interrupted bank decisions resume on a
+same-outcome retry (core, redeployed with Lorenzo's OK, tested live); narrow-screen identity and sign-out; wire
+wording (sent vs prepared, stopped wires, "From", held reason); failed lookups shown as failures; Back after sign-out;
+Approvals keeps approved wires that never reached the ledger. Lorenzo decided to hold back the records export (K7)
+until the core produces a real export (G14): its endpoint writes `record.bulk_export.completed` with no file.
+Round 5 (candidate d6faaab) still FAIL: one live finding (the older "Held for dual control" queue shows wire ids
+without a link to the new wire page) and source-only edge cases where a failed or truncated read still shows an
+empty or "not linked" state (Approvals stalled read, account table truncation, client Activity when accounts fail,
+Business search headline). The decision journey was not replayed in round 5 because no held wire existed. Not pushed.
+Evidence: scratchpad prepush-* run folders (private, not in Git). Pre-existing core gap found: a wire whose ledger
+write fails stays pending_approval and nothing retries it (the reconciler only sweeps rows with a Blnk reference).
