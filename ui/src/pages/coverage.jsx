@@ -120,12 +120,12 @@ function DepositorCard({ d, open, onToggle, highlighted }) {
                 {CATEGORY_LABEL[r.category]} · {r.accounts.length} account{r.accounts.length === 1 ? '' : 's'} · {formatCents(r.balanceCents)}
                 <div className="mt-1"><StatusChip status={r.status} overLimit={r.uninsuredCents > 0} /></div>
               </Def>
-              <Def label="Insured amount">
+              <Def label="Insured amount (estimate)">
                 {r.status === 'determined' ? formatCents(r.insuredCents)
                   : r.upToCents == null ? notDetermined
                     : <span className="text-ink-soft">Not determined (at most {formatCents(r.upToCents)})</span>}
               </Def>
-              <Def label="Uninsured amount">
+              <Def label="Uninsured amount (estimate)">
                 {r.status === 'determined'
                   ? <span className={r.uninsuredCents > 0 ? 'font-semibold text-rose-700' : ''}>{formatCents(r.uninsuredCents)}</span>
                   : notDetermined}

@@ -670,12 +670,12 @@ function SchedulePane({ form, terms, selected, data, sourcedByCode, keyed, setVa
           </div>
           <h3 className="text-sm font-semibold text-slate-800">{st.gate.title}</h3>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-            {st.gate.body}{!st.gate.required && ' The full schedule is shown below for reference; figures keyed here still print.'}
+            {st.gate.body}{st.state === 'na' ? ' The full schedule is shown below for reference; figures keyed here still print.' : st.state === 'conditional' ? ' Its boxes are below, ready for figures if it applies.' : ''}
           </p>
         </div>
       )}
 
-      <div className={st.gate && !st.gate.required ? 'opacity-60' : ''}>
+      <div className={st.gate && st.state === 'na' ? 'opacity-60' : ''}>
         {sections.map((sec, i) => (
           <SectionTable key={i} form={form} sec={sec} sourcedByCode={sourcedByCode} keyed={keyed} setValue={setValue} quarter={quarter}
             missingHint={!['na', 'conditional'].includes(st.state)} />
