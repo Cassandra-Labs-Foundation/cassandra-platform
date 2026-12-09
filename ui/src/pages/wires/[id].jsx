@@ -65,7 +65,7 @@ export default function WireDetail() {
               <Field label="From account" value={wire.account_id ? <Link href={`/accounts/${wire.account_id}`} className="font-mono text-accent">{wire.account_id}</Link> : null} />
               <Field label="Prepared" value={formatWhen(wire.created_at)} />
               <Field label="Second approver" value={dualControlText(wire)} />
-              <Field label="Fed reference (IMAD)" value={wire.imad} empty={['completed', 'returned', 'return_requested'].includes(wire.status) ? 'Not recorded' : 'Not sent yet'} />
+              <Field label="Fed reference (IMAD)" value={wire.imad} empty={['completed', 'returned', 'return_requested'].includes(wire.status) ? 'Not recorded' : ['rejected', 'canceled'].includes(wire.status) ? 'None: the wire was not sent' : 'Not sent yet'} />
             </dl>
           </Panel>
           {wire.limit_exception && (

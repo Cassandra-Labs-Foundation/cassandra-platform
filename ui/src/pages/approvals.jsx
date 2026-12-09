@@ -125,11 +125,11 @@ function HeldWires() {
       fetchWires({ status: 'in_review' }),
       fetchWires({ status: 'pending_approval' })
         .then((ws) => {
-          if (ws.hitCap && !cancelled) setPartial('Not every prepared wire could be read, so an approved wire that never reached the ledger may be missing here.');
+          if (ws.hitCap && !cancelled) setPartial('Not every prepared wire could be read, so an approved wire the console has no record of being sent may be missing here.');
           return ws.filter((w) => w.limit_exception?.outcome === 'approve');
         })
         .catch((err) => {
-          if (!cancelled) setPartial(`Could not check for approved wires that never reached the ledger (${err.message}).`);
+          if (!cancelled) setPartial(`Could not check for approved wires the console has no record of being sent (${err.message}).`);
           return [];
         }),
     ])

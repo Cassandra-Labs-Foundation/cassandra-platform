@@ -1,5 +1,6 @@
 // src/lib/context/SessionContext.jsx
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import { initialTellerDrawer } from '../mock';
 
 // Create the context
@@ -14,6 +15,12 @@ export function SessionProvider({ children }) {
   // recommended or decided.
   const [user, setUser] = useState({ name: '', role: '', seat: null, can: [], loading: true });
   const [directory, setDirectory] = useState([]);
+  // Nothing protected renders until the session is confirmed: browser Back
+  // after sign-out can serve a page from history past the middleware, and the
+  // shell must not flash before the redirect to sign-in.
+  const [check, setCheck] = useState('checking'); // checking | ok | error
+  const router = useRouter();
+  const open = router.pathname === '/login';
   useEffect(() => {
     let cancelled = false;
     // A page reached without a session (browser Back after signing out serves
@@ -28,14 +35,16 @@ export function SessionProvider({ children }) {
     fetch('/api/auth/me', { cache: 'no-store' })
       .then((r) => {
         if (r.status === 401) { toLogin(); return null; }
-        return r.ok ? r.json() : null;
+        if (!r.ok) throw new Error(`status ${r.status}`);
+        return r.json();
       })
       .then((me) => {
         if (cancelled || !me) return;
+        setCheck('ok');
         setUser({ name: me.name, role: me.seatLabel, org: me.org, email: me.email, seat: me.seat, can: me.can ?? [] });
         setDirectory(me.directory ?? []);
       })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) setCheck('error'); });
     return () => { cancelled = true; window.removeEventListener('pageshow', onShow); };
   }, []);
 
@@ -103,7 +112,13 @@ export function SessionProvider({ children }) {
 
   return (
     <SessionContext.Provider value={value}>
-      {children}
+      {open || check === 'ok' ? children : check === 'error' ? (
+        <p className="p-8 text-sm text-slate-700" role="alert">
+          Could not check your sign-in. <a href="" className="underline">Reload the page</a> to try again.
+        </p>
+      ) : (
+        <p className="p-8 text-sm text-slate-500" role="status">Checking your sign-in…</p>
+      )}
     </SessionContext.Provider>
   );
 }
