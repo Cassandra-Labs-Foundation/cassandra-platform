@@ -557,10 +557,16 @@ export async function postCddProfile(
   due.setUTCMonth(due.getUTCMonth() + CDD_REFRESH_MONTHS[risk]);
 
   const id = isNonEmptyString(body.id) ? body.id : `cdd_${crypto.randomUUID()}`;
+  // What the client expects to do, where its money comes from, and why it got
+  // this rating (CDD-1, ONB-5): the rating alone does not say why.
+  const text = (v: unknown) => isNonEmptyString(v) ? v : null;
   const { error } = await db.schema(scope).from("cdd_profile").upsert({
     id, entity_id: isNonEmptyString(body.entity_id) ? body.entity_id : null,
+    expected_activity: text(body.expected_activity), source_of_funds: text(body.source_of_funds),
+    reasons: text(body.reasons),
     risk_tier: risk, last_refreshed_at: last.toISOString(),
     refresh_due_at: due.toISOString(), provenance: provenanceFor(scope, ctx),
+    updated_at: new Date().toISOString(),
   }, { onConflict: "id" });
   if (error) return internalErrorResponse(requestId, error.message);
 
@@ -569,6 +575,26 @@ export async function postCddProfile(
     cycle_months: CDD_REFRESH_MONTHS[risk],
   }, ctx);
   return jsonResponse({ data: { id, refresh_due_at: due.toISOString() } }, 201, requestId);
+}
+
+/** GET /records/cdd-profiles?entity_id= — a client's CDD profile: rating, reasons, expected activity. */
+export async function getCddProfiles(
+  req: Request, db: SupabaseClient, requestId: string,
+  ctx: PartnerContext, scope: EvidenceScope = "core",
+): Promise<Response> {
+  const denied = requireInternalActor(ctx, requestId);
+  if (denied) return denied;
+  const entityId = new URL(req.url).searchParams.get("entity_id");
+  if (!isNonEmptyString(entityId)) {
+    return validationError(requestId, [{
+      type: "missing_field", field: "entity_id", message: "the client whose CDD profile to read is required",
+    }]);
+  }
+  const { data, error } = await db.schema(scope).from("cdd_profile")
+    .select("id, entity_id, risk_tier, reasons, expected_activity, source_of_funds, last_refreshed_at, refresh_due_at, refreshed_by, updated_at")
+    .eq("entity_id", entityId).order("updated_at", { ascending: false }).limit(10);
+  if (error) return internalErrorResponse(requestId, error.message);
+  return jsonResponse({ data: data ?? [] }, 200, requestId);
 }
 
 /** POST /records/cdd-profiles/:id/refresh {refreshed_by, risk_tier?} */

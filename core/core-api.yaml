@@ -1428,6 +1428,52 @@ paths:
       x-emits:
       - ctr.exemption.reviewed
   /bsa/edd:
+    get:
+      summary: The EDD files on one client, newest first
+      description: Each enhanced due diligence file on the client, with its category, why it opened, when it is due, and whether
+        the bank's BSA officer has signed it off (approver and findings). Staff read it on the client's record.
+      operationId: get_edd_profiles
+      parameters:
+      - name: entity_ref
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The client whose EDD files to list.
+      responses:
+        '200':
+          description: The client's EDD files.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        approved_by: {}
+                        approver_id: {}
+                        category: {}
+                        completed_at: {}
+                        due_at: {}
+                        entity_ref: {}
+                        findings: {}
+                        id: {}
+                        opened_at: {}
+                        senior_approval_required: {}
+                        trigger_reason: {}
+        4XX:
+          description: Validation, authorization, or not-found per the standard error envelope.
+      x-ui-surface: true
+      x-audience: internal
+      x-handler: bsa_program.getEddProfiles
+      x-tier: read
+      x-actors:
+      - cu_admin
+      - pynthia_ops
     post:
       summary: POST /bsa/edd
       operationId: post_edd_profile
@@ -5027,7 +5073,15 @@ paths:
                     type: object
                     properties:
                       capped: {}
-                      due_next: {}
+                      due_next:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: {}
+                            name: {}
+                            owners: {}
+                            type: {}
                       listed: {}
                       overdue: {}
                       total: {}
@@ -6219,6 +6273,8 @@ paths:
                   jurisdiction: {}
                   name: {}
                   owners: {}
+                  ownership_chain: {}
+                  ownership_complete: {}
                   status: {}
                   tin: {}
                   type: {}
@@ -12242,6 +12298,49 @@ paths:
       x-emits:
       - storage_box.created
   /records/cdd-profiles:
+    get:
+      summary: A client's CDD profile, with its risk rating, the reasons for it and expected activity
+      operationId: get_cdd_profiles
+      parameters:
+      - name: entity_id
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The client whose CDD profile to read.
+      responses:
+        '200':
+          description: The client's CDD profiles, latest first.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        entity_id: {}
+                        expected_activity: {}
+                        id: {}
+                        last_refreshed_at: {}
+                        reasons: {}
+                        refresh_due_at: {}
+                        refreshed_by: {}
+                        risk_tier: {}
+                        source_of_funds: {}
+                        updated_at: {}
+        4XX:
+          description: Validation, authorization, or not-found per the standard error envelope.
+      x-ui-surface: true
+      x-audience: internal
+      x-handler: records_admin.getCddProfiles
+      x-tier: read
+      x-actors:
+      - cu_admin
+      - pynthia_ops
     post:
       summary: POST /records/cdd-profiles
       operationId: post_cdd_profile
@@ -12253,9 +12352,12 @@ paths:
               type: object
               properties:
                 entity_id: {}
+                expected_activity: {}
                 id: {}
                 last_refreshed_at: {}
+                reasons: {}
                 risk_tier: {}
+                source_of_funds: {}
       responses:
         '201':
           description: Success.
@@ -15563,6 +15665,9 @@ components:
           - high
         source_of_funds:
           type: string
+        reasons:
+          type: string
+          description: Why the client has this risk tier.
       description: Customer Due Diligence profile for an entity — risk tier, expected activity, source of funds.
     Counterparty:
       type: object

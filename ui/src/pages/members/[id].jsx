@@ -5,7 +5,9 @@
 // insurance coverage), Accounts, and Activity.
 //
 // Reads go through the proxy in pages/api/core/ (GETs against an allowlist).
-// Read-only. A records export control waits for the core to produce a real
+// Due diligence sits on the Overview: ownership traced through every layer, the
+// risk rating with its reasons, and EDD files. The one write is the bank BSA
+// officer's EDD sign-off (pages/api/staff/edd-approval.js). A records export control waits for the core to produce a real
 // export (scenario gap G14): its endpoint today only writes a "completed" event.
 //
 // What the core does not hold is said in words, never filled in:
@@ -26,6 +28,7 @@ import { CoverageCard, TabRow } from '../../components/coverage/CoverageParts';
 import { AttentionList, Banner, Field, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../../components/ui/Console';
 import { fetchEntityNames, fetchMemberProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
 import { WireTable } from '../../components/wires/WireParts';
+import { EddPanel, OwnershipChainPanel, RiskPanel } from '../../components/members/DiligenceParts';
 import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
 import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase } from '../../lib/attention';
@@ -365,7 +368,14 @@ export default function CustomerRecord() {
                 </div>
               </div>
 
+              <OwnershipChainPanel entity={entity} />
+
               <VerificationPanel rows={profile.verifications} />
+
+              {!isPerson && <RiskPanel cdd={profile.cdd} />}
+              {isPerson && profile.cdd?.length > 0 && <RiskPanel cdd={profile.cdd} />}
+
+              <EddPanel key={entity.id} edd={profile.edd} entityId={entity.id} />
 
               <CoverageCard summary={coverage} entityType={entity.type} />
 

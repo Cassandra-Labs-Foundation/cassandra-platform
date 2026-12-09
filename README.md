@@ -93,7 +93,7 @@ policies actually need instead of on what someone guessed up front.
 applies across every rail rather than being re-implemented per payment type. The gate reads the
 control catalogue; it is not hand-coded per rule.
 
-All 49 API modules ship as a single Deno function with one `index.ts`. Compliance is not a
+All 50 API modules ship as a single Deno function with one `index.ts`. Compliance is not a
 separate service — `bsa.ts` and `wires.ts` are in the same deployment and share the gate.
 
 ## Evidence, in three tiers
@@ -136,9 +136,9 @@ This repo was consolidated from three (`pynthia-policies-and-procedures`, `cassa
 - `scripts/` stays at the repo root on purpose. It is repo-wide tooling, not compliance
   tooling: `check_decision_refs.py` reads `core/`, `exists_check.py` and `estimate_domain.py`
   read `core/supabase/`. Filing it under `compliance/` would misplace half of it.
-- `core/verifier/` enumerates 773 test targets from the spec (`targets.json`), but its
+- `core/verifier/` enumerates 775 test targets from the spec (`targets.json`), but its
   control tier is already built — better — as `drill/`. Its remaining value is the other
-  440 targets (contract, property, state-machine). See `core/README.md`.
+  442 targets (contract, property, state-machine). See `core/README.md`.
 
 `STATE.md` is the generated page of live numbers — prose links there rather than embedding
 counts, and `scripts/check_doc_claims.py` goes red when a hand-written doc disagrees with

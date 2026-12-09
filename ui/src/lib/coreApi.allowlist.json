@@ -14,6 +14,10 @@
       "pattern": "^ach\\-transfers/[A-Za-z0-9_:-]+$"
     },
     {
+      "path": "/bsa/edd",
+      "pattern": "^bsa/edd$"
+    },
+    {
       "path": "/cash/aggregation",
       "pattern": "^cash/aggregation$"
     },
@@ -58,6 +62,10 @@
       "pattern": "^governance/obligations$"
     },
     {
+      "path": "/records/cdd-profiles",
+      "pattern": "^records/cdd\\-profiles$"
+    },
+    {
       "path": "/reports/5300",
       "pattern": "^reports/5300$"
     },
@@ -89,6 +97,7 @@
     "decision",
     "dual_control_status",
     "entity_id",
+    "entity_ref",
     "event",
     "hours",
     "last_seen",

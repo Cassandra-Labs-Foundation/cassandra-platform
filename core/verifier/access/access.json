@@ -313,6 +313,17 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "GET /bsa/edd",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /bsa/edd",
    "audience": "internal",
    "actors": null,
@@ -2658,6 +2669,17 @@
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": "handler"
+  },
+  {
+   "endpoint": "GET /records/cdd-profiles",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
   },
   {
    "endpoint": "POST /records/cdd-profiles",

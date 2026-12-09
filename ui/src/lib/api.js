@@ -257,6 +257,12 @@ export async function fetchMemberProfile(memberId) {
   const verifications = await get(`entities/${memberId}/verifications`)
     .then((b) => b.verifications ?? [])
     .catch(() => null);
+  // Due diligence: the CDD profile (risk rating, its reasons, expected
+  // activity) and any EDD files. null means the read failed, never "none".
+  const [cdd, edd] = await Promise.all([
+    get("records/cdd-profiles", { entity_id: memberId }).then((b) => b.data ?? []).catch(() => null),
+    get("bsa/edd", { entity_ref: memberId }).then((b) => b.data ?? []).catch(() => null),
+  ]);
 
   // Counterparties here are labelled by account id without the full table
   // walk: the profile already knows whose page it is, and the other side of a
@@ -312,6 +318,8 @@ export async function fetchMemberProfile(memberId) {
     wiresTruncated,
     // Every verification, newest first: provider, result, OFAC result, time.
     verifications,
+    cdd,
+    edd,
     accounts: accounts.map((a) => toAccount(a, new Map([[entity.id, entity.name]]))),
     transactions,
     transactionsByAccount,
@@ -1165,6 +1173,13 @@ export const recommendWire = (wireId, recommendation, reason) =>
   staffPost("wire-review", { wire_id: wireId, recommendation, reason });
 export const decideWire = (wireId, outcome, reason) =>
   staffPost("wire-decision", { wire_id: wireId, outcome, reason });
+export const approveEdd = (eddId, findings) =>
+  staffPost("edd-approval", { edd_id: eddId, findings });
+
+/** One EDD file, read again after a sign-off, so the screen shows what the core recorded. */
+export async function fetchEddFiles(entityId) {
+  return get("bsa/edd", { entity_ref: entityId }).then((b) => b.data ?? []);
+}
 
 /**
  * account id -> its holder, for a handful of accounts: { name, entityId } when

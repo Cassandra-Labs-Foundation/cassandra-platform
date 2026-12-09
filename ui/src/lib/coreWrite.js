@@ -8,7 +8,8 @@
 //
 //   - coreFlag: route an escalation from a flagged compliance event
 //     (POST /compliance/dashboard/flag), with the server's key.
-//   - coreStaffWrite: the staff actions in STAFF_WRITES below, each pinned to
+//   - coreStaffWrite: the staff actions in STAFF_WRITES below (the wire
+//     recommendation and decision, and the BSA officer's EDD sign-off), each pinned to
 //     one core path, sent with the SIGNED-IN PERSON's own core token (from the
 //     roster, lib/staff.js). The core then checks that person's actor type and
 //     records them as the one who acted.
@@ -59,8 +60,10 @@ export async function coreFlag(payload) {
 const STAFF_WRITES = {
   wireRecommend: (id) => `payments/wire/${id}/limit-exception`,
   wireDecide: (id) => `payments/wire/${id}/limit-exception/decision`,
+  eddComplete: (id) => `bsa/edd/${id}/complete`,
 };
-const ID = /^[A-Za-z0-9_:-]{1,80}$/;
+// EDD file ids carry the client id and the category, so they run longer.
+const ID = /^[A-Za-z0-9_:-]{1,160}$/;
 
 /**
  * One staff write, as `person`. Returns the core's status and body whatever

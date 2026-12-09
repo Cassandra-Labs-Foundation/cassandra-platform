@@ -22,6 +22,7 @@ import {
   idempotencyInProgressResponse,
 } from "./lib.ts";
 import { scopeToPartner, withOwner } from "./ownership.ts";
+import { traceOwnership } from "./beneficial_owners.ts";
 import { type PartnerContext } from "./auth.ts";
 
 const TYPES = ["person", "business", "trust", "joint"] as const;
@@ -210,7 +211,22 @@ export async function getEntity(
   ).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "entity", entityId);
-  return jsonResponse(entityResponse(data as Record<string, unknown>), 200, requestId);
+  const row = data as Record<string, unknown>;
+  // A business or trust carries its ownership traced through every layer:
+  // each party's effective share, the paths to it, who is a beneficial owner,
+  // and why the trace stops where it does (ONB-3).
+  if (row.type !== "business" && row.type !== "trust") return jsonResponse(entityResponse(row), 200, requestId);
+  let chain;
+  try {
+    chain = await traceOwnership(db, entityId, ctx);
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  return jsonResponse({
+    ...entityResponse(row),
+    ownership_chain: chain.lines,
+    ownership_complete: chain.complete,
+  }, 200, requestId);
 }
 
 /** POST /entities/{id}/transition {to} — card 22. */

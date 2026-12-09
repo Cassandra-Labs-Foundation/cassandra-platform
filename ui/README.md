@@ -6,7 +6,7 @@ services, accounting, compliance, approvals, the call report. It reads
 remains only where the core itself has nothing to serve (see
 `src/lib/mock.js`, which documents why each mock survives).
 
-There are three deliberate exceptions to banking read-only access, each a
+There are four deliberate exceptions to banking read-only access, each a
 dedicated POST route through `lib/coreWrite.js`, not a general write proxy:
 
 - The compliance event flag form (`pages/api/compliance/flag.js`) routes an
@@ -16,6 +16,9 @@ dedicated POST route through `lib/coreWrite.js`, not a general write proxy:
   recommendation (`pages/api/staff/wire-review.js`) and a bank seat records the
   decision (`pages/api/staff/wire-decision.js`). Both act as the signed-in
   person, with that person's own core token.
+- Since 2026-12-09, the bank BSA officer's sign-off on an EDD file
+  (`pages/api/staff/edd-approval.js`, core `POST /bsa/edd/{id}/complete`), also
+  with the officer's own core token and the officer's roster name.
 
 ## One console, two charters
 

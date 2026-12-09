@@ -111,6 +111,27 @@ async function holdWire(account) {
   return body.id;
 }
 
+/**
+ * Test setup through the core API: an open EDD file for a layered ownership
+ * structure on `entityRef`, which only the bank's BSA officer can sign off.
+ */
+async function openEdd(entityRef) {
+  const url = UI_ENV.CORE_API_URL;
+  const key = UI_ENV.CORE_API_KEY;
+  if (!url || !key) throw new Error("CORE_API_URL / CORE_API_KEY missing from ui/.env.local");
+  const r = await fetch(`${url.replace(/\/$/, "")}/bsa/edd`, {
+    method: "POST",
+    headers: { "X-Api-Key": key, "content-type": "application/json" },
+    body: JSON.stringify({
+      entity_ref: entityRef, category: "complex_ownership",
+      trigger_reason: "Console walk: a company owned through a trust and another company",
+    }),
+  });
+  const body = await r.json().catch(() => null);
+  if (r.status !== 201) throw new Error(`the core did not open the EDD file (${r.status} ${JSON.stringify(body).slice(0, 200)})`);
+  return body.data.id;
+}
+
 /** A control whose visible text matches, on the current page. */
 async function control(re) {
   const labels = await page.evaluate(() =>
@@ -328,8 +349,22 @@ async function s2() {
   await check(S, "7", "the EDD file is on Cedar's record with its category and trigger", { item: "K4", core: "no read" }, async () => {
     must(/EDD|enhanced due diligence/i.test(rec), "no EDD section on the record");
   });
-  await check(S, "8", "the bank's BSA officer can approve the EDD file from the console", { item: "K4", kind: "act" }, async () => {
-    must(await control(/approve/i), "no EDD approve control (the core has POST /bsa/edd/{id}/complete)");
+  await check(S, "8", "the bank's BSA officer can approve the EDD file from the console", { item: "K4", kind: "act", needs: [f.hill] }, async () => {
+    // Cedar's own file was signed off by the API run, so the walk opens a
+    // fresh one on Hill Holdings (test setup) and the officer signs it off.
+    await openEdd(f.hill);
+    await as("tfe_analyst");
+    await open(`/members/${f.hill}`);
+    must(!(await control(/approve the edd file/i)), "the TFE analyst is offered the BSA officer's sign-off");
+    await as("bank_bsa");
+    await open(`/members/${f.hill}`);
+    const form = page.locator("[data-testid=edd-files] li", { hasText: "Layered ownership" }).first();
+    await form.locator("textarea").fill("Console walk: structure explained; source of funds documented");
+    await form.getByRole("button", { name: /approve the edd file/i }).click();
+    await page.waitForTimeout(4000);
+    must(!(await form.getByRole("alert").count()), `the sign-off failed: ${await form.getByRole("alert").first().innerText().catch(() => "")}`);
+    const t = await open(`/members/${f.hill}`);
+    must(/Layered ownership[\s\S]*Approved/.test(t) && /structure explained/.test(t), "the sign-off did not persist");
   });
   await check(S, "8", "the record shows the risk rating and its reasons", { item: "T9", core: "no read" }, async () => {
     must(/risk/i.test(rec) && /moderate/i.test(rec), "no risk rating on the record");

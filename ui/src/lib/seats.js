@@ -39,7 +39,9 @@ export const SEATS = {
     org: 'Bank',
     actor: 'cu_admin',
     roles: ['bsa_officer'],
-    can: ['wire.decide'],
+    // The core reserves sign-off of a senior EDD file (PEP, correspondent,
+    // layered ownership) for the bsa_officer role.
+    can: ['wire.decide', 'edd.approve'],
   },
 };
 

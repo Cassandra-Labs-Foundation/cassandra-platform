@@ -35,7 +35,9 @@ const EDD_DAYS = 30;
 const REG_CHANGE_ASSESSMENT_DAYS = 30;
 
 /** Categories where onboarding requires senior sign-off, not just EDD. */
-const SENIOR_APPROVAL_CATEGORIES = new Set(["pep", "correspondent", "privately_owned_atm"]);
+// complex_ownership: layers of companies or a trust between the client and its
+// owners (scenario 2). The bank's BSA officer signs it off, not the analyst.
+const SENIOR_APPROVAL_CATEGORIES = new Set(["pep", "correspondent", "privately_owned_atm", "complex_ownership"]);
 
 function requireInternalActor(ctx: PartnerContext, requestId: string): Response | null {
   if (ctx.actorType === "partner") return notFoundResponse(requestId, "route", "/bsa");
@@ -235,6 +237,7 @@ export async function postEddProfile(
 
   const cats = [
     "msb", "correspondent", "pep", "cash_intensive", "nonresident_alien", "privately_owned_atm",
+    "complex_ownership",
   ];
   if (!cats.includes(String(body.category)) || !isNonEmptyString(body.entity_ref) ||
       !isNonEmptyString(body.trigger_reason)) {
@@ -263,6 +266,29 @@ export async function postEddProfile(
     "edd.category": body.category, senior_approval_required: senior,
   }, ctx);
   return jsonResponse({ data: { id, senior_approval_required: senior } }, 201, requestId);
+}
+
+/**
+ * GET /bsa/edd?entity_ref= — the EDD files on one client, newest first, so
+ * staff can see what is open, why, and who signed it off.
+ */
+export async function getEddProfiles(
+  req: Request, db: SupabaseClient, requestId: string,
+  ctx: PartnerContext, scope: EvidenceScope = "core",
+): Promise<Response> {
+  const denied = requireInternalActor(ctx, requestId);
+  if (denied) return denied;
+  const entityRef = new URL(req.url).searchParams.get("entity_ref");
+  if (!isNonEmptyString(entityRef)) {
+    return validationError(requestId, [{
+      type: "missing_field", field: "entity_ref", message: "the client whose EDD files to list is required",
+    }]);
+  }
+  const { data, error } = await db.schema(scope).from("edd_profile")
+    .select("id, entity_ref, category, trigger_reason, opened_at, due_at, completed_at, approved_by, approver_id, senior_approval_required, findings")
+    .eq("entity_ref", entityRef).order("opened_at", { ascending: false }).limit(50);
+  if (error) return internalErrorResponse(requestId, error.message);
+  return jsonResponse({ data: data ?? [] }, 200, requestId);
 }
 
 /** POST /bsa/edd/:id/complete {findings, approved_by?} */

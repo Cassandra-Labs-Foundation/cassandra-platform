@@ -1,7 +1,7 @@
 {
  "note": "Spec-vs-migrations divergence inherited at gate creation. The gate fails on NEW findings only. Shrink this; never grow it by hand.",
  "generated_from": "check_schema_parity.py --update",
- "total": 465,
+ "total": 463,
  "findings": [
   "missing-in-spec: account_number.created_at",
   "missing-in-spec: account_number.updated_at",
@@ -41,9 +41,7 @@
   "missing-in-spec: case.sar_decision_due_at",
   "missing-in-spec: case.updated_at",
   "missing-in-db: cdd_profile.control_person (spec CddProfile)",
-  "missing-in-db: cdd_profile.expected_activity (spec CddProfile)",
   "missing-in-db: cdd_profile.industry_code (spec CddProfile)",
-  "missing-in-db: cdd_profile.source_of_funds (spec CddProfile)",
   "missing-in-spec: cdd_profile.created_at",
   "missing-in-spec: cdd_profile.entity_id",
   "missing-in-spec: cdd_profile.id",

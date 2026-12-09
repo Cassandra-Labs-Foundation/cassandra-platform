@@ -31,6 +31,7 @@ import {
 } from "./basel.ts";
 import { postAlertTriage, postCaseDecision, postTimerSweep } from "./bsa.ts";
 import {
+  getEddProfiles,
   post314aRequest,
   post314aResponse,
   postCipVerification,
@@ -307,6 +308,7 @@ import {
   postWebTagReview,
 } from "./privacy.ts";
 import {
+  getCddProfiles,
   postArchiveConfirmation,
   postCddProfile,
   postCddRefresh,
@@ -585,6 +587,14 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await postCtrExemptionReview(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/bsa\/edd\/?$/,
+    endpoint: "GET /bsa/edd", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getEddProfiles(req, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/bsa\/edd\/?$/,
@@ -2320,6 +2330,14 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await postStorageBox(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/records\/cdd-profiles\/?$/,
+    endpoint: "GET /records/cdd-profiles", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getCddProfiles(req, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/records\/cdd-profiles\/?$/,
