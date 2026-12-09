@@ -423,7 +423,9 @@ export default function CustomerRecord() {
               {profile.wiresError && (
                 <p className="px-5 py-4 text-sm text-rose-700" role="alert">Could not read every account&rsquo;s wires: {profile.wiresError}</p>
               )}
-              {profile.wires.length === 0 ? (profile.wiresError ? null : (
+              {profile.wires.length === 0 ? (profile.wiresError ? null : profile.wiresTruncated ? (
+                <p className="px-5 py-4 text-sm text-ink-muted">No wires found in the accounts that were read, but the list was cut short, so some may be missing.</p>
+              ) : (
                 <p className="px-5 py-4 text-sm text-ink-muted">No wires sent from this {terms.customer}&rsquo;s accounts.</p>
               )) : (
                 <WireTable wires={profile.wires} />

@@ -29,7 +29,7 @@ export function dualControlText(w) {
   // Approved over the limit but never handed to the ledger: the client's
   // approval opens only after that, so it is not waiting on the client.
   if (w.status === 'pending_approval' && w.limit_exception?.outcome === 'approve') {
-    return 'Not reached: the wire never got to the ledger';
+    return 'Not reached: no record of the wire reaching the ledger';
   }
   // A stopped wire has no next approval, whatever the rule said before it stopped.
   if (['rejected', 'canceled'].includes(w.status) && w.dual_control_status === 'required') {
@@ -130,7 +130,7 @@ export function WireActions({ wire, onDone }) {
   if (wire.status === 'pending_approval' && ex.outcome === 'approve') {
     return (
       <p className="text-sm text-ink-muted" data-testid="wire-next-step">
-        The bank approved the exception, but the wire did not reach the ledger, and nothing retries it automatically. There is no console action for this: raise it with engineering. It stays listed in Approvals until it is resolved.
+        The bank approved the exception, but the core still shows the wire as prepared: it may not have reached the ledger, or the ledger write landed and the core was not updated. Nothing retries it automatically. There is no console action for this: raise it with engineering. It stays listed in Approvals until it is resolved.
       </p>
     );
   }

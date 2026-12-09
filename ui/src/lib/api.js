@@ -292,10 +292,14 @@ export async function fetchMemberProfile(memberId) {
   // account, apart, so a failed wire read does not hide the rest.
   const wireReads = await Promise.allSettled(accounts.map((a) => fetchWires({ accountId: a.id })));
   const failed = wireReads.filter((r) => r.status === "rejected");
-  const wiresError = failed.length
-    ? `${failed.length} of ${accounts.length} accounts: ${failed[0].reason?.message || "could not read wires"}`
-    : null;
-  const wiresTruncated = wireReads.some((r) => r.status === "fulfilled" && r.value.hitCap);
+  // Wires are read per account, so an unread or cut-off account list leaves
+  // the wires unknown too: never "no wires" on the strength of no accounts.
+  const wiresError = accountsError
+    ? `the accounts could not be read (${accountsError})`
+    : failed.length
+      ? `${failed.length} of ${accounts.length} accounts: ${failed[0].reason?.message || "could not read wires"}`
+      : null;
+  const wiresTruncated = Boolean(accounts.hitCap) || wireReads.some((r) => r.status === "fulfilled" && r.value.hitCap);
   const wires = wireReads
     .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
@@ -453,8 +457,9 @@ export async function fetchAccountProfile(accountId) {
     accountTable().catch(() => { holderUnknown = true; return new Map(); }),
     fetchAccountTransactions(accountId).catch(() => []),
   ]);
-  if (table.entitiesFailed) holderUnknown = true;
-  const entityId = raw.entity_id ?? table.get(accountId)?.entityId ?? null;
+  const row = table.get(accountId);
+  if (table.entitiesFailed || row?.entityMissing || (!row && table.incomplete)) holderUnknown = true;
+  const entityId = raw.entity_id ?? row?.entityId ?? null;
   const holder = entityId ? await fetchMember(entityId).catch(() => { holderUnknown = true; return null; }) : null;
   // holderUnknown: the holder could not be read, which is not "no holder".
   return { raw, account: toAccount(raw, null), holder, holderUnknown: holderUnknown && !holder, transactions };
@@ -545,18 +550,25 @@ function accountTable() {
         {
           label: (a.entity_id && nameByEntityId.get(a.entity_id)) || a.id,
           entityId: a.entity_id && nameByEntityId.has(a.entity_id) ? a.entity_id : null,
+          // Linked to an entity the list did not return: the holder exists
+          // but could not be named, which is not "not linked".
+          entityMissing: Boolean(a.entity_id) && !nameByEntityId.has(a.entity_id),
         },
       ]),
     );
     // Without the entity list an unlinked row and an unread name look alike:
     // callers that name holders must say they could not, not "not linked".
     table.entitiesFailed = entitiesFailed;
+    // A cut-off read: an account missing from the table may simply be unread.
+    table.incomplete = Boolean(accounts.hitCap || entities.hitCap);
     return table;
   })();
-  // A failed walk must not poison every later call with the same rejection.
-  acctTablePromise.catch(() => {
-    acctTablePromise = null;
-  });
+  // A failed or partial walk must not poison later calls: drop it from the
+  // cache so the next caller reads again.
+  acctTablePromise.then(
+    (t) => { if (t.entitiesFailed || t.incomplete) acctTablePromise = null; },
+    () => { acctTablePromise = null; },
+  );
   return acctTablePromise;
 }
 
@@ -1146,14 +1158,20 @@ export const recommendWire = (wireId, recommendation, reason) =>
 export const decideWire = (wireId, outcome, reason) =>
   staffPost("wire-decision", { wire_id: wireId, outcome, reason });
 
-/** account id -> { name, entityId } of its holder, for a handful of accounts. */
+/**
+ * account id -> its holder, for a handful of accounts: { name, entityId } when
+ * known, null when the account has no holder, { unknown: true } when the read
+ * could not tell (a cut-off list, or a linked entity it did not return).
+ */
 export async function fetchAccountHolders(accountIds) {
   const table = await accountTable();
   if (table.entitiesFailed) return { failed: true };
   return Object.fromEntries(
     [...new Set(accountIds.filter(Boolean))].map((id) => {
       const row = table.get(id);
-      return [id, row?.entityId ? { name: row.label, entityId: row.entityId } : null];
+      if (row?.entityId) return [id, { name: row.label, entityId: row.entityId }];
+      if (row?.entityMissing || (!row && table.incomplete)) return [id, { unknown: true }];
+      return [id, null];
     }),
   );
 }

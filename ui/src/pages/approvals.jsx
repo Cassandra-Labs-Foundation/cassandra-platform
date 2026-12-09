@@ -41,6 +41,21 @@ import {
 const RAIL_LABEL = { ach_transfer: 'ACH', wire_transfer: 'Wire' };
 const railLabel = (rail) => RAIL_LABEL[rail] ?? rail;
 
+/** A payment's id: wires open their console page; ACH has no page yet. */
+function PaymentRef({ rail, id }) {
+  if (rail === 'wire_transfer') {
+    return (
+      <Link href={`/wires/${id}`} className="font-mono text-xs text-blue-600 hover:underline break-all">{id}</Link>
+    );
+  }
+  return (
+    <>
+      <div className="font-mono text-xs text-slate-700 break-all">{id}</div>
+      <div className="text-xs text-slate-400 mt-0.5">ACH transfers have no page in the console yet</div>
+    </>
+  );
+}
+
 const FLAG_CAP = 50; // fetchComplianceFlags default perDecision
 
 // ─────────────────────────────────────────────────────────── small atoms
@@ -134,7 +149,7 @@ function HeldWires() {
   const nextStep = (w) => {
     const ex = w.limit_exception ?? {};
     if (w.status === 'pending_approval') {
-      return { text: 'Bank approved, but the wire never reached the ledger: raise it with engineering (no console action)', mine: false, action: 'Open' };
+      return { text: 'Bank approved, but the console has no record of the wire being sent. It may not have reached the ledger: raise it with engineering before anyone acts (no console action)', mine: false, action: 'Open' };
     }
     if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
     if (ex.outcome) {
@@ -154,10 +169,11 @@ function HeldWires() {
           <PauseCircle size={18} className="mr-2 text-amber-600" />
           Wires held over the daily limit
         </h2>
-        <span className="text-sm text-slate-500">{rows ? rows.length : '…'} waiting</span>
+        <span className="text-sm text-slate-500">{rows ? `${partial ? 'At least ' : ''}${rows.length} waiting` : '…'}</span>
       </div>
       <p className="text-sm text-slate-500 mb-4">
-        A TFE analyst recommends release or decline, then the bank decides. Approved wires still need the client&rsquo;s second approver.
+        A TFE analyst recommends release or decline, then the bank decides. An approved wire moves on to the
+        client&rsquo;s second approver; one the console shows as approved but never sent stays listed here.
       </p>
       {partial && <div className="mb-3 bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800" role="alert">{partial}</div>}
       {error ? (
@@ -165,7 +181,9 @@ function HeldWires() {
       ) : rows === null ? (
         <div className="p-6 text-center bg-white rounded-lg border border-slate-200 text-slate-500">Loading held wires…</div>
       ) : rows.length === 0 ? (
-        <div className="p-6 text-center bg-white rounded-lg border border-slate-200 text-slate-500">No wire is waiting for a limit exception.</div>
+        <div className="p-6 text-center bg-white rounded-lg border border-slate-200 text-slate-500">
+          {partial ? 'No held wire was found, but the check above was incomplete, so some may be missing.' : 'No wire is waiting for a limit exception.'}
+        </div>
       ) : (
         <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
           <table className="w-full text-sm">
@@ -186,7 +204,7 @@ function HeldWires() {
                 return (
                   <tr key={w.id} className="align-top" data-wire-id={w.id}>
                     <td className="px-4 py-3">
-                      {holder ? <Link href={`/members/${holder.entityId}`} className="font-medium text-blue-600 hover:underline">{holder.name}</Link> : <span className="text-slate-500">{!holders ? 'Loading client…' : holders.failed ? 'Could not load the client' : 'Holder not linked'}</span>}
+                      {holder?.entityId ? <Link href={`/members/${holder.entityId}`} className="font-medium text-blue-600 hover:underline">{holder.name}</Link> : <span className="text-slate-500">{!holders ? 'Loading client…' : holders.failed || holder?.unknown ? 'Could not load the client' : 'Holder not linked'}</span>}
                       <div className="font-mono text-xs text-slate-400">{w.id}</div>
                     </td>
                     <td className="px-4 py-3">{beneficiaryName(w)}</td>
@@ -465,11 +483,8 @@ export default function Approvals() {
                       return (
                         <tr key={row.id} className="border-b border-slate-200 last:border-b-0 hover:bg-slate-50">
                           <td className="py-3 px-4 text-sm font-medium">{railLabel(row.resource_type)}</td>
-                          {/* resource_id points into ach_transfer/wire_transfer, which have no GET
-                              route — the amount and parties are not resolvable from here. */}
                           <td className="py-3 px-4">
-                            <div className="font-mono text-xs text-slate-700 break-all">{row.resource_id}</div>
-                            <div className="text-xs text-slate-400 mt-0.5">{row.resource_type} id — not resolvable from this UI</div>
+                            <PaymentRef rail={row.resource_type} id={row.resource_id} />
                           </td>
                           <td className="py-3 px-4">
                             {code ? <ControlChip controlId={code} /> : <span className="text-sm text-slate-500">{row.basis ?? '—'}</span>}
@@ -537,8 +552,7 @@ export default function Approvals() {
                       <tr key={`${row.rail}:${row.id}`} className="border-b border-slate-200 last:border-b-0 hover:bg-slate-50">
                         <td className="py-3 px-4 text-sm font-medium">{railLabel(row.rail)}</td>
                         <td className="py-3 px-4">
-                          <div className="font-mono text-xs text-slate-700 break-all">{row.id}</div>
-                          <div className="text-xs text-slate-400 mt-0.5">{row.rail} id — not resolvable from this UI</div>
+                          <PaymentRef rail={row.rail} id={row.id} />
                         </td>
                         <td className="py-3 px-4 text-sm text-right tabular-nums">{formatCents(row.amount)}</td>
                       </tr>

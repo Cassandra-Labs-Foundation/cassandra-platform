@@ -193,8 +193,14 @@ export default function BusinessBanking() {
               </div>
             ) : rows.length === 0 ? (
               <div className="px-5 py-8 text-center text-sm text-ink-muted">
-                <p className="font-medium text-ink">No {t.customer} matches.</p>
-                {freshError && needle && <p className="mt-1 text-rose-700" role="alert">Could not check the latest records ({freshError}), so a {t.customer} added in the last few minutes may be missing.</p>}
+                {freshError && needle ? (
+                  <>
+                    <p className="font-medium text-ink">No match in the records loaded earlier.</p>
+                    <p className="mt-1 text-rose-700" role="alert">Could not check the latest records ({freshError}), so a {t.customer} added in the last few minutes may be missing.</p>
+                  </>
+                ) : (
+                  <p className="font-medium text-ink">No {t.customer} matches.</p>
+                )}
                 <p className="mt-1">
                   {query ? 'Check the name or reference, ' : ''}
                   {withAccounts ? `or include ${t.customers} with no held accounts.` : 'or choose another type.'}
