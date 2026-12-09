@@ -98,6 +98,8 @@ export default function BusinessBanking() {
   const [checking, setChecking] = useState(false);
   const [freshError, setFreshError] = useState('');
   const needle = query.trim().toLowerCase();
+  // Each new attempt gets its own fresh read: clearing the box forgets the last one.
+  useEffect(() => { if (!needle) setCheckedFresh(''); }, [needle]);
   useEffect(() => {
     if (!book || !needle || rows.length || checking || checkedFresh === needle) return;
     const timer = setTimeout(() => {

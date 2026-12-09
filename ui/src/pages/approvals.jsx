@@ -502,8 +502,8 @@ export default function Approvals() {
               )}
               {data.pending.length > 0 && (
                 <div className="bg-slate-50 px-4 py-2 border-t border-slate-200 text-xs text-slate-500">
-                  Approving a payment is a write. This proxy is read-only, so approvals are recorded through
-                  the core API, not from here.
+                  These payments wait for their second approver, who records the approval through the core
+                  API, not on this page. Wires held over the daily limit are decided in the section above.
                 </div>
               )}
             </div>

@@ -49232,7 +49232,7 @@
   },
   "business.jsx": {
    "file": "ui/src/pages/business.jsx",
-   "lines": 311,
+   "lines": 313,
    "about": "src/pages/business.jsx Business banking: every customer that is not one person — businesses, trusts and joint customers — with its status, what it holds, what needs a person, and the way into its record. What is live: the entities and their type and status (GET /entities), every account (GET /accounts), and each listed customer's verification history (GET /entities/{id}/verifications, read for the rows on screen). What is not: who may act for the customer. The core has no record of signers or authorized users yet (GET /entities/{id}/roles is only proposed in core/core-api.yaml), so every row s",
    "ops": [
     "GET /accounts",

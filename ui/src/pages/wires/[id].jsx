@@ -41,7 +41,7 @@ export default function WireDetail() {
   return (
     <MainLayout
       eyebrow="Payments / Wire"
-      title={wire ? `${formatCents(wire.amount_cents)} to ${beneficiaryName(wire)}` : 'Wire'}
+      title={wire ? `${formatCents(wire.amount_cents)} prepared to ${beneficiaryName(wire)}` : 'Wire'}
       subtitle={wire ? <span>Ref. <span className="font-mono">{wire.id}</span></span> : null}
     >
       <Link href={wire?.status !== 'in_review' && wire?.account_id ? `/accounts/${wire.account_id}` : '/approvals'} className="mb-4 inline-flex items-center text-sm font-medium text-accent hover:text-accent-deep">

@@ -15044,7 +15044,7 @@ paths:
       - name: account_id
         in: query
         required: false
-        description: Only wires sent from this account (the originator's account).
+        description: Only wires from this account (the originator's account), in any status, including prepared and held wires.
         schema:
           type: string
       - name: status

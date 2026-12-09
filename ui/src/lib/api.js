@@ -567,7 +567,8 @@ function accountTable() {
   // cache so the next caller reads again.
   acctTablePromise.then(
     (t) => {
-      if (t.entitiesFailed || t.incomplete) {
+      // A linked entity the list did not return is also a reason to read again.
+      if (t.entitiesFailed || t.incomplete || [...t.values()].some((r) => r.entityMissing)) {
         acctTablePromise = null;
         // The book cache would hand the same cut-off list back for a minute.
         bookCache.delete("accounts");
