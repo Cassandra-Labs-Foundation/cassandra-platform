@@ -4350,7 +4350,7 @@
   },
   "wires": {
    "file": "core/supabase/functions/api/wires.ts",
-   "lines": 1302,
+   "lines": 1314,
    "about": "",
    "exports": [
     "postWirePrepare",

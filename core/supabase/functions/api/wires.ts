@@ -1256,11 +1256,21 @@ export async function postWireLimitExceptionDecision(
     decision = prior.payload;
   }
 
+  // The wire's move out of in_review is the lock: only the request whose
+  // conditional update changed the row goes on. Another request finishing
+  // the same decision at the same moment gets a 409 and changes nothing.
+  const inProgress = () =>
+    apiError(409, "already_decided", requestId, {
+      title: "Already Decided",
+      detail: `another request is already completing the bank's decision for wire_transfer ${wireId}; reload the wire`,
+    });
+
   if (parsed.value === "decline") {
     const { data: rejected, error } = await db.schema("core").from("wire_transfer")
       .update({ status: "rejected" }).eq("id", wireId).eq("status", "in_review")
-      .select(LIMIT_SELECT).single();
+      .select(LIMIT_SELECT).maybeSingle();
     if (error) return internalErrorResponse(requestId, error);
+    if (!rejected) return inProgress();
     return jsonResponse({ ...wireResponse(rejected as WireRow), limit_exception: decision }, 200, requestId);
   }
 
@@ -1273,9 +1283,11 @@ export async function postWireLimitExceptionDecision(
 
   // Back to pending_approval while the gate runs again, so the velocity sum
   // sees the same state it sees for any wire being prepared.
-  const { error: pendErr } = await db.schema("core").from("wire_transfer")
-    .update({ status: "pending_approval" }).eq("id", wireId).eq("status", "in_review");
+  const { data: moved, error: pendErr } = await db.schema("core").from("wire_transfer")
+    .update({ status: "pending_approval" }).eq("id", wireId).eq("status", "in_review")
+    .select("id");
   if (pendErr) return internalErrorResponse(requestId, pendErr);
+  if (!moved || moved.length === 0) return inProgress();
 
   let gate;
   try {

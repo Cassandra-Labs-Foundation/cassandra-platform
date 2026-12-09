@@ -426,7 +426,7 @@
   "snapshot": {
     "revision": "4da737a9f74f0db3c5b3b41c0e692be14e1b8440",
     "reviewedAt": "2026-12-09",
-    "method": "Manual source trace. Re-read on 2026-12-02 against the working tree: uncommitted changes on top of ab20987. Source links pin to the last pushed revision, so their line numbers are off until this work is committed and the revision is updated. 2026-12-09: transfers.ts re-read after the wire hold gate (CG-VEL-01 hold for reviewable rails); velocity, blocked, threshold and skip claims and lines updated. index.ts and wires.ts changed (staff wire routes, limit-exception handlers) but no model claim cites them; their fingerprints were restamped after checking that.",
+    "method": "Manual source trace. Re-read on 2026-12-02 against the working tree: uncommitted changes on top of ab20987. Source links pin to the last pushed revision, so their line numbers are off until this work is committed and the revision is updated. 2026-12-09: transfers.ts re-read after the wire hold gate (CG-VEL-01 hold for reviewable rails); velocity, blocked, threshold and skip claims and lines updated. index.ts and wires.ts changed (staff wire routes, limit-exception handlers) but no model claim cites them; their fingerprints were restamped after checking that. 2026-12-09 (later): wires.ts changed again (the limit-exception decision takes the in_review transition as its lock); no model claim cites it, fingerprint restamped.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "be09cfabb56903c9bcf85462839f09f8a9eab9bba4078e4d93327f9445b29f89",
       "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
@@ -437,7 +437,7 @@
       "core/supabase/functions/api/index.ts": "e83b197292b95c99f9cbb45a10a4d83778430d95ba1e7c64242192b4c3887c1a",
       "core/supabase/functions/api/auth.ts": "8179a973262b4a42e69cfbf9c1748c8f1cb7a5d458d5e0e3549d5181658d4c0b",
       "core/supabase/functions/api/ach.ts": "44c81aebae50fb3568f6b8adf14e0c8a7d0f8a10974bbeccf52edea8bdfb2287",
-      "core/supabase/functions/api/wires.ts": "7843b58ec1464c438ef0ca91f60da3aca8be2880ef9ec541c3847c253e8bf42b",
+      "core/supabase/functions/api/wires.ts": "2582e9e8d46b3115bb9896aece18d3276accfc6bc5d0fe768eff5734aaaad10d",
       "core/supabase/functions/api/cards.ts": "8aa99996cd74671a89a59878e295f4c290cb4cf6d06b04d781c9df64b07a9c69",
       "core/supabase/functions/api/cda.ts": "1b9c725c7e39949e409a3204d92fa0f3cc4084a5bd942939d746528d6f7d9e0a",
       "scripts/rebuild_artifacts.sh": "1c931a23095fe3a15e5e9c18e7580bbfc9c6306c8e545737f0d85df35b5f2d07"

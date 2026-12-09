@@ -201,7 +201,7 @@ export default function BusinessBanking() {
                     <p className="mt-1 text-rose-700" role="alert">Could not check the latest records ({freshError}), so a {t.customer} added in the last few minutes may be missing.</p>
                   </>
                 ) : (
-                  <p className="font-medium text-ink">No {t.customer} matches.</p>
+                  <p className="font-medium text-ink">{book.truncated ? `No match in the ${t.customers} that were read.` : `No ${t.customer} matches.`}</p>
                 )}
                 <p className="mt-1">
                   {query ? 'Check the name or reference, ' : ''}
@@ -265,7 +265,7 @@ export default function BusinessBanking() {
               </>
             )}
             <div className="border-t border-line px-5 py-2.5 text-xs text-ink-muted">
-              {rows.length.toLocaleString()} matching {rows.length === 1 ? 'record' : 'records'} · synthetic demo records · read {formatWhen(book.readAt)}
+              {book.truncated ? 'At least ' : ''}{rows.length.toLocaleString()} matching {rows.length === 1 ? 'record' : 'records'} · synthetic demo records · read {formatWhen(book.readAt)}
             </div>
           </Panel>
         </div>
