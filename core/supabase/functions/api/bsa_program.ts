@@ -249,10 +249,15 @@ export async function postEddProfile(
   const now = new Date();
   const senior = SENIOR_APPROVAL_CATEGORIES.has(String(body.category));
   const id = `edd_${body.entity_ref}_${body.category}`;
+  // One file per client and category. Opening it again starts a new review:
+  // the earlier sign-off answered the earlier trigger, so it is cleared here
+  // and the new trigger waits for its own (the earlier one stays in the
+  // edd.completed event).
   const { error } = await db.schema(scope).from("edd_profile").upsert({
     id, entity_ref: body.entity_ref, category: body.category,
     trigger_reason: body.trigger_reason,
     opened_at: now.toISOString(), due_at: plusDays(now, EDD_DAYS),
+    completed_at: null, findings: null, approved_by: null, approver_id: null,
     senior_approval_required: senior,
     provenance: provenanceFor(scope, ctx),
   }, { onConflict: "id" });
@@ -301,9 +306,14 @@ export async function postEddCompletion(
   const body = (await parseJsonBody(req).catch(() => null)) as Record<string, unknown> ?? {};
 
   const { data: e } = await db.schema(scope).from("edd_profile")
-    .select("id, category, senior_approval_required, due_at, entity_ref")
+    .select("id, category, senior_approval_required, due_at, entity_ref, completed_at")
     .eq("id", eddId).maybeSingle();
   if (!e) return notFoundResponse(requestId, "edd_profile", eddId);
+  const alreadyDone = () => apiError(409, "edd_already_completed", requestId, {
+    title: "EDD file already signed off",
+    detail: "this file is already signed off; open it again for a new trigger to review it again",
+  });
+  if (e.completed_at) return alreadyDone();
   if (!isNonEmptyString(body.findings)) {
     return validationError(requestId, [{
       type: "missing_field", field: "findings",
@@ -326,15 +336,18 @@ export async function postEddCompletion(
   }
 
   const now = new Date();
-  const { error } = await db.schema(scope).from("edd_profile").update({
+  // Only an open file is signed off: a sign-off racing another, or one sent
+  // after the file closed, does not replace the recorded one.
+  const { data: signed, error } = await db.schema(scope).from("edd_profile").update({
     completed_at: now.toISOString(), findings: body.findings,
     approved_by: isNonEmptyString(body.approved_by) ? body.approved_by : null,
     // the credential that signed off, not a name anyone could type
     approver_id: e.senior_approval_required === true ? ctx.tokenId
       : isNonEmptyString(body.approved_by) ? body.approved_by : null,
     updated_at: now.toISOString(),
-  }).eq("id", eddId);
+  }).eq("id", eddId).is("completed_at", null).select("id");
   if (error) return internalErrorResponse(requestId, error.message);
+  if (!signed?.length) return alreadyDone();
 
   await emit(db, scope, `ev_${eddId}_done`, "edd.completed", "edd_profile", eddId, {
     "edd.category": e.category, findings: body.findings,

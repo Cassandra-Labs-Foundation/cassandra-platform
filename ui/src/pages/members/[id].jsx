@@ -372,8 +372,8 @@ export default function CustomerRecord() {
 
               <VerificationPanel rows={profile.verifications} />
 
-              {!isPerson && <RiskPanel cdd={profile.cdd} />}
-              {isPerson && profile.cdd?.length > 0 && <RiskPanel cdd={profile.cdd} />}
+              {/* A person often has no profile of their own; a failed read still shows. */}
+              {(!isPerson || profile.cdd === null || profile.cdd.length > 0) && <RiskPanel cdd={profile.cdd} />}
 
               <EddPanel key={entity.id} edd={profile.edd} entityId={entity.id} />
 

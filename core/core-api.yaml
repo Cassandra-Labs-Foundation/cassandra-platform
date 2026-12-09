@@ -97,7 +97,9 @@ paths:
                   id: {}
                   status: {}
         '409':
-          description: Idempotency-Key reused with different args (D6).
+          description: Idempotency-Key reused with different args (D6), or `ownership_incomplete` when a company holding 25%
+            or more of the business has no owners recorded (ONB-3). The ownership check runs before the idempotency claim,
+            so a refused request claims nothing and can be retried with the same key once the owners are recorded.
           content:
             application/json:
               schema:
@@ -1538,6 +1540,13 @@ paths:
                     properties:
                       completed: {}
                       id: {}
+        '409':
+          description: '`edd_senior_approval_required`, or `edd_already_completed`: the file is already signed off. Opening
+            it again (POST /bsa/edd) clears the sign-off for the new trigger.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         4XX:
           description: Validation, authorization, or not-found per the standard error envelope.
       x-audience: internal
