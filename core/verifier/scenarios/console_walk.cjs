@@ -351,7 +351,10 @@ async function s2() {
     must(/Lake Fund[^\n]*(stop|below|no owner)/i.test(rec), "no trace-stop reason");
   });
   await check(S, "6", "each ownership line links to its document, and Maria's certification is shown", { item: "T6", core: "G7" }, async () => {
-    must(/certif|document/i.test(rec), "no documents on the record");
+    // A documents section, not any use of the word: EDD findings often say "documented".
+    await open(`/members/${f.cedar}`);
+    must(await page.locator("[data-testid=documents]").count(), "no documents section on the record");
+    must(/certif/i.test(await page.locator("[data-testid=documents]").first().innerText()), "no ownership certification shown");
   });
   await check(S, "7", "the EDD file is on Cedar's record with its category and trigger", { item: "K4", core: "no read" }, async () => {
     must(/EDD|enhanced due diligence/i.test(rec), "no EDD section on the record");

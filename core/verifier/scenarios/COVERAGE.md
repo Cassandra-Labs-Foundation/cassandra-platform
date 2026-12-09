@@ -10,11 +10,11 @@ A check marked *stand-in* passed only because the test substituted something the
 
 | Scenario | Run at (UTC) | Checks | pass | of which stand-in | gap | blocked | error | Steps fully passing |
 |---|---|---|---|---|---|---|---|---|
-| s1: Bright Labs opens an account, takes its round and pays a new vendor | 2026-12-08 18:54 | 50 | 29 | 4 | 21 | 0 | 0 | 11/24 |
-| s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens | 2026-12-08 18:54 | 23 | 10 | 1 | 13 | 0 | 0 | 0/9 |
-| s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it | 2026-12-08 18:55 | 15 | 5 | 2 | 10 | 0 | 0 | 1/9 |
-| s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE | 2026-12-08 18:55 | 19 | 9 | 0 | 10 | 0 | 0 | 1/6 |
-| **all** | | **107** | **53** | **7** | **54** | **0** | **0** | |
+| s1: Bright Labs opens an account, takes its round and pays a new vendor | 2026-12-09 18:11 | 50 | 31 | 4 | 19 | 0 | 0 | 12/24 |
+| s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens | 2026-12-09 18:11 | 22 | 17 | 0 | 5 | 0 | 0 | 5/9 |
+| s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it | 2026-12-09 18:11 | 15 | 5 | 2 | 10 | 0 | 0 | 1/9 |
+| s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE | 2026-12-09 18:12 | 19 | 9 | 0 | 10 | 0 | 0 | 1/6 |
+| **all** | | **106** | **62** | **6** | **44** | **0** | **0** | |
 
 ## s1: Bright Labs opens an account, takes its round and pays a new vendor
 
@@ -36,8 +36,8 @@ A check marked *stand-in* passed only because the test substituted something the
 | 5 | the consent is recorded with its time | pass |  |  |
 | 5 | the consent names the person who gave it (Ana) | gap | G11 |  |
 | 6 | the CDD profile records the LOW rating | pass |  |  |
-| 6 | expected activity is stored | gap | G10 |  |
-| 6 | the reasons for the rating are stored | gap | G10 |  |
+| 6 | expected activity is stored | pass | G10 |  |
+| 6 | the reasons for the rating are stored | pass | G10 |  |
 | 7 | the e-sign consent is kept with its time | pass |  |  |
 | 7 | the agreement's delivery is kept with its time | pass | G15 |  |
 | 8 | the application is accepted | pass |  | *stand-in:* the $750,000 round is deposited at opening (G8) |
@@ -76,27 +76,26 @@ A check marked *stand-in* passed only because the test substituted something the
 | Step | Check | Result | Gap | Note |
 |---|---|---|---|---|
 | 1 | the four direct holders are recorded | pass |  |  |
-| 1 | the account cannot open while Hill's owners are unknown | gap | G5 |  |
+| 1 | the account cannot open while Hill's owners are unknown | pass | G5 |  |
 | 2 | Hill is verified (KYB) | pass |  |  |
 | 2 | Hill's own owners are recorded | pass |  |  |
-| 2 | the trust's indirect share (27%) is computed | gap | G5 |  |
-| 2 | Ridge's indirect share (18%) is computed | gap | G5 |  |
+| 2 | the trust's indirect share (27%) is computed | pass | G5 |  |
+| 2 | Ridge's indirect share (18%) is computed | pass | G5 |  |
 | 3 | John is verified and screened | pass |  |  |
 | 3 | John is recorded as trustee of the trust | gap | G4 |  |
 | 4 | Ridge is verified and Sam recorded as its owner | pass |  |  |
-| 4 | Sam's direct and indirect shares are added (28%) | gap | G5 |  |
-| 5 | the reason the trace stops at Lake Fund is recorded | gap | G5 |  |
+| 4 | Sam's direct and indirect shares are added (28%) | pass | G5 |  |
+| 5 | the reason the trace stops at Lake Fund is recorded | pass | G5 |  |
 | 6 | the direct holdings add to 100% | pass |  |  |
 | 6 | each ownership line links to a supporting document | gap | G7 |  |
 | 6 | Maria's certification is stored with who and when | gap | G7 |  |
-| 7 | EDD opens under a layered-ownership category | gap | G6 |  |
-| 7 | EDD file opened under an existing officer-sign-off category | pass |  | *stand-in:* no layered-ownership category (G6); opened as `pep` to measure the separation of duties |
+| 7 | EDD opens under a layered-ownership category | pass | G6 |  |
 | 7 | the analyst cannot approve the EDD file | pass |  |  |
 | 8 | the BSA officer approves the EDD file | pass |  |  |
 | 8 | the risk rating is recorded | pass |  |  |
-| 8 | the reasons for the rating are recorded | gap | G10 |  |
+| 8 | the reasons for the rating are recorded | pass | G10 |  |
 | 8 | the account waits for the bank's approval before it opens | gap | G3 |  |
-| end | three beneficial owners at 25% or more are derivable | gap | G5 |  |
+| end | three beneficial owners at 25% or more are derivable | pass | G5 |  |
 | end | a control person is on record | gap | G4 |  |
 
 ## s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it
@@ -152,12 +151,9 @@ Route kinds: *live* = in `paths:` (built; the behaviour is missing), *proposed* 
 | G1 | 2 | s1, s3 | (no call failed: behaviour) |
 | G3 | 5 | s1, s2, s4 | `POST /accounts/{id}/transition` (live, 409) |
 | G4 | 6 | s1, s2 | `GET /entities/{id}/roles` (proposed, 404); `POST /entities/{id}/roles` (proposed, 404) |
-| G5 | 6 | s2 | (no call failed: behaviour) |
-| G6 | 1 | s2 | `POST /bsa/edd` (live, 400) |
 | G7 | 4 | s1, s2 | `GET /documents` (proposed, 404); `POST /documents` (proposed, 404) |
 | G8 | 3 | s1 | `POST /sandbox/simulate/wire/receive` (proposed, 501) |
 | G9 | 1 | s1 | (no call failed: behaviour) |
-| G10 | 3 | s1, s2 | (no call failed: behaviour) |
 | G11 | 4 | s1 | `POST /privacy/connections/{id}/revoke` (not in spec, 404) |
 | G12 | 1 | s1 | (no call failed: behaviour) |
 | G13 | 9 | s3 | `POST /sweep/enrollments` (not in spec, 404); `POST /sweep/enrollments/{id}/exclusions` (not in spec, 404); `POST /sweep/reconciliations` (not in spec, 404); `POST /sweep/runs` (not in spec, 404) |
@@ -170,16 +166,16 @@ Route kinds: *live* = in `paths:` (built; the behaviour is missing), *proposed* 
 |---|---|---|---|---|
 | (fixture) | 3 | 0 | 0 | 0 |
 | AI-5 | 3 | 5 | 0 | 0 |
-| CDD-1 | 1 | 2 | 0 | 0 |
-| CDD-2 | 4 | 3 | 0 | 0 |
+| CDD-1 | 3 | 0 | 0 | 0 |
+| CDD-2 | 5 | 1 | 0 | 0 |
 | MKT-2 | 0 | 2 | 0 | 0 |
 | MKT-3 | 1 | 5 | 0 | 0 |
 | ONB-1 | 0 | 1 | 0 | 0 |
-| ONB-2 | 6 | 4 | 0 | 0 |
-| ONB-3 | 8 | 11 | 0 | 0 |
+| ONB-2 | 9 | 1 | 0 | 0 |
+| ONB-3 | 14 | 5 | 0 | 0 |
 | ONB-4 | 6 | 1 | 0 | 0 |
-| ONB-5 | 3 | 4 | 0 | 0 |
-| ONB-6 | 4 | 5 | 0 | 0 |
+| ONB-5 | 6 | 1 | 0 | 0 |
+| ONB-6 | 5 | 4 | 0 | 0 |
 | ONB-7 | 0 | 3 | 0 | 0 |
 | ONB-8 | 0 | 4 | 0 | 0 |
 | ONB-9 | 7 | 5 | 0 | 0 |
