@@ -10872,6 +10872,7 @@ paths:
                 recommendation: {}
               required:
               - reason
+              - recommendation
       responses:
         '201':
           description: The recommendation is recorded.
@@ -10916,6 +10917,7 @@ paths:
                 outcome: {}
                 reason: {}
               required:
+              - outcome
               - reason
       responses:
         '200':

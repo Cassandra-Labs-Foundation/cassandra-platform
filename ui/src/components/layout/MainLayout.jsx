@@ -80,7 +80,7 @@ function GlobalSearch() {
           if (e.key === 'Enter') runSearch();
           if (e.key === 'Escape') close();
         }}
-        placeholder={`Find a ${t.customer}`}
+        placeholder="Search"
         title={`Find a ${t.customer} by name, email, ${t.customer} ID, account ID or transfer ID`}
         aria-label={`Find a ${t.customer}`}
         className="pl-10 pr-4 py-2 bg-[#f1f4f8] rounded-lg w-full max-w-md shadow-[inset_0_1px_2px_rgb(11_31_58/0.08)] placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-accent text-sm"

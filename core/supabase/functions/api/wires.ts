@@ -1136,6 +1136,9 @@ export async function postWireLimitException(
 ): Promise<Response> {
   const body = await parseJsonBody(req);
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  if (b.recommendation === undefined || b.recommendation === null) {
+    return validationError(requestId, [{ type: "missing_field", field: "recommendation", message: "is required" }]);
+  }
   const parsed = choiceWithReason("recommendation", b.recommendation, b.reason, ["release", "decline"]);
   if (parsed.errors.length) return validationError(requestId, parsed.errors);
   const wire = await heldWire(db, wireId, requestId, ctx);
@@ -1188,6 +1191,9 @@ export async function postWireLimitExceptionDecision(
 ): Promise<Response> {
   const body = await parseJsonBody(req);
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  if (b.outcome === undefined || b.outcome === null) {
+    return validationError(requestId, [{ type: "missing_field", field: "outcome", message: "is required" }]);
+  }
   const parsed = choiceWithReason("outcome", b.outcome, b.reason, ["approve", "decline"]);
   if (parsed.errors.length) return validationError(requestId, parsed.errors);
   const wire = await heldWire(db, wireId, requestId, ctx);
@@ -1296,9 +1302,9 @@ export async function postWireLimitExceptionDecision(
       limitException: true,
     });
   } catch (err) {
-    // Back on hold, so the bank can record the decision again to finish it.
-    await db.schema("core").from("wire_transfer")
-      .update({ status: "in_review" }).eq("id", wireId).eq("status", "pending_approval");
+    // Left in pending_approval, not put back on hold: putting it back would
+    // let a duplicate request already in flight claim it and run the gate a
+    // second time. Staff see it as an approved wire that was not sent.
     return internalErrorResponse(requestId, err);
   }
   if (gate.blocked) return jsonResponse({ ...gate.body, limit_exception: decision }, gate.status, requestId);

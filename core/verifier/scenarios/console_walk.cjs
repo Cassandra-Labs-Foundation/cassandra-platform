@@ -152,7 +152,7 @@ async function s1() {
   // be missing. Measured twice: at once, and again after the cache refreshes.
   const search = async () => {
     await open("/business");
-    await page.getByPlaceholder(/find a/i).first().fill(`Bright Labs Inc. ${f.run}`);
+    await page.getByRole('textbox', { name: /^find a (member|customer)$/i }).first().fill(`Bright Labs Inc. ${f.run}`);
     return page.locator(`a[href*="${f.bright}"]`).first().waitFor({ timeout: 15000 }).then(() => true, () => false);
   };
   const first = f.bright ? await search() : false;

@@ -265,7 +265,7 @@ export default function BusinessBanking() {
               </>
             )}
             <div className="border-t border-line px-5 py-2.5 text-xs text-ink-muted">
-              {book.truncated ? 'At least ' : ''}{rows.length.toLocaleString()} matching {rows.length === 1 ? 'record' : 'records'} · synthetic demo records · read {formatWhen(book.readAt)}
+              {book.truncated ? 'At least ' : ''}{rows.length.toLocaleString()} matching {rows.length === 1 ? 'record' : 'records'}{freshError && needle ? ' in the copy read earlier (the latest records could not be checked)' : ''} · synthetic demo records · read {formatWhen(book.readAt)}
             </div>
           </Panel>
         </div>
