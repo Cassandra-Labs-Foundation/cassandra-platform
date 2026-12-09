@@ -1033,3 +1033,10 @@ Asked by Lorenzo ("let's do the EDD file and the risk rating with its reasons â€
 - Migration `20261209000100_cdd_reasons_edd_complex_ownership.sql` applied to the demo core by psql transaction (same route as 2026-12-08, because `db push` refuses on remote-only versions). Edge function deployed with Lorenzo's OK; the downloaded source matched b0d4ad4 (48 files).
 - Assumes the recommended answers to the open decisions Q4 (25% threshold, multiply through layers) and Q5 (layered ownership is its own EDD category). Not built, each waiting on a decision: trustee and control person (Q3), ownership documents and certification (Q6), bank approval of account openings (Q2).
 - Live scenario run on the demo core: Cedar Health 17 of 22 checks (was 10 of 23), all four scenarios 62 of 106 (was 53 of 107), no stand-ins left in scenario 2.
+
+### 2026-12-09 (later) â€” pushed, after four independent reviews
+
+- Pushed to main as 290c177 (Lorenzo: "Yes, push"). Core deployed to the demo core at 7aedf08 (byte-identical, 48 files). Live on cassandra-platform.vercel.app: console walk 32 of 51 (was 25), scenarios 62 of 106 (was 53).
+- Codex was over its usage limit, so the pre-push reviews ran as fresh Claude agents ("fallback: Claude"). Rounds 1-3 failed and were fixed: a re-opened EDD file kept the old sign-off; a signed-off file could be overwritten (now 409 `edd_already_completed`); fixed event ids dropped every later cycle's events (now keyed by the time the file opened); a business with no owners counted as complete (now `ownership_owners_recorded: false`, shown, not refused); a lost sign-off answer was reported as "not signed off". Round 4: READY.
+- Open decision for Lorenzo: should the core refuse an account for a business or trust with no owners recorded (Q4)?
+- Minor follow-ups from round 4: after an unknown outcome a retry says findings were not saved when they were (F1); waiting text for non-senior EDD files; no announcement or focus after a sign-off; a company with unknown owners still labelled "Beneficial owner"; path text omits the last layer's share; stale demo data on an older Hill EDD file.
