@@ -133,7 +133,7 @@ export function WireActions({ wire, onDone }) {
     <>
       {failure && (
         <p className="mb-2 text-sm text-rose-700" role="alert">
-          Could not save: {failure} The wire was reloaded to show what the core recorded.
+          Could not save: {failure.replace(/[.\s]*$/, '.')} The wire was reloaded to show what the core recorded.
         </p>
       )}
       <WireActionsBody wire={wire} onDone={async () => { setFailure(''); await onDone?.(); }} onFailed={failed} />
