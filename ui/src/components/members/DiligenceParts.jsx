@@ -26,7 +26,19 @@ function pathText(paths) {
  */
 export function OwnershipChainPanel({ entity }) {
   const lines = Array.isArray(entity?.ownership_chain) ? entity.ownership_chain : null;
-  if (!lines || !lines.length) return null;
+  if (!lines) return null;
+  if (!lines.length) {
+    // A business or trust with no owners recorded: its beneficial owners are unknown.
+    if (entity.ownership_owners_recorded !== false) return null;
+    return (
+      <Panel title="Ownership traced through every layer" action={<Pill tone="bad">No owners recorded</Pill>}>
+        <p className="px-5 py-4 text-sm text-rose-700" role="alert" data-testid="ownership-chain">
+          No owners are recorded for this {entity.type === 'trust' ? 'trust' : 'business'}, so its beneficial owners
+          are unknown.
+        </p>
+      </Panel>
+    );
+  }
   const owners = lines.filter((l) => l.beneficial_owner);
   const layered = lines.some((l) => l.paths?.some((p) => p.via.length));
   return (
@@ -95,7 +107,7 @@ export function RiskPanel({ cdd }) {
   return (
     <Panel title="Risk rating" action={<Pill tone={tier.tone}>{tier.label} risk</Pill>} meta={`Rated ${formatWhen(p.last_refreshed_at)}`}>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-2">
-        <Field label="Risk rating" value={`${tier.label} (${p.risk_tier})`} />
+        <Field label="Risk rating" value={tier.label} />
         <Field label="Next review due" value={formatWhen(p.refresh_due_at)} />
         <Field label="Reasons for the rating" value={p.reasons} empty="No reasons recorded" />
         <Field label="Expected activity" value={p.expected_activity} empty="Not recorded" />
@@ -151,7 +163,7 @@ function SignOff({ file, entityId, onSaved }) {
       />
       {error && (
         <p className="text-sm text-rose-700" role="alert">
-          Not signed off: {error.replace(/\.?$/, ".")} The file is as it was; your findings are kept, so you can try again.
+          Not signed off: {error.replace(/\.?$/, ".")} Your findings are kept. Check the file above, then try again if it is still open.
         </p>
       )}
       <button type="submit" disabled={busy || !findings.trim()} className={buttonClass.primary}>
@@ -190,7 +202,7 @@ export function EddPanel({ edd, entityId }) {
               <Field label="Opened" value={formatWhen(f.opened_at)} />
               <Field
                 label="Sign-off"
-                value={f.senior_approval_required ? "The bank's BSA officer" : 'A compliance analyst'}
+                value={f.senior_approval_required ? "The bank's BSA officer" : 'Compliance; no senior sign-off needed'}
               />
               {f.completed_at && (
                 <Field label="Approved by" value={whoIs?.(f.approver_id)?.name ?? f.approved_by} empty="Not recorded" />
@@ -199,7 +211,7 @@ export function EddPanel({ edd, entityId }) {
             </dl>
             {!f.completed_at && (can('edd.approve')
               ? <SignOff file={f} entityId={entityId} onSaved={setFiles} />
-              : <p className="mt-3 text-xs text-ink-muted">Waiting for {f.senior_approval_required ? "the bank's BSA officer" : 'a compliance analyst'} to sign it off.</p>)}
+              : <p className="mt-3 text-xs text-ink-muted">Waiting for the bank&rsquo;s BSA officer to sign it off in the console.</p>)}
           </li>
         ))}
       </ul>

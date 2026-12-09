@@ -251,8 +251,9 @@ export async function postEddProfile(
   const id = `edd_${body.entity_ref}_${body.category}`;
   // One file per client and category. Opening it again starts a new review:
   // the earlier sign-off answered the earlier trigger, so it is cleared here
-  // and the new trigger waits for its own (the earlier one stays in the
-  // edd.completed event).
+  // and the new trigger waits for its own. Each review cycle (one opening and
+  // its sign-off) writes events under its own ids, keyed by the time it
+  // opened, so every earlier trigger and sign-off stays on the record.
   const { error } = await db.schema(scope).from("edd_profile").upsert({
     id, entity_ref: body.entity_ref, category: body.category,
     trigger_reason: body.trigger_reason,
@@ -263,11 +264,12 @@ export async function postEddProfile(
   }, { onConflict: "id" });
   if (error) return internalErrorResponse(requestId, error.message);
 
-  await emit(db, scope, `ev_${id}_trig`, "risk.trigger_edd", "edd_profile", id, {
+  const cycle = `ev_${id}_${now.getTime()}`;
+  await emit(db, scope, `${cycle}_trig`, "risk.trigger_edd", "edd_profile", id, {
     "edd.category": body.category, "edd.trigger_reason": body.trigger_reason,
     "risk.rating": "high", due_at: plusDays(now, EDD_DAYS),
   }, ctx);
-  await emit(db, scope, `ev_${id}_open`, "edd.opened", "edd_profile", id, {
+  await emit(db, scope, `${cycle}_open`, "edd.opened", "edd_profile", id, {
     "edd.category": body.category, senior_approval_required: senior,
   }, ctx);
   return jsonResponse({ data: { id, senior_approval_required: senior } }, 201, requestId);
@@ -306,7 +308,7 @@ export async function postEddCompletion(
   const body = (await parseJsonBody(req).catch(() => null)) as Record<string, unknown> ?? {};
 
   const { data: e } = await db.schema(scope).from("edd_profile")
-    .select("id, category, senior_approval_required, due_at, entity_ref, completed_at")
+    .select("id, category, senior_approval_required, due_at, entity_ref, completed_at, opened_at")
     .eq("id", eddId).maybeSingle();
   if (!e) return notFoundResponse(requestId, "edd_profile", eddId);
   const alreadyDone = () => apiError(409, "edd_already_completed", requestId, {
@@ -348,31 +350,33 @@ export async function postEddCompletion(
   }).eq("id", eddId).is("completed_at", null).select("id");
   if (error) return internalErrorResponse(requestId, error.message);
   if (!signed?.length) return alreadyDone();
+  // This cycle's events: one sign-off per opening, kept apart from earlier ones.
+  const cycle = `ev_${eddId}_${new Date(String(e.opened_at)).getTime()}`;
 
-  await emit(db, scope, `ev_${eddId}_done`, "edd.completed", "edd_profile", eddId, {
+  await emit(db, scope, `${cycle}_done`, "edd.completed", "edd_profile", eddId, {
     "edd.category": e.category, findings: body.findings,
     completed_late: now.toISOString() > String(e.due_at),
   }, ctx);
-  await emit(db, scope, `ev_${eddId}_cat`, "edd.category.approved", "edd_profile", eddId, {
+  await emit(db, scope, `${cycle}_cat`, "edd.category.approved", "edd_profile", eddId, {
     "edd.category": e.category, approved_by: body.approved_by ?? null,
   }, ctx);
   // BSA-17: EDD is not one-and-done. Completing it schedules the next refresh,
   // because a high-risk relationship reviewed once and never again is the
   // failure the category exists to prevent.
-  await emit(db, scope, `ev_${eddId}_refresh`, "edd.refresh.completed", "edd_profile", eddId, {
+  await emit(db, scope, `${cycle}_refresh`, "edd.refresh.completed", "edd_profile", eddId, {
     "edd.category": e.category, next_refresh_due_at: plusDays(now, 365),
     "edd.approver_id": body.approved_by ?? null,
   }, ctx);
-  await emit(db, scope, `ev_${eddId}_approver`, "edd.approver_id", "edd_profile", eddId, {
+  await emit(db, scope, `${cycle}_approver`, "edd.approver_id", "edd_profile", eddId, {
     "edd.approver_id": body.approved_by ?? null, "edd.category": e.category,
   }, ctx);
   if (e.category === "pep") {
-    await emit(db, scope, `ev_${eddId}_peprefresh`, "pep.refresh.completed",
+    await emit(db, scope, `${cycle}_peprefresh`, "pep.refresh.completed",
       "edd_profile", eddId, {
         "edd.approver_id": body.approved_by ?? null,
         next_screen_due_at: plusDays(now, 365),
       }, ctx);
-    await emit(db, scope, `ev_${eddId}_peddone`, "edd.pep.completed", "edd_profile", eddId, {
+    await emit(db, scope, `${cycle}_peddone`, "edd.pep.completed", "edd_profile", eddId, {
       "edd.approver_id": body.approved_by ?? null, findings: body.findings,
     }, ctx);
   }

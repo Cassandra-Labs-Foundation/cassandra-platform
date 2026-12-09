@@ -226,6 +226,7 @@ export async function getEntity(
     ...entityResponse(row),
     ownership_chain: chain.lines,
     ownership_complete: chain.complete,
+    ownership_owners_recorded: chain.owners_recorded,
   }, 200, requestId);
 }
 

@@ -48,6 +48,12 @@ export interface OwnershipChain {
   lines: ChainLine[];
   /** False while some company at 25% or more has no owners recorded. */
   complete: boolean;
+  /**
+   * False when the business or trust itself has no owners recorded, so its
+   * beneficial owners are unknown. Shown, not yet enforced: whether an account
+   * may open for it is an open product decision (scenario decision Q4).
+   */
+  owners_recorded: boolean;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -71,7 +77,7 @@ export async function traceOwnership(
 
   await load([rootId]);
   const root = cache.get(rootId);
-  if (!root) return { lines: [], complete: true };
+  if (!root) return { lines: [], complete: true, owners_recorded: false };
 
   const lines = new Map<string, ChainLine>();
   const line = (id: string): ChainLine => {
@@ -130,5 +136,5 @@ export async function traceOwnership(
     }
   }
   const out = [...lines.values()].sort((a, b) => b.effective_percent - a.effective_percent);
-  return { lines: out, complete: !out.some((l) => l.owners_unknown) };
+  return { lines: out, complete: !out.some((l) => l.owners_unknown), owners_recorded: out.length > 0 };
 }

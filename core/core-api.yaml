@@ -97,9 +97,10 @@ paths:
                   id: {}
                   status: {}
         '409':
-          description: Idempotency-Key reused with different args (D6), or `ownership_incomplete` when a company holding 25%
-            or more of the business has no owners recorded (ONB-3). The ownership check runs before the idempotency claim,
-            so a refused request claims nothing and can be retried with the same key once the owners are recorded.
+          description: Idempotency-Key reused with different args (D6), `idempotency_request_in_progress` while a request
+            with the same key is still running, or `ownership_incomplete` when a company holding 25% or more of the business
+            has no owners recorded (ONB-3). The ownership check runs before the idempotency claim, so a refused request claims
+            nothing and can be retried with the same key once the owners are recorded.
           content:
             application/json:
               schema:
@@ -6284,6 +6285,7 @@ paths:
                   owners: {}
                   ownership_chain: {}
                   ownership_complete: {}
+                  ownership_owners_recorded: {}
                   status: {}
                   tin: {}
                   type: {}
