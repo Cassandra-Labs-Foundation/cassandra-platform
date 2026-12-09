@@ -88,7 +88,7 @@ Core: 29 of 50 pass. Console: 18 of 28 pass.
 - [ ] Core: the bank's approval is on the record — *T2*
 - [x] Core: the account is open
 - [ ] Console (act): the bank reviewer can approve the opening from the console — *T2: no approve control on the record*
-- [x] Console: the console refuses a browser that has not signed in
+- [x] Console: a browser that has not signed in cannot act as staff
 - [x] Console: the console knows who is signed in, so the TFE analyst and the bank reviewer are different people
 - *Assumed (Q2):* the bank approves every account opening (ONB-6): the account stays pending, a TFE analyst cannot open it, the bank's approval is an event on the account
 

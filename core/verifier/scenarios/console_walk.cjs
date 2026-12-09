@@ -227,15 +227,22 @@ async function s1() {
     await open(`/members/${f.bright}`);
     must(await control(/approve|open account/i), "no approve control on the record");
   });
-  await check(S, "9", "the console refuses a browser that has not signed in", { item: "K5",}, async () => {
+  await check(S, "9", "a browser that has not signed in cannot act as staff", { item: "K5",}, async () => {
+    // Since 2026-12-09 the console opens without a sign-in for demos unless the
+    // host sets CONSOLE_SIGN_IN=required: an anonymous visitor reads as a demo
+    // viewer. Either way, no staff action may go through without a session.
     const ctx = await browser.newContext();
     try {
-      const r = await ctx.request.get(`${BASE}/api/core/entities/${f.bright}`);
-      must(r.status() === 401 || r.status() === 403,
-        `the console's core proxy served the record to an anonymous browser (${r.status()})`);
+      for (const route of ["wire-decision", "wire-review", "edd-approval"]) {
+        const r = await ctx.request.post(`${BASE}/api/staff/${route}`, { data: { wire_id: "x", edd_id: "x" } });
+        must(r.status() === 401, `an anonymous POST to /api/staff/${route} answered ${r.status()}`);
+      }
       const anon = await ctx.newPage();
       await anon.goto(`${BASE}/members/${f.bright}?${Q}`, { waitUntil: "networkidle", timeout: 60000 });
-      must(new URL(anon.url()).pathname === "/login", `an anonymous browser opened the record (${anon.url()})`);
+      if (new URL(anon.url()).pathname !== "/login") {
+        const t = await anon.evaluate(() => document.body.innerText);
+        must(/Demo viewer/.test(t), "an anonymous browser opened the record without being shown as a demo viewer");
+      }
     } finally {
       await ctx.close();
     }
