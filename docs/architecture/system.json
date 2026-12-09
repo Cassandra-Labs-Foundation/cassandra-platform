@@ -2115,7 +2115,7 @@
   },
   "entities": {
    "file": "core/supabase/functions/api/entities.ts",
-   "lines": 334,
+   "lines": 340,
    "about": "Entities (cards 19-23): the people and organizations behind accounts. Four types share one table and one lifecycle. Transitions EMIT events (card 22) — the entity history is what KYC/CDD reviews replay, so a status change that leaves no event is invisible to compliance.",
    "exports": [
     "postEntity",
@@ -7417,7 +7417,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 6311,
-   "handlerLine": 279,
+   "handlerLine": 285,
    "flows": [
     "onboarding"
    ]
@@ -7435,7 +7435,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 6353,
-   "handlerLine": 234,
+   "handlerLine": 240,
    "flows": [
     "onboarding"
    ]

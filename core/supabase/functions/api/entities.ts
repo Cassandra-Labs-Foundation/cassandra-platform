@@ -220,7 +220,13 @@ export async function getEntity(
   try {
     chain = await traceOwnership(db, entityId, ctx);
   } catch (err) {
-    return internalErrorResponse(requestId, err);
+    // The record itself still loads; the trace is reported as unreadable
+    // (null), never as an empty or complete ownership.
+    console.error(`ownership trace ${entityId}:`, err);
+    return jsonResponse({
+      ...entityResponse(row),
+      ownership_chain: null, ownership_complete: null, ownership_owners_recorded: null,
+    }, 200, requestId);
   }
   return jsonResponse({
     ...entityResponse(row),

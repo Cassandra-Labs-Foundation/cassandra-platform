@@ -1164,7 +1164,12 @@ async function staffPost(path, payload) {
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const fields = Array.isArray(body?.errors) ? body.errors.map((e) => `${e.field} ${e.message}`).join("; ") : "";
-    throw new Error(body?.detail || body?.title || fields || `request failed (${res.status})`);
+    const err = new Error(body?.detail || body?.title || fields || `request failed (${res.status})`);
+    // An answer from the server: 4xx means the action was refused. A network
+    // failure carries no status, so whether it happened is unknown.
+    err.status = res.status;
+    err.code = body?.type ?? null;
+    throw err;
   }
   return body;
 }

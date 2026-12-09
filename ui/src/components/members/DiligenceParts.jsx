@@ -26,7 +26,15 @@ function pathText(paths) {
  */
 export function OwnershipChainPanel({ entity }) {
   const lines = Array.isArray(entity?.ownership_chain) ? entity.ownership_chain : null;
-  if (!lines) return null;
+  if (!lines) {
+    // A business or trust whose trace could not be read says so.
+    if (entity?.ownership_chain !== null || !['business', 'trust'].includes(entity?.type)) return null;
+    return (
+      <Panel title="Ownership traced through every layer">
+        <p className="px-5 py-4 text-sm text-rose-700" role="alert">The traced ownership could not be read.</p>
+      </Panel>
+    );
+  }
   if (!lines.length) {
     // A business or trust with no owners recorded: its beneficial owners are unknown.
     if (entity.ownership_owners_recorded !== false) return null;
@@ -127,25 +135,65 @@ const CATEGORY = {
   privately_owned_atm: 'Privately owned ATM',
 };
 
+const sentence = (m) => String(m).trim().replace(/\.?$/, '.');
+
+/**
+ * What to tell the officer after a sign-off attempt, from what the core
+ * answered and what the file says when read again. A lost answer is never
+ * reported as "not signed off": the file read back decides, and if it cannot
+ * be read the outcome is stated as unknown.
+ */
+function signOffNotice({ err, findings, fresh, fileId }) {
+  const file = fresh?.find((f) => f.id === fileId) ?? null;
+  const refused = err && err.status >= 400 && err.status < 500;
+  if (!err) return fresh ? null : { tone: 'warn', text: 'Signed off. The EDD files could not be read again; reload the page to see the file.' };
+  if (refused && err.code === 'edd_already_completed') {
+    return { tone: 'bad', text: 'Not signed off: the file was already signed off, so your findings were not saved.', kept: findings };
+  }
+  if (refused) return { tone: 'bad', text: `Not signed off: ${sentence(err.message)} Your findings are kept; you can try again.` };
+  // No answer, or a server error: the sign-off may or may not have been recorded.
+  if (!fresh) {
+    return { tone: 'bad', text: `Could not confirm whether the file was signed off: ${sentence(err.message)} Reload the page to see the file before acting again.`, kept: findings };
+  }
+  if (file?.completed_at && file.findings === findings) return { tone: 'good', text: 'Signed off. The answer was lost, but the file shows your sign-off.' };
+  if (file?.completed_at) return { tone: 'bad', text: 'Not signed off by you: the file was signed off by someone else first, so your findings were not saved.', kept: findings };
+  return { tone: 'bad', text: `Not signed off: ${sentence(err.message)} The file is still open; your findings are kept, so you can try again.` };
+}
+
+const NOTICE_TONE = { good: 'text-emerald-700', warn: 'text-amber-700', bad: 'text-rose-700' };
+
+/** The result of a sign-off attempt; shown even after the form goes away. */
+function SignOffNotice({ notice }) {
+  if (!notice) return null;
+  return (
+    <div className={`mt-3 text-sm ${NOTICE_TONE[notice.tone]}`} role={notice.tone === 'good' ? 'status' : 'alert'}>
+      <p>{notice.text}</p>
+      {notice.kept && (
+        <p className="mt-1 whitespace-pre-wrap text-xs text-ink-muted">Your findings, to copy: {notice.kept}</p>
+      )}
+    </div>
+  );
+}
+
 /** One open EDD file's sign-off form, for the bank BSA officer only. */
-function SignOff({ file, entityId, onSaved }) {
+function SignOff({ file, entityId, onResult }) {
   const [findings, setFindings] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
-    setError('');
+    onResult(null, null);
+    let err = null;
     try {
       await approveEdd(file.id, findings);
-      setFindings('');
-    } catch (err) {
-      setError(err.message);
+    } catch (caught) {
+      err = caught;
     }
     // Read again either way, so the file shows what the core recorded.
     const fresh = await fetchEddFiles(entityId).catch(() => null);
-    if (fresh) onSaved(fresh);
-    else setError((m) => `${m ? `${m} ` : ''}The EDD files could not be read again; reload the page before acting again.`);
+    const notice = signOffNotice({ err, findings, fresh, fileId: file.id });
+    if (!err) setFindings('');
+    onResult(fresh, notice);
     setBusy(false);
   }
   return (
@@ -161,11 +209,6 @@ function SignOff({ file, entityId, onSaved }) {
         required
         className="w-full rounded-lg border border-line px-3 py-2 text-sm"
       />
-      {error && (
-        <p className="text-sm text-rose-700" role="alert">
-          Not signed off: {error.replace(/\.?$/, ".")} Your findings are kept. Check the file above, then try again if it is still open.
-        </p>
-      )}
       <button type="submit" disabled={busy || !findings.trim()} className={buttonClass.primary}>
         {busy ? 'Saving…' : 'Approve the EDD file'}
       </button>
@@ -177,6 +220,7 @@ function SignOff({ file, entityId, onSaved }) {
 export function EddPanel({ edd, entityId }) {
   const { can, whoIs } = useSession();
   const [files, setFiles] = useState(edd);
+  const [notices, setNotices] = useState({});
   if (files === null) {
     return (
       <Panel title="Enhanced due diligence (EDD)">
@@ -209,8 +253,18 @@ export function EddPanel({ edd, entityId }) {
               )}
               {f.findings && <Field label="Findings" value={f.findings} />}
             </dl>
+            <SignOffNotice notice={notices[f.id]} />
             {!f.completed_at && (can('edd.approve')
-              ? <SignOff file={f} entityId={entityId} onSaved={setFiles} />
+              ? (
+                <SignOff
+                  file={f}
+                  entityId={entityId}
+                  onResult={(fresh, notice) => {
+                    if (fresh) setFiles(fresh);
+                    setNotices((n) => ({ ...n, [f.id]: notice }));
+                  }}
+                />
+              )
               : <p className="mt-3 text-xs text-ink-muted">Waiting for the bank&rsquo;s BSA officer to sign it off in the console.</p>)}
           </li>
         ))}
