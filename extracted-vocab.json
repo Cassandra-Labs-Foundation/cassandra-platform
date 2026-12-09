@@ -1,8 +1,8 @@
 {
   "meta": {
     "parser_version": "0.1.0",
-    "parsed_at": "2026-12-09T00:58:00+00:00",
-    "repo": "console-gaps"
+    "parsed_at": "2026-12-09T15:38:01+00:00",
+    "repo": "cassandra-platform"
   },
   "stats": {
     "policies_scanned": 26,
