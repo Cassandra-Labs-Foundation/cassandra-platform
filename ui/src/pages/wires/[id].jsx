@@ -69,7 +69,7 @@ export default function WireDetail() {
             </dl>
           </Panel>
           {wire.limit_exception && (
-            <Panel title="Held over the daily limit" meta={heldReason(wire)}>
+            <Panel title={wire.status === 'in_review' ? 'Held over the daily limit' : 'Daily-limit exception (record)'} meta={heldReason(wire)}>
               <div className="space-y-4 px-5 py-4">
                 <LimitException wire={wire} />
                 <WireActions wire={wire} onDone={load} />

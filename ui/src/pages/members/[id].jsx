@@ -288,7 +288,7 @@ export default function CustomerRecord() {
             tabs={[
               { id: 'overview', label: 'Overview' },
               { id: 'accounts', label: 'Accounts', count: profile.accountsError ? '—' : profile.accounts.length },
-              { id: 'activity', label: 'Activity', count: transfers.length + (profile.wires?.length ?? 0) },
+              { id: 'activity', label: 'Activity', count: profile.wiresError || profile.wiresTruncated ? `${transfers.length + (profile.wires?.length ?? 0)}+` : transfers.length + (profile.wires?.length ?? 0) },
             ]}
             value={view}
             onChange={setView}
@@ -418,7 +418,7 @@ export default function CustomerRecord() {
           {view === 'activity' && (
             <Panel
               title="Wires"
-              meta={profile.wiresError && profile.wires.length === 0 ? 'Could not be read' : `${profile.wiresError || profile.wiresTruncated ? 'At least ' : ''}${profile.wires.length} ${profile.wires.length === 1 ? 'wire' : 'wires'} · ${formatCents(profile.wires.filter((w) => w.status === 'completed').reduce((t, w) => t + Number(w.amount_cents || 0), 0))} prepared in completed wires (a partial settlement can move less)`}
+              meta={profile.wiresError && profile.wires.length === 0 ? 'Could not be read' : `${profile.wiresError || profile.wiresTruncated ? 'At least ' : ''}${profile.wires.length} ${profile.wires.length === 1 ? 'wire' : 'wires'} · ${profile.wiresError || profile.wiresTruncated ? 'at least ' : ''}${formatCents(profile.wires.filter((w) => w.status === 'completed').reduce((t, w) => t + Number(w.amount_cents || 0), 0))} prepared in completed wires (a partial settlement can move less)`}
             >
               {profile.wiresError && (
                 <p className="px-5 py-4 text-sm text-rose-700" role="alert">Could not read every account&rsquo;s wires: {profile.wiresError}</p>

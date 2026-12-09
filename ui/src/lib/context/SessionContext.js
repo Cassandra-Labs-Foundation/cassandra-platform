@@ -30,8 +30,17 @@ export function SessionProvider({ children }) {
       if (window.location.pathname === '/login') return;
       window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`);
     };
-    const onShow = (e) => { if (e.persisted) window.location.reload(); };
+    // A page restored whole from the back-forward cache is hidden at once, then
+    // reloaded, so its old content is never shown.
+    const onShow = (e) => {
+      if (!e.persisted) return;
+      document.documentElement.style.visibility = 'hidden';
+      window.location.reload();
+    };
+    const onHide = () => { document.documentElement.style.visibility = 'hidden'; };
     window.addEventListener('pageshow', onShow);
+    // Hidden on the way out too, so a cached copy is stored blank.
+    window.addEventListener('pagehide', onHide);
     fetch('/api/auth/me', { cache: 'no-store' })
       .then((r) => {
         if (r.status === 401) { toLogin(); return null; }
@@ -45,7 +54,7 @@ export function SessionProvider({ children }) {
         setDirectory(me.directory ?? []);
       })
       .catch(() => { if (!cancelled) setCheck('error'); });
-    return () => { cancelled = true; window.removeEventListener('pageshow', onShow); };
+    return () => { cancelled = true; window.removeEventListener('pageshow', onShow); window.removeEventListener('pagehide', onHide); };
   }, []);
 
   // Teller drawer state

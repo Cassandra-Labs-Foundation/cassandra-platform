@@ -566,7 +566,14 @@ function accountTable() {
   // A failed or partial walk must not poison later calls: drop it from the
   // cache so the next caller reads again.
   acctTablePromise.then(
-    (t) => { if (t.entitiesFailed || t.incomplete) acctTablePromise = null; },
+    (t) => {
+      if (t.entitiesFailed || t.incomplete) {
+        acctTablePromise = null;
+        // The book cache would hand the same cut-off list back for a minute.
+        bookCache.delete("accounts");
+        bookCache.delete("entities");
+      }
+    },
     () => { acctTablePromise = null; },
   );
   return acctTablePromise;

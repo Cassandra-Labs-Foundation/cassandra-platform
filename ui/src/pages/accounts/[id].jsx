@@ -157,6 +157,10 @@ export default function AccountDetail() {
                 {profile.holder.name}
                 <span className="ml-2 font-mono text-xs text-slate-400">{profile.holder.id}</span>
               </Link>
+            ) : profile.holderUnknown ? (
+              <p className="text-sm text-rose-700" role="alert">
+                Could not load this account&rsquo;s {terms.customer}. Reload to try again.
+              </p>
             ) : (
               <p className="text-sm text-slate-500">
                 No {terms.customer} is linked to this account — its <code>entity_id</code> is null in the
