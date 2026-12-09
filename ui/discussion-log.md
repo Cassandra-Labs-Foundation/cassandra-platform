@@ -429,3 +429,17 @@ Records export (K7) stays hidden until G14.
 - Measured on the live site: each visit fetched the 1.26 MB manifest, the heartbeat (232 KB) and the aggregates afresh. The core takes about 0.6 to 1.4 s for each call, so the overview took about 1.7 s, and a policy page took 1.2 s more, because it fetched all three again.
 - Fix (`ui/src/lib/useDashboard.js`): keep the last result in memory, and the heartbeat and aggregates in sessionStorage. A page with a kept copy shows it at once and refreshes behind it, with the note "Showing figures from HH:MM, updating…" (`components/compliance/RefreshNote.jsx`). A failed refresh over kept figures says which time they are from. Checked locally against the live core (production build): policy click 1.2 s to 58 ms; back to the overview 0.3 s; no console errors. A first visit still waits on the core.
 - Open: the aggregates query (`compliance/dashboard/data`, about 1 s) and the heartbeat are slow in the core itself. Speeding them up is core work and needs a manual edge-function deploy.
+- Pushed 6901105 on 2026-12-09 without the independent pre-push check (user: "push directly"). Live, signed in as the bank BSA test seat: a policy opens in 48 ms with the refresh note; the first overview load takes 2.3 s; no console errors.
+
+## 2026-12-09: shared admin login
+
+- The user asked for one login for admin purposes (for Lorenzo and Steff). There is no admin seat, so it uses the broadest one: `admin@cassandralabs.org`, "Console admin", seat `bank_bsa` (cu_admin + bsa_officer), with its own core token. It is a shared login, so the core records its actions as "Console admin", not as a named person.
+- The password is in `~/Documents/cassandra-console-admin-login.txt` on Lorenzo's Mac (mode 600), never in chat or Git. Move it to a password manager and delete the file.
+- The roster lives in `cassandra-platform-wt/console-gaps/ui/.env.local`. `CONSOLE_STAFF` was updated on Vercel (Production and Preview, `vercel env update`, user-approved), then production was redeployed. Checked live: admin@ signs in and Compliance Monitoring loads.
+
+## 2026-12-09: the console opens without a sign-in
+
+- The user asked for a simpler demo login, then decided: "drop the login". The admin login's password had been changed to a short demo one (local roster and Vercel, redeployed) just before.
+- Now sign-in is off unless `CONSOLE_SIGN_IN=required` (`ui/src/lib/signInMode.js`). The middleware lets everything through; `/api/auth/me` returns a "Demo viewer" with no staff actions; the rail shows "Sign in" instead of "Sign out". The staff write routes (`/api/staff/*`) still need a session, so held-wire actions work only after signing in.
+- Checked locally (production build): home, Business banking, Compliance Monitoring, Approvals and Admin open with no sign-in; a staff write without a session gets 401.
+- The TFE console walk (`core/verifier/scenarios/console_walk.cjs`) checks that an anonymous browser is sent to sign-in. That check now fails unless the deployment sets `CONSOLE_SIGN_IN=required`.

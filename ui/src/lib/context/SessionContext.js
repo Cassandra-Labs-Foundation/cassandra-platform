@@ -51,7 +51,7 @@ export function SessionProvider({ children }) {
       .then((me) => {
         if (cancelled || !me) return;
         setCheck('ok');
-        setUser({ name: me.name, role: me.seatLabel, org: me.org, email: me.email, seat: me.seat, can: me.can ?? [] });
+        setUser({ name: me.name, role: me.seatLabel, org: me.org, email: me.email, seat: me.seat, can: me.can ?? [], guest: !!me.guest });
         setDirectory(me.directory ?? []);
       })
       .catch(() => { if (!cancelled) setCheck('error'); });
