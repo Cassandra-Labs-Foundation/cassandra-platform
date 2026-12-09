@@ -1021,3 +1021,15 @@ Known, pre-existing, follow-up (Lorenzo, 2026-12-09):
 - `submitWire` swallows an `openApproval` failure after the hold is placed.
 - The `created_at` list cursor can skip rows that tie on the timestamp.
 - A ledger-write failure leaves a wire `pending_approval` with no retry.
+
+## 2026-12-09 — Cedar Health due diligence in the core (scenario 2)
+
+Asked by Lorenzo ("let's do the EDD file and the risk rating with its reasons … and as many of the Cedar Health missing core things"). Built in the worktree `cassandra-platform-wt/console-gaps`, commits 4b0ad9e..7e86f04, not yet pushed at the time of writing.
+
+- `GET /entities/{id}` returns `ownership_chain` and `ownership_complete` for a business or trust (`api/beneficial_owners.ts`). Shares multiply through each layer and add across paths; a company with owners recorded is looked through; a trust stays as itself (its trustee is not modelled yet, G4); a company under 25% with no owners stops the trace with its reason; a company at 25% or more with no owners makes the chain incomplete.
+- `POST /accounts` answers 409 `ownership_incomplete` while the chain is incomplete.
+- EDD category `complex_ownership` (bank BSA officer sign-off), and `GET /bsa/edd?entity_ref=`.
+- CDD profile stores `reasons`, `expected_activity`, `source_of_funds`; `GET /records/cdd-profiles?entity_id=`.
+- Migration `20261209000100_cdd_reasons_edd_complex_ownership.sql` applied to the demo core by psql transaction (same route as 2026-12-08, because `db push` refuses on remote-only versions). Edge function deployed with Lorenzo's OK; the downloaded source matched b0d4ad4 (48 files).
+- Assumes the recommended answers to the open decisions Q4 (25% threshold, multiply through layers) and Q5 (layered ownership is its own EDD category). Not built, each waiting on a decision: trustee and control person (Q3), ownership documents and certification (Q6), bank approval of account openings (Q2).
+- Live scenario run on the demo core: Cedar Health 17 of 22 checks (was 10 of 23), all four scenarios 62 of 106 (was 53 of 107), no stand-ins left in scenario 2.

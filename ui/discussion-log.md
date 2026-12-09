@@ -443,3 +443,10 @@ Records export (K7) stays hidden until G14.
 - Now sign-in is off unless `CONSOLE_SIGN_IN=required` (`ui/src/lib/signInMode.js`). The middleware lets everything through; `/api/auth/me` returns a "Demo viewer" with no staff actions; the rail shows "Sign in" instead of "Sign out". The staff write routes (`/api/staff/*`) still need a session, so held-wire actions work only after signing in.
 - Checked locally (production build): home, Business banking, Compliance Monitoring, Approvals and Admin open with no sign-in; a staff write without a session gets 401.
 - The TFE console walk (`core/verifier/scenarios/console_walk.cjs`) checks that an anonymous browser is sent to sign-in. That check now fails unless the deployment sets `CONSOLE_SIGN_IN=required`.
+
+## 2026-12-09 — Due diligence on the client record (Cedar Health)
+
+- The client record's Overview shows the ownership traced through every layer, the risk rating with its reasons, expected activity and source of funds, and the client's EDD files (`components/members/DiligenceParts.jsx`). A failed read says it failed; it is never shown as "none on file".
+- The bank BSA officer seat (`edd.approve` in `lib/seats.js`) signs off an EDD file from the record through `pages/api/staff/edd-approval.js`, with the officer's own core token and roster name. Other seats see who must sign it off.
+- The console walk now checks the officer's sign-off end to end and that the TFE analyst is not offered it. Its anonymous-browser check was changed for the no-sign-in demo mode: staff action routes must answer 401 without a session, and an anonymous record view must show "Demo viewer".
+- Walk against a local production build reading the live demo core: 31 of 51 (was 25). Not yet on Vercel at the time of writing (needs the push).
