@@ -124,19 +124,26 @@ export function WireActions({ wire, onDone }) {
   // A failed save may still have recorded something (the core records the
   // decision before it moves the wire), so a failure reloads the wire and the
   // message stays above whatever the reloaded state shows next.
-  const [failure, setFailure] = useState('');
+  // `reloaded` false: the follow-up read failed too, so what the core recorded
+  // is unknown and no action built on the old state is offered.
+  const [failure, setFailure] = useState(null); // { message, reloaded }
   const failed = async (message) => {
-    setFailure(message);
-    await onDone?.();
+    const reloaded = (await onDone?.()) !== false;
+    setFailure({ message, reloaded });
   };
   return (
     <>
       {failure && (
         <p className="mb-2 text-sm text-rose-700" role="alert">
-          Could not save: {failure.replace(/[.\s]*$/, '.')} The wire was reloaded to show what the core recorded.
+          Could not save: {failure.message.replace(/[.\s]*$/, '.')}{' '}
+          {failure.reloaded
+            ? 'The wire was reloaded to show what the core recorded.'
+            : 'The wire could not be reloaded either, so what the core recorded is unknown. Reload the page before acting again.'}
         </p>
       )}
-      <WireActionsBody wire={wire} onDone={async () => { setFailure(''); await onDone?.(); }} onFailed={failed} />
+      {failure && !failure.reloaded ? null : (
+        <WireActionsBody wire={wire} onDone={async () => { setFailure(null); return onDone?.(); }} onFailed={failed} />
+      )}
     </>
   );
 }

@@ -172,8 +172,9 @@ function HeldWires() {
         <span className="text-sm text-slate-500">{rows ? `${partial ? 'At least ' : ''}${rows.length} waiting` : '…'}</span>
       </div>
       <p className="text-sm text-slate-500 mb-4">
-        A TFE analyst recommends release or decline, then the bank decides. An approved wire moves on to the
-        client&rsquo;s second approver; one the console shows as approved but never sent stays listed here.
+        A TFE analyst recommends release or decline, then the bank decides. An approved wire goes back through the
+        payment checks, which can still stop it, and then to the client&rsquo;s second approver; one the console shows
+        as approved but never sent stays listed here.
       </p>
       {partial && <div className="mb-3 bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800" role="alert">{partial}</div>}
       {error ? (

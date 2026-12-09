@@ -21,17 +21,20 @@ export default function WireDetail() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    if (!id) return;
+    if (!id) return false;
     try {
       const w = await fetchWire(id);
       setWire(w);
+      setError('');
       if (w.account_id) {
         const p = await fetchAccountProfile(w.account_id).catch(() => undefined);
         setHolder(p === undefined || p.holderUnknown ? undefined : (p.holder ?? null));
       }
       setHolderRead(true);
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     }
   }, [id]);
 
