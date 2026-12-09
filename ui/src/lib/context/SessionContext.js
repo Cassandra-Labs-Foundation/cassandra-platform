@@ -19,6 +19,7 @@ export function SessionProvider({ children }) {
   // after sign-out can serve a page from history past the middleware, and the
   // shell must not flash before the redirect to sign-in.
   const [check, setCheck] = useState('checking'); // checking | ok | error
+  const [signOutError, setSignOutError] = useState('');
   const router = useRouter();
   const open = router.pathname === '/login';
   useEffect(() => {
@@ -80,9 +81,13 @@ export function SessionProvider({ children }) {
     /** The person behind a core token id, or null. */
     whoIs: (tokenId) => directory.find((d) => d.token_id === tokenId) ?? null,
     can: (action) => (user.can ?? []).includes(action),
+    // Only leaves once the server has cleared the session; otherwise says so
+    // and keeps the person here to retry, instead of silently staying signed in.
     signOut: async () => {
-      await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-      window.location.replace('/login');
+      setSignOutError('');
+      const ok = await fetch('/api/auth/logout', { method: 'POST' }).then((r) => r.ok, () => false);
+      if (ok) window.location.replace('/login');
+      else setSignOutError('Sign out failed, so you are still signed in. Check your connection and try again.');
     },
     
     // Teller drawer context
@@ -121,6 +126,13 @@ export function SessionProvider({ children }) {
 
   return (
     <SessionContext.Provider value={value}>
+      {signOutError && (
+        <div className="fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 shadow" role="alert">
+          {signOutError}{' '}
+          <button type="button" className="ml-2 underline" onClick={() => value.signOut()}>Try again</button>
+          <button type="button" className="ml-2 underline" onClick={() => setSignOutError('')}>Dismiss</button>
+        </div>
+      )}
       {open || check === 'ok' ? children : check === 'error' ? (
         <p className="p-8 text-sm text-slate-700" role="alert">
           Could not check your sign-in. <a href="" className="underline">Reload the page</a> to try again.
