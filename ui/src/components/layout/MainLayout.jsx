@@ -227,7 +227,7 @@ export default function MainLayout({ children, eyebrow, title, subtitle, actions
           <span
             className="grid place-items-center shrink-0 w-7.5 h-7.5 rounded-full bg-[#dbe6ff] text-ink text-xs font-bold ring-2 ring-white/10"
             title={`${user.name} · ${user.role}`}
-            aria-label={`Signed in as ${user.name}, ${user.role}`}
+            aria-label={user.guest ? `${user.name}, ${user.role}` : `Signed in as ${user.name}, ${user.role}`}
             role="img"
           >
             {initials(user.name)}
@@ -236,6 +236,14 @@ export default function MainLayout({ children, eyebrow, title, subtitle, actions
             <span className="block text-[13px] font-semibold text-white truncate" data-testid="signed-in-name">{user.name}</span>
             <span className="block text-xs text-[#a9b8cf] truncate">{user.role}</span>
           </span>
+          {user.guest ? (
+          <a
+            href="/login"
+            className="block shrink-0 rounded-md px-1.5 md:px-2 py-1 text-[11px] md:text-xs font-medium text-[#a9b8cf] hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          >
+            Sign in
+          </a>
+          ) : (
           <button
             type="button"
             onClick={signOut}
@@ -243,6 +251,7 @@ export default function MainLayout({ children, eyebrow, title, subtitle, actions
           >
             Sign out
           </button>
+          )}
         </div>
       </aside>
 

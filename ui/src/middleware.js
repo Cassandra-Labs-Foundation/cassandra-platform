@@ -11,12 +11,15 @@
 
 import { NextResponse } from 'next/server';
 import { readSession, rosterEmails, SESSION_COOKIE } from './lib/staffSession';
+import { signInRequired } from './lib/signInMode';
 
 const OPEN = ['/login', '/api/auth/login'];
 
 export async function middleware(req) {
   const { pathname, search } = req.nextUrl;
   if (OPEN.includes(pathname)) return NextResponse.next();
+  // Demo mode (lib/signInMode): open to all; staff routes still check a session.
+  if (!signInRequired()) return NextResponse.next();
 
   let email = null;
   try {

@@ -49326,7 +49326,7 @@
   },
   "compliance/dashboard/[policy].jsx": {
    "file": "ui/src/pages/compliance/dashboard/[policy].jsx",
-   "lines": 405,
+   "lines": 409,
    "about": "Compliance monitoring — one policy. Two views behind one route: /compliance/dashboard/<slug>         the policy's control list + its operational clocks (BSA alert triage, CTR filings, dual-control queue) /compliance/dashboard/<slug>?c=<id>   one control's audit surface: spec, test verdicts, heartbeat, and the raw event stream (ControlStream) Ported from the standalone dashboard's policy + control views. `?c=` matches a control by its short id OR its full uid, so a deep link from the Approvals queue (which links by short id) lands on the control, not the policy list.",
    "ops": [
     "GET /compliance/dashboard"
@@ -49334,7 +49334,7 @@
   },
   "compliance/dashboard/index.jsx": {
    "file": "ui/src/pages/compliance/dashboard/index.jsx",
-   "lines": 410,
+   "lines": 414,
    "about": "Compliance monitoring — the overview. Every control in the catalogue has a heartbeat; this page sums them into one pulse, a coverage count (live / silent / never), ledger + delivery health, a card per policy that drills into that policy's control list, and the newest events across all controls. Data via the UI's core proxy + the static manifest (see lib/useDashboard). Design direction: .impeccable/surfaces/ui-src-pages-compliance-dashboard-index-jsx.md",
    "ops": []
   },

@@ -9,7 +9,13 @@ the zero-config fit; any Node host works too.
 
 ## Posture
 
-**Staff sign-in, since 2026-12-08.** Every page and every API route needs a
+**Open for demos, since 2026-12-09.** While the core holds only synthetic
+data, nobody has to sign in: every page opens as a "Demo viewer" who can read
+everything and take no staff action (`src/lib/signInMode.js`). Anyone who signs
+in can still act. Set `CONSOLE_SIGN_IN=required` on the host to close it again,
+and the following applies.
+
+**Staff sign-in, since 2026-12-08 (with `CONSOLE_SIGN_IN=required`).** Every page and every API route needs a
 signed-in person (`src/middleware.js`); an anonymous browser gets the sign-in
 page or a 401. Each person has a seat (TFE analyst, TFE compliance, bank
 reviewer, bank BSA officer, `src/lib/seats.js`) and their own core API token,
