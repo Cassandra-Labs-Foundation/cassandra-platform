@@ -1006,3 +1006,18 @@ framework v0.6 PAY-3. Built spec-first in the worktree `cassandra-platform-wt/tf
   twice with Lorenzo's OK. Console work is in `ui/discussion-log.md`. Live: full scenario run plus the console
   walk against a local production build (localhost:3104) passed all 18 K checks; console 52 checks / 27 pass,
   0 console-only gaps left. Built in worktree `cassandra-platform-wt/console-gaps`; not committed or pushed.
+
+## 2026-12-09: limit-exception decision is single-run; pushed with a known pre-existing gap
+
+`postWireLimitExceptionDecision` now takes the wire's conditional move out of `in_review` as its lock. A concurrent
+request finishing the same decision gets `409 already_decided`. A payment-gate error leaves the wire in
+`pending_approval` rather than putting it back on hold. The recommendation and decision schemas require their choice
+field.
+
+The change is deployed to the demo core (jynsipdvrgqdkeqrlzcv) with Lorenzo's OK. The deployed source matches 1ed5544
+(47 files compared). Two simultaneous approvals gave one 200 and one 409, with one ledger transaction.
+
+Known, pre-existing, follow-up (Lorenzo, 2026-12-09):
+- `submitWire` swallows an `openApproval` failure after the hold is placed.
+- The `created_at` list cursor can skip rows that tie on the timestamp.
+- A ledger-write failure leaves a wire `pending_approval` with no retry.

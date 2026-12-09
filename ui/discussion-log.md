@@ -391,3 +391,32 @@ empty or "not linked" state (Approvals stalled read, account table truncation, c
 Business search headline). The decision journey was not replayed in round 5 because no held wire existed. Not pushed.
 Evidence: scratchpad prepush-* run folders (private, not in Git). Pre-existing core gap found: a wire whose ledger
 write fails stays pending_approval and nothing retries it (the reconciler only sweeps rows with a Blnk reference).
+
+## 2026-12-09: pre-push review rounds 6 to 15, pushed with one exception
+
+Ten more independent Codex verifier rounds ran against clean local builds of each candidate on the demo core. Every
+round, the live decline journey passed (TFE analyst recommends, bank declines, the decision survives a reload).
+Fixed between rounds:
+- Approvals links wire ids to the wire page and qualifies partial counts.
+- Partial or failed reads are labelled as such: account table, holders, client Activity, Business search and its
+  footer count.
+- Sign-in gate shows "Checking your sign-in…" and protects Back after sign-out. A failed sign-out says so and
+  offers Try again.
+- A failed save, or a save whose reload fails, says the screen may be out of date and offers no form until reload.
+- Two core changes, each redeployed to the demo core with Lorenzo's OK and tested live with two simultaneous bank
+  approvals (one 200, one 409, a single ledger transaction):
+  - The bank decision takes the wire's move out of review as its lock.
+  - A gate error no longer puts the wire back on hold.
+- The recommendation and decision request schemas mark the choice as required.
+- `docs/architecture/model.json` was reviewed for the held-over-limit behaviour.
+- The narrow header search hint reads "Search".
+
+Round 15 (candidate 1ed5544) was still FAIL on one Major that predates this work: `submitWire` logs and swallows a
+failure to open the client's approval record, so the wire reads "submitted" with nothing to approve. The bank
+approval path added here now reaches that code too. Lorenzo decided on 2026-12-09 to push and fix it as a
+follow-up, together with:
+- the tie-unsafe `created_at` list cursor (7 list endpoints, including GET /wire-transfers);
+- the "contact engineering" wording, which a colleague can briefly see during an in-flight approval;
+- the pre-existing gap that a wire whose ledger write fails is never retried.
+
+Records export (K7) stays hidden until G14.
