@@ -10,10 +10,10 @@ A check marked *stand-in* passed only because the test substituted something the
 
 | Scenario | Run at (UTC) | Checks | pass | of which stand-in | gap | blocked | error | Steps fully passing |
 |---|---|---|---|---|---|---|---|---|
-| s1: Bright Labs opens an account, takes its round and pays a new vendor | 2026-12-09 18:11 | 50 | 31 | 4 | 19 | 0 | 0 | 12/24 |
-| s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens | 2026-12-09 18:11 | 22 | 17 | 0 | 5 | 0 | 0 | 5/9 |
-| s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it | 2026-12-09 18:11 | 15 | 5 | 2 | 10 | 0 | 0 | 1/9 |
-| s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE | 2026-12-09 18:12 | 19 | 9 | 0 | 10 | 0 | 0 | 1/6 |
+| s1: Bright Labs opens an account, takes its round and pays a new vendor | 2026-12-09 18:50 | 50 | 31 | 4 | 19 | 0 | 0 | 12/24 |
+| s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens | 2026-12-09 18:50 | 22 | 17 | 0 | 5 | 0 | 0 | 5/9 |
+| s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it | 2026-12-09 18:50 | 15 | 5 | 2 | 10 | 0 | 0 | 1/9 |
+| s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE | 2026-12-09 18:50 | 19 | 9 | 0 | 10 | 0 | 0 | 1/6 |
 | **all** | | **106** | **62** | **6** | **44** | **0** | **0** | |
 
 ## s1: Bright Labs opens an account, takes its round and pays a new vendor
