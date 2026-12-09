@@ -146,7 +146,9 @@ export function CoverageCard({ summary, entityType }) {
 export function TabRow({ label, tabs, value, onChange }) {
   const refs = React.useRef({});
   const move = (e) => {
-    const i = tabs.findIndex((t) => t.id === value);
+    // With nothing in this row selected, move from the tab that has focus.
+    const sel = tabs.findIndex((t) => t.id === value);
+    const i = sel >= 0 ? sel : Math.max(0, tabs.findIndex((t) => refs.current[t.id] === document.activeElement));
     let n = null;
     if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
     else if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
@@ -159,13 +161,13 @@ export function TabRow({ label, tabs, value, onChange }) {
   };
   return (
     <div className="flex max-w-full flex-wrap gap-1" role="tablist" aria-label={label} onKeyDown={move}>
-      {tabs.map((t) => (
+      {tabs.map((t, i) => (
         <button
           key={t.id}
           ref={(el) => { refs.current[t.id] = el; }}
           role="tab"
           aria-selected={value === t.id}
-          tabIndex={value === t.id ? 0 : -1}
+          tabIndex={value === t.id || (i === 0 && !tabs.some((x) => x.id === value)) ? 0 : -1}
           onClick={() => onChange(t.id)}
           className={`min-h-9 rounded-lg px-3 py-1.5 text-sm font-medium ${value === t.id ? 'bg-[#edf3ff] text-ink' : 'text-ink-muted hover:bg-canvas hover:text-ink'}`}
         >

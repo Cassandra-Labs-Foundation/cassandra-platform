@@ -14,7 +14,7 @@
 // accepts 5300s only through CUOnline, and the FFIEC takes Call Reports through
 // its Central Data Repository. pdf-lib is imported on demand.
 import { FORM_5300 } from './ncua5300Form';
-import { fieldKind, formatValue, isTextCode, lineLabel, noteQuarters, readKeyed } from './filingFields';
+import { boxSources, describeSources, fieldKind, formatValue, isTextCode, lineLabel, noteQuarters, readKeyed } from './filingFields';
 
 export { isTextCode };
 
@@ -65,6 +65,8 @@ export async function buildFilingPdfBytes({
   // A live figure is money or a count; a keyed one is read by its box's kind,
   // the same rule the page counts with. An entry that does not read is printed
   // as needing a fix, never dropped.
+  // Every filled figure names its source, so the PDF holds up printed in black.
+  const markOf = (code, v) => (v.invalid ? '' : v.byRule ? ' (by rule)' : v.live ? ' (core)' : ' (keyed)');
   const shown = (code, v) => (v.invalid ? `NOT VALID: ${v.raw}` : formatValue(fieldKind(form, code), v.value));
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
 
@@ -150,10 +152,14 @@ export async function buildFilingPdfBytes({
 
   const valueFor = (code) => {
     if (!code) return null;
-    if (code in sourcedByCode) return { value: sourcedByCode[code], live: true };
+    if (code in sourcedByCode) {
+      return form.zeroByRule?.has(code)
+        ? { value: sourcedByCode[code], live: false, byRule: true }
+        : { value: sourcedByCode[code], live: true };
+    }
     const r = readKeyed(fieldKind(form, code), keyed[code]);
     if (!r) return null;
-    return r.invalid ? { invalid: true, raw: String(keyed[code]).slice(0, 40), live: false } : { value: r.value, live: false };
+    return r.invalid ? { invalid: true, raw: Array.from(String(keyed[code])).slice(0, 40).join(""), live: false } : { value: r.value, live: false };
   };
 
   const ctx = { sourcedByCode, keyed };
@@ -188,12 +194,13 @@ export async function buildFilingPdfBytes({
   const fr = formReadiness(ctx);
   for (const ln of wrap(
     `${form.edition}. ${fr.total} ${form.scheduleNoun.toLowerCase()} · ${fr.applicable} ${form.appliesTo} · `
-    + `${fr.withData} with data · `
-    + (fr.conditional ? `${fr.conditional} depend on the bank.` : `${fr.notRequired} not required.`),
+    + `${fr.withData} with data (filled boxes: ${describeSources(boxSources(form, ctx))}) · `
+    + [fr.conditional ? `${fr.conditional} ${fr.conditional === 1 ? 'depends' : 'depend'} on ${form.conditionalOn ?? 'the bank'}` : '', fr.notRequired || !fr.conditional ? `${fr.notRequired} not required` : ''].filter(Boolean).join(' · ') + '.',
     font, 9, RIGHT - ML,
   )) { draw(ln, ML, 9, font, muted); down(12); }
   for (const ln of wrap(
-    'A cell the core sources shows a live figure; a cell the preparer keyed shows that; every other cell is blank — unknown, not zero.'
+    'Each filled figure is marked "(core)" if read from the core (in green on a single-amount line) or "(keyed)" if the preparer keyed it; keyed text may differ from what was typed (spacing collapsed; a letter these fonts lack prints plainer or as ?), so check it on the console page; an entry that was not accepted prints as NOT VALID with its first 40 characters; a box with no figure prints a dash or its code alone — unknown, not zero.'
+    + (sourcedAt && form.zeroRule ? ` A figure marked "(by rule)" is not read from the core. ${form.zeroRule.replace(/ Not read from the core\.$/, '')}` : '')
     + (sourcedAt ? ` Core figures read ${new Date(sourcedAt).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : ' No core figures are included.')
     + (form.amountsNote ? ` ${form.amountsNote}` : ''),
     font, 8.5, RIGHT - ML,
@@ -215,6 +222,11 @@ export async function buildFilingPdfBytes({
     const titleW = RIGHT - ML - widthOf(meta.label, bold, 9) - 16;
     for (const ln of wrap(titleStr, bold, 13, titleW)) { draw(ln, ML, 13, bold, ink); down(15); }
     for (const ln of wrap(`When: ${sched.when}`, font, 8.5, RIGHT - ML)) { draw(ln, ML, 8.5, font, muted); down(11); }
+    // A schedule whose applicability turns on the preparer's figures (5300 H
+    // and I) prints the decision the page shows, not just the rule.
+    if (st.gate) {
+      for (const ln of wrap(`Applicability: ${st.gate.title}. ${st.gate.body}`, bold, 8.5, RIGHT - ML)) { draw(ln, ML, 8.5, bold, ink); down(11); }
+    }
     line(ML, RIGHT, y + 2, hair, 0.75);
     down(12);
   };
@@ -227,7 +239,7 @@ export async function buildFilingPdfBytes({
     const labelFont = isTotal ? bold : font;
     const maxLabelW = AMT_X - indent - 92;
     const labelLines = wrap(lineLabel(ln), labelFont, 9.5, maxLabelW);
-    const valueStr = code && v ? shown(code, v) : null;
+    const valueStr = code && v ? `${shown(code, v)}${markOf(code, v)}` : null;
     const valueColor = v?.invalid ? amberInk : v?.live ? green : ink;
     // A value too long for the amount column (a narrative, a long name) is
     // printed in full below the label, wrapped, instead of being cut off.
@@ -271,7 +283,7 @@ export async function buildFilingPdfBytes({
       if (!code) return;
       const v = valueFor(code);
       const col = columns[i] ? `${columns[i]}:` : '';
-      tokens.push(v ? `${col}${code}=${shown(code, v)}` : `${col}${code}`);
+      tokens.push(v ? `${col}${code}=${shown(code, v)}${markOf(code, v)}` : `${col}${code}`);
     });
     const tokenLines = tokens.length ? wrap(tokens.join('   '), mono, 7, RIGHT - (indent + 12)) : [];
     // The label and every one of its codes go on one page: a row is never

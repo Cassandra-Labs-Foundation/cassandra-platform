@@ -152,6 +152,8 @@ export function codesOf(sections) {
 //     So while any retirement balance exists, the savings and time-deposit
 //     split (Memorandum item 2) is left for a person to key rather than filed
 //     short.
+// Codes set to zero by the first decision, not read from any account.
+const ZERO_BY_RULE = new Set(['RCON2202', 'RCON2520', 'RCON2203', 'RCON2530', 'RCONB551', 'RCONB552', 'RCON2213', 'RCON2236', 'RCON2216', 'RCON2377']);
 const TRANSACTION = new Set(['checking', 'share_draft']);
 const RETIREMENT = new Set(['ira', 'keogh']);
 const PRODUCT = { share: 'savings', share_certificate: 'certificate', share_draft: 'checking' };
@@ -197,7 +199,7 @@ export function computeSourced({ accounts = [] } = {}) {
     // balances would be filed as if they were that figure.
   };
   // RC-E items 2-6 (government, banks, foreign) are zero by the decision above.
-  for (const c of ['RCON2202', 'RCON2520', 'RCON2203', 'RCON2530', 'RCONB551', 'RCONB552', 'RCON2213', 'RCON2236', 'RCON2216', 'RCON2377']) map[c] = 0;
+  for (const c of ZERO_BY_RULE) map[c] = 0;
   if (retirement === 0 && other === 0) {
     map.RCON6810 = mmda;
     map.RCON0352 = savings;
@@ -212,6 +214,7 @@ export function computeSourced({ accounts = [] } = {}) {
 export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {}) {
   const uniq = [...new Set(codesOf(sectionsFor(sched.id)))];
   const sourced = uniq.filter((c) => c in sourcedByCode).length;
+  const byRule = uniq.filter((c) => c in sourcedByCode && ZERO_BY_RULE.has(c)).length;
   const { valid: keyedN, invalid } = countKeyed(FIELDS, uniq, keyed, sourcedByCode);
   const filled = sourced + keyedN;
   // A schedule only some banks file (RI-C, RC-B, RC-C, RC-N, RC-T) is not
@@ -220,17 +223,20 @@ export function subsectionStatus(sched, { sourcedByCode = {}, keyed = {} } = {})
     : filled >= uniq.length ? 'complete' : 'partial';
   const detail = filled === 0
     ? `${uniq.length} items · no source`
-    : `${filled} of ${uniq.length} filled${sourced ? ` · ${sourced} live` : ''}`;
+    : `${filled} of ${uniq.length} filled${sourced - byRule ? ` · ${sourced - byRule} live` : ''}${byRule ? ` · ${byRule} zero by rule` : ''}${keyedN ? ` · ${keyedN} keyed` : ''}`;
   return { state, detail: invalid ? `${detail} · ${invalid} to fix` : detail, total: uniq.length, sourced, keyed: keyedN, invalid };
 }
 
 export function formReadiness(ctx) {
-  const states = SCHEDULES.map((s) => subsectionStatus(s, ctx).state);
-  const withData = states.filter((s) => s === 'partial' || s === 'complete').length;
+  const all = SCHEDULES.map((s) => subsectionStatus(s, ctx));
+  const states = all.map((st) => st.state);
+  // Data means an accepted figure, from the core or keyed; a rejected entry is not.
+  const withData = all.filter((st) => st.sourced + st.keyed > 0).length;
+  const complete = states.filter((s) => s === 'complete').length;
   const notRequired = states.filter((s) => s === 'na').length;
   const conditional = SCHEDULES.filter((s) => s.conditional).length;
   return {
-    total: SCHEDULES.length, withData, notRequired, conditional,
+    total: SCHEDULES.length, withData, complete, notRequired, conditional,
     applicable: SCHEDULES.length - notRequired - conditional,
   };
 }
@@ -247,6 +253,8 @@ export const FORM_051 = {
   summary: `Report of Income and Report of Condition · ${SCHEDULES.length} schedules · ${SHELL_COUNTS.lines} items`,
   appliesTo: 'apply to this bank',
   scheduleNoun: 'Schedules',
+  zeroByRule: ZERO_BY_RULE,
+  zeroRule: 'Zero by rule: every account belongs to a partner program for individuals and businesses, so no deposit is a government’s, another bank’s or foreign. Not read from the core.',
   firstSchedule: 'RC',
   groups: SCHEDULE_GROUPS,
   schedules: SCHEDULES,
@@ -280,6 +288,8 @@ export const FORM_051 = {
   },
   amountsNote: 'Amounts are shown in dollars; the FFIEC filing reports them in thousands.',
   submission: 'Banks file the Call Report through the FFIEC Central Data Repository.',
+  conditionalNote: 'Most apply only if the institution holds that kind of business; the narrative statement is optional. Nobody has confirmed either in this console.',
+  conditionalOn: 'the bank',
   pdf: {
     title: 'FFIEC 051 Call Report',
     subject: 'FFIEC 051 Call Report (draft, partial)',

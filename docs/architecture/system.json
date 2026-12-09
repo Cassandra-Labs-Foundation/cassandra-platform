@@ -300,7 +300,7 @@
   "events": 807,
   "flows": 42,
   "tables": 433,
-  "pages": 15,
+  "pages": 17,
   "machines": 25,
   "files": 32,
   "steps": 31,
@@ -364,7 +364,7 @@
    "id": "ui",
    "title": "Staff console",
    "kind": "Next.js on Vercel",
-   "about": "15 pages · reads 19 UI-surface operations through a read-only proxy",
+   "about": "17 pages · reads 19 UI-surface operations through a read-only proxy",
    "href": "#/container/ui"
   },
   {
@@ -4350,7 +4350,7 @@
   },
   "wires": {
    "file": "core/supabase/functions/api/wires.ts",
-   "lines": 1281,
+   "lines": 1302,
    "about": "",
    "exports": [
     "postWirePrepare",
@@ -9622,7 +9622,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 10857,
-   "handlerLine": 1126,
+   "handlerLine": 1130,
    "flows": [
     "wires"
    ]
@@ -9642,7 +9642,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 10901,
-   "handlerLine": 1177,
+   "handlerLine": 1181,
    "flows": [
     "wires"
    ]
@@ -11640,7 +11640,7 @@
    "route": "generated",
    "ui": true,
    "specLine": 14997,
-   "handlerLine": 978,
+   "handlerLine": 982,
    "flows": [
     "reads"
    ]
@@ -11658,7 +11658,7 @@
    "route": "generated",
    "ui": true,
    "specLine": 15076,
-   "handlerLine": 1049,
+   "handlerLine": 1053,
    "flows": [
     "wires"
    ]
@@ -49210,28 +49210,29 @@
   },
   "accounts/[id].jsx": {
    "file": "ui/src/pages/accounts/[id].jsx",
-   "lines": 223,
-   "about": "src/pages/accounts/[id].jsx One account: holder, standing, balance, and every transfer it touched. This page exists because most journal rows have nowhere else to go. The Member column links to a member profile when the account names a holder — but 1,794 of this instance's 1,829 accounts carry entity_id null, so for them the account itself is the deepest thing the core can show. Clicking an account id lands here rather than nowhere. Read-only, like everything the browser reaches; see pages/api/core/.",
+   "lines": 261,
+   "about": "src/pages/accounts/[id].jsx One account: holder, standing, balance, and every transfer it touched. This page exists because most journal rows have nowhere else to go. The Member column links to a member profile when the account names a holder — but 1,794 of this instance's 1,829 accounts carry entity_id null, so for them the account itself is the deepest thing the core can show. Clicking an account id lands here rather than nowhere. Read-only, like everything the browser reaches; see pages/api/core/. Wires (from GET /wire-transfers?account_id=) have their own section: they are a separate core ",
    "ops": [
     "GET /accounts",
-    "GET /accounts/{id}"
+    "GET /accounts/{id}",
+    "GET /wire-transfers"
    ]
   },
   "administrator.jsx": {
    "file": "ui/src/pages/administrator.jsx",
-   "lines": 302,
+   "lines": 303,
    "about": "src/pages/administrator.jsx The operator's view of the system itself: is the core reachable, endpoint by endpoint; how much data it is holding; how fresh the control evidence is; and who this session is signed in as. What this page deliberately is NOT is user management. The core exposes no employee or user directory — that is a standing decision, not a gap (an access-control system granting rights to fabricated identities would be worse than none). The session identity shown here is local to this browser, and the page says so instead of dressing it up as an account.",
    "ops": []
   },
   "approvals.jsx": {
    "file": "ui/src/pages/approvals.jsx",
-   "lines": 449,
+   "lines": 587,
    "about": "src/pages/approvals.jsx The compliance review queue — everything two of the dashboard's controls actually acted on, in one place you can work from. Three lists, kept apart on purpose: Held for dual control  — payments EPS-06 held for a second pair of eyes. Flagged by the gate    — the money-movement gate's non-pass decisions (OFAC / velocity / NSF / structuring / CTR), each traceable to the member or account it hit AND to the control on the compliance dashboard. Never assessed         — payments no threshold ever tested. NOT held and NOT found exempt: a policy gap, kept visible so it cannot be",
    "ops": []
   },
   "business.jsx": {
    "file": "ui/src/pages/business.jsx",
-   "lines": 280,
+   "lines": 311,
    "about": "src/pages/business.jsx Business banking: every customer that is not one person — businesses, trusts and joint customers — with its status, what it holds, what needs a person, and the way into its record. What is live: the entities and their type and status (GET /entities), every account (GET /accounts), and each listed customer's verification history (GET /entities/{id}/verifications, read for the rows on screen). What is not: who may act for the customer. The core has no record of signers or authorized users yet (GET /entities/{id}/roles is only proposed in core/core-api.yaml), so every row s",
    "ops": [
     "GET /accounts",
@@ -49242,7 +49243,7 @@
   },
   "call-report.jsx": {
    "file": "ui/src/pages/call-report.jsx",
-   "lines": 987,
+   "lines": 1119,
    "about": "src/pages/call-report.jsx The quarterly Call Report as a working filing surface. The charter picks the form: a credit union files the NCUA 5300 (all 11 subsections, from lib/ncua5300Shell), a bank the FFIEC 051 (all 20 schedules, from lib/ffiec051Shell). Both are rendered as real form pages you navigate between, from one workspace driven by the form's descriptor (FORM_5300, FORM_051). Three honesty rules, one per level, all intact: · Value level — a cell the core can source shows a live figure, read-only; every other cell is a blank a person keys. Nothing invented. · Schedule level — a schedul",
    "ops": []
   },
@@ -49270,7 +49271,7 @@
   },
   "coverage.jsx": {
    "file": "ui/src/pages/coverage.jsx",
-   "lines": 394,
+   "lines": 409,
    "about": "src/pages/coverage.jsx Deposit insurance (a bank, FDIC) or share insurance (a credit union, NCUSIF), per depositor, for the whole book. Computed here from every entity and every account (lib/coverage.js) until the core serves GET /deposit-insurance/coverage, which core/core-api.yaml declares under x-proposed-paths. Money is kept in three piles that never mix: insured, uninsured, and not yet determined. \"Not determined\" is the honest answer for a business with no independent-activity review or a trust with no beneficiaries; it is its own figure, never folded into zero. Because the figures are w",
    "ops": []
   },
@@ -49278,6 +49279,12 @@
    "file": "ui/src/pages/index.jsx",
    "lines": 4,
    "about": "src/pages/index.jsx",
+   "ops": []
+  },
+  "login.jsx": {
+   "file": "ui/src/pages/login.jsx",
+   "lines": 73,
+   "about": "Staff sign-in. Every other page needs a session (src/middleware.js).",
    "ops": []
   },
   "member-services.jsx": {
@@ -49290,8 +49297,8 @@
   },
   "members/[id].jsx": {
    "file": "ui/src/pages/members/[id].jsx",
-   "lines": 440,
-   "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Read-only, like everything the browser reaches: the proxy in pages/api/core/ forwards GETs against an allowlist and nothing else, so there is no edit control here. What the core does not hold is said in words, never filled in: - who may act for a business, trust or joint customer (signers, authorized users, the controlling person) has no record yet; GET /entities/{id}/roles is",
+   "lines": 502,
+   "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Reads go through the proxy in pages/api/core/ (GETs against an allowlist). Read-only. A records export control waits for the core to produce a real export (scenario gap G14): its endpoint today only writes a \"completed\" event. What the core does not hold is said in words, never filled in: - who may act for a business, trust or joint customer (signers, authorized users, the con",
    "ops": [
     "GET /accounts/{id}",
     "GET /entities",
@@ -49311,6 +49318,14 @@
    "lines": 4,
    "about": "src/pages/teller.jsx",
    "ops": []
+  },
+  "wires/[id].jsx": {
+   "file": "ui/src/pages/wires/[id].jsx",
+   "lines": 84,
+   "about": "One wire: who sent it, to whom, how much, where it stands, the second approver, and, when it was held over the daily limit, the limit exception with the staff decisions on it.",
+   "ops": [
+    "GET /accounts/{id}"
+   ]
   }
  },
  "files": {

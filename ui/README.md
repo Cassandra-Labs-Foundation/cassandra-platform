@@ -29,6 +29,13 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   `scripts/gen_ffiec051_shell.py`) and driven through one workspace by a form
   descriptor (`FORM_5300` in `lib/ncua5300Form.js`, `FORM_051` in
   `lib/ffiec051Form.js`).
+- 5300 box kinds: a box in a column the form heads "Number", "Number of …" or
+  "No. of …" (loans, members, accounts, employees) takes a whole number and
+  prints without dollars; the list is read from the shell's headers. Schedules
+  H (CCULR) and I (RBC) turn on quarter-end total assets (010), which the core
+  cannot compute: until 010 is keyed they read "To confirm", at or under
+  $500M they are not required, over it I is required and H follows its
+  election question (LR0001, Yes/No). Shares are not used to guess.
 - Insurance follows the charter too: share insurance (NCUSIF) or deposit
   insurance (FDIC), same $250,000 rules.
 - Routes and code identifiers keep their existing names (`/member-services`,
@@ -73,10 +80,13 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   beneficial owners, a "Who can act" panel that says authority is unknown
   (the core has no role records), and the coverage card.
 - `/coverage` is insurance per depositor for the whole book, every figure
-  labelled a prototype estimate. Closed accounts that still hold money and
-  accounts with no depositor are listed as data exceptions above the table.
-  `?review=<entity id>` opens one depositor's working; the customer record
-  links there. The entity page keeps its per-category coverage card. The rules live in
+  labelled a prototype estimate. It follows the "Recommended" layout of
+  Winnie's Deposit_Coverage reference (2026-12-08): totals tiles, data
+  exceptions (closed accounts that still hold money, accounts with no
+  depositor), then one card per depositor that says what is missing and opens
+  to the working and the next action, and a collapsed "Calculation basis and
+  records" that reconciles the totals. `?review=<entity id>` pins that
+  depositor first and opens it; the customer record links there. The entity page keeps its per-category coverage card. The rules live in
   `lib/coverage.js`: per entity and ownership category, capped at $250,000,
   never pooled across entities. A business (no independent-activity review in
   the core), a trust (no beneficiaries) and a joint entity (each co-owner's
@@ -84,7 +94,12 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   determined" and show only the most they could be insured for. Closed
   accounts are left out, as the Call Report leaves them out; the page says
   how many there are and what balance they still show.
-- The Call Report reads every account (it files nothing from a capped read)
+- The Call Report follows Winnie's "Recommended" Call_Report reference
+  (2026-12-08): the draft status first, four counts, what must happen before
+  filing, tabs for the schedules that hold data, every other schedule under
+  "Show all", then the FBO reconciliation and a collapsed export section. A
+  blank money box says "Missing amount · not zero".
+  It reads every account (it files nothing from a capped read)
   and has a quarter selector: the open quarter fills live, the closed one is
   keyed only, because the core keeps no quarter-end balances. FFIEC 051
   RC-O Memorandum item 1 (accounts by size) is keyed, since it needs accrued

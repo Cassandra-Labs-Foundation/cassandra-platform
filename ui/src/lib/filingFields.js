@@ -79,6 +79,13 @@ export function readKeyed(kind, raw) {
   // (12), $1,000. Commas only between groups of three; no inner spaces; a
   // percent sign only in a percentage box. "12%" in a dollar box, or "1 2",
   // is a typing mistake, not 12.
+  // A count is a whole number of things: digits, with commas between groups
+  // of three, and nothing else (no sign, no decimals, no dollar sign).
+  if (kind === 'count') {
+    if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)$/.test(s)) return { invalid: true };
+    const n = Number(s.replace(/,/g, ''));
+    return Number.isSafeInteger(n) ? { value: n } : { invalid: true };
+  }
   const unit = kind === 'percent' ? s.replace(/\s*%$/, '') : s.replace(/^\$\s*/, '').replace(/^(-|\()\$/, '$1');
   const m = /^(\()?(-)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(\))?$/.exec(unit);
   if (!m || (!!m[1] !== !!m[4]) || (m[1] && m[2])) return { invalid: true };
@@ -158,4 +165,24 @@ export function noteQuarters(note) {
   // quarterly) applies one way to some items and another to the rest; it is
   // left for the preparer to read rather than marked one way.
   return found.length === 1 ? found[0] : null;
+}
+
+/**
+ * Where the draft's filled boxes come from, each box counted once across the
+ * form: read from the core, set to zero by a mapping rule, or keyed (accepted
+ * entries only). The page's summary and the PDF cover both read this.
+ */
+export function boxSources(form, { sourcedByCode = {}, keyed = {} } = {}) {
+  const codes = [...new Set(form.schedules.flatMap((s) => form.sectionsFor(s.id)
+    .flatMap((sec) => sec.lines.flatMap((l) => (l.codes || []).filter(Boolean)))))];
+  const inCore = codes.filter((c) => c in sourcedByCode);
+  const byRule = inCore.filter((c) => form.zeroByRule?.has(c)).length;
+  const { valid } = countKeyed(form, codes, keyed, sourcedByCode);
+  return { live: inCore.length - byRule, byRule, keyed: valid };
+}
+
+/** "N from the core · N zero by rule · N keyed", leaving out the zeros. */
+export function describeSources({ live, byRule, keyed }) {
+  const parts = [live && `${live} from the core`, byRule && `${byRule} zero by rule`, keyed && `${keyed} keyed`].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'none';
 }

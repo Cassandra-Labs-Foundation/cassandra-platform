@@ -47,6 +47,7 @@ export const CHARTERS = {
       insurer: 'NCUSIF',
       kind: 'share insurance',
       Kind: 'Share insurance',
+      coverageNav: 'Share coverage',
       fund: 'National Credit Union Share Insurance Fund',
     },
     callReport: {
@@ -82,6 +83,7 @@ export const CHARTERS = {
       insurer: 'FDIC',
       kind: 'deposit insurance',
       Kind: 'Deposit insurance',
+      coverageNav: 'Deposit coverage',
       fund: 'Deposit Insurance Fund',
     },
     // FFIEC 051: domestic offices only, under $5 billion in total assets. A
