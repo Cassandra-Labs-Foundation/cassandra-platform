@@ -121,11 +121,31 @@ export function LimitException({ wire }) {
  * recommend (TFE) when there is no recommendation yet, decide (bank) after.
  */
 export function WireActions({ wire, onDone }) {
+  // A failed save may still have recorded something (the core records the
+  // decision before it moves the wire), so a failure reloads the wire and the
+  // message stays above whatever the reloaded state shows next.
+  const [failure, setFailure] = useState('');
+  const failed = async (message) => {
+    setFailure(message);
+    await onDone?.();
+  };
+  return (
+    <>
+      {failure && (
+        <p className="mb-2 text-sm text-rose-700" role="alert">
+          Could not save: {failure} The wire was reloaded to show what the core recorded.
+        </p>
+      )}
+      <WireActionsBody wire={wire} onDone={async () => { setFailure(''); await onDone?.(); }} onFailed={failed} />
+    </>
+  );
+}
+
+function WireActionsBody({ wire, onDone, onFailed }) {
   const { can } = useSession();
   const [choice, setChoice] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const ex = wire.limit_exception ?? {};
   if (wire.status === 'pending_approval' && ex.outcome === 'approve') {
     return (
@@ -136,7 +156,7 @@ export function WireActions({ wire, onDone }) {
   }
   if (wire.status !== 'in_review') return null;
   const step = !ex.recommendation ? 'recommend' : !ex.outcome ? 'decide' : 'finish';
-  if (step === 'finish') return <FinishDecision wire={wire} onDone={onDone} />;
+  if (step === 'finish') return <FinishDecision wire={wire} onDone={onDone} onFailed={onFailed} />;
   const allowed = can(step === 'recommend' ? 'wire.recommend' : 'wire.decide');
   if (!allowed) {
     return (
@@ -152,7 +172,6 @@ export function WireActions({ wire, onDone }) {
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
-    setError('');
     try {
       if (step === 'recommend') await recommendWire(wire.id, choice, reason);
       else await decideWire(wire.id, choice, reason);
@@ -160,7 +179,8 @@ export function WireActions({ wire, onDone }) {
       setReason('');
       await onDone?.();
     } catch (err) {
-      setError(err.message);
+      setChoice('');
+      await onFailed?.(err.message);
     } finally {
       setBusy(false);
     }
@@ -181,7 +201,6 @@ export function WireActions({ wire, onDone }) {
         <span className="text-ink-muted">Reason (kept on the wire)</span>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} required className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />
       </label>
-      {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
       <button type="submit" disabled={busy || !choice || !reason.trim()} className={buttonClass.primary}>
         {busy ? 'Saving…' : step === 'recommend' ? 'Record recommendation' : 'Record decision'}
       </button>
@@ -193,10 +212,9 @@ export function WireActions({ wire, onDone }) {
  * The bank's decision is recorded but the wire is still held: a step after
  * the record failed. Recording the same decision again finishes it.
  */
-function FinishDecision({ wire, onDone }) {
+function FinishDecision({ wire, onDone, onFailed }) {
   const { can } = useSession();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const ex = wire.limit_exception;
   const word = ex.outcome === 'approve' ? 'approval' : 'decline';
   if (!can('wire.decide')) {
@@ -204,12 +222,11 @@ function FinishDecision({ wire, onDone }) {
   }
   async function finish() {
     setBusy(true);
-    setError('');
     try {
       await decideWire(wire.id, ex.outcome, ex.decision_reason || 'Finishing the recorded decision');
       await onDone?.();
     } catch (err) {
-      setError(err.message);
+      await onFailed?.(err.message);
     } finally {
       setBusy(false);
     }
@@ -217,7 +234,6 @@ function FinishDecision({ wire, onDone }) {
   return (
     <div className="space-y-2 rounded-lg border border-line px-4 py-3 text-sm">
       <p>The bank&rsquo;s {word} is recorded, but the wire is still held: a step after it did not finish.</p>
-      {error && <p className="text-rose-700" role="alert">{error}</p>}
       <button type="button" onClick={finish} disabled={busy} className={buttonClass.primary}>
         {busy ? 'Finishing…' : `Finish the ${word}`}
       </button>

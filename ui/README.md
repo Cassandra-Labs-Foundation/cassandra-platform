@@ -6,11 +6,16 @@ services, accounting, compliance, approvals, the call report. It reads
 remains only where the core itself has nothing to serve (see
 `src/lib/mock.js`, which documents why each mock survives).
 
-There is one deliberate exception to banking read-only access: the compliance
-event flag form uses a dedicated POST route (`pages/api/compliance/flag.js`)
-through `lib/coreWrite.js` to route an escalation. Source describes its evidence
-scope as demo/sim. This is not a general banking write proxy; the November 2026
-UI review did not live-verify escalation persistence or authorization.
+There are three deliberate exceptions to banking read-only access, each a
+dedicated POST route through `lib/coreWrite.js`, not a general write proxy:
+
+- The compliance event flag form (`pages/api/compliance/flag.js`) routes an
+  escalation. Source describes its evidence scope as demo/sim; the November 2026
+  UI review did not live-verify escalation persistence or authorization.
+- Since 2026-12-08, a held wire's limit exception: a TFE seat records a
+  recommendation (`pages/api/staff/wire-review.js`) and a bank seat records the
+  decision (`pages/api/staff/wire-decision.js`). Both act as the signed-in
+  person, with that person's own core token.
 
 ## One console, two charters
 
