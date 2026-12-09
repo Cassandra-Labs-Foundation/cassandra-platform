@@ -16,6 +16,7 @@ import { useRouter } from "next/router";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import MainLayout from "../../../components/layout/MainLayout";
 import { useDashboard } from "../../../lib/useDashboard";
+import { RefreshNote, fmtClock } from "../../../components/compliance/RefreshNote";
 import { fetchObligations } from "../../../lib/api";
 import { pulseOf, ago, fmtT } from "../../../lib/dashboardModel";
 import { md } from "../../../lib/miniMarkdown";
@@ -31,7 +32,7 @@ export default function PolicyPage() {
   const selected = typeof router.query.c === "string" ? router.query.c : null;
   const provenance = typeof router.query.provenance === "string" ? router.query.provenance : "all";
 
-  const { manifest, model, loading, error } = useDashboard(provenance);
+  const { manifest, model, loading, refreshing, shownAt, error } = useDashboard(provenance);
 
   const policy = manifest && slug ? manifest.policies.find((p) => p.slug === slug) : null;
   const control =
@@ -46,15 +47,18 @@ export default function PolicyPage() {
           : "Controls in this policy — click one for its full event history"
       }
     >
-      <div className="mb-4 text-sm">
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <Link href="/compliance/dashboard" className="inline-flex items-center gap-1 text-blue-600 hover:underline">
           <ArrowLeft size={14} /> all policies
         </Link>
+        <RefreshNote refreshing={refreshing} shownAt={shownAt} />
       </div>
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-6">
-          <h3 className="font-medium text-red-800">Could not load the monitoring data</h3>
+          <h3 className="font-medium text-red-800">
+            {model ? `Could not refresh the monitoring data; showing the figures from ${fmtClock(shownAt)}` : "Could not load the monitoring data"}
+          </h3>
           <p className="text-sm text-red-600 mt-0.5">{error}</p>
         </div>
       )}

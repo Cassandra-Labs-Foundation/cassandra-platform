@@ -10,6 +10,7 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import MainLayout from "../../../components/layout/MainLayout";
 import { useDashboard } from "../../../lib/useDashboard";
+import { RefreshNote, fmtClock } from "../../../components/compliance/RefreshNote";
 import { useLiveCore } from "../../../lib/useLiveCore";
 import { LiveBadge } from "../../../components/live/Live";
 import { fetchDashboardEvents } from "../../../lib/api";
@@ -19,7 +20,7 @@ import { n, CORE_FILL, SIM_FILL } from "../../../components/compliance/atoms";
 const card = "bg-white rounded-xl shadow-e1";
 
 export default function ComplianceMonitoring() {
-  const { manifest, model, loading, error } = useDashboard();
+  const { manifest, model, loading, refreshing, shownAt, error } = useDashboard();
   const core = useLiveCore();
 
   return (
@@ -49,10 +50,13 @@ export default function ComplianceMonitoring() {
     >
       {error && (
         <div role="alert" className="mb-5 rounded-xl bg-[#fef3f2] px-4 py-3 shadow-[0_0_0_1px_#fecdca]">
-          <div className="font-semibold text-[#912018]">Could not load the monitoring data</div>
+          <div className="font-semibold text-[#912018]">
+            {model ? `Could not refresh the monitoring data; showing the figures from ${fmtClock(shownAt)}` : "Could not load the monitoring data"}
+          </div>
           <div className="text-sm text-[#b42318] mt-0.5">{error}</div>
         </div>
       )}
+      <div className="mb-3 min-h-[1.25rem] text-sm"><RefreshNote refreshing={refreshing} shownAt={shownAt} /></div>
       {loading || !model || !manifest ? <Skeleton /> : <Overview manifest={manifest} model={model} />}
     </MainLayout>
   );

@@ -283,4 +283,6 @@ Session history: [discussion-log.md](discussion-log.md). Findings and proposed p
 
 ### Cassandra look, 2026-11-10 (shipped in 1ee9bef, live-verified)
 
+Compliance Monitoring keeps its last data (`lib/useDashboard.js`): in memory for moves inside the console, and in sessionStorage for a reload. A page with a kept copy shows it at once, refreshes it behind and says so, so opening a policy is instant. Only a first visit waits about 1 to 2 s on the core's dashboard aggregates and heartbeat queries. Making those queries faster is open core work.
+
 The new shell (navy grouped sidebar, demo-data badge, header heartbeat) and the rebuilt Compliance Monitoring overview are live (Vercel deployment 7673898988). They passed the Impeccable finish review and an independent live replay; six Minor findings are open (see discussion-log, 2026-11-10). DESIGN.md describes the new system. Next: migrate the policy/control pages and the other pages' panels to the new tokens. Direction contract: `.impeccable/surfaces/ui-src-pages-compliance-dashboard-index-jsx.md`. Review screenshots were local-only (Impeccable runtime folder, gitignored).

@@ -420,3 +420,12 @@ follow-up, together with:
 - the pre-existing gap that a wire whose ledger write fails is never retried.
 
 Records export (K7) stays hidden until G14.
+
+- Pushed 48e0378 to origin main on 2026-12-08 (user's go-ahead).
+
+## 2026-12-09: Compliance Monitoring load time
+
+- User report: the Compliance Monitoring tab, and opening a policy from it, take too long.
+- Measured on the live site: each visit fetched the 1.26 MB manifest, the heartbeat (232 KB) and the aggregates afresh. The core takes about 0.6 to 1.4 s for each call, so the overview took about 1.7 s, and a policy page took 1.2 s more, because it fetched all three again.
+- Fix (`ui/src/lib/useDashboard.js`): keep the last result in memory, and the heartbeat and aggregates in sessionStorage. A page with a kept copy shows it at once and refreshes behind it, with the note "Showing figures from HH:MM, updating…" (`components/compliance/RefreshNote.jsx`). A failed refresh over kept figures says which time they are from. Checked locally against the live core (production build): policy click 1.2 s to 58 ms; back to the overview 0.3 s; no console errors. A first visit still waits on the core.
+- Open: the aggregates query (`compliance/dashboard/data`, about 1 s) and the heartbeat are slow in the core itself. Speeding them up is core work and needs a manual edge-function deploy.
