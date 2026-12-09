@@ -49226,7 +49226,7 @@
   },
   "approvals.jsx": {
    "file": "ui/src/pages/approvals.jsx",
-   "lines": 587,
+   "lines": 588,
    "about": "src/pages/approvals.jsx The compliance review queue — everything two of the dashboard's controls actually acted on, in one place you can work from. Three lists, kept apart on purpose: Held for dual control  — payments EPS-06 held for a second pair of eyes. Flagged by the gate    — the money-movement gate's non-pass decisions (OFAC / velocity / NSF / structuring / CTR), each traceable to the member or account it hit AND to the control on the compliance dashboard. Never assessed         — payments no threshold ever tested. NOT held and NOT found exempt: a policy gap, kept visible so it cannot be",
    "ops": []
   },
@@ -49321,7 +49321,7 @@
   },
   "wires/[id].jsx": {
    "file": "ui/src/pages/wires/[id].jsx",
-   "lines": 84,
+   "lines": 87,
    "about": "One wire: who sent it, to whom, how much, where it stands, the second approver, and, when it was held over the daily limit, the limit exception with the staff decisions on it.",
    "ops": [
     "GET /accounts/{id}"

@@ -126,23 +126,31 @@ export function WireActions({ wire, onDone }) {
   // message stays above whatever the reloaded state shows next.
   // `reloaded` false: the follow-up read failed too, so what the core recorded
   // is unknown and no action built on the old state is offered.
-  const [failure, setFailure] = useState(null); // { message, reloaded }
+  // A save that worked but whose reload failed is the same unknown: the
+  // screen still shows the wire as it was before the save.
+  const [failure, setFailure] = useState(null); // { message, reloaded, saved }
   const failed = async (message) => {
     const reloaded = (await onDone?.()) !== false;
-    setFailure({ message, reloaded });
+    setFailure({ message, reloaded, saved: false });
+  };
+  const saved = async () => {
+    const reloaded = (await onDone?.()) !== false;
+    setFailure(reloaded ? null : { message: '', reloaded: false, saved: true });
   };
   return (
     <>
       {failure && (
         <p className="mb-2 text-sm text-rose-700" role="alert">
-          Could not save: {failure.message.replace(/[.\s]*$/, '.')}{' '}
-          {failure.reloaded
-            ? 'The wire was reloaded to show what the core recorded.'
-            : 'The wire could not be reloaded either, so what the core recorded is unknown. Reload the page before acting again.'}
+          {failure.saved
+            ? 'Saved, but the wire could not be reloaded, so this screen may be out of date. Reload the page before acting again.'
+            : <>Could not save: {failure.message.replace(/[.\s]*$/, '.')}{' '}
+              {failure.reloaded
+                ? 'The wire was reloaded to show what the core recorded.'
+                : 'The wire could not be reloaded either, so what the core recorded is unknown. Reload the page before acting again.'}</>}
         </p>
       )}
       {failure && !failure.reloaded ? null : (
-        <WireActionsBody wire={wire} onDone={async () => { setFailure(null); return onDone?.(); }} onFailed={failed} />
+        <WireActionsBody wire={wire} onDone={saved} onFailed={failed} />
       )}
     </>
   );
