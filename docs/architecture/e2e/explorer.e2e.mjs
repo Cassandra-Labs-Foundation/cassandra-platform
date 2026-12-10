@@ -62,6 +62,21 @@ test('the overview names every runtime container and the policy catalogue', asyn
     await map().getByRole('link', {name: new RegExp(name)}).first().waitFor();
 });
 
+test('the overview link opens the policy-to-tables explorer and a policy', async () => {
+  await open('#/overview');
+  const [destination] = await Promise.all([
+    page.waitForResponse(response => response.request().isNavigationRequest()
+      && new URL(response.url()).pathname.endsWith('/ladder.html')),
+    page.getByRole('link', {name: 'Explorer: policy to tables'}).click(),
+  ]);
+  assert.equal(destination.status(), 200, 'the linked explorer page is published');
+  await page.getByRole('heading', {name: 'Start from a policy or from the money'}).waitFor();
+  await page.locator('#map a[href="#/policy/bsa"]').click();
+  await page.locator('#map a[href="#/control/bsa:BSA-06"]').waitFor();
+  await page.getByRole('link', {name: 'Architecture map'}).click();
+  await page.getByRole('link', {name: 'Explorer: policy to tables'}).waitFor();
+});
+
 test('every API module and every operation is reachable from the Core API', async () => {
   await open('#/overview');
   await map().getByRole('link', {name: /Core API/}).first().click();

@@ -1,0 +1,17 @@
+# Architecture explorer discussion log
+
+## 2026-12-10 | Published explorer freshness
+
+- GitHub `main` and the latest Pages deployment both pointed to `6cd3dc9`. The [Pages run](https://github.com/Cassandra-Labs-Foundation/cassandra-platform/actions/runs/48413476443) passed deployment and its live explorer suite. HTTP downloads of `index.html`, `system.json`, `model.json`, and `stale.json` matched the corresponding files on `main` byte for byte. The published trace report listed no changed sources since the December 9 BSA-06 review at `4da737a`.
+- The published navigation links to `ladder.html`. HTTP requests for `ladder.html` and `ladder.mjs` both returned 404. The Pages workflow's staging step on `main` omits both files. Publishing the files and covering the navigation link in the live suite remain open for the repository maintainers. This was a status check, so the workflow was left as it was.
+
+## 2026-12-10 | Claude Code changes and Core API history
+
+- GitHub's path-specific history puts the latest merged change to `core/core-api.yaml` at `ab74d59` on December 9 at 2:06 p.m. ET, and the latest handler change at `7aedf08` at 2:41 p.m. ET. Both are in the Pages deployment at `6cd3dc9`. The published inventory contains the Cedar Health EDD routes and the wire limit-exception decision route.
+- The [merged Core discussion log](https://github.com/Cassandra-Labs-Foundation/cassandra-platform/blob/6cd3dc9/core/discussion-log.md#2026-12-09--cedar-health-due-diligence-in-the-core-scenario-2) records that the December 9 demo deployment matched `7aedf08` across 48 files. This check did not independently inspect the current Supabase deployment. December 9–10 Core API loop changes and candidate specs are in local files under `core/core-api-loop/`. They have not been incorporated into the published inventory.
+
+## 2026-12-10 | Policy-to-tables Pages fix
+
+- Added the missing ladder HTML and JavaScript to the Pages artifact and made the verification job wait for the HTML, JavaScript and stylesheet. The new browser test follows the overview link, loads the ladder index, opens a BSA policy and returns to the architecture map.
+- The new test reproduced HTTP 404 on the published site and passed against the exact staging step's local output. GitHub Pages still needs to publish the candidate and run the live verification job. The repository's Pages workflow publishes only from `main`.
+- Verification now checks out the revision recorded during the deploy job. A newer push to `main` cannot change which files the live job compares against the deployed artifact.
