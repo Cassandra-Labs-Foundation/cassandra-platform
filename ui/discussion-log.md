@@ -450,3 +450,15 @@ Records export (K7) stays hidden until G14.
 - The bank BSA officer seat (`edd.approve` in `lib/seats.js`) signs off an EDD file from the record through `pages/api/staff/edd-approval.js`, with the officer's own core token and roster name. Other seats see who must sign it off.
 - The console walk now checks the officer's sign-off end to end and that the TFE analyst is not offered it. Its anonymous-browser check was changed for the no-sign-in demo mode: staff action routes must answer 401 without a session, and an anonymous record view must show "Demo viewer".
 - Walk against a local production build reading the live demo core: 31 of 51 (was 25). Not yet on Vercel at the time of writing (needs the push).
+
+## 2026-12-10: RiverBank reconciliation walkthrough
+
+- Added the wire reconciliation panel, a reconciliation queue and a case view in
+  the `codex/wire-reconciliation` worktree. The sample follows the Bright Labs
+  sent wire from a missing posting to escalation and closure, using clearly
+  labeled illustrative DCI evidence. The sample is enabled by server
+  configuration and case stages are read-only.
+- In the Cassandra Labs Chrome profile, exercised the local console with the
+  actual wire from the live demo core. Confirmed the case opens from the wire,
+  moves through the sample escalation and closure, appears in the queue and can
+  be reopened. RiverBank DCI access and operational case persistence are open.

@@ -289,3 +289,16 @@ Session history: [discussion-log.md](discussion-log.md). Findings and proposed p
 Compliance Monitoring keeps its last data (`lib/useDashboard.js`): in memory for moves inside the console, and in sessionStorage for a reload. A page with a kept copy shows it at once, refreshes it behind and says so, so opening a policy is instant. Only a first visit waits about 1 to 2 s on the core's dashboard aggregates and heartbeat queries. Making those queries faster is open core work.
 
 The new shell (navy grouped sidebar, demo-data badge, header heartbeat) and the rebuilt Compliance Monitoring overview are live (Vercel deployment 7673898988). They passed the Impeccable finish review and an independent live replay; six Minor findings are open (see discussion-log, 2026-11-10). DESIGN.md describes the new system. Next: migrate the policy/control pages and the other pages' panels to the new tokens. Direction contract: `.impeccable/surfaces/ui-src-pages-compliance-dashboard-index-jsx.md`. Review screenshots were local-only (Impeccable runtime folder, gitignored).
+
+## Wire reconciliation walkthrough
+
+Wire details show the instruction status and RiverBank posting status separately.
+The Reconciliation queue and case view show an optional, read-only example of a
+missing DCI debit, escalation to RiverBank Operations and closure when the
+debit appears. The example reads the real wire from the demo core, and labels
+the acknowledgment, bank checks and posting as illustrative.
+
+To enable the example, set `CONSOLE_RECONCILIATION_DEMO_WIRE_ID` on the server
+to the ID of a sent synthetic demo wire. The December 10 Bright Labs example
+uses `5311de75-b3b0-43d1-b6ea-a917ada3cc43`. With the setting absent, the
+queue and wire panel report that bank data is unavailable.

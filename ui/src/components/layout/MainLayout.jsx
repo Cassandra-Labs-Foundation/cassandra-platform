@@ -12,6 +12,7 @@ import {
   Home,
   Banknote,
   BarChart2,
+  ListChecks,
   Activity,
   CheckSquare,
   CalendarClock,
@@ -127,6 +128,7 @@ const navFor = (t) => [
       { href: '/member-services', label: t.customerServices, Icon: Users, match: (p) => p === '/member-services' || p.startsWith('/members') || p.startsWith('/accounts') },
       { href: '/business', label: 'Business banking', Icon: Briefcase },
       { href: '/accounting', label: 'Accounting', Icon: BarChart2 },
+      { href: '/reconciliation', label: 'Reconciliation', Icon: ListChecks, match: (p) => p.startsWith('/reconciliation') },
     ],
   },
   {

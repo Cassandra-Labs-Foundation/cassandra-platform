@@ -6,13 +6,20 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
+import WireReconciliation from '../../components/wires/WireReconciliation';
 import { Banner, Field, LoadingPanel, Panel } from '../../components/ui/Console';
 import {
   LimitException, WireActions, WireStatusPill, beneficiaryName, dualControlText, heldReason,
 } from '../../components/wires/WireParts';
 import { fetchAccountProfile, fetchWire, formatCents, formatWhen } from '../../lib/api';
 
-export default function WireDetail() {
+import { reconciliationDemoWireId } from '../../lib/reconciliationDemo';
+
+export function getServerSideProps({ params }) {
+  return { props: { demoEnabled: params.id === reconciliationDemoWireId() } };
+}
+
+export default function WireDetail({ demoEnabled }) {
   const router = useRouter();
   const { id } = router.query;
   const [wire, setWire] = useState(null);
@@ -71,6 +78,7 @@ export default function WireDetail() {
               <Field label="Fed reference (IMAD)" value={wire.imad} empty={['completed', 'returned', 'return_requested'].includes(wire.status) ? 'Not recorded' : ['rejected', 'canceled'].includes(wire.status) ? 'None: the wire was not sent' : 'Not sent yet'} />
             </dl>
           </Panel>
+          <WireReconciliation wire={wire} showSample={demoEnabled && wire.id === id && wire.status === 'completed'} />
           {wire.limit_exception && (
             <Panel title={wire.status === 'in_review' ? 'Held over the daily limit' : 'Daily-limit exception (record)'} meta={heldReason(wire)}>
               <div className="space-y-4 px-5 py-4">
