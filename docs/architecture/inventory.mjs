@@ -433,7 +433,7 @@ export function overviewFlow(sys,eng=false){
  const edges=links.filter(l=>!l.from.startsWith('ci:')).map(l=>({from:'k:'+l.from,to:'k:'+l.to,label:l.kind==='tables'?plural(l.count,'table'):l.kind==='ui'?`${l.count} GETs via read-only proxy`:label[l.kind],tech:`${l.kind} × ${l.count}`,style:l.kind==='imports'&&l.to==='api'?'dashed':'solid'}));
  const ci=[...new Set(links.filter(l=>l.from.startsWith('ci:')).map(l=>l.from))];
  return diagram({label:'Cassandra container diagram',rows:[
-  [{label:'People',nodes:[{id:'staff',tone:'person',kind:'Person',title:'Credit-union staff',sub:`${count('internal')} internal operations`},{id:'officer',tone:'person',kind:'Person',title:'Compliance officer / examiner',sub:'reviews controls and evidence'},{id:'partner',tone:'person',kind:'Person',title:'Partner fintech',sub:`${count('partner')} partner operations`}]}],
+  [{label:'People',nodes:[{id:'staff',tone:'person',kind:'Person',title:'Financial institution staff',sub:`${count('internal')} internal operations`},{id:'officer',tone:'person',kind:'Person',title:'Compliance officer / examiner',sub:'reviews controls and evidence'},{id:'partner',tone:'person',kind:'Person',title:'Partner fintech',sub:`${count('partner')} partner operations`}]}],
   [{label:'Vercel',nodes:[C('ui')]},{label:'Supabase · the API',nodes:[C('api')]}],
   [{label:'Supabase · supporting edge functions',nodes:['aggregator','drill','blnk-webhook','blnk-reconcile'].map(id=>C(id))}],
   [{nodes:[C('_shared')]}],

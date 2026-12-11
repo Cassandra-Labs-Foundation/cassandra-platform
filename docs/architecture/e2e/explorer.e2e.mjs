@@ -58,6 +58,7 @@ const crumbs = () => page.locator('[data-breadcrumb]');
 
 test('the overview names every runtime container and the policy catalogue', async () => {
   await open('#/overview');
+  await map().getByText('Financial institution staff', {exact: true}).waitFor({timeout: 5_000});
   for (const name of ['Core API', 'Postgres', 'Blnk ledger', 'Staff console', 'Policies & controls', 'Specification & evidence'])
     await map().getByRole('link', {name: new RegExp(name)}).first().waitFor();
 });
