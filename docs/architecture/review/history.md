@@ -12,3 +12,4 @@ One row per weekly review, appended by `.github/workflows/architecture-review.ym
 | 2026-12-01 | d7ff9ba | 11.5/12 | 2 | table/core.account · 3551px |
 | 2026-12-08 | 4f26b7c | 11/12 | 7, 12 | pipeline · 4034px |
 | 2026-12-15 | 7a26658 | 11.5/12 | 7 | pipeline · 4034px |
+| 2026-12-21 | d06b03d | 11.5/12 | 7 | pipeline · 4034px |
