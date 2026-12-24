@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 777,
+    "total": 780,
     "inputs": {
-      "core_api_resources": 69,
-      "endpoints": 379,
+      "core_api_resources": 70,
+      "endpoints": 382,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -281,6 +281,38 @@
         "method": "GET",
         "path": "/control-results",
         "operation": "list_control_results"
+      }
+    },
+    {
+      "target_id": "contract:GET:/documents",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /documents",
+      "payload": {
+        "method": "GET",
+        "path": "/documents",
+        "operation": "list_documents"
+      }
+    },
+    {
+      "target_id": "contract:GET:/documents/{id}",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /documents/{id}",
+      "payload": {
+        "method": "GET",
+        "path": "/documents/{id}",
+        "operation": "get_document"
       }
     },
     {
@@ -2473,6 +2505,22 @@
         "method": "POST",
         "path": "/disputes/{id}/resolve",
         "operation": "post_dispute_resolve"
+      }
+    },
+    {
+      "target_id": "contract:POST:/documents",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /documents",
+      "payload": {
+        "method": "POST",
+        "path": "/documents",
+        "operation": "create_document"
       }
     },
     {

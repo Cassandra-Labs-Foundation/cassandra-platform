@@ -369,11 +369,53 @@ async function s2() {
   await check(S, "5", "the record says why the trace stops at Lake Fund", { item: "T4", core: "G5" }, async () => {
     must(/Lake Fund[^\n]*(stop|below|no owner)/i.test(rec), "no trace-stop reason");
   });
-  await check(S, "6", "each ownership line links to its document, and Maria's certification is shown", { item: "T6", core: "G7" }, async () => {
-    // A documents section, not any use of the word: EDD findings often say "documented".
-    await open(`/members/${f.cedar}`);
-    must(await page.locator("[data-testid=documents]").count(), "no documents section on the record");
-    must(/certif/i.test(await page.locator("[data-testid=documents]").first().innerText()), "no ownership certification shown");
+  await check(S, "6", "each ownership line links to its document, and Maria's certification is shown", {
+    item: "T6", core: "G7", needs: [f.cedar, f.run],
+  }, async (result) => {
+    const names = new Map([
+      [f.cedar, "Cedar Health Inc."], [f.maria, "Maria Stone"], [f.hill, "Hill Holdings LLC"], [f.sam, "Sam Reed"],
+      [f.lake, "Lake Fund LP"], [f.parkTrust, "Park Family Trust"], [f.ridge, "Ridge Capital LLC"],
+    ]);
+    const previous = page;
+    result.page = `/members/${f.cedar}`;
+    try {
+      for (const seat of ["tfe_analyst", "bank_reviewer"]) {
+        await as(seat);
+        const record = await open(result.page);
+        must(record.includes(`Cedar Health Inc. ${f.run}`), `${seat} opened the wrong file`);
+        const panel = page.getByTestId("documents");
+        must(await panel.isVisible(), `${seat} cannot see documents on Cedar`);
+        must(f.cedarDocuments?.length === 8, "need the seven ownership exhibits and Maria's certification from the API run");
+        const entries = panel.locator("details");
+        must(await entries.count() === 8, `${seat} expected eight documents on Cedar`);
+        for (const doc of f.cedarDocuments) {
+          const label = `${seat} reading ${doc.attached}`;
+          const entry = entries.filter({ hasText: doc.attached });
+          must(await entry.count() === 1, `${label} missing or duplicate attachment`);
+          const summary = entry.locator("summary");
+          if (await entry.getAttribute("open") === null) await summary.click();
+          const text = (await entry.innerText()).replace(/\s+/g, " ");
+          must(text.includes(doc.content_text), `${label} cannot read the original text`);
+          // A name or share in the uploaded text alone cannot establish the link.
+          const metadata = text.replace(doc.content_text, "");
+          must(metadata.includes(doc.attached), `${label} missing filename`);
+          if (doc.type === "bo_certification") {
+            must(metadata.includes(`Maria Stone ${f.run}`) && /certif/i.test(metadata.replace(doc.attached, "")), `${label} missing certifier`);
+            const stamp = entry.locator("time:visible");
+            const times = await stamp.evaluateAll((nodes) => nodes.map((node) => [node.dateTime, node.innerText]));
+            must(times.some(([iso, display]) => Date.parse(iso) === Date.parse(doc.certified_at) && /\d+:\d\d/.test(display)),
+              `${label} missing certification time`);
+          } else {
+            for (const id of [doc.parent_entity_id, doc.owner_entity_id]) {
+              must(metadata.includes(`${names.get(id)} ${f.run}`), `${label} missing ${names.get(id)}`);
+            }
+            must(new RegExp(`\\b${doc.percent}%`).test(metadata), `${label} missing ${doc.percent}%`);
+          }
+        }
+      }
+    } finally {
+      page = previous;
+    }
   });
   await check(S, "7", "the EDD file is on Cedar's record with its category and trigger", { item: "K4", core: "no read" }, async () => {
     must(/EDD|enhanced due diligence/i.test(rec), "no EDD section on the record");

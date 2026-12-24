@@ -11,7 +11,7 @@
 > in `CLAUDE.md`). Lending-adjacent entries stay parked by the
 > narrow-bank decision recorded in `api/index.ts`.
 
-**120 operations across 33 resources.**
+**117 operations across 32 resources.**
 
 | resource | ops | schema exists | verifier waits on it |
 |---|---|---|---|
@@ -25,7 +25,6 @@
 | `/control-results` | 1 | yes |  |
 | `/deposit-insurance` | 1 |  |  |
 | `/disputes` | 3 | yes |  |
-| `/documents` | 3 | yes |  |
 | `/entities` | 5 |  |  |
 | `/events` | 1 | yes |  |
 | `/fbo` | 2 |  |  |
@@ -106,12 +105,6 @@
 - `GET /disputes` — List dispute
 - `GET /disputes/{id}` — Get dispute
 - `POST /disputes/{id}/transition` — Transition dispute
-
-### /documents
-
-- `GET /documents` — List documents
-- `POST /documents` — Create document
-- `GET /documents/{id}` — Get document
 
 ### /entities
 

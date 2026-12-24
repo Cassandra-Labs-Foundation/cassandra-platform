@@ -144,6 +144,7 @@ import {
   postServiceRequest,
   postStatement,
 } from "./deposits_member.ts";
+import { getDocument, getDocuments, postDocument } from "./documents.ts";
 import {
   postCredentialIssue,
   postEcommerceRiskAssessment,
@@ -1311,6 +1312,28 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await postDisputeResolve(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/documents\/?$/,
+    endpoint: "GET /documents", tier: "read", paramNames: [],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await getDocuments(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/documents\/?$/,
+    endpoint: "POST /documents", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await postDocument(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/documents\/([^\/]+)\/?$/,
+    endpoint: "GET /documents/{id}", tier: "read", paramNames: ["id"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getDocument(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/ecommerce\/credentials\/?$/,

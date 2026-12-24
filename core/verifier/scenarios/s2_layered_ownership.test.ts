@@ -134,16 +134,72 @@ scenario("s2", "scenario 2: Cedar Health's layered ownership is traced to its be
       const direct = (((await rowById("entity", cedar))?.owners ?? []) as { percent: number }[]).reduce((t, o) => t + o.percent, 0);
       assertEq(direct, 100, "direct holdings");
     });
+    const names: Record<string, string> = {
+      [cedar]: "Cedar Health Inc.", [maria]: "Maria Stone", [hill]: "Hill Holdings LLC", [lake]: "Lake Fund LP",
+      [sam]: "Sam Reed", [parkTrust]: "Park Family Trust", [ridge]: "Ridge Capital LLC",
+    };
+    const lines = [
+      [cedar, maria, 30, "cedar-maria"], [cedar, hill, 45, "cedar-hill"],
+      [cedar, lake, 15, "cedar-lake"], [cedar, sam, 10, "cedar-sam"],
+      [hill, parkTrust, 60, "park-trust-certification"], [hill, ridge, 40, "hill-agreement"],
+      [ridge, sam, 100, "ridge-agreement"],
+    ] as const;
+    const saved: Any[] = [];
+    const submit = async (input: Any, percent?: number) => {
+      const start = Date.now();
+      const r = await api("POST", "/documents", input, { key: c.client });
+      assertEq(r.status, 201, `${input.attached} (${show(r)})`);
+      const { id, created_at, certified_at } = r.body;
+      assert(typeof id === "string" && id.length > 0 && !saved.some((d) => d.id === id), "missing or reused document id");
+      const expected = { ...input, id, ...(percent === undefined ? {} : { percent }) };
+      for (const [field, stamp] of Object.entries(percent === undefined ? { created_at, certified_at } : { created_at })) {
+        const ms = Date.parse(stamp);
+        assert(typeof stamp === "string" && stamp.includes("T") && ms >= start - 60_000 && ms <= Date.now() + 60_000,
+          `${input.attached} missing or stale ${field}`);
+        expected[field] = stamp;
+      }
+      saved.push(expected);
+      checkDocument(r.body, expected, "created");
+      checkDocument(await rowById("onboarding_document", id), expected, "stored");
+    };
+    function checkDocument(row: Any, expected: Any, source: string) {
+      for (const [field, value] of Object.entries(expected)) {
+        const label = `${source} ${expected.attached} ${field}`;
+        if (field.endsWith("_at")) assertEq(Date.parse(row?.[field]), Date.parse(String(value)), label);
+        else assertEq(row?.[field], value, label);
+      }
+    }
+    const reread = async (count: number) => {
+      assertEq(saved.length, count, "documents submitted for this chart");
+      for (const [seat, key] of [["client", c.client], ["analyst", c.analyst], ["bank", c.bank]]) {
+        const r = await api("GET", `/documents?subject_ref=${cedar}`, undefined, { key });
+        assertEq(r.status, 200, `${seat} documents (${show(r)})`);
+        assert(Array.isArray(r.body?.data), `${seat} missing documents`);
+        assertEq(r.body.data.length, count, `${seat} documents on Cedar`);
+        for (const doc of saved) checkDocument(r.body.data.find((d: Any) => d.id === doc.id), doc, seat);
+      }
+    };
     await x.check("each ownership line links to a supporting document", { gap: "G7" }, async () => {
-      const r = await api("GET", `/documents?subject_ref=${cedar}`, undefined, { key: c.client });
-      assertEq(r.status, 200, `documents (${show(r)})`);
+      for (const [parent, owner, percent, exhibit] of lines) {
+        const title = owner === parkTrust ? "Trust certification. John Park is the trustee of Park Family Trust."
+          : parent === cedar ? "Cedar share register." : "Operating agreement.";
+        await submit({
+          type: owner === parkTrust ? "trust_certification" : "ownership_evidence",
+          subject_ref: cedar, parent_entity_id: parent, owner_entity_id: owner, attached: `${exhibit}.txt`,
+          content_text: `Test ${run}. ${title} ${names[owner]} owns ${percent}% of ${names[parent]}.`,
+        }, percent);
+      }
+      await reread(7);
     });
     await x.check("Maria's certification is stored with who and when", { gap: "G7" }, async () => {
-      const r = await api("POST", "/documents", {
-        type: "bo_certification", subject_ref: cedar, attached: "cedar-bo-certification.pdf", certified_by: maria,
-      }, { key: c.client });
-      assertEq(r.status, 201, `certification (${show(r)})`);
+      const chart = lines.map(([parent, owner, percent]) => `${names[owner]} owns ${percent}% of ${names[parent]}.`).join(" ");
+      await submit({
+        type: "bo_certification", subject_ref: cedar, attached: "cedar-bo-certification.txt", certified_by: maria,
+        content_text: `Test ${run}. I, Maria Stone, certify that this Cedar Health ownership chart is complete and accurate. ${chart}`,
+      });
+      await reread(8);
     });
+    s.fact("cedarDocuments", saved);
   });
 
   await s.step("7", "two layers of companies and a trust start EDD; the analyst recommends but cannot approve", ["CDD-2"], async (x) => {

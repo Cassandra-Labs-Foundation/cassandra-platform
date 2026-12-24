@@ -259,7 +259,7 @@ export async function fetchMemberProfile(memberId) {
     .catch(() => null);
   // Due diligence: the CDD profile (risk rating, its reasons, expected
   // activity) and any EDD files. null means the read failed, never "none".
-  const [cdd, edd, roles] = await Promise.all([
+  const [cdd, edd, roles, documents] = await Promise.all([
     get("records/cdd-profiles", { entity_id: memberId }).then((b) => b.data ?? []).catch(() => null),
     get("bsa/edd", { entity_ref: memberId }).then((b) => b.data ?? []).catch(() => null),
     entity.type === "person" ? [] : getAll(`entities/${memberId}/roles`).then(async (rows) => {
@@ -267,6 +267,16 @@ export async function fetchMemberProfile(memberId) {
       const active = rows.filter((row) => row.status === "active");
       const names = await fetchEntityNames(active.map((row) => row.person_entity_id));
       return active.map((row) => ({ ...row, name: names[row.person_entity_id]?.name }));
+    }).catch(() => null),
+    entity.type !== "business" ? [] : getAll("documents", { subject_ref: memberId }, { pageSize: 25, fresh: true }).then(async (rows) => {
+      if (rows.hitCap) return null;
+      const names = await fetchEntityNames(rows.flatMap((row) => [row.parent_entity_id, row.owner_entity_id, row.certified_by]));
+      return rows.map((row) => ({
+        ...row,
+        parent: names[row.parent_entity_id]?.name || row.parent_entity_id,
+        holder: names[row.owner_entity_id]?.name || row.owner_entity_id,
+        certifier: names[row.certified_by]?.name || row.certified_by,
+      }));
     }).catch(() => null),
   ]);
 
@@ -320,6 +330,7 @@ export async function fetchMemberProfile(memberId) {
     member: toMember(entity),
     entity,
     roles,
+    documents,
     wires,
     wiresError,
     wiresTruncated,

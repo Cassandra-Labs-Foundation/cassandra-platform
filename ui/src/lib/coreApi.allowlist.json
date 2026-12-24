@@ -42,6 +42,10 @@
       "pattern": "^control\\-results$"
     },
     {
+      "path": "/documents",
+      "pattern": "^documents$"
+    },
+    {
       "path": "/entities",
       "pattern": "^entities$"
     },

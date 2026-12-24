@@ -6145,6 +6145,122 @@ paths:
       x-tier: write
       x-emits:
       - ecommerce.repudiation.reviewed
+  /documents:
+    get:
+      operationId: get_documents
+      x-operation-id: list_documents
+      x-handler: documents.getDocuments
+      x-audience: partner
+      x-tier: read
+      x-ui-surface: true
+      tags:
+      - Documents
+      summary: Read the evidence filed for a specific business, newest first
+      parameters:
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      responses:
+        '200':
+          description: A page of ownership documents and certifications.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OnboardingDocument'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '404':
+          description: No such business.
+    post:
+      operationId: post_documents
+      x-operation-id: create_document
+      x-handler: documents.postDocument
+      x-audience: partner
+      x-tier: write
+      x-actors:
+      - partner
+      tags:
+      - Documents
+      summary: Record ownership evidence or the control person's attestation
+      description: An owning partner submits a plain text exhibit up to 32768 bytes. Each exhibit identifies a direct relationship
+        in the business's chart. A certification identifies the recorded control person and binds the chart's supporting documents
+        at submission time. No personal electronic signature is inferred.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        x-generated-from: handler
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                attached: {}
+                certified_by: {}
+                content_text: {}
+                owner_entity_id: {}
+                parent_entity_id: {}
+                subject_ref: {}
+                type: {}
+      responses:
+        '201':
+          description: The original document and recorded attribution.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attached: {}
+                  certified_at: {}
+                  certified_by: {}
+                  content_sha256: {}
+                  content_text: {}
+                  created_at: {}
+                  evidence_ids: {}
+                  id: {}
+                  owner_entity_id: {}
+                  parent_entity_id: {}
+                  percent: {}
+                  subject_ref: {}
+                  type: {}
+        '409':
+          description: Invalid chart, inadequate evidence, unauthorized certifier or idempotency conflict.
+      x-emits:
+      - document.onboarding.recorded
+  /documents/{id}:
+    get:
+      operationId: get_documents_id
+      x-operation-id: get_document
+      x-handler: documents.getDocument
+      x-audience: partner
+      x-tier: read
+      tags:
+      - Documents
+      summary: Retrieve a single ownership document including original text
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The requested exhibit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingDocument'
+        '404':
+          description: No such document.
   /entities:
     get:
       operationId: list_entity
@@ -16457,6 +16573,74 @@ components:
             written before 2026-12-02 and on results no gate produced. core/gate-rules.json at the commit that carries this
             fingerprint is the exact rule text.
       description: The recorded result of a control execution.
+    OnboardingDocument:
+      type: object
+      x-kind: primitive
+      properties:
+        id:
+          type: string
+        partner_id:
+          type: string
+          x-internal: true
+          description: Internal storage only. Excluded from the document response.
+        recorded_by:
+          type: string
+          x-internal: true
+          description: Internal storage only. Excluded from the document response.
+        request_key:
+          type: string
+          x-internal: true
+          description: Internal storage only. Excluded from the document response.
+          nullable: true
+        code:
+          type: string
+          x-internal: true
+          description: Internal storage only. Excluded from the document response.
+        entity_hash:
+          type: string
+          x-internal: true
+          description: Internal storage only. Excluded from the document response.
+        provenance:
+          type: string
+          x-internal: true
+          description: Internal storage only. Excluded from the document response.
+        subject_ref:
+          type: string
+        type:
+          type: string
+          enum:
+          - ownership_evidence
+          - trust_certification
+          - bo_certification
+        attached:
+          type: string
+        content_text:
+          type: string
+        content_sha256:
+          type: string
+        parent_entity_id:
+          type: string
+          nullable: true
+        owner_entity_id:
+          type: string
+          nullable: true
+        percent:
+          type: number
+          nullable: true
+        certified_by:
+          type: string
+          nullable: true
+        certified_at:
+          type: string
+          format: date-time
+          nullable: true
+        evidence_ids:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
     Document:
       type: object
       x-kind: primitive
@@ -16494,7 +16678,7 @@ components:
           description: Evidences control IP-15.
         type:
           type: string
-          enum: &id024
+          enum:
           - bo_certification
           - risk_profile
           - edd_file
@@ -16576,7 +16760,7 @@ components:
           description: Evidences control BSA-11.
         type:
           type: string
-          enum: &id026
+          enum: &id024
           - ctr
           - doep
           - sar
@@ -17142,7 +17326,7 @@ components:
           description: Evidences control CO-03.
         booking_block_state:
           type: string
-          enum: &id058
+          enum: &id056
           - open
           - cleared
           - blocked
@@ -17256,7 +17440,7 @@ components:
           description: Evidences control CO-09.
         funding_block_state:
           type: string
-          enum: &id059
+          enum: &id057
           - open
           - cleared
           - blocked
@@ -17540,7 +17724,7 @@ components:
           description: Evidences controls FL-02, LP-03.
         counteroffer_status:
           type: string
-          enum: &id031
+          enum: &id029
           - none
           - issued
           - accepted
@@ -17565,13 +17749,13 @@ components:
           $ref: '#/components/schemas/Decision'
         decision_block_state:
           type: string
-          enum: &id032
+          enum: &id030
           - open
           - cleared
           - blocked
         doc_block_state:
           type: string
-          enum: &id033
+          enum: &id031
           - open
           - cleared
           - blocked
@@ -17645,7 +17829,7 @@ components:
           description: Evidences controls FL-05, LP-07.
         parties:
           type: array
-          items: &id034
+          items: &id032
             $ref: '#/components/schemas/LoanParty'
         prequal:
           $ref: '#/components/schemas/Prequal'
@@ -68132,6 +68316,9 @@ x-events:
   document.disposition_recorded:
     subject: document
     type: recorded
+  document.onboarding.recorded:
+    subject: document
+    type: recorded
   document.required_set:
     subject: document
     type: recorded
@@ -74641,137 +74828,6 @@ x-proposed-paths:
                   type: string
               required:
               - action
-  /documents:
-    get:
-      operationId: get_documents
-      x-operation-id: list_documents
-      responses:
-        '200':
-          description: A page of Document objects.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items: &id023
-                      $ref: '#/components/schemas/Document'
-                  pagination:
-                    $ref: '#/components/schemas/Pagination'
-        '400':
-          description: Invalid request.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      tags:
-      - Documents
-      summary: List documents
-      parameters:
-      - $ref: '#/components/parameters/Limit'
-      - $ref: '#/components/parameters/After'
-    post:
-      operationId: post_documents
-      x-operation-id: create_document
-      responses:
-        '201':
-          description: The created Document.
-          content:
-            application/json:
-              schema: *id023
-        '409':
-          description: Idempotency-Key reused with different args (D6).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Validation failed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationError'
-      tags:
-      - Documents
-      summary: Create document
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                attached:
-                  type: string
-                curriculum:
-                  $ref: '#/components/schemas/Curriculum'
-                edd:
-                  $ref: '#/components/schemas/EddFile'
-                legal_hold_flag:
-                  type: boolean
-                mi:
-                  $ref: '#/components/schemas/MiCentralLog'
-                policy:
-                  $ref: '#/components/schemas/PolicyDoc'
-                report:
-                  $ref: '#/components/schemas/BoardPack'
-                retention_anchor:
-                  type: string
-                  format: date
-                  x-bound-controls:
-                  - IP-15
-                retention_schedule:
-                  type: string
-                  x-bound-controls:
-                  - IP-15
-                risk:
-                  $ref: '#/components/schemas/RiskCatalogEntry'
-                subject_ref:
-                  type: string
-                  x-bound-controls:
-                  - IP-15
-                type:
-                  type: string
-                  enum: *id024
-                  x-bound-controls:
-                  - IP-15
-                  example: board_pack
-                vendor:
-                  $ref: '#/components/schemas/VendorReview'
-                vendor_alert:
-                  $ref: '#/components/schemas/VendorAlert'
-              required:
-              - type
-              - subject_ref
-  /documents/{id}:
-    get:
-      operationId: get_documents_id
-      x-operation-id: get_document
-      responses:
-        '200':
-          description: The requested Document.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Document'
-        '404':
-          description: Document not found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      tags:
-      - Documents
-      summary: Get document
   /entities/business:
     post:
       operationId: post__entities_business
@@ -75089,7 +75145,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id025
+                    items: &id023
                       $ref: '#/components/schemas/Filing'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -75113,7 +75169,7 @@ x-proposed-paths:
           description: The created Filing.
           content:
             application/json:
-              schema: *id025
+              schema: *id023
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -75158,7 +75214,7 @@ x-proposed-paths:
                   $ref: '#/components/schemas/SarData'
                 type:
                   type: string
-                  enum: *id026
+                  enum: *id024
                   example: ctr
               required:
               - type
@@ -75663,7 +75719,7 @@ x-proposed-paths:
           description: The requested Incident.
           content:
             application/json:
-              schema: &id027
+              schema: &id025
                 $ref: '#/components/schemas/Incident'
         '404':
           description: Incident not found.
@@ -75672,7 +75728,7 @@ x-proposed-paths:
               schema:
                 $ref: '#/components/schemas/Error'
       parameters:
-      - &id028
+      - &id026
         name: id
         in: path
         required: true
@@ -75689,7 +75745,7 @@ x-proposed-paths:
           description: The updated Incident.
           content:
             application/json:
-              schema: *id027
+              schema: *id025
         '404':
           description: Incident not found.
           content:
@@ -75703,7 +75759,7 @@ x-proposed-paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
       parameters:
-      - *id028
+      - *id026
       tags:
       - Incidents
       summary: Update
@@ -76200,7 +76256,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id029
+                    items: &id027
                       $ref: '#/components/schemas/LegalHold'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -76224,7 +76280,7 @@ x-proposed-paths:
           description: The created LegalHold.
           content:
             application/json:
-              schema: *id029
+              schema: *id027
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -76334,7 +76390,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id030
+                    items: &id028
                       $ref: '#/components/schemas/LoanApplication'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -76358,7 +76414,7 @@ x-proposed-paths:
           description: The created LoanApplication.
           content:
             application/json:
-              schema: *id030
+              schema: *id028
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -76385,7 +76441,7 @@ x-proposed-paths:
               properties:
                 action_basis:
                   type: object
-                  x-bound-controls: &id037
+                  x-bound-controls: &id035
                   - FL-05
                   - LD-03
                   - LD-07
@@ -76394,77 +76450,77 @@ x-proposed-paths:
                   example: 25000
                 applicant:
                   $ref: '#/components/schemas/Applicant'
-                  x-bound-controls: &id038
+                  x-bound-controls: &id036
                   - LD-07
                 atr_qm_result:
                   type: string
-                  x-bound-controls: &id039
+                  x-bound-controls: &id037
                   - FL-04
                   - LD-05
                 channel:
                   type: string
-                  x-bound-controls: &id040
+                  x-bound-controls: &id038
                   - LD-13
                   example: online
                 counteroffer_status:
                   type: string
-                  enum: *id031
-                  x-bound-controls: &id041
+                  enum: *id029
+                  x-bound-controls: &id039
                   - FL-05
                   - LD-07
                 counteroffer_terms:
                   type: object
-                  x-bound-controls: &id042
+                  x-bound-controls: &id040
                   - FL-05
                   - LD-07
                 credit_structure:
                   type: object
-                  x-bound-controls: &id043
+                  x-bound-controls: &id041
                   - LD-03
                   - LD-04
                 data:
                   type: object
-                  x-bound-controls: &id044
+                  x-bound-controls: &id042
                   - FL-01
                   - LD-03
                 decision:
                   $ref: '#/components/schemas/Decision'
                 decision_block_state:
                   type: string
-                  enum: *id032
+                  enum: *id030
                 doc_block_state:
                   type: string
-                  enum: *id033
-                  x-bound-controls: &id045
+                  enum: *id031
+                  x-bound-controls: &id043
                   - LD-05
                   - LD-09
                   - LD-10
                 dti:
                   type: number
-                  x-bound-controls: &id046
+                  x-bound-controls: &id044
                   - LD-03
                   - LD-05
                 employment:
                   type: object
-                  x-bound-controls: &id047
+                  x-bound-controls: &id045
                   - LD-05
                 final_action:
                   type: string
-                  x-bound-controls: &id048
+                  x-bound-controls: &id046
                   - FL-06
                 geography:
                   type: string
-                  x-bound-controls: &id049
+                  x-bound-controls: &id047
                   - LD-13
                 gmi:
                   type: object
-                  x-bound-controls: &id050
+                  x-bound-controls: &id048
                   - FL-06
                   - LD-07
                   - LD-13
                 income_assets:
                   type: object
-                  x-bound-controls: &id051
+                  x-bound-controls: &id049
                   - LD-03
                   - LD-04
                   - LD-05
@@ -76472,26 +76528,26 @@ x-proposed-paths:
                   type: boolean
                 option_shortfall_reason:
                   type: string
-                  x-bound-controls: &id052
+                  x-bound-controls: &id050
                   - FL-08
                 oral_adverse_decision:
                   type: boolean
                 oral_statement:
                   type: string
-                  x-bound-controls: &id053
+                  x-bound-controls: &id051
                   - FL-05
                 parties:
                   type: array
-                  items: *id034
+                  items: *id032
                 prequal:
                   $ref: '#/components/schemas/Prequal'
                 product_code:
                   type: string
-                  x-bound-controls: &id054
+                  x-bound-controls: &id052
                   - LD-02
                 product_type:
                   type: string
-                  x-bound-controls: &id055
+                  x-bound-controls: &id053
                   - FL-02
                   - FL-13
                   - LD-02
@@ -76499,7 +76555,7 @@ x-proposed-paths:
                   example: auto
                 requested_terms:
                   type: object
-                  x-bound-controls: &id056
+                  x-bound-controls: &id054
                   - FL-08
               required:
               - amount
@@ -76513,7 +76569,7 @@ x-proposed-paths:
           description: The requested LoanApplication.
           content:
             application/json:
-              schema: &id035
+              schema: &id033
                 $ref: '#/components/schemas/LoanApplication'
         '404':
           description: LoanApplication not found.
@@ -76522,7 +76578,7 @@ x-proposed-paths:
               schema:
                 $ref: '#/components/schemas/Error'
       parameters:
-      - &id036
+      - &id034
         name: id
         in: path
         required: true
@@ -76539,7 +76595,7 @@ x-proposed-paths:
           description: The updated LoanApplication.
           content:
             application/json:
-              schema: *id035
+              schema: *id033
         '404':
           description: LoanApplication not found.
           content:
@@ -76553,7 +76609,7 @@ x-proposed-paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
       parameters:
-      - *id036
+      - *id034
       tags:
       - Loan Applications
       summary: Update
@@ -76566,85 +76622,85 @@ x-proposed-paths:
               properties:
                 action_basis:
                   type: object
-                  x-bound-controls: *id037
+                  x-bound-controls: *id035
                 amount:
                   type: integer
                   example: 25000
                 applicant:
                   $ref: '#/components/schemas/Applicant'
-                  x-bound-controls: *id038
+                  x-bound-controls: *id036
                 atr_qm_result:
                   type: string
-                  x-bound-controls: *id039
+                  x-bound-controls: *id037
                 channel:
                   type: string
-                  x-bound-controls: *id040
+                  x-bound-controls: *id038
                   example: online
                 counteroffer_status:
                   type: string
-                  enum: *id031
-                  x-bound-controls: *id041
+                  enum: *id029
+                  x-bound-controls: *id039
                 counteroffer_terms:
                   type: object
-                  x-bound-controls: *id042
+                  x-bound-controls: *id040
                 credit_structure:
                   type: object
-                  x-bound-controls: *id043
+                  x-bound-controls: *id041
                 data:
                   type: object
-                  x-bound-controls: *id044
+                  x-bound-controls: *id042
                 decision:
                   $ref: '#/components/schemas/Decision'
                 decision_block_state:
                   type: string
-                  enum: *id032
+                  enum: *id030
                 doc_block_state:
                   type: string
-                  enum: *id033
-                  x-bound-controls: *id045
+                  enum: *id031
+                  x-bound-controls: *id043
                 dti:
                   type: number
-                  x-bound-controls: *id046
+                  x-bound-controls: *id044
                 employment:
                   type: object
-                  x-bound-controls: *id047
+                  x-bound-controls: *id045
                 final_action:
                   type: string
-                  x-bound-controls: *id048
+                  x-bound-controls: *id046
                 geography:
                   type: string
-                  x-bound-controls: *id049
+                  x-bound-controls: *id047
                 gmi:
                   type: object
-                  x-bound-controls: *id050
+                  x-bound-controls: *id048
                 income_assets:
                   type: object
-                  x-bound-controls: *id051
+                  x-bound-controls: *id049
                 incomplete_aged:
                   type: boolean
                 option_shortfall_reason:
                   type: string
-                  x-bound-controls: *id052
+                  x-bound-controls: *id050
                 oral_adverse_decision:
                   type: boolean
                 oral_statement:
                   type: string
-                  x-bound-controls: *id053
+                  x-bound-controls: *id051
                 parties:
                   type: array
-                  items: *id034
+                  items: *id032
                 prequal:
                   $ref: '#/components/schemas/Prequal'
                 product_code:
                   type: string
-                  x-bound-controls: *id054
+                  x-bound-controls: *id052
                 product_type:
                   type: string
-                  x-bound-controls: *id055
+                  x-bound-controls: *id053
                   example: auto
                 requested_terms:
                   type: object
-                  x-bound-controls: *id056
+                  x-bound-controls: *id054
               required:
               - amount
               - product_type
@@ -76808,7 +76864,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id057
+                    items: &id055
                       $ref: '#/components/schemas/Loan'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -76833,7 +76889,7 @@ x-proposed-paths:
           description: The created Loan.
           content:
             application/json:
-              schema: *id057
+              schema: *id055
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -76875,7 +76931,7 @@ x-proposed-paths:
                   - CL-03
                 booking_block_state:
                   type: string
-                  enum: *id058
+                  enum: *id056
                 charged_off:
                   type: string
                 chargeoff_due_closed_end:
@@ -76940,7 +76996,7 @@ x-proposed-paths:
                   - CL-09
                 funding_block_state:
                   type: string
-                  enum: *id059
+                  enum: *id057
                 grace_period_days:
                   type: string
                   x-bound-controls:
@@ -77933,7 +77989,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id060
+                    items: &id058
                       $ref: '#/components/schemas/Task'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -77958,7 +78014,7 @@ x-proposed-paths:
           description: The created Task.
           content:
             application/json:
-              schema: *id060
+              schema: *id058
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:
@@ -78394,7 +78450,7 @@ x-proposed-paths:
                 properties:
                   data:
                     type: array
-                    items: &id061
+                    items: &id059
                       $ref: '#/components/schemas/Verification'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
@@ -78418,7 +78474,7 @@ x-proposed-paths:
           description: The created Verification.
           content:
             application/json:
-              schema: *id061
+              schema: *id059
         '409':
           description: Idempotency-Key reused with different args (D6).
           content:

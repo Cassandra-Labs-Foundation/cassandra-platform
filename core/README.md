@@ -1,5 +1,10 @@
 # core/ — architecture, research, verifier
 
+[Cedar Health](verifier/scenarios/README.md) includes the document API in
+[supabase/functions/api/documents.ts](supabase/functions/api/documents.ts),
+[storage and audit](supabase/migrations/20261224231500_onboarding_documents.sql)
+and [its access and evidence flow](verifier/flows/onboarding_documents.test.ts).
+
 Imported from `Cassandra-Labs-Foundation/cassandra-core` @ `af1c062` on 2026-07-24.
 
 | | what it is | lifecycle |
@@ -10,7 +15,7 @@ Imported from `Cassandra-Labs-Foundation/cassandra-core` @ `af1c062` on 2026-07-
 
 ## architecture-decisions.md is the reason this directory exists
 
-The tree cites these decisions **668 times across 74 files** (`python3
+The tree cites these decisions **667 times across 74 files** (`python3
 scripts/check_decision_refs.py` is the count of record) — `-- per D4`, `(D23)`, `D25` —
 and until this import none of those citations resolved, because the log lived in
 another repo. Code compensated by re-narrating decisions inline, which is how a decision
@@ -39,7 +44,7 @@ Two things did **not** come across:
 ## verifier/ — read this before using it
 
 `generator/enumerate.py` turns `core-api.yaml` + `controls.json` + `properties.yaml` +
-`compliance-floor.yaml` into `targets.json` (777 targets: 379 contract, 333 control,
+`compliance-floor.yaml` into `targets.json` (780 targets: 382 contract, 333 control,
 41 property, 24 state-machine) and `worklist.md`. Deterministic; the model never decides
 *what* to test, only *how*. The parser was ported to OpenAPI 3.0.3 in August 2026;
 `enumerate.py` now runs as a normal step of `scripts/rebuild_artifacts.sh`, so
@@ -52,7 +57,7 @@ the hermetic backend (`fake_db.ts`), the live one (`live_db.ts`), the case inven
 a grader, and produces 333 results in `control-tests.json` / `control-tests-live.json`.
 Verifier's 333 control targets are the same population.
 
-What drill does *not* cover is verifier's other **444** targets — 379 contract (error
+What drill does *not* cover is verifier's other **447** targets — 382 contract (error
 envelope, pagination, versioning, idempotency), 41 property (cross-cutting invariants),
 24 state-machine. That gap is the real remaining value here.
 

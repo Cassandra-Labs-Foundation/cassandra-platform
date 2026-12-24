@@ -173,6 +173,9 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   `GET /deposit-insurance/coverage`.
   If the read stops before the end, no depositor's insurance is shown as
   determined: a missing account would change its figure.
+- A business record shows the ownership evidence from `GET /documents`.
+  Each exhibit expands to show its original text. A certification links
+  to the precise exhibits on file when the partner submitted it.
 - The record reads due diligence roles from `GET /entities/{id}/roles`.
   Roles are recorded by the owning partner after person verification.
   Trustee and control person records do not grant signing authority.

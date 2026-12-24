@@ -1345,6 +1345,10 @@
       "source": "core/supabase/functions/api/ops_security.ts:784"
     },
     {
+      "code": "document.onboarding.recorded",
+      "source": "core/supabase/functions/api/documents.ts"
+    },
+    {
       "code": "document.required_set",
       "source": "core/supabase/functions/api/investment.ts:707"
     },

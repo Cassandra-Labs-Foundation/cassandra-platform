@@ -1074,3 +1074,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 
 - Follow the [scenario ledger](verifier/scenarios/discussion-log.md) and [goal](verifier/scenarios/README.md) for the Cedar Health, Bright Labs, Harbor Analytics and Summit Bio sequence.
 - Added partner-scoped due diligence roles and recorded trustee names in the ownership trace. Neither role carries transaction authority. Red demo runs returned 404 for both assignments, and staff could not see either assignment or John on the trust's 27% line.
+
+## 2026-12-24 | Cedar ownership evidence
+- The demo now stores ownership text exhibits against direct holdings and records the control person's attestation with its supporting document IDs. See [the scenario ledger](verifier/scenarios/discussion-log.md).
+- Verified the existing roles table, columns, constraints, indexes, trigger and function against 20261224230000_entity_roles.sql. Its history row was missing. Applied 20261224231500_onboarding_documents.sql and recorded both migrations in one demo transaction. The dry run reported remote-only 20261119000100, 20261119000200, 20261119000300 and 20261119000400. Left all four untouched.

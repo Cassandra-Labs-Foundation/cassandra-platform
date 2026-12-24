@@ -1,6 +1,6 @@
 # TFE sponsor-bank scenarios: end-to-end evals
 
-These four files turn the TFE scenarios for RiverBank into end-to-end tests against the deployed core, and `console_walk.cjs` walks the same steps as staff in the banking console. The point is to find gaps in the core and the console; open decisions do not block that. They use the same harness as `core/verifier/flows/`: real tokens minted per run, real API calls, and evidence read back from the database. Nothing is faked.
+These four files turn the TFE scenarios for RiverBank into end-to-end tests against the deployed core, and `console_walk.cjs` walks the same steps as staff in the banking console. The point is to find gaps in the core and the console; open decisions do not block that. They use the same harness as `core/verifier/flows/`: real tokens minted per run, real API calls, and evidence read back from the database. Identity checks still use the demo provider simulations described below.
 
 They are **evals, not regression tests**. Each step is one numbered step of a written scenario, split into **checks**, one per thing the step asks for. Each check ends as pass, gap (it failed and names a ledger entry below), blocked (a result it needed was not produced) or error (something that should work broke, or the test is wrong). They live outside `flows/` so a known gap never turns the regression suite (`scripts/flow.sh`) or the request/response shape gates red.
 
@@ -69,7 +69,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G4 | S1 3b, 4 and S2 3, end | The owning partner can record a verified trustee or control person. Cedar role checks passed on 2026-12-24. | Add administrator, approver and viewer roles and enforce wire authority (PAY-1, ONB-8). |
 | G5 | S2 2, 4, 5, end | The live 2026-12-24 run traced indirect holdings, aggregated Sam’s shares and named John on the trust’s 27% line. | Confirm the Q4 assumptions with the bank. |
 | G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
-| G7 | S1 2b; S2 6 | No document store (`/documents` is only proposed, and its type list has no formation document or board resolution) | Promote `/documents` with formation documents, resolutions and BO certification |
+| G7 | S1 2b, 4 and S2 6 | Cedar has seven plain-text ownership exhibits and a timestamped certification bound to those exhibits. Verified on the demo 2026-12-24. | Add Bright Labs formation documents and board resolutions with actual contents. |
 | G8 | S1 10 | No inbound wire (`/sandbox/simulate/wire/receive` is only proposed, answers 501). The test pre-funds the account at opening as a labelled stand-in. | Inbound wire receive, with sender screening and comparison against expected activity |
 | G9 | S1 11b | No beneficiary callback record (PAY-2) | Callback evidence on a new or changed beneficiary |
 | G10 | S1 6 | The CDD profile stores the risk tier but not the expected activity or the reasons | Store expected activity and rating reasons (CDD-1, ONB-5) |
@@ -92,8 +92,11 @@ baseline at kickoff was the 2026-12-21 live API report in COVERAGE.md. The demo
 already includes the restricted-business change. Keep that change when deploying.
 
 The 2026-12-24 focused Cedar Health run passed both roles and the stronger
-ownership trace against the demo API. Three of the 22 checks remain open, two
-for documents and certification and one for the bank opening decision. See
+ownership trace against the demo API. The [provisional document walk](../../../walks/cedar-documents/walk.md)
+also passed its exhibit and certification checks. The partner files a text
+attestation identifying the control person. See [the limits](../../../walks/cedar-documents/notes.md).
+The demo core passed 21/22 and the signed-in local console passed 11/12.
+Bank approval before opening remains open. See
 [the provisional roles walk](../../../walks/cedar-roles/walk.md) and
 [the discussion log](discussion-log.md) for sources, evidence and pending work.
 

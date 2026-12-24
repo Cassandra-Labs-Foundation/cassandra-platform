@@ -1217,6 +1217,32 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "GET /documents",
+   "audience": "partner",
+   "actors": null,
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /documents",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /documents/{id}",
+   "audience": "partner",
+   "actors": null,
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /ecommerce/credentials",
    "audience": "internal",
    "actors": null,
