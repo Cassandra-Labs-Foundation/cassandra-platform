@@ -440,7 +440,7 @@ async function s2() {
   await check(S, "8", "the record shows the risk rating and its reasons", { item: "T9", core: "no read" }, async () => {
     must(/risk/i.test(rec) && /moderate/i.test(rec), "no risk rating on the record");
   });
-  await check(S, "8", "only the bank reviewer can release Cedar's pending account and see the decision after reload", {
+  await check(S, "8", "the TFE analyst cannot approve, and the bank reviewer can release Cedar's pending account and see the decision after reload", {
     item: "T2", core: "G3", kind: "act", needs: [f.opening, f.run, f.cedar],
   }, async (result) => {
     const previous = page;
