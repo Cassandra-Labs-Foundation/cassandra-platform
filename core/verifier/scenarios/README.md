@@ -103,3 +103,8 @@ Open for final acceptance: the existing demo KYC adapters in kyc.ts are
 simulations even where the scenario score does not flag a stand-in. Verify with
 real provider test environments before claiming zero substitutes.
 The [walk notes](../../../walks/cedar-roles/notes.md) document how the checks were strengthened.
+
+Cedar pre-push review on 2026-12-24 used the provisional walks and identified two
+minor console improvements for Lorenzo to consider. See the [log](discussion-log.md)
+for release evidence. Company verification still needs independent confirmation
+alongside provider checks. The account opening itself does not prove KYB.

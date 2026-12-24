@@ -48,11 +48,15 @@ async function selfGates(mod: string, fn: string): Promise<boolean> {
 // to expose a surface to partner tokens.
 const PARTNER_SURFACE = new Set([
   "POST /privacy/connections",
+  // Applications can be tracked by their partner. Approval remains cu_admin only.
+  "GET /account-openings",
   "POST /accounts", "GET /accounts", "GET /accounts/{id}",
   "POST /accounts/{id}/numbers", "GET /accounts/{id}/numbers",
   "POST /accounts/{id}/lock", "POST /accounts/{id}/transition",
   "POST /account-numbers/{id}/transition",
   "POST /entities", "GET /entities", "GET /entities/{id}",
+  "GET /entities/{id}/roles", "POST /entities/{id}/roles",
+  "GET /documents", "GET /documents/{id}", "POST /documents",
   "POST /entities/{id}/transition", "POST /entities/{id}/owners",
   "GET /entities/{id}/verifications", "POST /entities/{id}/verifications",
   "POST /transfers", "GET /transfers", "GET /transfers/{id}",

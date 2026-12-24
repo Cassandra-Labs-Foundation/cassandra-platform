@@ -405,8 +405,11 @@
    "about": "Who the members are, what they hold, and the protections owed to them",
    "modules": [
     "entities",
+    "entity_roles",
     "beneficial_owners",
+    "documents",
     "kyc",
+    "openings",
     "accounts",
     "numbers",
     "deposits_member",
@@ -503,16 +506,6 @@
     "lending",
     "lending_underwriting",
     "collections"
-   ]
-  },
-  {
-   "id": "unclassified",
-   "title": "Unclassified",
-   "about": "Add these modules to DOMAINS in scripts/gen_architecture.py",
-   "modules": [
-    "documents",
-    "entity_roles",
-    "openings"
    ]
   }
  ],
