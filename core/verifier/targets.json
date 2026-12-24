@@ -1,16 +1,32 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 780,
+    "total": 782,
     "inputs": {
-      "core_api_resources": 70,
-      "endpoints": 382,
+      "core_api_resources": 71,
+      "endpoints": 384,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
     }
   },
   "targets": [
+    {
+      "target_id": "contract:GET:/account-openings",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /account-openings",
+      "payload": {
+        "method": "GET",
+        "path": "/account-openings",
+        "operation": "list_account_openings"
+      }
+    },
     {
       "target_id": "contract:GET:/accounts",
       "kind": "contract",
@@ -521,6 +537,22 @@
         "method": "POST",
         "path": "/account-numbers/{id}/transition",
         "operation": "transition_account_number"
+      }
+    },
+    {
+      "target_id": "contract:POST:/account-openings/{id}/approve",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/approve",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/approve",
+        "operation": "approve_account_opening"
       }
     },
     {

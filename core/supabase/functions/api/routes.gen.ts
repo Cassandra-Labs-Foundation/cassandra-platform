@@ -247,6 +247,7 @@ import {
   postSafeModeProcessorConfirm,
 } from "./member_protection.ts";
 import { postAccountNumber, postNumberTransition } from "./numbers.ts";
+import { approveAccountOpening, getAccountOpenings } from "./openings.ts";
 import {
   postAccessDeprovision,
   postAccessGrant,
@@ -384,6 +385,21 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postNumberTransition(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/account-openings\/?$/,
+    endpoint: "GET /account-openings", tier: "read", paramNames: [],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await getAccountOpenings(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/approve\/?$/,
+    endpoint: "POST /account-openings/{id}/approve", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await approveAccountOpening(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/accounts\/([^\/]+)\/lock\/?$/,

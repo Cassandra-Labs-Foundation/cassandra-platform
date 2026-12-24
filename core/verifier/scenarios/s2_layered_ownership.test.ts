@@ -19,7 +19,7 @@
 // open the file under `pep`, one of the two categories whose sign-off the core
 // already reserves for the BSA officer, to measure that separation of duties.
 import {
-  type Any, addOwner, api, assert, assertEq, business, cast, person, rowById, scenario, show, trust, uid, verify,
+  type Any, addOwner, api, assert, assertEq, business, cast, eventCodes, person, rowById, scenario, show, trust, uid, verify,
 } from "./support.ts";
 
 scenario("s2", "scenario 2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens", async (s) => {
@@ -247,11 +247,71 @@ scenario("s2", "scenario 2: Cedar Health's layered ownership is traced to its be
       }, { key: c.bankBsa });
       assert((await rowById("cdd_profile", `cdd_${cedar}`))?.reasons, "not stored");
     });
-    await x.check("the account waits for the bank's approval before it opens", { gap: "G3" }, async () => {
-      const a = await api("POST", "/accounts", { entity_id: cedar, account_type: "checking" }, { key: c.client });
-      assertEq(a.status, 201, `application (${show(a)})`);
-      cedarAccount = String(a.body.id);
-      assert((await rowById("account", String(a.body.id)))?.status !== "open", "opens with no bank approval");
+    await x.check("only the bank can release Cedar's pending application, with a recorded decision for that account", { gap: "G3" }, async () => {
+      const approvalCode = "account.opening.approved";
+      const apply = async (product: string): Promise<string> => {
+        const a = await api("POST", "/accounts", { entity_id: cedar, account_type: product }, { key: c.client });
+        assertEq(a.status, 201, `application (${show(a)})`);
+        assertEq(a.body?.status, "pending", `${product} must wait for bank approval`);
+        assertEq(a.body.entity_id, cedar, "applicant");
+        assertEq(a.body.account_type, product, "requested product");
+        const id = a.body.id;
+        assert(typeof id === "string" && id.length > 0, "missing opening id");
+        assertEq(await rowById("account", id), null, "pending application already created an account");
+        const read = await api("GET", `/accounts/${id}`, undefined, { key: c.client });
+        assertEq(read.status, 404, "pending application is accessible as an account");
+        const queue = await api("GET", `/account-openings?entity_id=${cedar}`, undefined, { key: c.bank });
+        assertEq(queue.status, 200, `bank queue (${show(queue)})`);
+        const request = queue.body?.data?.find((row: Any) => row.id === id);
+        assertEq(request?.status, "pending", "bank queue request");
+        assertEq(request.entity_id, cedar, "queued applicant");
+        assertEq(request.account_type, product, "queued product");
+        return id;
+      };
+
+      cedarAccount = await apply("checking");
+      const approve = `/account-openings/${cedarAccount}/approve`;
+      const reason = `Cedar ownership documented and officer review complete for ${run}`;
+      for (const [seat, key] of [["partner", c.client], ["analyst", c.analyst]]) {
+        const r = await api("POST", approve, { reason }, { key });
+        assert([403, 404].includes(r.status), `${seat} must be refused (${show(r)})`);
+      }
+      const bypass = await api("POST", `/accounts/${cedarAccount}/transition`, { to: "open" }, { key: c.analyst });
+      assert([403, 404, 409].includes(bypass.status), `direct transition must be refused (${show(bypass)})`);
+      assertEq((await rowById("account_opening", cedarAccount))?.status, "pending", "request after refused decisions");
+      assertEq(await rowById("account", cedarAccount), null, "refused decision created an account");
+      assert(!(await eventCodes(cedarAccount)).includes(approvalCode), "approval recorded before the bank acted");
+
+      const decision = await api("POST", approve, { reason }, { key: c.bank });
+      assertEq(decision.status, 200, `bank approval (${show(decision)})`);
+      const saved = await rowById("account_opening", cedarAccount);
+      for (const row of [decision.body, saved]) {
+        assertEq(row?.id, cedarAccount, "approved application");
+        assertEq(row.entity_id, cedar, "approved applicant");
+        assertEq(row.status, "open", "decision status");
+        assertEq(row.reason, reason, "bank reason");
+        assert(Number.isFinite(Date.parse(row.approved_at)), "missing approval time");
+        assert(row.approved_by, "missing bank reviewer");
+      }
+      assertEq(saved.approved_by, decision.body.approved_by, "stored reviewer");
+      assertEq(Date.parse(saved.approved_at), Date.parse(decision.body.approved_at), "stored decision time");
+      const reviewer = await rowById("api_token", saved.approved_by);
+      assertEq(reviewer?.actor_type, "cu_admin", "bank reviewer");
+      assert(reviewer.token_prefix && c.bank.startsWith(reviewer.token_prefix), "different reviewer recorded");
+      assertEq((await eventCodes(cedarAccount)).filter((code) => code === approvalCode).length, 1, "bank approval event");
+      const read = await api("GET", `/accounts/${cedarAccount}`, undefined, { key: c.client });
+      assertEq(read.status, 200, `partner reads open account (${show(read)})`);
+      for (const account of [read.body, await rowById("account", cedarAccount)]) {
+        assertEq(account?.id, cedarAccount, "approved account id");
+        assertEq(account.entity_id, cedar, "account holder");
+        assertEq(account.account_type, "checking", "opened product");
+        assertEq(account.status, "open", "account status");
+      }
+
+      // Reserve a separate pending decision for the signed-in console reviewer.
+      const opening = await apply("savings");
+      assert(opening !== cedarAccount, "one approval reused for two products");
+      s.fact("opening", opening);
     });
   });
 

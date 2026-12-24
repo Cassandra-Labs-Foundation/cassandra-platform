@@ -63,11 +63,106 @@ paths:
       - account_number.activated
       - account_number.canceled
       - account_number.disabled
+  /account-openings:
+    get:
+      operationId: list_account_openings
+      x-operation-id: list_account_openings
+      summary: List business account applications and decisions
+      x-handler: openings.getAccountOpenings
+      x-tier: read
+      x-audience: partner
+      x-ui-surface: true
+      tags:
+      - Accounts
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      - name: entity_id
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - pending
+          - approved
+          - open
+      responses:
+        '200':
+          description: Partner-scoped applications, newest first. Staff can review across partners.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AccountOpening'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+  /account-openings/{id}/approve:
+    post:
+      operationId: approve_account_opening
+      x-operation-id: approve_account_opening
+      summary: Approve a pending application as the bank and provision its account
+      description: Requires complete ownership and no outstanding enhanced diligence. The approval and event persist before
+        ledger provisioning. A retry by the same reviewer with the same reason resumes the original decision.
+      x-handler: openings.approveAccountOpening
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+              required:
+              - reason
+      responses:
+        '200':
+          description: The completed decision and opened account reference.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_type: {}
+                  approved_at: {}
+                  approved_by: {}
+                  created_at: {}
+                  entity_id: {}
+                  entity_name: {}
+                  id: {}
+                  opening_deposit_cents: {}
+                  reason: {}
+                  status: {}
+        '409':
+          description: Review incomplete, application in progress or an incompatible decision already recorded.
+      x-emits:
+      - account.opening.approved
   /accounts:
     post:
       operationId: create_account
       x-operation-id: create_account
-      summary: Create Account
+      summary: Apply for a business account or open a nonbusiness account
+      description: For a business the returned id identifies a pending application. The bank must approve it before the account
+        exists or the opening deposit is credited.
       requestBody:
         x-generated-from: handler
         content:
@@ -83,7 +178,7 @@ paths:
               - entity_id
       responses:
         '201':
-          description: The created Account.
+          description: A pending business application or an open nonbusiness account.
           x-generated-from: handler
           content:
             application/json:
@@ -94,6 +189,7 @@ paths:
                   balance: {}
                   blnk_balance_id: {}
                   created_at: {}
+                  entity_id: {}
                   id: {}
                   status: {}
         '409':
@@ -180,6 +276,7 @@ paths:
                   balance_synced_at: {}
                   blnk_balance_id: {}
                   created_at: {}
+                  decision: {}
                   entity_id: {}
                   id: {}
                   status: {}
@@ -15457,6 +15554,78 @@ paths:
       x-ui-surface: true
 components:
   schemas:
+    AccountOpening:
+      type: object
+      description: Application and staff decision. Partner responses omit the bank reason and reviewer. Internal storage fields
+        are omitted for every caller.
+      properties:
+        partner_id:
+          type: string
+          x-internal: true
+        submitted_by:
+          type: string
+          x-internal: true
+        balance:
+          type: integer
+          nullable: true
+          x-internal: true
+        blnk_balance_id:
+          type: string
+          nullable: true
+          x-internal: true
+        blnk_ledger_id:
+          type: string
+          nullable: true
+          x-internal: true
+        code:
+          type: string
+          nullable: true
+          x-internal: true
+        entity_hash:
+          type: string
+          x-internal: true
+        lease:
+          type: string
+          nullable: true
+          x-internal: true
+        lease_until:
+          type: string
+          format: date-time
+          nullable: true
+          x-internal: true
+        provenance:
+          type: string
+          x-internal: true
+        id:
+          type: string
+        entity_id:
+          type: string
+        entity_name:
+          type: string
+        account_type:
+          type: string
+        opening_deposit_cents:
+          type: integer
+          nullable: true
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - open
+        created_at:
+          type: string
+          format: date-time
+        approved_by:
+          type: string
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          nullable: true
     Account:
       type: object
       x-kind: banking-core
@@ -66789,6 +66958,9 @@ x-events:
   account.maturity_window.opened:
     subject: account
     type: opened
+  account.opening.approved:
+    subject: account
+    type: approved
   account.opened:
     subject: account
     type: opened

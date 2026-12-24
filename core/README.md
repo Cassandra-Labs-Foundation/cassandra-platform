@@ -5,6 +5,10 @@
 [storage and audit](supabase/migrations/20261224231500_onboarding_documents.sql)
 and [its access and evidence flow](verifier/flows/onboarding_documents.test.ts).
 
+Business account applications stay off the ledger until bank approval. See
+[the API](supabase/functions/api/openings.ts), [the atomic decision and account creation](supabase/migrations/20261224235000_business_openings.sql)
+and [the funded regression](verifier/flows/business_opening.test.ts).
+
 Imported from `Cassandra-Labs-Foundation/cassandra-core` @ `af1c062` on 2026-07-24.
 
 | | what it is | lifecycle |
@@ -44,7 +48,7 @@ Two things did **not** come across:
 ## verifier/ — read this before using it
 
 `generator/enumerate.py` turns `core-api.yaml` + `controls.json` + `properties.yaml` +
-`compliance-floor.yaml` into `targets.json` (780 targets: 382 contract, 333 control,
+`compliance-floor.yaml` into `targets.json` (782 targets: 384 contract, 333 control,
 41 property, 24 state-machine) and `worklist.md`. Deterministic; the model never decides
 *what* to test, only *how*. The parser was ported to OpenAPI 3.0.3 in August 2026;
 `enumerate.py` now runs as a normal step of `scripts/rebuild_artifacts.sh`, so
@@ -57,7 +61,7 @@ the hermetic backend (`fake_db.ts`), the live one (`live_db.ts`), the case inven
 a grader, and produces 333 results in `control-tests.json` / `control-tests-live.json`.
 Verifier's 333 control targets are the same population.
 
-What drill does *not* cover is verifier's other **447** targets — 382 contract (error
+What drill does *not* cover is verifier's other **449** targets — 384 contract (error
 envelope, pagination, versioning, idempotency), 41 property (cross-cutting invariants),
 24 state-machine. That gap is the real remaining value here.
 

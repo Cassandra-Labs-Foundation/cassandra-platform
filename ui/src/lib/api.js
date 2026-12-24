@@ -1192,6 +1192,9 @@ async function staffPost(path, payload) {
   return body;
 }
 
+export const approveOpening = (id, reason) => staffPost("opening-approval", { id, reason });
+export const fetchOpenings = (status) => getAll("account-openings", { status });
+
 export const recommendWire = (wireId, recommendation, reason) =>
   staffPost("wire-review", { wire_id: wireId, recommendation, reason });
 export const decideWire = (wireId, outcome, reason) =>

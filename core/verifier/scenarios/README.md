@@ -65,7 +65,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 |---|---|---|---|
 | G1 | S1 11; S3 6 | **Partly closed 2026-12-08 (deployed and verified live 2026-12-08).** Over the daily limit, a wire is now held `in_review` instead of refused (Lorenzo's decision 2026-12-08: hold for review). Still open: the limit is one fixed $25,000 a day for every client, so the $38k wire under Bright Labs' $50,000 per-wire limit is held instead of going straight to the second approver | Make the limit a per-client value by risk rating and account age (PAY-3, PAY-7) in `x-gates` |
 | G2 | S1 13–15 | **Closed 2026-12-08 (deployed and verified live 2026-12-08).** `POST /payments/wire/{id}/limit-exception` (TFE analyst, `pynthia_ops`) and `/limit-exception/decision` (bank, `cu_admin`, someone other than the recommender). Approval re-runs the gate with the exception, then the normal two-approver path | — |
-| G3 | S1 8–9, S2 8 | Incomplete layered ownership already blocks opening. Otherwise the account opens immediately. | Require a pending application and a bank decision before opening. |
+| G3 | S1 8–9, S2 8 | Business applications stay off the ledger until a bank reviewer approves. Incomplete ownership and outstanding EDD block release. | Verify each scenario with its own facts. |
 | G4 | S1 3b, 4 and S2 3, end | The owning partner can record a verified trustee or control person. Cedar role checks passed on 2026-12-24. | Add administrator, approver and viewer roles and enforce wire authority (PAY-1, ONB-8). |
 | G5 | S2 2, 4, 5, end | The live 2026-12-24 run traced indirect holdings, aggregated Sam’s shares and named John on the trust’s 27% line. | Confirm the Q4 assumptions with the bank. |
 | G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
@@ -95,8 +95,7 @@ The 2026-12-24 focused Cedar Health run passed both roles and the stronger
 ownership trace against the demo API. The [provisional document walk](../../../walks/cedar-documents/walk.md)
 also passed its exhibit and certification checks. The partner files a text
 attestation identifying the control person. See [the limits](../../../walks/cedar-documents/notes.md).
-The demo core passed 21/22 and the signed-in local console passed 11/12.
-Bank approval before opening remains open. See
+The demo core reached 22/22 and the signed-in local console reached 12/12 after adding [bank approval](../../../walks/cedar-approval/walk.md). The hosted console remains unverified because Vercel returned HTTP 402. Next, Bright Labs. The 2026-12-24 API checks run per scenario passed 73/106 overall, including 36/50 Bright Labs, 10/19 Harbor, 5/15 Summit and 22/22 Cedar. These include provisional substitutes in Bright Labs and Summit. The shared generated reports still reflect December 21 pending a complete combined run. See
 [the provisional roles walk](../../../walks/cedar-roles/walk.md) and
 [the discussion log](discussion-log.md) for sources, evidence and pending work.
 

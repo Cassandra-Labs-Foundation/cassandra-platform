@@ -172,14 +172,15 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
       account = String(r.body.id);
     });
     await x.check("the account is not open until the bank approves", { gap: "G3" }, async () => {
-      assert((await rowById("account", account))?.status !== "open", "opens immediately");
+      assertEq((await rowById("account_opening", account))?.status, "pending", "bank decision pending");
+      assertEq(await rowById("account", account), null, "opens immediately");
     });
     await x.check("the TFE analyst cannot open it", { gap: "G3" }, async () => {
       // Only measurable while the account is still waiting: a 409 on an
       // account that is already open says nothing about who may open it.
       assert((await rowById("account", account))?.status !== "open",
         "the account opened with no approval, so this cannot be measured");
-      const r = await api("POST", `/accounts/${account}/transition`, { to: "open" }, { key: c.analyst });
+      const r = await api("POST", `/account-openings/${account}/approve`, { reason: "analyst attempted approval" }, { key: c.analyst });
       assert(r.status === 403 || r.status === 404, `the analyst was not refused for lack of authority (${show(r)})`);
     });
   });
@@ -187,9 +188,11 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
   await s.step("9", "the bank's reviewer, a different person, approves; the account opens", ["ONB-6"], async (x) => {
     x.require(account, "an account application");
     await x.check("the bank's approval is on the record", { gap: "G3" }, async () => {
-      await api("POST", `/accounts/${account}/transition`, { to: "open" }, { key: c.bank });
+      const approved = await api("POST", `/account-openings/${account}/approve`,
+        { reason: "Low risk business reviewed by bank" }, { key: c.bank });
+      assertEq(approved.status, 200, `bank approval (${show(approved)})`);
       const codes = await eventCodes(account);
-      assert(codes.some((e) => e.includes("approved")), `no bank approval (events: ${codes.join(", ")})`);
+      assert(codes.includes("account.opening.approved"), `no bank approval (events: ${codes.join(", ")})`);
     });
     await x.check("the account is open", {}, async () => {
       assertEq((await rowById("account", account))?.status, "open", "account open");

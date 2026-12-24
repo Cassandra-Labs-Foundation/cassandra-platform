@@ -26,6 +26,7 @@ import { useRouter } from 'next/router';
 import {
   AlertTriangle, ShieldCheck, ShieldAlert, ArrowUpRight, Ban, XCircle, PauseCircle,
 } from 'lucide-react';
+import OpeningQueue from '../components/OpeningQueue';
 import MainLayout from '../components/layout/MainLayout';
 import {
   APPROVALS_CAP, GATE_FLAG_DECISIONS,
@@ -342,6 +343,7 @@ export default function Approvals() {
       )}
 
       {/* Read on its own, so a slow approvals read does not hide it. */}
+      <OpeningQueue />
       <HeldWires />
 
       {isLoading ? (

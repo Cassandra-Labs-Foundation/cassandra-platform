@@ -467,3 +467,4 @@ Records export (K7) stays hidden until G14.
 
 - The member record now reads due diligence roles and shows trustee names in the ownership trace. The Vercel deployment returned HTTP 402, so the first verification target is the local signed-in console with the demo core. See [the scenario log](../core/verifier/scenarios/discussion-log.md).
 - 2026-12-24. The ownership evidence panel lists text exhibits and identifies each direct holding, the certification and its specific exhibits. The signed-in local console's analyst and reviewer both opened all eight documents from the deployed core. See [the provisional walk](../walks/cedar-documents/walk.md).
+- 2026-12-24. Approvals now queues business applications. The bank reviewer opened Cedar savings after the officer review, and the decision persisted through reload. The signed-in local console used the deployed demo. See [the provisional approval walk](../walks/cedar-approval/walk.md).

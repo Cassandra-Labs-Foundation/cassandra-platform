@@ -2,6 +2,10 @@
   "_generated": "scripts/gen_ui_contract.py \u2014 from core-api.yaml x-ui-surface operations. Do not edit; edit the spec.",
   "paths": [
     {
+      "path": "/account-openings",
+      "pattern": "^account\\-openings$"
+    },
+    {
       "path": "/accounts",
       "pattern": "^accounts$"
     },

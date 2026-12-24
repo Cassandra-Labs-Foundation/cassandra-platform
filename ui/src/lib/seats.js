@@ -32,7 +32,7 @@ export const SEATS = {
     org: 'Bank',
     actor: 'cu_admin',
     roles: [],
-    can: ['wire.decide'],
+    can: ['opening.approve', 'wire.decide'],
   },
   bank_bsa: {
     label: 'Bank BSA officer',
@@ -41,7 +41,7 @@ export const SEATS = {
     roles: ['bsa_officer'],
     // The core reserves sign-off of a senior EDD file (PEP, correspondent,
     // layered ownership) for the bsa_officer role.
-    can: ['wire.decide', 'edd.approve'],
+    can: ['opening.approve', 'wire.decide', 'edd.approve'],
   },
 };
 

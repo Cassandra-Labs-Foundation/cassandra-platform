@@ -1,14 +1,14 @@
 {
   "meta": {
     "generator": "scripts/extract_controls.py",
-    "generated_at": "2026-12-24T23:15:05+00:00",
+    "generated_at": "2026-12-24T23:26:55+00:00",
     "repo_root": "tfe-scenarios-full",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
       "spec_version": "3.2.0",
-      "events": 1481,
-      "fields": 2623,
-      "entities": 276
+      "events": 1482,
+      "fields": 2643,
+      "entities": 277
     }
   },
   "id_collisions": {},

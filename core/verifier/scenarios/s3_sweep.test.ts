@@ -32,6 +32,11 @@ scenario("s3", "scenario 3 (post-pilot): Summit Bio sweeps above $240,000 across
       }, { key: c.client });
       assertEq(a.status, 201, `account (${show(a)})`);
       account = String(a.body.id);
+      assertEq(a.body.status, "pending", "bank approval required before funding");
+      const decision = await api("POST", `/account-openings/${account}/approve`,
+        { reason: "Business verification complete, operating account approved" }, { key: c.bank });
+      assertEq(decision.status, 200, `bank approval (${show(decision)})`);
+      assertEq(decision.body.status, "open", "operating account available");
     });
   });
 

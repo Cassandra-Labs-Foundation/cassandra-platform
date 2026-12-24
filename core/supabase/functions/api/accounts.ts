@@ -182,7 +182,7 @@ export async function postAccount(
   // the caller gets a 400 naming the field, scoped so one partner cannot
   // probe another's entity ids.
   const { data: ownerEntity, error: ownerErr } = await scopeToPartner(
-    db.schema("core").from("entity").select("id").eq("id", entityId as string),
+    db.schema("core").from("entity").select("id,type,name,partner_id").eq("id", entityId as string),
     ctx,
   ).maybeSingle();
   if (ownerErr) throw new Error(`entity lookup: ${ownerErr.message}`);
@@ -234,6 +234,25 @@ export async function postAccount(
       });
     }
     accountId = claim.kind === "resume" ? claim.transferId : freshId;
+  }
+
+  // ONB-6. A pending business application cannot be spent from, funded,
+  // unlocked or transitioned. Only the bank approval creates its account.
+  if (ownerEntity.type === "business") {
+    const { error: submission } = await db.schema("core").from("account_opening").upsert({
+      id: accountId, entity_id: ownerEntity.id, entity_name: ownerEntity.name,
+      partner_id: ownerEntity.partner_id, account_type: productType,
+      opening_deposit_cents: openingDeposit ?? null, submitted_by: ctx.tokenId,
+      entity_hash: await sha256Hex(accountId), provenance: ctx.evidenceProvenance,
+    }, { onConflict: "id", ignoreDuplicates: true });
+    if (submission) return internalErrorResponse(requestId, submission);
+    const application = {
+      id: accountId, entity_id: ownerEntity.id, account_type: productType, status: "pending",
+    };
+    if (idemKeyToStore) {
+      await storeIdempotencyResponse(db, ctx.idempotencyScope, idemKeyToStore, 201, application);
+    }
+    return jsonResponse(application, 201, requestId);
   }
 
   const createdAt = new Date().toISOString();
@@ -418,6 +437,12 @@ export async function getAccount(
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "account", accountId);
 
+  if (ctx.actorType === "cu_admin") {
+    const decision = await db.schema("core").from("account_opening")
+      .select("approved_by,approved_at,reason").eq("id", accountId).maybeSingle();
+    if (decision.error) return internalErrorResponse(requestId, decision.error);
+    if (decision.data) return jsonResponse({ ...data, decision: decision.data }, 200, requestId);
+  }
   return jsonResponse(data, 200, requestId);
 }
 

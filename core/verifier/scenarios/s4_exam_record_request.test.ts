@@ -34,6 +34,11 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
       }, { key: c.client });
       assertEq(a.status, 201, `account (${show(a)})`);
       account = String(a.body.id);
+      assertEq(a.body.status, "pending", "bank approval required before funding");
+      const decision = await api("POST", `/account-openings/${account}/approve`,
+        { reason: "Business verification complete, operating account approved" }, { key: c.bank });
+      assertEq(decision.status, 200, `bank approval (${show(decision)})`);
+      assertEq(decision.body.status, "open", "operating account available");
     });
     await x.check("a $12,000 wire is prepared and raises the large-movement alert", {}, async () => {
       const w = await prepareWire(c.client, account, dollars(12_000), PAYEE, "Data licence");

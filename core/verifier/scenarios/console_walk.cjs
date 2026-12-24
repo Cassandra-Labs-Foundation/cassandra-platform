@@ -440,9 +440,43 @@ async function s2() {
   await check(S, "8", "the record shows the risk rating and its reasons", { item: "T9", core: "no read" }, async () => {
     must(/risk/i.test(rec) && /moderate/i.test(rec), "no risk rating on the record");
   });
-  await check(S, "8", "Cedar's account waits in a bank approval queue", { item: "T2", core: "G3" }, async () => {
-    const t = await open("/approvals");
-    must(/account opening|application/i.test(t) && /Cedar Health/.test(t), "no account-opening queue");
+  await check(S, "8", "only the bank reviewer can release Cedar's pending account and see the decision after reload", {
+    item: "T2", core: "G3", kind: "act", needs: [f.opening, f.run, f.cedar],
+  }, async (result) => {
+    const previous = page;
+    const client = `Cedar Health Inc. ${f.run}`;
+    const reason = `Officer reviewed the layered ownership of Cedar Health for ${f.run}`;
+    const request = () => page.locator(`[data-opening-id="${f.opening}"]`);
+    const approve = () => request().getByRole("button", { name: /^approve account$/i });
+    result.page = "/approvals";
+    try {
+      await as("tfe_analyst");
+      await open(result.page);
+      must(!(await approve().count()), "TFE analyst is offered bank approval");
+      await as("bank_reviewer");
+      const queue = await open(result.page);
+      must(/account opening|application/i.test(queue), "no account-opening queue");
+      const row = request();
+      must(await row.isVisible(), `missing pending application ${f.opening}`);
+      const before = await row.innerText();
+      must(before.includes(client) && /\bsavings\b/i.test(before), "wrong applicant or product in the bank queue");
+      must(/\bpending\b/i.test(before), "application is not pending bank approval");
+      await row.getByRole("textbox", { name: /^approval reason$/i }).fill(reason);
+      await approve().click();
+      // Wait for the saved result, never the controlled textarea's own text.
+      await row.getByText(/^Open$/).waitFor({ state: "visible", timeout: 30000 });
+      await row.locator("p", { hasText: reason }).waitFor({ state: "visible", timeout: 30000 });
+      await page.reload({ waitUntil: "networkidle", timeout: 90000 });
+      await row.waitFor({ state: "visible", timeout: 30000 });
+      const saved = await row.innerText();
+      must(saved.includes(client) && /\bsavings\b/i.test(saved), "lost Cedar's application after reload");
+      must(/\bopen\b/i.test(saved) && !/\bpending\b/i.test(saved), "Cedar's account did not open");
+      must(saved.includes(reason), "bank decision reason was lost after reload");
+      must(!(await approve().count()), "approved account still offers approval");
+      result.note = `${client} savings application ${f.opening} was open after reload with reason "${reason}"`;
+    } finally {
+      page = previous;
+    }
   });
   const previousSeat = page;
   await check(S, "end", "the record lists the three beneficial owners at 25% or more", { item: "T4", core: "G5" }, async () => {

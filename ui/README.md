@@ -1,5 +1,9 @@
 # ui/ — the staff console
 
+Bank reviewers can approve a business application from
+[Approvals](src/components/OpeningQueue.jsx) through the
+[signed-in approval route](src/pages/api/staff/opening-approval.js).
+
 A Next.js (Pages Router) staff console — teller, member (or customer)
 services, accounting, compliance, approvals, the call report. It reads
 **live core data** through a read-only server-side proxy; the mock layer

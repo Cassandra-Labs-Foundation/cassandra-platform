@@ -58,6 +58,7 @@ export async function coreFlag(payload) {
 // The staff writes. Each names its one core path; the caller chooses only the
 // id in it, and the id must look like an id.
 const STAFF_WRITES = {
+  approveOpening: (id) => `account-openings/${id}/approve`,
   wireRecommend: (id) => `payments/wire/${id}/limit-exception`,
   wireDecide: (id) => `payments/wire/${id}/limit-exception/decision`,
   eddComplete: (id) => `bsa/edd/${id}/complete`,

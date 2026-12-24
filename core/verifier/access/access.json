@@ -22,6 +22,24 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /account-openings",
+   "audience": "partner",
+   "actors": null,
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /account-openings/{id}/approve",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "GET /accounts",
    "audience": "partner",
    "actors": null,
