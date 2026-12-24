@@ -85,8 +85,7 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
 - `/members/[id]` (customer record) has three tiles (held balance, held
   accounts, status), then Overview / Accounts / Activity tabs. Overview lists
   what needs attention, the details (Tax ID shows its last four only), the
-  beneficial owners, a "Who can act" panel that says authority is unknown
-  (the core has no role records), and the coverage card.
+  beneficial owners, a "Recorded roles" panel for trustees and control people, and the coverage card.
 - `/coverage` is insurance per depositor for the whole book, every figure
   labelled a prototype estimate. It follows the "Recommended" layout of
   Winnie's Deposit_Coverage reference (2026-12-08): totals tiles, data
@@ -174,11 +173,10 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   `GET /deposit-insurance/coverage`.
   If the read stops before the end, no depositor's insurance is shown as
   determined: a missing account would change its figure.
-- Who may act for an entity (signers, authorized users, the controlling
-  person, trustees, beneficiaries) is not in the core. The entity page shows
-  the empty roster with the fields the proposed `GET/POST /entities/{id}/roles`
-  will fill. Both endpoints are declared under `x-proposed-paths` in
-  `core/core-api.yaml` and listed in `docs/proposed-surface.md`.
+- The record reads due diligence roles from `GET /entities/{id}/roles`.
+  Roles are recorded by the owning partner after person verification.
+  Trustee and control person records do not grant signing authority.
+  Signer and authorized-user records remain unavailable.
 
 ## The contract comes from the spec
 

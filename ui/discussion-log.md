@@ -462,3 +462,7 @@ Records export (K7) stays hidden until G14.
   actual wire from the live demo core. Confirmed the case opens from the wire,
   moves through the sample escalation and closure, appears in the queue and can
   be reopened. RiverBank DCI access and operational case persistence are open.
+
+## 2026-12-24 | Cedar Health
+
+- The member record now reads due diligence roles and shows trustee names in the ownership trace. The Vercel deployment returned HTTP 402, so the first verification target is the local signed-in console with the demo core. See [the scenario log](../core/verifier/scenarios/discussion-log.md).

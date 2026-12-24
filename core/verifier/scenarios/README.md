@@ -40,9 +40,9 @@ Control IDs are from Steff's framework v0.6 (2026-12-07).
 - The bank reviewer is `cu_admin`, and the bank BSA officer adds `bsa_officer`.
 - Client users (Ben, Kate, Lily) are not actors in the core. Steps that need them say so.
 
-## Result of the live run
+## Historical run
 
-Latest (2026-12-08 evening, demo core `jynsipdvrgqdkeqrlzcv`, console = a local production build of the console-gaps worktree at http://localhost:3104, not yet on Vercel): **core 107 checks, 53 pass (7 only through a stand-in), 54 gap; console 51 checks, 25 pass, 26 gap.** By gap: **3 core gaps, 0 console gaps, 15 both** ([GAPS.md](GAPS.md)).
+Baseline (2026-12-08 evening, demo core `jynsipdvrgqdkeqrlzcv`, console = a local production build of the console-gaps worktree at http://localhost:3104, not yet on Vercel): **core 107 checks, 53 pass (7 only through a stand-in), 54 gap; console 51 checks, 25 pass, 26 gap.** By gap: **3 core gaps, 0 console gaps, 15 both** ([GAPS.md](GAPS.md)).
 
 | Scenario | Core checks | Core pass | Console checks | Console pass |
 |---|---|---|---|---|
@@ -65,19 +65,39 @@ Each gap names its step, what the core does today, and the build that closes it.
 |---|---|---|---|
 | G1 | S1 11; S3 6 | **Partly closed 2026-12-08 (deployed and verified live 2026-12-08).** Over the daily limit, a wire is now held `in_review` instead of refused (Lorenzo's decision 2026-12-08: hold for review). Still open: the limit is one fixed $25,000 a day for every client, so the $38k wire under Bright Labs' $50,000 per-wire limit is held instead of going straight to the second approver | Make the limit a per-client value by risk rating and account age (PAY-3, PAY-7) in `x-gates` |
 | G2 | S1 13–15 | **Closed 2026-12-08 (deployed and verified live 2026-12-08).** `POST /payments/wire/{id}/limit-exception` (TFE analyst, `pynthia_ops`) and `/limit-exception/decision` (bank, `cu_admin`, someone other than the recommender). Approval re-runs the gate with the exception, then the normal two-approver path | — |
-| G3 | S1 8–9; S2 1, 8 | `POST /accounts` opens at once; no bank approval; an account opens while the ownership is incomplete | Account opens pending; `cu_admin` approves (ONB-6); opening refused until ONB-3 is complete |
-| G4 | S1 3b, 4; S2 3, end | No control person, signers or client users (`/entities/{id}/roles` is only in `x-proposed-paths`) | Promote `/entities/{id}/roles`; add administrator, approver and viewer roles; wire approval checks the role (PAY-1, ONB-8) |
-| G5 | S2 2, 4, 5, end | Owners are stored flat; no indirect shares, no adding one person's direct and indirect shares, no trace-stop reason | Compute effective ownership through the chain and expose it on the entity read (ONB-3) |
-| G6 | S2 7 | EDD categories: msb, correspondent, pep, cash_intensive, nonresident_alien, privately_owned_atm. Nothing for a layered structure | Add a layered-ownership category; the bank's BSA officer signs off (CDD-2) |
+| G3 | S1 8–9, S2 8 | Incomplete layered ownership already blocks opening. Otherwise the account opens immediately. | Require a pending application and a bank decision before opening. |
+| G4 | S1 3b, 4 and S2 3, end | The owning partner can record a verified trustee or control person. Cedar role checks passed on 2026-12-24. | Add administrator, approver and viewer roles and enforce wire authority (PAY-1, ONB-8). |
+| G5 | S2 2, 4, 5, end | The live 2026-12-24 run traced indirect holdings, aggregated Sam’s shares and named John on the trust’s 27% line. | Confirm the Q4 assumptions with the bank. |
+| G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
 | G7 | S1 2b; S2 6 | No document store (`/documents` is only proposed, and its type list has no formation document or board resolution) | Promote `/documents` with formation documents, resolutions and BO certification |
 | G8 | S1 10 | No inbound wire (`/sandbox/simulate/wire/receive` is only proposed, answers 501). The test pre-funds the account at opening as a labelled stand-in. | Inbound wire receive, with sender screening and comparison against expected activity |
 | G9 | S1 11b | No beneficiary callback record (PAY-2) | Callback evidence on a new or changed beneficiary |
 | G10 | S1 6 | The CDD profile stores the risk tier but not the expected activity or the reasons | Store expected activity and rating reasons (CDD-1, ONB-5) |
 | G11 | S1 5, 5b, 17b | A permission records the company but not the person who gave it; the client cannot revoke it; views through it are not logged | `granted_by`, a client revoke route, and a view log (SEC-8). Note: v0.6 keeps investor sharing off in the pilot |
-| G12 | S1 1 | No eligibility or restricted-type list; a money services business is accepted | Eligibility screen against bank-set lists (ONB-1) |
+| G12 | S1 1 | **Closed 2026-12-20 (deployed and verified live 2026-12-20).** An entity can carry a `business_type`; `POST /entities` refuses one that is on the bank's list (`core.restricted_business_type`) with a validation error of type `restricted_business_type`, creates nothing and records `entity.eligibility.refused`. The list holds the three types the framework draft names (money services business, third-party payment processor, cannabis-related business); RiverBank has not supplied its own (Q11). Still open: no route for the bank to change the list (rows are added by migration), and the wider eligibility screen (consumers, sole proprietors, non-US entities) is not built | RiverBank's list; a write route for it if the bank is to change it without a migration |
 | G13 | S3 all | No sweep product. The `/sweep/...` routes in the test are placeholder names, not in the spec | Post-pilot. Declare the operations in the spec first |
 | G14 | S4 1–5 | No client-record request or export (the cash examiner package is cash-only; `POST /members/{id}/records/export` logs purpose and requester but exports nothing). `/exam-requests` in the test is a placeholder name | Exam request, export, log, release and fulfilment time (TST-6). Shape waits on Q13 |
 | G15 | S1 7 | **Closed: already in the core.** `POST /deposits/disclosures/deliver` keeps the agreement's delivery with its time | — |
 | G16 | S4 2 | The bank seat can read an entity, its checks, an account and a payment by id, but cannot list a client's payments, alerts, referrals or support contacts. The routes in the test are placeholder names | Client-level reads for the bank seat, or none if the bank reads only through TFE's released export (Q13) |
 
 Not covered by the core on purpose: Win's answers (S1 16–17). Win is the app's AI layer, and v0.6 keeps it off in the pilot. Step 17 still checks the data boundary under it.
+
+## Completion goal opened 2026-12-24
+
+Lorenzo authorized demo deployment and pushes after independent review. Finish
+Cedar Health first, then Bright Labs, Harbor Analytics, and Summit Bio. Require
+all 106 original core checks without substitutes, all corresponding signed-in
+console workflows on the demo, and passing regression checks. Latest full
+baseline at kickoff was the 2026-12-21 live API report in COVERAGE.md. The demo
+already includes the restricted-business change. Keep that change when deploying.
+
+The 2026-12-24 focused Cedar Health run passed both roles and the stronger
+ownership trace against the demo API. Three of the 22 checks remain open, two
+for documents and certification and one for the bank opening decision. See
+[the provisional roles walk](../../../walks/cedar-roles/walk.md) and
+[the discussion log](discussion-log.md) for sources, evidence and pending work.
+
+Open for final acceptance: the existing demo KYC adapters in kyc.ts are
+simulations even where the scenario score does not flag a stand-in. Verify with
+real provider test environments before claiming zero substitutes.
+The [walk notes](../../../walks/cedar-roles/notes.md) document how the checks were strengthened.

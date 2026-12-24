@@ -37,7 +37,7 @@ export function OwnershipChainPanel({ entity }) {
   }
   if (!lines.length) {
     // A business or trust with no owners recorded: its beneficial owners are unknown.
-    if (entity.ownership_owners_recorded !== false) return null;
+    if (entity.ownership_owners_recorded !== false || entity.type === 'trust') return null;
     return (
       <Panel title="Ownership traced through every layer" action={<Pill tone="bad">No owners recorded</Pill>}>
         <p className="px-5 py-4 text-sm text-rose-700" role="alert" data-testid="ownership-chain">
@@ -68,6 +68,13 @@ export function OwnershipChainPanel({ entity }) {
               <div>
                 <Link href={`/members/${l.entity_id}`} className="font-semibold text-accent hover:text-accent-deep">{l.name ?? l.entity_id}</Link>
                 {' '}<span className="text-xs text-ink-muted">{TYPE[l.type] ?? 'Unknown'}</span>
+                {l.trustees?.map((t) => (
+                  <div key={t.entity_id} className="mt-1 text-xs text-ink-muted">
+                    Trustee{' '}
+                    <Link href={`/members/${t.entity_id}`} className="font-semibold text-accent hover:text-accent-deep">{t.name}</Link>
+                  </div>
+                ))}
+                {l.type === 'trust' && !l.trustees?.length && <div className="text-xs text-rose-700">No trustee on file</div>}
                 {l.trace_stopped_reason && (
                   <span className="text-xs text-ink-muted"> · trace stops here: {l.trace_stopped_reason}</span>
                 )}
@@ -86,7 +93,7 @@ export function OwnershipChainPanel({ entity }) {
       </ul>
       <p className="border-t border-line px-5 py-3 text-xs text-ink-muted">
         Shares multiply through each layer and add across paths. A company whose owners are recorded is looked
-        through. A trust&rsquo;s beneficial owner is its trustee, which is not recorded in the core yet.
+        through. Trustees represent the trust’s share and do not add a separate share.
       </p>
     </Panel>
   );

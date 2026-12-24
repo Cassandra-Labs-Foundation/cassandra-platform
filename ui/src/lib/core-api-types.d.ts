@@ -6,6 +6,7 @@ export interface Entity {
   address_change?: string | null;
   address_new?: string | null;
   address_previous?: string | null;
+  business_type?: string | null;
   contact?: string | null;
   contact_preference?: string | null;
   date_of_birth?: string | null;

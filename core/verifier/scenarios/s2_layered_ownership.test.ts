@@ -28,6 +28,32 @@ scenario("s2", "scenario 2: Cedar Health's layered ownership is traced to its be
   let cedar = "", maria = "", sam = "", john = "";
   let hill = "", lake = "", ridge = "", parkTrust = "";
   let edd = "", cedarAccount = "";
+  let control: Awaited<ReturnType<typeof api>> | undefined;
+
+  const checkRole = async (
+    created: Awaited<ReturnType<typeof api>> | undefined, entity: string, who: string, role: "trustee" | "controlling_person",
+  ) => {
+    assertEq(created?.status, 201, `${role} role (${created ? show(created) : "assignment missing"})`);
+    const id = created?.body?.id;
+    assert(typeof id === "string" && id.length > 0, `missing ${role} assignment id`);
+    const checkRow = (row: Any, source: string) => {
+      assertEq(row?.id, id, `${source} assignment`);
+      assertEq(row.entity_id, entity, `${source} entity`);
+      assertEq(row.person_entity_id, who, `${source} person`);
+      assertEq(row.role, role, `${source} role`);
+      assertEq(row.status, "active", `${source} status`);
+    };
+    checkRow(created?.body, "created");
+    checkRow(await rowById("entity_role", id), "stored");
+    for (const [seat, key] of [["client", c.client], ["analyst", c.analyst], ["bank", c.bank]]) {
+      const r = await api("GET", `/entities/${entity}/roles`, undefined, { key });
+      assertEq(r.status, 200, `${seat} roles (${show(r)})`);
+      assert(Array.isArray(r.body?.data), `${seat} missing roles`);
+      const active = r.body.data.filter((row: Any) => row.status === "active");
+      assertEq(active.length, 1, `${seat} should see only this file's assignment`);
+      checkRow(active[0], seat);
+    }
+  };
 
   const owners = async (): Promise<Any[] | null> => {
     const r = await api("GET", `/entities/${cedar}`, undefined, { key: c.client });
@@ -76,7 +102,7 @@ scenario("s2", "scenario 2: Cedar Health's layered ownership is traced to its be
     });
     await x.check("John is recorded as trustee of the trust", { gap: "G4" }, async () => {
       const r = await api("POST", `/entities/${parkTrust}/roles`, { person_entity_id: john, role: "trustee" }, { key: c.client });
-      assertEq(r.status, 201, `trustee role (${show(r)})`);
+      await checkRole(r, parkTrust, john, "trustee");
     });
   });
 
@@ -98,6 +124,12 @@ scenario("s2", "scenario 2: Cedar Health's layered ownership is traced to its be
   });
 
   await s.step("6", "Maria sees a chart that adds to 100%, each line linked to a document, and certifies it", ["ONB-3"], async (x) => {
+    // The case does not name the control person. Record Maria separately
+    // before review, then check the saved assignment again at the end.
+    await verify(c.client, maria);
+    control = await api("POST", `/entities/${cedar}/roles`, {
+      person_entity_id: maria, role: "controlling_person",
+    }, { key: c.client });
     await x.check("the direct holdings add to 100%", {}, async () => {
       const direct = (((await rowById("entity", cedar))?.owners ?? []) as { percent: number }[]).reduce((t, o) => t + o.percent, 0);
       assertEq(direct, 100, "direct holdings");
@@ -169,11 +201,20 @@ scenario("s2", "scenario 2: Cedar Health's layered ownership is traced to its be
 
   await s.step("end", "end state: three beneficial owners and one control person verified; nothing left open", ["ONB-3"], async (x) => {
     await x.check("three beneficial owners at 25% or more are derivable", { gap: "G5" }, async () => {
-      assertEq(((await owners()) ?? []).filter((o) => o.effective_percent >= 25).length, 3, "three beneficial owners");
+      const qualifying = ((await owners()) ?? []).filter((o) => o.effective_percent >= 25);
+      assertEq(qualifying.length, 3, "three beneficial owners");
+      assertEq(qualifying.find((o) => o.entity_id === maria)?.effective_percent, 30, "Maria's direct share");
+      assertEq(qualifying.find((o) => o.entity_id === sam)?.effective_percent, 28, "Sam's combined share");
+      const trustLine = qualifying.find((o) => o.entity_id === parkTrust);
+      assertEq(trustLine?.effective_percent, 27, "Park Family Trust through Hill");
+      assertEq(trustLine?.trustees?.length, 1, "one trustee on the 27% line");
+      assertEq(trustLine.trustees[0].entity_id, john, "John is the trust's beneficial owner as trustee");
+      assertEq(trustLine.trustees[0].name, `John Park ${run}`, "trustee's name");
     });
-    await x.check("a control person is on record", { gap: "G4" }, async () => {
-      const r = await api("GET", `/entities/${cedar}/roles`, undefined, { key: c.client });
-      assertEq(r.status, 200, `roles (${show(r)})`);
+    await x.check("a control person is on record", {
+      gap: "G4", assume: "Q3: the core stores roles. Maria Stone is the assumed control person for Cedar Health.",
+    }, async () => {
+      await checkRole(control, cedar, maria, "controlling_person");
     });
   });
   for (const [k, v] of Object.entries({ run, cedar, maria, sam, john, hill, lake, ridge, parkTrust, edd, account: cedarAccount })) s.fact(k, v);

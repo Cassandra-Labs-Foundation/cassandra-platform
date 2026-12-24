@@ -1305,6 +1305,24 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /entities/{id}/roles",
+   "audience": "partner",
+   "actors": null,
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /entities/{id}/roles",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /entities/{id}/transition",
    "audience": "partner",
    "actors": null,

@@ -259,9 +259,15 @@ export async function fetchMemberProfile(memberId) {
     .catch(() => null);
   // Due diligence: the CDD profile (risk rating, its reasons, expected
   // activity) and any EDD files. null means the read failed, never "none".
-  const [cdd, edd] = await Promise.all([
+  const [cdd, edd, roles] = await Promise.all([
     get("records/cdd-profiles", { entity_id: memberId }).then((b) => b.data ?? []).catch(() => null),
     get("bsa/edd", { entity_ref: memberId }).then((b) => b.data ?? []).catch(() => null),
+    entity.type === "person" ? [] : getAll(`entities/${memberId}/roles`).then(async (rows) => {
+      if (rows.hitCap) return null;
+      const active = rows.filter((row) => row.status === "active");
+      const names = await fetchEntityNames(active.map((row) => row.person_entity_id));
+      return active.map((row) => ({ ...row, name: names[row.person_entity_id]?.name }));
+    }).catch(() => null),
   ]);
 
   // Counterparties here are labelled by account id without the full table
@@ -313,6 +319,7 @@ export async function fetchMemberProfile(memberId) {
   return {
     member: toMember(entity),
     entity,
+    roles,
     wires,
     wiresError,
     wiresTruncated,

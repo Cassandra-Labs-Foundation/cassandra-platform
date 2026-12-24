@@ -38,6 +38,8 @@ export interface ChainLine {
   paths: { via: { entity_id: string; name: string | null; percent: number }[]; percent: number }[];
   /** At or above 25%: a beneficial owner (for a trust, through its trustee). */
   beneficial_owner: boolean;
+  /** A trustee represents the trust's share and is never counted a second time. */
+  trustees?: { entity_id: string; name: string }[];
   /** Why the trace stops at this party, when it is a company with no owners recorded. */
   trace_stopped_reason: string | null;
   /** A company at 25% or more whose owners are not recorded: the chain is incomplete. */
@@ -115,6 +117,23 @@ export async function traceOwnership(
     }
   };
   await walk(root, 100, [], new Set([root.id]));
+
+  const trusts = [...lines.values()].filter((line) => line.type === "trust");
+  if (trusts.length) {
+    const { data, error } = await scopeToPartner(db.schema("core").from("entity_role")
+      .select("entity_id,person_entity_id").eq("role", "trustee").eq("status", "active")
+      .in("entity_id", trusts.map((line) => line.entity_id)), ctx);
+    if (error) throw new Error(`trustee lookup: ${error.message}`);
+    const roles = data ?? [];
+    await load(roles.map((role) => role.person_entity_id));
+    for (const trust of trusts) {
+      trust.trustees = roles.filter((role) => role.entity_id === trust.entity_id).map((role) => {
+        const person = cache.get(role.person_entity_id);
+        if (!person || person.type !== "person") throw new Error("trustee record unavailable");
+        return { entity_id: person.id, name: person.name };
+      });
+    }
+  }
 
   for (const l of lines.values()) {
     l.beneficial_owner = l.effective_percent >= BENEFICIAL_OWNER_PERCENT;

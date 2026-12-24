@@ -50,6 +50,10 @@
       "pattern": "^entities/[A-Za-z0-9_:-]+$"
     },
     {
+      "path": "/entities/{id}/roles",
+      "pattern": "^entities/[A-Za-z0-9_:-]+/roles$"
+    },
+    {
       "path": "/entities/{id}/verifications",
       "pattern": "^entities/[A-Za-z0-9_:-]+/verifications$"
     },

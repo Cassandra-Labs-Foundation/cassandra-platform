@@ -154,6 +154,7 @@ import {
   postRepudiationReview,
 } from "./ecommerce.ts";
 import { getEntities, postEntity, postEntityOwner, postEntityTransition } from "./entities.ts";
+import { getEntityRoles, postEntityRole } from "./entity_roles.ts";
 import { getPendingApprovals, putClientLimit } from "./eps.ts";
 import {
   postAuthEvent,
@@ -1380,6 +1381,21 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postEntityOwner(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/entities\/([^\/]+)\/roles\/?$/,
+    endpoint: "GET /entities/{id}/roles", tier: "read", paramNames: ["id"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getEntityRoles(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/entities\/([^\/]+)\/roles\/?$/,
+    endpoint: "POST /entities/{id}/roles", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await postEntityRole(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/entities\/([^\/]+)\/transition\/?$/,

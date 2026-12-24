@@ -1040,3 +1040,37 @@ Asked by Lorenzo ("let's do the EDD file and the risk rating with its reasons â€
 - Codex was over its usage limit, so the pre-push reviews ran as fresh Claude agents ("fallback: Claude"). Rounds 1-3 failed and were fixed: a re-opened EDD file kept the old sign-off; a signed-off file could be overwritten (now 409 `edd_already_completed`); fixed event ids dropped every later cycle's events (now keyed by the time the file opened); a business with no owners counted as complete (now `ownership_owners_recorded: false`, shown, not refused); a lost sign-off answer was reported as "not signed off". Round 4: READY.
 - Open decision for Lorenzo: should the core refuse an account for a business or trust with no owners recorded (Q4)?
 - Minor follow-ups from round 4: after an unknown outcome a retry says findings were not saved when they were (F1); waiting text for non-senior EDD files; no announcement or focus after a sign-off; a company with unknown owners still labelled "Beneficial owner"; path text omits the last layer's share; stale demo data on an older Hill EDD file.
+
+## 2026-12-20: restricted business types refused at entry (scenario 1 step 1, gap G12 / T11)
+
+Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged since 2026-12-09) he picked "Restricted business types" as the next gap. Built by Claude Code in the worktree `cassandra-platform-wt/restricted-types` (detached, from origin/main aaaa7da). Deployed and verified live the same day (entry below); **not committed, not pushed.**
+
+- Before building (`start-build`):
+  - Who it is for. Said: "TFE screens eligibility and restricted business types before the application. RiverBank sets both lists." (framework v0.6 ONB-1, in `founders-bank-prototype/docs/sponsor-bank/riverbank-due-diligence/framework-requirements.md`). Assumed: the caller is the TFE onboarding side using the client key, as scenario 1 does.
+  - What they are trying to get done. Said: "A restricted business type (a money services business) is refused before the application starts" (scenario 1 step 1, `DECISIONS.md`). Said: "The draft excludes consumers, sole proprietors, non-US entities, money services businesses, third-party payment processors, cannabis-related businesses and types RiverBank restricts." (same framework file, eligible clients). Assumed: a match is a hard refusal, not a referral to review (Q11 asks this and is not answered; the scenario's wording and its check both say refused). Assumed: until RiverBank supplies its list, the list is the three business types the draft names.
+  - How they would know it worked. Said: ONB-1's evidence is an "Eligibility result". Assumed: the refusal answers 4xx naming the type, nothing is created, and an event records the refusal.
+  - Walk: scenario 1 step 1's check (`s1_founder_account_opening.test.ts`, "a money services business is refused at entry"), written 2026-12-08 by an earlier session from TFE's scenario text, before this build. Provisional: no one at TFE or RiverBank has shown us this step being done. The check was not changed.
+- Spec first: `Entity.business_type` (optional, lowercase code); new schema `RestrictedBusinessType`; event `entity.eligibility.refused` in `x-events` and in `crosswalk-emitted-events.json`; the 422 description on `create_entity`.
+- Handler (`api/entities.ts`): a `business_type` that is not a plain code is a validation error; one on the list is refused with a validation error of type `restricted_business_type` (HTTP 400, as every validation error from this handler is) before the idempotency claim, and `entity.eligibility.refused` is written; a failed list lookup answers 500 instead of letting the type through. The field is stored and returned on entity reads. A request without `business_type` behaves as before, so Pynthia's flows are untouched.
+- Migration `20261220000100_restricted_business_types.sql`: `core.entity.business_type`, table `core.restricted_business_type` with the three rows. Applied to the demo core 2026-12-20 by psql in one transaction, with the history row (same route as 2026-12-08). The first attempt failed and rolled back because it altered `sim.entity`, which does not exist (sim copies only some core tables); the sim statements were removed.
+- Checks run: `scripts/rebuild_artifacts.sh` exit 0 (doc claims OK, access and gate proofs pass); `check_schema_parity.py` 463 findings, 0 new; `deno check entities.ts` clean. No flow or scenario has been run against the new code, because it is not deployed.
+- Deploy note: `git diff 7aedf08 origin/main -- core/supabase/functions` is empty, so deploying this worktree changes only `entities.ts` on the demo core.
+- Pending: Lorenzo's OK to deploy the api function; then `scripts/scenarios.sh -f "scenario 1"` live and the regenerated COVERAGE / CHECKLIST / GAPS; then the pre-push review, commit and push when he asks.
+- Not built: a route for the bank to change the list; the rest of the eligibility screen (consumers, sole proprietors, non-US entities); any console change.
+
+### 2026-12-20 (later): deployed and verified live
+
+- Lorenzo: "Deploy and run". The api function was deployed to the demo core (jynsipdvrgqdkeqrlzcv) from the worktree with the access token in `.env.local`; the first try without the token answered 403 (wrong CLI identity). The only function file that differs from the previous deploy is `entities.ts`.
+- Live on the demo core, 2026-12-21 03:25 to 03:32 UTC:
+  - Scenario 1 step 1 passes. All four scenarios: 63 of 106 checks (was 62); scenario 1 is 32 of 50 checks, 13 of 24 steps (was 31 and 12). Scenarios 2 to 4 unchanged. COVERAGE.md, CHECKLIST.md and GAPS.md regenerated from this run.
+  - Direct calls as a partner: `money_services_business` and ` Cannabis_Related_Business ` (spaces and capitals) answer 400 with `restricted_business_type` and the type's label; `software` answers 201 and reads back with `business_type: software`; `Not A Code!` answers 400 `invalid_value`.
+  - In the database: the refusal left an `entity.eligibility.refused` event with the name, type and reason, and no entity row.
+  - Test data left on the demo core: one entity named "E2E probe restricted-types ..." (`ent_a85c4a64-b2ef-46ce-bf8a-ab70f70a4031`), pending, plus the scenario run's own clients as on every run.
+- **The console could not be walked: https://cassandra-platform.vercel.app answers 402 `DEPLOYMENT_DISABLED` ("Payment required") as of 2026-12-21 03:33 UTC.** That is the Vercel account, not this change. The console part of GAPS.md says "not run". Owner: Lorenzo.
+- `scripts/scenario_coverage.py` needs the repo-root `.venv` on PATH (PyYAML); `scripts/scenarios.sh` calls it with system python3 and fails at that step without it.
+- Pending: commit and push when Lorenzo asks, with the pre-push review first. Open with RiverBank (Q11): its own list, and whether a match is always a hard refusal.
+
+## 2026-12-24 | Cedar Health roles on the demo
+
+- Follow the [scenario ledger](verifier/scenarios/discussion-log.md) and [goal](verifier/scenarios/README.md) for the Cedar Health, Bright Labs, Harbor Analytics and Summit Bio sequence.
+- Added partner-scoped due diligence roles and recorded trustee names in the ownership trace. Neither role carries transaction authority. Red demo runs returned 404 for both assignments, and staff could not see either assignment or John on the trust's 27% line.

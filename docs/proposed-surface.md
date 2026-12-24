@@ -11,7 +11,7 @@
 > in `CLAUDE.md`). Lending-adjacent entries stay parked by the
 > narrow-bank decision recorded in `api/index.ts`.
 
-**122 operations across 33 resources.**
+**120 operations across 33 resources.**
 
 | resource | ops | schema exists | verifier waits on it |
 |---|---|---|---|
@@ -26,7 +26,7 @@
 | `/deposit-insurance` | 1 |  |  |
 | `/disputes` | 3 | yes |  |
 | `/documents` | 3 | yes |  |
-| `/entities` | 7 |  |  |
+| `/entities` | 5 |  |  |
 | `/events` | 1 | yes |  |
 | `/fbo` | 2 |  |  |
 | `/filings` | 6 | yes | yes |
@@ -119,8 +119,6 @@
 - `POST /entities/joint` — Create a joint entity
 - `POST /entities/person` — Create a person entity
 - `POST /entities/trust` — Create a trust entity
-- `GET /entities/{id}/roles` — List the people who hold a role on a business, trust or joint entity
-- `POST /entities/{id}/roles` — Grant a person a role on an entity
 - `POST /entities/{id}/roles/{role_id}/revoke` — Revoke a person's role on an entity
 
 ### /events

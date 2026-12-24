@@ -10,17 +10,17 @@ A check marked *stand-in* passed only because the test substituted something the
 
 | Scenario | Run at (UTC) | Checks | pass | of which stand-in | gap | blocked | error | Steps fully passing |
 |---|---|---|---|---|---|---|---|---|
-| s1: Bright Labs opens an account, takes its round and pays a new vendor | 2026-12-09 19:44 | 50 | 31 | 4 | 19 | 0 | 0 | 12/24 |
-| s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens | 2026-12-09 19:45 | 22 | 17 | 0 | 5 | 0 | 0 | 5/9 |
-| s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it | 2026-12-09 19:45 | 15 | 5 | 2 | 10 | 0 | 0 | 1/9 |
-| s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE | 2026-12-09 19:45 | 19 | 9 | 0 | 10 | 0 | 0 | 1/6 |
-| **all** | | **106** | **62** | **6** | **44** | **0** | **0** | |
+| s1: Bright Labs opens an account, takes its round and pays a new vendor | 2026-12-21 03:29 | 50 | 32 | 4 | 18 | 0 | 0 | 13/24 |
+| s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens | 2026-12-21 03:30 | 22 | 17 | 0 | 5 | 0 | 0 | 5/9 |
+| s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it | 2026-12-21 03:31 | 15 | 5 | 2 | 10 | 0 | 0 | 1/9 |
+| s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE | 2026-12-21 03:32 | 19 | 9 | 0 | 10 | 0 | 0 | 1/6 |
+| **all** | | **106** | **63** | **6** | **43** | **0** | **0** | |
 
 ## s1: Bright Labs opens an account, takes its round and pays a new vendor
 
 | Step | Check | Result | Gap | Note |
 |---|---|---|---|---|
-| 1 | a money services business is refused at entry | gap | G12 |  |
+| 1 | a money services business is refused at entry | pass | G12 |  |
 | 2 | KYB verification is recorded against Bright Labs | pass |  |  |
 | 2 | the OFAC result is kept | pass |  |  |
 | 2 | the time of the check is kept | pass |  |  |
@@ -155,7 +155,6 @@ Route kinds: *live* = in `paths:` (built; the behaviour is missing), *proposed* 
 | G8 | 3 | s1 | `POST /sandbox/simulate/wire/receive` (proposed, 501) |
 | G9 | 1 | s1 | (no call failed: behaviour) |
 | G11 | 4 | s1 | `POST /privacy/connections/{id}/revoke` (not in spec, 404) |
-| G12 | 1 | s1 | (no call failed: behaviour) |
 | G13 | 9 | s3 | `POST /sweep/enrollments` (not in spec, 404); `POST /sweep/enrollments/{id}/exclusions` (not in spec, 404); `POST /sweep/reconciliations` (not in spec, 404); `POST /sweep/runs` (not in spec, 404) |
 | G14 | 6 | s4 | `GET /ai/conversations` (not in spec, 404); `GET /exam-requests/{id}` (not in spec, 404); `POST /exam-requests` (not in spec, 404); `POST /exam-requests/{id}/release` (not in spec, 404) |
 | G16 | 3 | s4 | `GET /bsa/alerts` (not in spec, 404); `GET /referrals` (not in spec, 404); `GET /support/contacts` (not in spec, 404) |
@@ -170,7 +169,7 @@ Route kinds: *live* = in `paths:` (built; the behaviour is missing), *proposed* 
 | CDD-2 | 5 | 1 | 0 | 0 |
 | MKT-2 | 0 | 2 | 0 | 0 |
 | MKT-3 | 1 | 5 | 0 | 0 |
-| ONB-1 | 0 | 1 | 0 | 0 |
+| ONB-1 | 1 | 0 | 0 | 0 |
 | ONB-2 | 9 | 1 | 0 | 0 |
 | ONB-3 | 14 | 5 | 0 | 0 |
 | ONB-4 | 6 | 1 | 0 | 0 |

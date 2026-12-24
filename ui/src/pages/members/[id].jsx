@@ -10,14 +10,8 @@
 // officer's EDD sign-off (pages/api/staff/edd-approval.js). A records export control waits for the core to produce a real
 // export (scenario gap G14): its endpoint today only writes a "completed" event.
 //
-// What the core does not hold is said in words, never filled in:
-//   - who may act for a business, trust or joint customer (signers, authorized
-//     users, the controlling person) has no record yet; GET /entities/{id}/roles
-//     is only proposed in core/core-api.yaml. The page says the service is not
-//     connected. It never implies that nobody is authorized, and nothing on it
-//     grants authority.
-//   - beneficial ownership is kept apart from authority: owning a share of a
-//     business does not make someone a signer.
+// A recorded trustee or control person identifies a party for due diligence.
+// Keep both roles and beneficial ownership separate from signing authority.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/router';
@@ -235,7 +229,7 @@ export default function CustomerRecord() {
       coverageStatus: coverage?.error ? null : coverage?.status,
       insuranceKind: terms.insurance.kind,
     }).map((it) => {
-      if (it.id === 'authority') return { ...it, linkLabel: 'See who can act', onSelect: () => document.getElementById('who-can-act')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
+      if (it.id === 'authority') return { ...it, linkLabel: 'See recorded roles', onSelect: () => document.getElementById('who-can-act')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
       if (it.id === 'coverage') return { ...it, linkLabel: 'Open coverage review', href: `/coverage?review=${encodeURIComponent(entity.id)}` };
       return it;
     });
@@ -358,11 +352,32 @@ export default function CustomerRecord() {
                   )}
 
                   {!isPerson && (
-                    <Panel id="who-can-act" title="Who can act" action={<Pill tone="muted">Service not connected</Pill>} className="scroll-mt-4">
-                      <div className="space-y-2 px-5 py-4 text-sm text-ink-muted">
-                        <p>Signer, authorized-user and controlling-person records will appear here once that service is connected.</p>
-                        <p className="font-medium text-ink">Authority is unknown in this view. Nothing on this page grants payment or account access.</p>
-                      </div>
+                    <Panel id="who-can-act" title="Recorded roles" className="scroll-mt-4">
+                      <section aria-label="Recorded roles">
+                        {profile.roles === null ? (
+                          <p role="alert" className="px-5 py-4 text-sm text-rose-700">Could not read the recorded roles.</p>
+                        ) : profile.roles.length === 0 ? (
+                          <p className="px-5 py-4 text-sm text-ink-muted">No due diligence roles are recorded.</p>
+                        ) : (
+                          <ul className="divide-y divide-line">
+                            {profile.roles.map((assignment) => (
+                              <li key={assignment.id} className="px-5 py-3 text-sm">
+                                <Link href={`/members/${assignment.person_entity_id}`} className="font-semibold text-accent hover:text-accent-deep">
+                                  {assignment.name || shortRef(assignment.person_entity_id)}
+                                </Link>
+                                <div className="text-xs text-ink-muted">
+                                  {{ trustee: 'Trustee', controlling_person: 'Control person' }[assignment.role] || assignment.role}
+                                  {assignment.title && ` · ${assignment.title}`}
+                                  {' · Recorded '}{formatWhen(assignment.granted_at)}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <p className="border-t border-line px-5 py-3 text-xs text-ink-muted">
+                          These roles identify people for due diligence. Check signing authority separately before granting access.
+                        </p>
+                      </section>
                     </Panel>
                   )}
                 </div>

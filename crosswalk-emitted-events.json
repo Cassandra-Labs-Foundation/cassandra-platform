@@ -1433,8 +1433,16 @@
       "source": "core/supabase/functions/api/entities.ts"
     },
     {
+      "code": "entity.eligibility.refused",
+      "source": "core/supabase/functions/api/entities.ts"
+    },
+    {
       "code": "entity.owner.added",
       "source": "core/supabase/functions/api/entities.ts"
+    },
+    {
+      "code": "entity.role.added",
+      "source": "core/supabase/functions/api/entity_roles.ts"
     },
     {
       "code": "eps.auth.challenged",

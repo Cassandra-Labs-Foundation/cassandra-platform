@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 775,
+    "total": 777,
     "inputs": {
-      "core_api_resources": 67,
-      "endpoints": 377,
+      "core_api_resources": 69,
+      "endpoints": 379,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -313,6 +313,22 @@
         "method": "GET",
         "path": "/entities/{id}",
         "operation": "get_entity"
+      }
+    },
+    {
+      "target_id": "contract:GET:/entities/{id}/roles",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /entities/{id}/roles",
+      "payload": {
+        "method": "GET",
+        "path": "/entities/{id}/roles",
+        "operation": "list_entity_role"
       }
     },
     {
@@ -2601,6 +2617,22 @@
         "method": "POST",
         "path": "/entities/{id}/owners",
         "operation": "post_entity_owner"
+      }
+    },
+    {
+      "target_id": "contract:POST:/entities/{id}/roles",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /entities/{id}/roles",
+      "payload": {
+        "method": "POST",
+        "path": "/entities/{id}/roles",
+        "operation": "create_entity_role"
       }
     },
     {

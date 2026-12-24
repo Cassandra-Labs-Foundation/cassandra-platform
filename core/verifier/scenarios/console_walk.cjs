@@ -332,6 +332,25 @@ async function s1() {
 async function s2() {
   const f = facts.s2 || {};
   const S = "s2";
+  async function staffSeeRole(entityId, entityName, personName, role) {
+    const previous = page;
+    try {
+      for (const seat of ["tfe_analyst", "bank_reviewer"]) {
+        await as(seat);
+        const record = await open(`/members/${entityId}`);
+        must(record.includes(`${entityName} ${f.run}`), `${seat} did not open this run's ${entityName} record`);
+        const panel = page.getByRole("region", { name: "Recorded roles", exact: true });
+        must(await panel.isVisible(), `${seat} cannot see recorded roles on ${entityName}`);
+        const rows = panel.getByRole("listitem");
+        must(await rows.count() === 1, `${seat} expected one assignment on ${entityName}`);
+        const assignment = (await rows.first().innerText()).replace(/\s+/g, " ");
+        must(assignment.includes(`${personName} ${f.run}`) && assignment.includes(role),
+          `${seat} cannot see ${personName} as ${role} on ${entityName}`);
+      }
+    } finally {
+      page = previous;
+    }
+  }
   const rec = await open(`/members/${f.cedar}`).catch(() => "");
   await check(S, "1", "the record lists the four holders at 30%, 45%, 15% and 10%", { needs: [f.cedar] }, async () => {
     for (const p of [30, 45, 15, 10]) must(rec.includes(`${p}% ownership`), `${p}% holder missing`);
@@ -343,9 +362,9 @@ async function s2() {
   await check(S, "2", "Cedar's record shows the indirect shares, 27% for the trust and 18% for Ridge", { item: "T4", core: "G5" }, async () => {
     must(/27%/.test(rec) && /18%/.test(rec), "only direct holdings are shown");
   });
-  await check(S, "3", "John is shown as trustee of the trust", { item: "T3", core: "G4" }, async () => {
-    const t = await open(`/members/${f.parkTrust}`);
-    must(/John Park/.test(t), "no trustee on the trust's record");
+  await check(S, "3", "John is shown as trustee of the trust", { item: "T3", core: "G4", needs: [f.run, f.parkTrust, f.john] }, async (result) => {
+    result.page = `/members/${f.parkTrust}`;
+    await staffSeeRole(f.parkTrust, "Park Family Trust", "John Park", "Trustee");
   });
   await check(S, "5", "the record says why the trace stops at Lake Fund", { item: "T4", core: "G5" }, async () => {
     must(/Lake Fund[^\n]*(stop|below|no owner)/i.test(rec), "no trace-stop reason");
@@ -383,9 +402,28 @@ async function s2() {
     const t = await open("/approvals");
     must(/account opening|application/i.test(t) && /Cedar Health/.test(t), "no account-opening queue");
   });
+  const previousSeat = page;
   await check(S, "end", "the record lists the three beneficial owners at 25% or more", { item: "T4", core: "G5" }, async () => {
     must(/beneficial owner/i.test(rec) && /28%/.test(rec) && /27%/.test(rec), "beneficial owners through layers are not derived");
+    await as("bank_reviewer");
+    await open(`/members/${f.cedar}`);
+    const lines = (await page.getByRole("listitem").allInnerTexts()).map((line) => line.replace(/\s+/g, " "));
+    for (const [holder, share] of [["Maria Stone", "30%"], ["Sam Reed", "28%"], ["Park Family Trust", "27%"]]) {
+      const matches = lines.filter((line) => line.includes(`${holder} ${f.run}`) && line.includes(share));
+      must(matches.length, `missing ${holder}'s ${share} share on Cedar's record`);
+      if (holder === "Park Family Trust") {
+        must(matches.some((line) => line.includes(`John Park ${f.run}`) && /\btrustee\b/i.test(line)),
+          "John is not identified as trustee on the trust's 27% line");
+      }
+    }
   });
+  await check(S, "end", "TFE and bank staff see Maria as Cedar's control person", {
+    item: "T3", core: "G4", needs: [f.run, f.cedar, f.maria],
+  }, async (result) => {
+    result.page = `/members/${f.cedar}`;
+    await staffSeeRole(f.cedar, "Cedar Health Inc.", "Maria Stone", "Control person");
+  });
+  page = previousSeat;
 }
 
 async function s3() {
