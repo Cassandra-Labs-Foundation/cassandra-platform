@@ -1891,7 +1891,8 @@ demo. Summit access passed its live walks and independent review at c192e04
 (v159, migration 20261225221000), including account freezes and the signed-in
 bank screen on a local build. Funding and placements are live at df42f55
 (v160, migration 20261225230000). Summit scores 5/15 API and 2/4 staff with
-no substitutes; the independent placement review is running.
+no substitutes. The API placements passed independent review with four minor
+findings in the log; the sweep screen has not had an independent review.
 
 The signed-in [access check](../../../walks/summit-placements/access.ts)
 at 22e6a82 failed on v157 because no mandate route existed. The staff
