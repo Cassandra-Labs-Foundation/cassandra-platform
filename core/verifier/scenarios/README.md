@@ -71,7 +71,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
 | G7 | S1 2b, 4 and S2 6 | Cedar has its ownership exhibits and certification. On 2026-12-25 the demo also retained Bright’s formation certificate and board resolution with signer IDs, signed text, partner-supplied signing time and server receipt. | Confirm accepted file types and signature policy. A filed copy grants no authority. |
 | G8 | S1 10 | Separate demo receipts passed on 2026-12-25 with SDN name checks and cumulative comparison. The scored application remains blocked. | Verify after genuine Bright approval and confirm screening scope with the bank. |
-| G9 | S1 11b | The missing-contact case documents no call. A completed callback still lacks independent proof (PAY-2). | Verify the contact on file and the actual call for a new or changed beneficiary |
+| G9 | S1 11b | Built 2026-12-25, not deployed: operations file a verified contact, then a call with its evidence, and attach it to the wire. The missing-contact receipt still documents no call (PAY-2). | Verify the contact on file and the actual call for a new or changed beneficiary |
 | G10 | S1 6 | The 2026-12-25 demo retained the LOW rating, written rationale, round, payroll, vendor geography and per-wire limit. Legacy text descriptions remain readable. | Confirm risk criteria and separately enforce the limit in G1. |
 | G11 | S1 5, 5b, 17b | A permission records the company but not the person who gave it; the client cannot revoke it; views through it are not logged | `granted_by`, a client revoke route, and a view log (SEC-8). Note: v0.6 keeps investor sharing off in the pilot |
 | G12 | S1 1 | **Closed 2026-12-20 (deployed and verified live 2026-12-20).** An entity can carry a `business_type`; `POST /entities` refuses one that is on the bank's list (`core.restricted_business_type`) with a validation error of type `restricted_business_type`, creates nothing and records `entity.eligibility.refused`. The list holds the three types the framework draft names (money services business, third-party payment processor, cannabis-related business); RiverBank has not supplied its own (Q11). Still open: no route for the bank to change the list (rows are added by migration), and the wider eligibility screen (consumers, sole proprietors, non-US entities) is not built | RiverBank's list; a write route for it if the bank is to change it without a migration |
@@ -624,6 +624,28 @@ was withdrawn and the account balance reconciled. This does not establish
 a call, staff UI support, client authority, a usable payment path or external
 settlement. The original Bright application and step 11b remain blocked.
 See the [run evidence](discussion-log.md).
+
+## Bright client wire authority, 2026-12-25
+
+Built in a separate checkout. Not deployed, migrated or verified live.
+[Activation](../../supabase/migrations/20261226020000_client_role_activation.sql),
+[wire authority](../../supabase/migrations/20261226020100_client_wire_authority.sql) and the
+[callback record](../../supabase/migrations/20261226020200_beneficiary_callback.sql) have a
+[database test](../../supabase/tests/05_client_wires.test.sql). Its callback rows are synthetic and say so.
+
+- The bank's opening of an account activates the nominated roles, for the same person and login. The identity hold
+  still decides whether a business with nominated logins may be approved.
+- Once a business has an active administrator or approver, only an administrator's personal session can prepare or
+  release its wires and only an approver's can decide them. Partner and staff tokens can still cancel. A business
+  with neither role keeps the partner flow.
+- A new or changed payee needs a call filed by operations. The contact must have been verified before the wire was
+  prepared, and the name, routing number and account number must match. The core keeps the operator's evidence. It
+  cannot prove that a call took place.
+- Provisional, for Lorenzo and the bank (Q8): a payee already confirmed and paid by the same business needs no new
+  call, a call may predate the wire, and neither has an age limit.
+
+Still needed: identity evidence and release of the hold, a real call for `BRIGHT_CALLBACK_REFERENCE`, a deploy and
+the scored run. Other rails still accept the partner's token.
 
 ## Payment handoff, 2026-12-25 UTC
 

@@ -59,7 +59,7 @@ export function beneficiaryName(w) {
 }
 
 /** A person from the staff directory, or the core token id when unknown. */
-function Who({ tokenId }) {
+export function Who({ tokenId }) {
   const { whoIs } = useSession();
   if (!tokenId) return null;
   const p = whoIs(tokenId);

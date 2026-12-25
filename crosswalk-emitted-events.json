@@ -353,6 +353,16 @@
       "source": "core/supabase/functions/api/deposits_member.ts:834"
     },
     {
+      "code": "beneficiary.callback.filed",
+      "source": "core/supabase/functions/api/wire_callback.ts",
+      "note": "PAY-2: an operator filed a call with its evidence."
+    },
+    {
+      "code": "beneficiary.contact.verified",
+      "source": "core/supabase/functions/api/wire_callback.ts",
+      "note": "PAY-2: the clock a contact must predate the wire by."
+    },
+    {
       "code": "blnk.balance_drift",
       "source": "core/supabase/functions/blnk-reconcile/sweeps.ts"
     },
@@ -1459,6 +1469,11 @@
     {
       "code": "entity.owner.added",
       "source": "core/supabase/functions/api/entities.ts"
+    },
+    {
+      "code": "entity.role.activated",
+      "source": "core/supabase/migrations/20261226020000_client_role_activation.sql",
+      "note": "Written in the transaction that opens the account."
     },
     {
       "code": "entity.role.added",
@@ -3123,7 +3138,12 @@
     {
       "code": "wire_transfer.callback.recorded",
       "source": "core/supabase/functions/api/wire_callback.ts",
-      "note": "PAY-2: a missing contact receipt only. No callback took place."
+      "note": "PAY-2: a filed call attached to a wire, or a receipt that no contact was available. The payload says which."
+    },
+    {
+      "code": "wire_transfer.canceled",
+      "source": "core/supabase/functions/api/wires.ts",
+      "note": "A client administrator withdrew a personally prepared wire."
     },
     {
       "code": "wire_transfer.completed",

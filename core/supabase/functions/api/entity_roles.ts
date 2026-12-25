@@ -1,5 +1,6 @@
 // Distinguish verified CDD roles from pending client nominations.
-// Only the owning partner can record them. Neither grants account access.
+// Only the owning partner can record them. Only the bank's opening decision
+// activates a nomination (business_opening_activate_roles).
 import { clientProof } from "./client_sessions.ts";
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type PartnerContext } from "./auth.ts";

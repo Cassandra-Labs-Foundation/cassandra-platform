@@ -1,12 +1,14 @@
-// PAY-2. Until the bank supplies an independent verified contact and callback
-// source, every profiled instruction needs its own check. A staff receipt can
-// explain why no call was made. It cannot change the gate.
+// PAY-2 and the client's own decision on a wire. Operations file a verified
+// contact, then a call placed to it with the evidence, then attach that call
+// to a wire. The database compares the payee details and the times. Nothing
+// here creates a call by itself, and a receipt that no contact was available
+// cannot change the gate.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type { PartnerContext } from "./auth.ts";
 import { GATE_RULE_SET, WIRE_BENEFICIARY as G } from "./gate_rules.gen.ts";
 import {
-  apiError, internalErrorResponse, isUuid, jsonResponse, notFoundResponse,
-  parseJsonBody, serviceUnavailableResponse, sha256Hex, validationError,
+  apiError, internalErrorResponse, isUuid, jsonResponse, notFoundResponse, pageEnvelope, paginate,
+  parseJsonBody, parsePageParams, serviceUnavailableResponse, sha256Hex, validationError,
 } from "./lib.ts";
 import { screenSender as screenName } from "./sdn.ts";
 
@@ -14,6 +16,8 @@ interface Inputs {
   profiled: boolean;
   screened: boolean;
   matched: boolean;
+  confirmed: boolean;
+  known_payee: boolean;
   releasing: boolean;
 }
 
@@ -25,9 +29,15 @@ export function beneficiaryDecision(input: Inputs) {
   };
 }
 
-export function callbackRequired(row: { business_prior_cents?: number | null }) {
+// Read payee_check with these columns. The database computes it from the calls.
+export function callbackRequired(row: {
+  business_prior_cents?: number | null; prepared_by_person?: string | null; payee_check?: string | null;
+}) {
   // The G1 snapshot is immutable. A waiver of a limit does not remove it.
-  return G.when.callback_required({ profiled: row.business_prior_cents !== null, releasing: true });
+  return G.when.callback_required({
+    profiled: row.business_prior_cents !== null || !!row.prepared_by_person, releasing: true,
+    confirmed: row.payee_check === "confirmed", known_payee: row.payee_check === "known_payee",
+  });
 }
 
 // Run after the reservation trigger has determined the actual profile, but
@@ -43,7 +53,9 @@ export async function screenBusinessWire(
     Object.keys(beneficiary).every((key) => ["name", "country", "routing_number", "account_number"].includes(key));
   const result = valid ? await screenName(name).catch(() => null) : null;
   const matched = !!result?.matches.length;
-  const decision = beneficiaryDecision({ profiled: true, releasing: false, matched, screened: !!result });
+  const decision = beneficiaryDecision({
+    profiled: true, releasing: false, confirmed: false, known_payee: false, matched, screened: !!result,
+  });
   const screening = result ? {
     ...result,
     result: matched ? "potential_match" : "clear",
@@ -71,10 +83,14 @@ export async function postWireCallback(
   const key = req.headers.get("Idempotency-Key")?.trim();
   if (!key || key.length > 200) return apiError(400, "idempotency_key_required", requestId);
   const body = await parseJsonBody(req) as Record<string, unknown> | null;
+  const reference = body?.reference;
+  if (body && Object.keys(body).length === 1 && text(reference, 200)) {
+    return await attachCall(db, wireId, reference, requestId, ctx);
+  }
   if (body?.outcome !== "not_attempted" || Object.keys(body).length !== 1) {
     return validationError(requestId, [{
-      type: "invalid_value", field: "outcome",
-      message: "Only a missing verified contact can be recorded. Supply only outcome not_attempted.",
+      type: "invalid_value", field: "reference",
+      message: "Supply only the reference of a filed call, or only outcome not_attempted.",
     }]);
   }
   // The profile guard makes the owner immutable on profiled wires.
@@ -96,4 +112,217 @@ export async function postWireCallback(
     id: r.id, wire_id: r.wire_id, outcome: r.outcome, reason: r.reason,
     recorded_at: r.recorded_at, recorded_by: r.recorded_by,
   }, 201, requestId, data.replay ? { "Idempotent-Replayed": "true" } : {});
+}
+
+const text = (value: unknown, max: number): value is string =>
+  typeof value === "string" && !!value.trim() && value.length <= max && !value.includes("\0");
+
+function refusal(error: { code?: string; message: string }, requestId: string, table: string, id: string): Response {
+  if (error.code === "P4003") return apiError(403, error.message, requestId);
+  if (error.code === "P4004") return notFoundResponse(requestId, table, id);
+  if (error.code === "P4009") return apiError(409, error.message, requestId);
+  return internalErrorResponse(requestId, error);
+}
+
+async function attachCall(
+  db: SupabaseClient, wireId: string, reference: string, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  const { data, error } = await db.schema("core").rpc("link_wire_callback", {
+    p_actor: ctx.tokenId, p_partner: ctx.ownerPartnerId, p_wire: wireId, p_reference: reference,
+    p_provenance: ctx.evidenceProvenance, code: "wire_transfer.callback.recorded",
+  });
+  if (error) return refusal(error, requestId, "wire_transfer", wireId);
+  const saved = await db.schema("core").from("beneficiary_callback")
+    .select("id,wire_id,reference,outcome,recorded_at,recorded_by").eq("id", data.callback_id).single();
+  if (saved.error) return internalErrorResponse(requestId, saved.error);
+  const c = saved.data;
+  return jsonResponse({
+    id: c.id, wire_id: c.wire_id, reference: c.reference, outcome: c.outcome,
+    recorded_at: c.recorded_at, recorded_by: c.recorded_by,
+  }, 201, requestId, data.replay ? { "Idempotent-Replayed": "true" } : {});
+}
+
+const CONTACT_COLS = "id, name, phone, verification_method, verified_by, verified_at";
+const privateHeaders = { "Cache-Control": "private, no-store" };
+
+/** GET /beneficiary-contacts */
+export async function getBeneficiaryContacts(
+  req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  if (ctx.tokenId === "tok_demo_bootstrap") return apiError(403, "operations_required", requestId);
+  const q = new URL(req.url).searchParams;
+  const { limit, after, errors } = parsePageParams(q);
+  if (errors.length) return validationError(requestId, errors);
+  let query = db.schema("core").from("beneficiary_contact").select(CONTACT_COLS)
+    .eq("partner_id", ctx.ownerPartnerId).order("verified_at", { ascending: false }).limit(limit + 1);
+  const name = q.get("name");
+  if (name) query = query.ilike("name", name.replace(/[\\%_]/g, "\\$&"));
+  if (after) query = query.lt("verified_at", after);
+  const { data, error } = await query;
+  if (error) return internalErrorResponse(requestId, error);
+  const { page, has_more, next_after } = paginate(data ?? [], limit, "verified_at");
+  return jsonResponse(pageEnvelope(page, { limit, has_more, next_after }), 200, requestId, privateHeaders);
+}
+
+async function requestKey(req: Request, ctx: PartnerContext): Promise<string | null> {
+  const key = req.headers.get("Idempotency-Key")?.trim();
+  return key && key.length <= 200 ? await sha256Hex(JSON.stringify([ctx.instanceId, ctx.tokenId, key])) : null;
+}
+
+/** POST /beneficiary-contacts. The database sets verified_at. */
+export async function postBeneficiaryContact(
+  req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  const key = await requestKey(req, ctx);
+  if (!key) return apiError(400, "idempotency_key_required", requestId);
+  const body = (await parseJsonBody(req) ?? {}) as Record<string, unknown>;
+  const { name, phone, verification_method } = body;
+  const field = !text(name, 256) ? "name" : typeof phone !== "string" || !/^\+[1-9]\d{7,14}$/.test(phone) ? "phone"
+    : !text(verification_method, 1000) ? "verification_method"
+    : Object.keys(body).find((k) => !["name", "phone", "verification_method"].includes(k));
+  if (field) return validationError(requestId, [{ type: "invalid_value", field, message: "Supply a payee name, an E.164 phone and how it was verified." }]);
+  const { data, error } = await db.schema("core").rpc("verify_beneficiary_contact", {
+    p_actor: ctx.tokenId, p_partner: ctx.ownerPartnerId, p_name: name, p_phone: phone, p_method: verification_method,
+    p_key: key, p_provenance: ctx.evidenceProvenance, code: "beneficiary.contact.verified",
+  });
+  if (error) return refusal(error, requestId, "beneficiary_contact", "new");
+  const saved = await db.schema("core").from("beneficiary_contact").select(CONTACT_COLS).eq("id", data.contact_id).single();
+  if (saved.error) return internalErrorResponse(requestId, saved.error);
+  const c = saved.data;
+  return jsonResponse({
+    id: c.id, name: c.name, phone: c.phone, verification_method: c.verification_method,
+    verified_by: c.verified_by, verified_at: c.verified_at,
+  }, 201, requestId, { ...privateHeaders, ...(data.replay ? { "Idempotent-Replayed": "true" } : {}) });
+}
+
+/** POST /beneficiary-contacts/{id}/calls. An operator attests to a call and files its evidence. */
+export async function postBeneficiaryCall(
+  req: Request, contactId: string, db: SupabaseClient, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  const key = await requestKey(req, ctx);
+  if (!key) return apiError(400, "idempotency_key_required", requestId);
+  const body = (await parseJsonBody(req) ?? {}) as Record<string, unknown>;
+  const { reference, routing_number, account_number, outcome, performed_by, performed_at, evidence_text } = body;
+  const checks: Record<string, boolean> = {
+    reference: text(reference, 200),
+    routing_number: typeof routing_number === "string" && /^\d{9}$/.test(routing_number),
+    account_number: typeof account_number === "string" && /^\d{1,17}$/.test(account_number),
+    outcome: typeof outcome === "string" && ["confirmed", "not_confirmed", "no_answer"].includes(outcome),
+    performed_by: text(performed_by, 200),
+    // Require a zone. A bare local time could shift the call across a wire.
+    performed_at: typeof performed_at === "string" && /^\d{4}-\d\d-\d\dT.+(Z|[+-]\d\d:\d\d)$/.test(performed_at) &&
+      !Number.isNaN(Date.parse(performed_at)),
+    evidence_text: text(evidence_text, 20000),
+  };
+  const field = Object.keys(checks).find((k) => !checks[k]) ?? Object.keys(body).find((k) => !(k in checks));
+  if (field) return validationError(requestId, [{ type: "invalid_value", field, message: "Supply the complete record of the call." }]);
+  const { data, error } = await db.schema("core").rpc("record_beneficiary_call", {
+    p_actor: ctx.tokenId, p_partner: ctx.ownerPartnerId, p_contact: contactId, p_reference: reference,
+    p_routing: routing_number, p_account: account_number, p_outcome: outcome, p_performed_by: performed_by,
+    p_performed_at: performed_at, p_evidence: evidence_text, p_key: key,
+    p_provenance: ctx.evidenceProvenance, code: "beneficiary.callback.filed",
+  });
+  if (error) return refusal(error, requestId, "beneficiary_contact", contactId);
+  const saved = await db.schema("core").from("beneficiary_callback")
+    .select("id,contact_id,contact_verified_at,reference,outcome,performed_by,performed_at,evidence_sha256,recorded_by,recorded_at")
+    .eq("id", data.callback_id).single();
+  if (saved.error) return internalErrorResponse(requestId, saved.error);
+  const c = saved.data;
+  return jsonResponse({
+    id: c.id, contact_id: c.contact_id, contact_verified_at: c.contact_verified_at, reference: c.reference,
+    outcome: c.outcome, performed_by: c.performed_by, performed_at: c.performed_at,
+    evidence_sha256: c.evidence_sha256, recorded_by: c.recorded_by, recorded_at: c.recorded_at,
+  }, 201, requestId, { ...privateHeaders, ...(data.replay ? { "Idempotent-Replayed": "true" } : {}) });
+}
+
+// ------------------------------------------------- the client's own authority
+
+/** Is this the client's own business account? Callers answer 404 when not. */
+export async function ownsWireAccount(
+  db: SupabaseClient, ctx: PartnerContext, accountId: string | undefined,
+): Promise<boolean> {
+  if (!ctx.client || !accountId) return false;
+  const { data, error } = await db.schema("core").from("account").select("id").eq("id", accountId)
+    .eq("partner_id", ctx.ownerPartnerId).eq("entity_id", ctx.client.entity_id).maybeSingle();
+  if (error) throw new Error(`client account lookup: ${error.message}`);
+  return !!data;
+}
+
+/**
+ * Does this act need a personal administrator, and is this one? Once the bank
+ * has activated an administrator or approver on a business, its wires need
+ * them. The insert trigger and the approval guard enforce the same rule.
+ */
+export async function administratorRequired(
+  db: SupabaseClient, requestId: string, ctx: PartnerContext, accountId: string, personal: boolean,
+): Promise<Response | null> {
+  if (!ctx.client) {
+    return personal
+      ? apiError(403, "personal_session_required", requestId, {
+        detail: "This business has its own administrators and approvers. One of them must do this.",
+      })
+      : null;
+  }
+  const { data, error } = await db.schema("core").rpc("client_payment_access", {
+    p_session: ctx.client.session_id, p_account: accountId,
+  }).maybeSingle();
+  if (error) return internalErrorResponse(requestId, error);
+  const access = data as { role: string } | null;
+  if (!access) return apiError(403, "payment_access_refused", requestId);
+  return access.role === "administrator" ? null : apiError(403, "administrator_required", requestId);
+}
+
+export async function personalPayments(db: SupabaseClient, entityId: string | null): Promise<boolean> {
+  if (!entityId) return false;
+  const { data, error } = await db.schema("core").from("entity_role").select("id").eq("entity_id", entityId)
+    .eq("status", "active").in("role", ["administrator", "approver"]).limit(1);
+  if (error) throw new Error(`payment role lookup: ${error.message}`);
+  return !!data?.length;
+}
+
+/** An approver's decision, committed with its evidence under the wire's lock. */
+export async function decideClientWire(
+  db: SupabaseClient, wireId: string, outcome: string, note: unknown, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  if (!ctx.client) {
+    return apiError(403, "personal_approval_required", requestId, {
+      detail: "An approver at this business must decide this wire personally.",
+    });
+  }
+  if (note !== undefined && note !== null && !text(note, 2000)) {
+    return validationError(requestId, [{ type: "invalid_value", field: "note", message: "Expected up to 2000 characters." }]);
+  }
+  const { data, error } = await db.schema("core").rpc("decide_client_wire", {
+    p_session: ctx.client.session_id, p_partner: ctx.ownerPartnerId, p_wire: wireId, p_outcome: outcome,
+    p_note: note ?? null, p_provenance: ctx.evidenceProvenance, code: "eps.wire.second_approval",
+  });
+  if (error) return refusal(error, requestId, "wire_transfer", wireId);
+  return jsonResponse({
+    id: data.approval_id, resource_type: "wire_transfer", resource_id: wireId, outcome,
+    originator_person: data.originator_person, approver_person: data.approver_person, decided_at: data.decided_at,
+  }, 200, requestId, data.replay ? { "Idempotent-Replayed": "true" } : {});
+}
+
+/** Who prepared and decided, and the completed call. For dedicated staff on one wire. */
+export async function clientWireRecord(db: SupabaseClient, wireId: string) {
+  const [approval, call] = await Promise.all([
+    db.schema("core").from("payment_approval")
+      .select("created_by,created_at,prepared_by_person,approved_by,approved_at,approved_by_person,rejected_by,rejected_at," +
+        "rejected_by_person,decided_by_role,decision_note")
+      .eq("resource_type", "wire_transfer").eq("resource_id", wireId).maybeSingle<Record<string, string | null>>(),
+    db.schema("core").from("beneficiary_callback")
+      .select("reference,outcome,performed_by,performed_at,recorded_by,recorded_at,linked_by,linked_at,contact_verified_at," +
+        "evidence_text,evidence_sha256,contact:beneficiary_contact!inner(name,phone,verification_method,verified_by)")
+      .eq("wire_id", wireId).order("performed_at", { ascending: false }).limit(1).maybeSingle<Record<string, unknown>>(),
+  ]);
+  if (approval.error || call.error) throw new Error("wire evidence lookup failed");
+  return { approval: approval.data, call: call.data };
+}
+
+export async function personNames(db: SupabaseClient, ids: (string | null | undefined)[]) {
+  const wanted = ids.filter((id): id is string => !!id);
+  if (!wanted.length) return new Map<string, string>();
+  const { data, error } = await db.schema("core").from("entity").select("id,name").in("id", wanted);
+  if (error) throw new Error("person lookup failed");
+  return new Map((data ?? []).map((row) => [row.id as string, row.name as string]));
 }

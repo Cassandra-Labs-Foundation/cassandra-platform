@@ -1,6 +1,7 @@
 // A partner can nominate a client for an application. Only that login,
-// independently authenticated at aal2, may exchange its pending assignment.
-// No application session is an account, sharing or payment credential.
+// independently authenticated at aal2, may exchange its assignment. A pending
+// session is no account, sharing or payment credential. It reads as active
+// once the bank opens the account, and wires then check it again on each act.
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { extractToken, type PartnerContext } from "./auth.ts";
 import {
@@ -54,7 +55,7 @@ export async function postClientSession(
     .eq("partner_id", ctx.partnerId).eq("entity_id", body.entity_id)
     .eq("business.partner_id", ctx.partnerId).eq("person.partner_id", ctx.partnerId)
     .in("business.status", ["pending", "active"]).in("person.status", ["pending", "active"])
-    .eq("auth_user_id", proof.user).eq("status", "pending").maybeSingle();
+    .eq("auth_user_id", proof.user).in("status", ["pending", "active"]).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
   const prefix = role ? "cass_cs_" : "cass_cs_sw_";
   const token = `${prefix}${crypto.randomUUID()}${crypto.randomUUID()}`;

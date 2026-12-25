@@ -1,11 +1,12 @@
 // One wire: who sent it, to whom, how much, where it stands, the second
-// approver, and, when it was held for review, the limit exception
-// with the staff decisions on it.
+// approver, the client's own people and the payee callback, and, when it was
+// held for review, the limit exception with the staff decisions on it.
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
+import { ClientApproval, PayeeCallback } from '../../components/wires/ClientWireRecord';
 import WireReconciliation from '../../components/wires/WireReconciliation';
 import { Banner, Field, LoadingPanel, Panel } from '../../components/ui/Console';
 import {
@@ -89,6 +90,8 @@ export default function WireDetail({ demoEnabled }) {
               <Field label="Fed reference (IMAD)" value={wire.imad} empty={['completed', 'returned', 'return_requested'].includes(wire.status) ? 'Not recorded' : ['rejected', 'canceled'].includes(wire.status) ? 'None: the wire was not sent' : 'Not sent yet'} />
             </dl>
           </Panel>
+          <ClientApproval wire={wire} />
+          <PayeeCallback wire={wire} />
           <WireReconciliation wire={wire} showSample={demoEnabled && wire.id === id && wire.status === 'completed'} />
           {wire.limit_exception && (
             <Panel title={wire.status === 'in_review' ? 'Wire held for review' : 'Limit exception record'} meta={heldReason(wire)}>

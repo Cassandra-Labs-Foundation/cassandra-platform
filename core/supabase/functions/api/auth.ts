@@ -72,7 +72,7 @@ export type ClientSession = {
   role: "administrator" | "approver" | "viewer";
   expires_at: string;
 } & (
-  | { status: "pending"; scope?: never; account_id?: never }
+  | { status: "pending" | "active"; scope?: never; account_id?: never }
   | { status: "active"; scope: "sweep"; account_id: string; role: "administrator" | "approver" }
 );
 
@@ -160,6 +160,19 @@ export function scopeAllows(
   return endpointOk && tierOk;
 }
 
+// An activated administrator or approver may reach these wire operations. The
+// handler and the database still check the role, company and account per act.
+const CLIENT_PAYMENTS = [
+  "POST /payments/wire/prepare", "POST /payments/wire/{id}/approve", "POST /payments/wire/{id}/confirm",
+  "POST /payments/wire/{id}/cancel", "GET /wire-transfers/{id}",
+];
+
+function clientPayment(session: ClientSession, scope: EndpointScope | null): boolean {
+  return session.status === "active" && session.role !== "viewer" && !!scope &&
+    CLIENT_PAYMENTS.includes(scope.endpoint) &&
+    scope.tier === (scope.endpoint.startsWith("GET ") ? "read" : "write");
+}
+
 interface TokenRow {
   id: string;
   token_prefix: string;
@@ -242,6 +255,7 @@ export async function authenticate(
     const self = scope?.endpoint === "GET /client-sessions/current" && scope.tier === "read" ||
       scope?.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write";
     const application = !sweep && (
+      clientPayment(session as ClientSession, scope) ||
       scope?.endpoint === "GET /entities/{id}/account-agreement" && scope.tier === "read" ||
       scope?.endpoint === "POST /entities/{id}/account-agreement" && scope.tier === "write" ||
       scope?.endpoint === "POST /privacy/sharing-proposals" && scope.tier === "write" ||

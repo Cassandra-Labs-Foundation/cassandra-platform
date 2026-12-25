@@ -7,10 +7,12 @@ import { apiError, internalErrorResponse, jsonResponse, parseJsonBody, sha256Hex
 const privateHeaders = { "Cache-Control": "no-store" };
 const cashScope = "GET /entities/{id}/cash-view";
 
-function applicant(ctx: PartnerContext) {
+// Filing needs a pending application. Once the account opens, the same
+// administrator can still read or withdraw an earlier instruction.
+function applicant(ctx: PartnerContext, filing = false) {
   return Deno.env.get("SUPABASE_URL") === "https://jynsipdvrgqdkeqrlzcv.supabase.co" &&
     ctx.evidenceProvenance === "demo" && ctx.partnerId && ctx.client?.role === "administrator" &&
-    ctx.client.status === "pending" ? ctx.client : null;
+    ctx.client.scope !== "sweep" && (!filing || ctx.client.status === "pending") ? ctx.client : null;
 }
 
 async function receipt(db: SupabaseClient, requestId: string, ctx: PartnerContext, id: string, status: number, replay = false) {
@@ -55,7 +57,7 @@ async function record(
 export async function proposeCashSharing(
   req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
-  const client = applicant(ctx);
+  const client = applicant(ctx, true);
   if (!client) return apiError(403, "applicant_required", requestId);
   const body = await parseJsonBody(req) as Record<string, unknown> | null;
   if (!body || body.entity_id !== client.entity_id || body.party_id !== "oak_ventures" ||

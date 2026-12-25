@@ -1,0 +1,211 @@
+-- Client roles, personal wire authority and the payee callback, exercised in
+-- the database. Hand-authored, like 04. Everything rolls back.
+--
+-- Not covered here: Supabase sign-in, the HTTP handlers, the ledger and the
+-- identity decision. business_opening_check_review holds every business with
+-- nominated logins until the bank releases it, so this file first shows the
+-- hold refusing approval, then disables that one trigger to reach the code
+-- behind it. Every callback row below is synthetic: no call was placed.
+begin;
+select plan(62);
+
+insert into core.partner(id,name,instance_id) values ('t05_p','client wire test','t05_i');
+insert into core.api_token(id,token_hash,token_prefix,actor_type,partner_id,instance_id) values
+  ('t05_partner','t05h1','t05','partner','t05_p','t05_i'),
+  ('t05_partner2','t05h2','t05','partner','t05_p','t05_i'),
+  ('t05_ops','t05h3','t05','pynthia_ops',null,'t05_i'),
+  ('t05_bank','t05h4','t05','cu_admin',null,'t05_i'),
+  ('t05_other_ops','t05h5','t05','pynthia_ops',null,'t05_elsewhere');
+insert into core.entity(id,partner_id,type,name,status) values
+  ('t05_bright','t05_p','business','T05 Bright','active'),('t05_rival','t05_p','business','T05 Rival','active'),
+  ('t05_plain','t05_p','business','T05 Plain','active'),
+  ('t05_ana','t05_p','person','T05 Ana','active'),('t05_ben','t05_p','person','T05 Ben','active'),
+  ('t05_kate','t05_p','person','T05 Kate','active'),('t05_eve','t05_p','person','T05 Eve','active'),
+  ('t05_finn','t05_p','person','T05 Finn','active');
+
+-- Four people with a second factor and a live sign-in.
+create temp table seat(n int primary key, person text, biz text, role text, u uuid, f uuid, s uuid) on commit drop;
+insert into seat select n,p,b,r,gen_random_uuid(),gen_random_uuid(),gen_random_uuid() from (values
+  (1,'t05_ana','t05_bright','administrator'),(2,'t05_ben','t05_bright','approver'),
+  (3,'t05_kate','t05_bright','viewer'),(4,'t05_eve','t05_rival','administrator'),
+  (5,'t05_finn','t05_rival','approver')) v(n,p,b,r);
+insert into auth.users(id,email) select u,'t05-'||n||'@example.invalid' from seat;
+insert into auth.mfa_factors(id,user_id,friendly_name,factor_type,status,created_at,updated_at)
+  select f,u,'t05','totp','verified',now(),now() from seat;
+insert into auth.sessions(id,user_id,factor_id,aal,created_at) select s,u,f,'aal2',now() from seat;
+
+insert into core.entity_role(id,partner_id,entity_id,person_entity_id,role,recorded_by,code,entity_hash,provenance,auth_user_id,status)
+  select 't05_role_'||n,'t05_p',biz,person,role,'t05_partner','entity.role.added','h','demo',u,'pending' from seat;
+insert into core.client_session(id,role_id,token_hash,issuer_token_id,auth_session_id,expires_at)
+  select 't05_cs_'||n,'t05_role_'||n,'t05_hash_'||n,'t05_partner',s,now()+interval '10 minutes' from seat;
+
+insert into core.account_opening(id,partner_id,entity_id,entity_name,account_type,submitted_by,provenance,entity_hash)
+  values ('t05_acct','t05_p','t05_bright','T05 Bright','checking','t05_partner','demo','h'),
+         ('t05_acct_r','t05_p','t05_rival','T05 Rival','checking','t05_partner','demo','h'),
+         ('t05_acct_p','t05_p','t05_plain','T05 Plain','checking','t05_partner','demo','h');
+
+create function pg_temp.approve(id text) returns void language sql as $$
+  update core.account_opening set status='approved',approved_by='t05_bank',approved_at=clock_timestamp(),
+    reason='test',code='account.opening.approved' where account_opening.id=$1 $$;
+create function pg_temp.open(id text) returns void language sql as $$
+  update core.account_opening set status='open',blnk_balance_id='bal_'||$1,blnk_ledger_id='l',balance=0
+    where account_opening.id=$1 $$;
+
+-- ------------------------------------------------------------ activation
+select throws_ok($$select pg_temp.approve('t05_acct')$$,'P0001','independent_identity_required',
+  'the identity hold still refuses a business with nominated logins');
+select is((select status from core.current_client_session('t05_hash_1','t05_i')),'pending','Ana starts pending');
+select is_empty($$select * from core.client_payment_access('t05_cs_1','t05_acct')$$,'pending gives no payment access');
+select throws_ok($$update core.entity_role set status='active' where id='t05_role_1'$$,'23514',null,
+  'a role cannot be active without the bank decision');
+select ok(not has_table_privilege('service_role','core.entity_role','update,delete')
+  and not has_column_privilege('service_role','core.entity_role','activated_at','insert')
+  and has_column_privilege('service_role','core.entity_role','auth_user_id','insert'),'nor can the API write one');
+alter table core.account_opening disable trigger business_opening_check_review;
+select pg_temp.approve(id) from (values ('t05_acct'),('t05_acct_r'),('t05_acct_p')) v(id);
+select is((select count(*)::int from core.entity_role where entity_id='t05_bright' and status='active'),0,
+  'approved but not yet open activates nobody');
+select pg_temp.open(id) from (values ('t05_acct'),('t05_acct_r'),('t05_acct_p')) v(id);
+select is((select count(*)::int from core.entity_role r join seat s on s.person=r.person_entity_id and s.u=r.auth_user_id
+  where r.entity_id='t05_bright' and r.status='active' and r.activated_by='t05_bank' and r.activation_opening_id='t05_acct'),3,
+  'opening activates the same three people and logins');
+select is((select count(*)::int from core.event where code='entity.role.activated' and resource_id='t05_bright'),3,
+  'one event per activation');
+select is((select status from core.current_client_session('t05_hash_1','t05_i')),'active','the session reads the live status');
+select is((select role from core.client_payment_access('t05_cs_1','t05_acct')),'administrator','Ana may act');
+select is_empty($$select * from core.client_payment_access('t05_cs_3','t05_acct')$$,'a viewer may not act');
+select is_empty($$select * from core.client_payment_access('t05_cs_4','t05_acct')$$,'another company may not act');
+
+-- ----------------------------------------------------------- preparation
+create function pg_temp.wire(actor text,acct text,number text,claim text default null) returns uuid language plpgsql as $$
+declare w uuid := gen_random_uuid();
+begin
+  insert into core.wire_transfer(id,amount,originator,beneficiary,status,partner_id,dual_control_status,created_by,
+      created_at,prepared_by_person,prepared_by_role,beneficiary_screening)
+    values (w,3800000,jsonb_build_object('account_id',acct),jsonb_build_object('name','T05  Maple Parts','country','US',
+      'routing_number','021000021','account_number',number),'pending_approval','t05_p','required',actor,clock_timestamp(),
+      claim,case when claim is not null then 'administrator' end,'{"result":"clear"}');
+  update core.wire_transfer set status='submitted' where id=w;
+  insert into core.payment_approval(id,resource_type,resource_id,created_by,basis)
+    values ('appr_wire_transfer_'||w,'wire_transfer',w::text,actor,'test');
+  return w;
+end $$;
+create function pg_temp.decide(session text,wire uuid,outcome text) returns jsonb language sql as $$
+  select core.decide_client_wire($1,'t05_p',$2,$3,null,'demo','eps.wire.second_approval') $$;
+select throws_ok($$select pg_temp.wire('t05_partner','t05_acct','44')$$,'P4003','payment_access_refused',
+  'the partner cannot prepare for a business with personal roles');
+select throws_ok($$select pg_temp.wire('t05_partner','t05_acct','44','t05_ana')$$,'P4003','payment_access_refused',
+  'nor by naming Ana');
+select throws_ok($$select pg_temp.wire('t05_cs_2','t05_acct','44')$$,'P4003','administrator_required','Ben cannot prepare');
+select throws_ok($$select pg_temp.wire('t05_cs_3','t05_acct','44')$$,'P4003','payment_access_refused','Kate cannot prepare');
+select throws_ok($$select pg_temp.wire('t05_cs_4','t05_acct','44')$$,'P4003','payment_access_refused',
+  'another company cannot prepare');
+select throws_ok($$select pg_temp.wire('t05_cs_1','t05_acct_p','44')$$,'P4003','payment_access_refused',
+  'a client session cannot use an account outside its company');
+
+-- The contact is verified before the first wire.
+create temp table made(k text primary key, id text) on commit drop;
+create function pg_temp.contact(actor text,phone text,key text) returns text language sql as $$
+  select core.verify_beneficiary_contact($1,'t05_p','T05 Maple Parts',$2,'synthetic test row',$3,'demo',
+    'beneficiary.contact.verified')->>'contact_id' $$;
+create function pg_temp.call(contact text,ref text,number text,outcome text) returns text language sql as $$
+  select core.record_beneficiary_call('t05_ops','t05_p',$1,$2,'021000021',$3,$4,'synthetic: no call placed',
+    clock_timestamp(),'Synthetic test row. No call was placed.','k_'||$2,'demo','beneficiary.callback.filed')->>'callback_id' $$;
+create function pg_temp.link(wire text,ref text,actor text default 't05_ops') returns jsonb language sql as $$
+  select core.link_wire_callback($3,'t05_p',(select id::uuid from made where k=$1),$2,'demo','wire_transfer.callback.recorded') $$;
+select throws_ok($$select pg_temp.contact('t05_partner','+14155550100','c0')$$,'P4003','operations_required',
+  'a partner cannot file a verified contact');
+select throws_ok($$select pg_temp.contact('t05_other_ops','+14155550100','c0')$$,'P4003','operations_required',
+  'nor operations on another instance');
+insert into made select 'contact',pg_temp.contact('t05_ops','+14155550100','c1');
+select is(pg_temp.contact('t05_ops','+14155550100','c1'),(select id from made where k='contact'),'contact retry returns the original');
+select throws_ok($$select pg_temp.contact('t05_ops','+14155550199','c1')$$,'P4009','idempotency_key_reused',
+  'a retry cannot change the number');
+
+insert into made select 'w1',pg_temp.wire('t05_cs_1','t05_acct','44');
+select results_eq($$select prepared_by_person,prepared_by_role,created_by from core.wire_transfer where id=(select id::uuid from made where k='w1')$$,
+  $$values ('t05_ana','administrator','t05_cs_1')$$,'person, role and session are stamped');
+select is((select prepared_by_person from core.payment_approval where resource_id=(select id from made where k='w1')),'t05_ana',
+  'the approval record names the preparer');
+select throws_ok($$update core.wire_transfer set prepared_by_person='t05_ben' where id=(select id::uuid from made where k='w1')$$,
+  'P0001','wire_preparer_is_final','the preparer cannot be rewritten');
+
+-- -------------------------------------------------- approval and callback
+create function pg_temp.d(session text,k text,outcome text) returns jsonb language sql as $$
+  select pg_temp.decide($1,(select id::uuid from made where made.k=$2),$3) $$;
+select throws_ok($$select pg_temp.d('t05_cs_1','w1','approve')$$,'P4009','dual_control_violation','Ana cannot approve her own');
+select throws_ok($$select pg_temp.d('t05_cs_3','w1','approve')$$,'P4003','payment_access_refused','Kate cannot approve');
+select throws_ok($$select pg_temp.d('t05_cs_5','w1','approve')$$,'P4003','payment_access_refused','another company''s approver cannot');
+select throws_ok($$select pg_temp.d('t05_partner2','w1','approve')$$,'P4003','payment_access_refused','a partner token cannot');
+select throws_ok($$update core.payment_approval set approved_by='t05_partner2',approved_at=now(),approved_by_person='t05_ben'
+  where resource_id=(select id from made where k='w1')$$,'P4003','payment_access_refused','not even by writing the row and naming Ben');
+select throws_ok($$update core.wire_transfer set dual_control_status='approved' where id=(select id::uuid from made where k='w1')$$,
+  'P0001','personal_approval_required','the flag cannot be set without the approval');
+select throws_ok($$select pg_temp.d('t05_cs_2','w1','approve')$$,'P4009','callback_required','Ben waits for the callback');
+
+select throws_ok($$select pg_temp.link('w1','unknown')$$,'P4009','callback_evidence_not_found','an unknown reference is refused');
+select lives_ok($$select pg_temp.call((select id from made where k='contact'),'r-other','45','confirmed')$$,'synthetic call, other account');
+select throws_ok($$select pg_temp.link('w1','r-other')$$,'P4009','callback_details_mismatch','a call about other details is refused');
+insert into made select 'late',pg_temp.contact('t05_ops','+14155550111','c2');
+select lives_ok($$select pg_temp.call((select id from made where k='late'),'r-late','44','confirmed')$$,'synthetic call, late contact');
+select throws_ok($$select pg_temp.link('w1','r-late')$$,'P4009','contact_verified_after_wire',
+  'a contact added after the wire is refused');
+select throws_ok($$select core.record_beneficiary_call('t05_ops','t05_p',(select id from made where k='contact'),'r-early',
+  '021000021','44','confirmed','synthetic: no call placed',now()-interval '1 day','Synthetic.','k_early','demo','beneficiary.callback.filed')$$,
+  'P4009','call_precedes_contact_verification','a call before the contact was verified is refused');
+select lives_ok($$select pg_temp.call((select id from made where k='contact'),'r-1','44','confirmed')$$,'synthetic call, matching');
+select throws_ok($$select pg_temp.link('w1','r-1','t05_partner')$$,'P4003','operations_required','a partner cannot attach it');
+select is(pg_temp.link('w1','r-1')->>'replay','false','operations attach it');
+select is(pg_temp.link('w1','r-1')->>'replay','true','a retry returns the original');
+select is((select core.payee_check(w) from core.wire_transfer w where id=(select id::uuid from made where k='w1')),'confirmed','confirmed');
+select throws_ok($$update core.beneficiary_callback set wire_id=null,linked_by=null$$,
+  '23514',null,'a link cannot be half removed');
+
+update core.client_session set revoked_at=now() where id='t05_cs_2';
+select throws_ok($$select pg_temp.d('t05_cs_2','w1','approve')$$,'P4003','payment_access_refused','an ended session cannot approve');
+update core.client_session set revoked_at=null where id='t05_cs_2';
+insert into core.account_freeze(id,account_ref,authority,precedence,applied_at,applied_by) values ('t05_fz','t05_acct','fraud_hold',1,now(),'t05_bank');
+select throws_ok($$select pg_temp.d('t05_cs_2','w1','approve')$$,'P4003','payment_access_refused','a frozen account refuses');
+delete from core.account_freeze where id='t05_fz';
+update core.account set restriction='deposit_only' where id='t05_acct';
+select throws_ok($$select pg_temp.d('t05_cs_2','w1','approve')$$,'P4003','payment_access_refused','a restricted account refuses');
+update core.account set restriction=null where id='t05_acct';
+update auth.mfa_factors set status='unverified' where user_id=(select u from seat where n=2);
+select throws_ok($$select pg_temp.d('t05_cs_2','w1','approve')$$,'P4003','payment_access_refused','a lost second factor refuses');
+update auth.mfa_factors set status='verified' where user_id=(select u from seat where n=2);
+
+select is(pg_temp.d('t05_cs_2','w1','approve')->>'approver_person','t05_ben','Ben approves');
+select results_eq($$select prepared_by_person,approved_by_person,decided_by_role,approved_by from core.payment_approval
+  where resource_id=(select id from made where k='w1')$$,$$values ('t05_ana','t05_ben','approver','t05_cs_2')$$,'both people are recorded');
+select is(pg_temp.d('t05_cs_2','w1','approve')->>'replay','true','a repeat returns the original decision');
+select throws_ok($$select pg_temp.d('t05_cs_2','w1','reject')$$,'P4009','decision_already_recorded','the decision is final');
+update core.wire_transfer set status='completed' where id=(select id::uuid from made where k='w1');
+
+-- ------------------------------------------- partner flow, repeat and change
+insert into made select 'plain',pg_temp.wire('t05_partner','t05_acct_p','44','t05_ana');
+select is((select prepared_by_person from core.wire_transfer where id=(select id::uuid from made where k='plain')),null,
+  'a business without personal roles keeps the partner flow and records no person');
+select lives_ok($$update core.payment_approval set approved_by='t05_partner2',approved_at=now()
+  where resource_id=(select id from made where k='plain')$$,'where a second partner token still approves');
+insert into made select 'w2',pg_temp.wire('t05_cs_1','t05_acct','44');
+select is((select core.payee_check(w) from core.wire_transfer w where id=(select id::uuid from made where k='w2')),'known_payee',
+  'a paid, confirmed payee is not new');
+insert into made select 'w3',pg_temp.wire('t05_cs_1','t05_acct','46');
+select is((select core.payee_check(w) from core.wire_transfer w where id=(select id::uuid from made where k='w3')),'unconfirmed',
+  'a changed account number is a changed payee');
+select throws_ok($$select pg_temp.d('t05_cs_2','w3','approve')$$,'P4009','callback_required','and needs its own callback');
+select is(pg_temp.d('t05_cs_2','w3','reject')->>'approver_person','t05_ben','Ben can decline without one');
+select lives_ok($$select pg_temp.call((select id from made where k='late'),'r-no','44','not_confirmed')$$,'synthetic refusal');
+select is((select core.payee_check(w) from core.wire_transfer w where id=(select id::uuid from made where k='w2')),'unconfirmed',
+  'a contact who later rejects the details stops the known payee');
+select is((select count(*)::int from pg_class c where relname in ('beneficiary_contact','beneficiary_callback') and relrowsecurity
+  and not has_table_privilege('anon',c.oid,'select') and not has_table_privilege('authenticated',c.oid,'select')
+  and not has_table_privilege('service_role',c.oid,'insert,update,delete')),2,'new tables have row security and no direct writes');
+select is((select count(*)::int from pg_proc p where p.pronamespace='core'::regnamespace
+  and p.proname in ('personal_payments_required','client_payment_access','verify_beneficiary_contact','record_beneficiary_call',
+    'payee_check','link_wire_callback','decide_client_wire','activate_client_roles','guard_wire_preparer','guard_wire_approval')
+  and p.prosecdef and 'search_path=""' = any(p.proconfig)
+  and not has_function_privilege('anon',p.oid,'execute') and not has_function_privilege('authenticated',p.oid,'execute')),10,
+  'definer functions pin the search path and are closed to clients');
+select * from finish();
+rollback;

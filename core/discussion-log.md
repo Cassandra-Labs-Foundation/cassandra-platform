@@ -1154,3 +1154,12 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Summit Bio existing signers
 
 - In scenario 3 of Nichol and Steff’s Built-out scenarios 3, 2026-11-29, “CFO: Dan Wu. Controller: Lily Shah.” The job begins when “Dan turns on the sweep and sets $240,000 as the amount to keep in the operating account.” Success includes “Record his signature.” The provisional prerequisite by summit_walk assumes bank-held test authority, two prebound logins, separate MFA and individual bank decisions. The initial demo check reached HTTP 404 after approval of the empty checking account. Preserve the existing identity hold and keep all authority separate from onboarding and general account rights. No original identity evidence, money movement or signature claim. See the [scenario log](verifier/scenarios/discussion-log.md).
+
+## 2026-12-25 | Personal wire authority and payee callback for Bright Labs (Claude Code)
+
+- Job, from scenario 1: Ana prepares a wire, Ben approves it, each as themself, and Kate only looks. Someone calls a previously verified contact before Ben can approve a new payee. Built from c192e04 in a separate checkout. No deploy, remote migration, sign-in or demo write.
+- Opening an account now activates its nominated roles in the same transaction. A session opened while the role was pending reads the live status, so it gains wire access only after the bank's decision. The session checks MFA, revocation, role, company, account state and freezes on every act.
+- The rule for a wire follows the business: any active administrator or approver means personal sessions only. The insert trigger and the approval guard enforce this for every writer, and stamp the person and role from the session.
+- The callback gate (x-gates wire_beneficiary) now accepts a completed call or a payee the same business already confirmed and paid. Operations attest to a call and file its evidence. The core never creates one.
+- Found on the way: default privileges let the API's role update entity_role. The migration revokes that. A connection request for a business with nominated logins stays refused after activation.
+- Provisional decisions and what remains are in [the scenarios README](verifier/scenarios/README.md).
