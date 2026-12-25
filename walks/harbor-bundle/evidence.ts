@@ -1,6 +1,6 @@
-import { type Any, assert, assertEq, core, rowById } from "../../core/verifier/scenarios/support.ts";
+import { type Any, assert, assertEq, core, eventCodes, rowById } from "../../core/verifier/scenarios/support.ts";
 import { original } from "../harbor-full-inspection/evidence.ts";
-import { audit, type Filing, pending } from "../harbor-request/evidence.ts";
+import { type Filing, pending } from "../harbor-request/evidence.ts";
 import { privateOnly } from "../harbor-review/cases.ts";
 
 function match(actual: Any, expected: Any) {
@@ -14,6 +14,27 @@ async function rows(table: string, id: string): Promise<Any[]> {
   const result = await core().from(table).select("*").eq("request_id", id);
   assert(!result.error && result.data, "private evidence for " + table);
   return result.data!;
+}
+
+// The G16 business also has an independent written-support filing. Bind the
+// intake and every access to the original full request on that business.
+async function audit(id: string, filing: Filing) {
+  const saved = await core().from("exam_request").select("*").eq("subject_ref", filing.subject)
+    .eq("id", id).eq("scope", "full").single();
+  assert(!saved.error && saved.data?.id === id, "exactly one original full request for this subject and ID");
+  pending(saved.data, filing);
+  assertEq(saved.data!.provenance, "demo", "test receipt only");
+  const event = await core().from("event").select("created_at,payload")
+    .eq("resource_id", id).eq("code", "exam_request.requested").single();
+  assert(!event.error && event.data, "one request audit event");
+  assertEq(event.data!.payload.requested_by, filing.officer, "audit requester");
+  assert(Math.abs(Date.parse(event.data!.created_at) - Date.parse(saved.data!.requested_at)) < 30_000, "dated audit entry");
+  for (const resource of [id, "membership:" + filing.subject]) {
+    const codes = await eventCodes(resource);
+    assert(!codes.some((code) => /(?:exam_request|record\.bulk_export)\.(?:fulfilled|released|completed)$/.test(code)),
+      "no completion at filing");
+  }
+  return saved.data!;
 }
 
 type Sections = {
@@ -58,6 +79,9 @@ async function g16() {
   match(credit, { account_id: account, partner_id, provenance: "demo", reference: "E2E-G16-" + run,
     amount_cents: 5_000_000, status: "credited" });
   assert(Date.parse(credit.credited_at) <= end, "credited by filing");
+  const limited = await core().from("exam_request").select("id,requested_for").eq("subject_ref", subject)
+    .eq("scope", "written_support").eq("provenance", "demo");
+  assert(!limited.error && limited.data?.length, "retained separate G16 support case");
   const payments: Any[] = [{ id: credit.id, account_id: account, amount_cents: credit.amount_cents,
     status: credit.status, created_at: credit.created_at }];
   const alerts: Any[] = [];
@@ -83,7 +107,7 @@ async function g16() {
   return await record(id, filing, "E2E independent records review " + run, {
     account_decisions: [{ account_id: account, approved_by, approved_at, reason }], payments, alerts,
     support_contacts: [], referrals: [],
-  }, [other, wires[2], linked[2]]);
+  }, [other, wires[2], linked[2], ...limited.data!.flatMap(r => [r.id, r.requested_for])]);
 }
 
 export async function cases() {

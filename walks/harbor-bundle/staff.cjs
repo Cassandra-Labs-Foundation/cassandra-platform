@@ -45,7 +45,7 @@ async function pending({ page, officer }, { name, receipt }) {
   const queue = page.getByRole("region", { name: /^exam requests$/i });
   const row = queue.getByRole("article").filter({ has: page.getByText(receipt.id, { exact: true }) });
   await row.getByRole("heading", { name, exact: true }).waitFor();
-  assert.equal(await queue.getByRole("article").count(), 1);
+  assert.equal(await row.count(), 1, "unique original request within the business");
   const text = (await row.innerText()).replace(/\s+/g, " ");
   assert.match(text, /\bfull\b/i);
   assert.match(text, /\bpending\b/i);
