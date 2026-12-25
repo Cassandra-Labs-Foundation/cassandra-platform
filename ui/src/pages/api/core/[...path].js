@@ -1,4 +1,4 @@
-// The browser's only door to the banking core.
+// The browser's JSON read proxy. Private attachments use the staff download route.
 //
 // Everything the UI reads goes through here so the API key stays server-side
 // (see ../../../lib/coreApi.js). This handler deliberately does no mapping —
@@ -27,6 +27,11 @@ export default async function handler(req, res) {
     // A company file can include signed agreements and invoices. Both
     // individual copies and lists require the signed-in staff credential.
     const filing = /^exam-requests(?:\/|$)/.test(path);
+    // A JSON round trip would change the reviewed bytes and log a download.
+    if (filing && path.endsWith("/download")) {
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.status(404).json({ detail: "Not available through the JSON proxy." });
+    }
     const examWires = path === "wire-transfers" && search.has("request_ref");
     const inbox = path === "support/inbox";
     const examRecords = examWires || path === "bsa/alerts" || path === "support/contacts" || path === "referrals";

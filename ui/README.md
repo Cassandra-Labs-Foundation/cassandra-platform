@@ -10,13 +10,14 @@ services, accounting, compliance, approvals, the call report. It reads
 remains only where the core itself has nothing to serve (see
 `src/lib/mock.js`, which documents why each mock survives).
 
-There are eight deliberate exceptions to banking read-only access, each a
-dedicated POST route through `lib/coreWrite.js`, not a general write proxy:
+These staff actions use dedicated POST routes through `lib/coreWrite.js`.
 
 - A TFE analyst can [refer a support question](src/pages/api/staff/support-referral.js)
   to TFE compliance with a written reason.
 - A bank BSA officer can [file an exam request](src/pages/api/staff/exam-request.js)
   for one business. The core identifies the officer and fixes the 90-day period.
+- TFE compliance can [inspect, review and release](src/pages/api/staff/exam-review.js)
+  a separate demo filing for written support and referrals.
 - A signed-in TFE analyst can [recommend approval](src/pages/api/staff/opening-recommendation.js)
   for a pending application. The bank retains the [separate decision](src/pages/api/staff/opening-approval.js).
   The core checks the staff credential for each action.
@@ -356,7 +357,7 @@ The separate [provisional records walk](../walks/harbor-records/walk.md)
 checks outgoing wires and linked alerts under a pending request. Use
 `scripts/scenarios.sh --harbor-records-staff` with the demo environment
 and four labeled Harbor logins. In Compliance, select **View wires and alerts**
-on a pending receipt to inspect orders by account. The request period
+on a pending full receipt to inspect orders by account. The request period
 determines which orders and alerts appear. Their statuses are current.
 [The read proxy](src/pages/api/core/%5B...path%5D.js) requires the same
 two duties and the [data layer](src/lib/api.js) matches each alert by
@@ -370,9 +371,28 @@ compliance. Check the receipt after reload before acting again if the
 submission result is uncertain. This internal action sends no reply.
 
 In Compliance, the two exam duties can select **View support contacts
-and referrals** on a pending receipt to match written questions to
+and referrals** on a pending full receipt to match written questions to
 handoffs by contact ID. Both entries must fall within the filing period
 for the handoff to appear. The [provisional walk](../walks/harbor-contacts/walk.md)
 passed on 2026-12-25 UTC on an isolated local production build using demo
 v155. Run `scripts/scenarios.sh --harbor-contacts-staff` with the four
 Harbor test logins. See [discussion-log.md](discussion-log.md) for scope.
+
+On the demo, **Full record** remains the default. The separate **Written
+support and referrals only** option covers in-app questions and their
+linked referrals within the same period. It grants no direct history access.
+In Compliance, TFE staff with exam duties select **Inspect file** to see
+[findings or a preview](src/components/ExamReview.jsx). An incomplete file
+stays pending. For a complete written-support file, compare the preview
+and original JSON before selecting **Mark complete**. Only the same
+investigator can then select **Release to bank** for that reviewed copy.
+If a result is uncertain, reload the request to check its status.
+
+The requesting officer can [download the exact JSON file](src/pages/api/staff/exam-download.js)
+after release. The receipt names the investigator and measures time from
+filing to availability in the console. Each download is recorded separately.
+No outside message is sent. The [provisional review walk](../walks/harbor-review/walk.md)
+passed on 2026-12-25 UTC using an isolated local production build with
+demo v156. Run `scripts/scenarios.sh --harbor-review-staff` with demo
+settings and the four Harbor logins. A full export and the scope decision
+under Q13 remain open. See [discussion-log.md](discussion-log.md).

@@ -65,6 +65,9 @@ const STAFF_WRITES = {
   eddComplete: (id) => `bsa/edd/${id}/complete`,
   supportReferral: () => "referrals",
   examRequest: () => "exam-requests",
+  examInspect: (id, subject) => `exam-requests/${id}/inspect?subject_ref=${encodeURIComponent(subject)}`,
+  examReview: (id, subject) => `exam-requests/${id}/review?subject_ref=${encodeURIComponent(subject)}`,
+  examRelease: (id, subject) => `exam-requests/${id}/release?subject_ref=${encodeURIComponent(subject)}`,
 };
 // EDD file ids carry the client id and the category, so they run longer.
 const ID = /^[A-Za-z0-9_:-]{1,160}$/;
@@ -74,7 +77,7 @@ const ID = /^[A-Za-z0-9_:-]{1,160}$/;
  * they are, so a 409 ("already reviewed", "the recommender cannot decide")
  * reaches the screen in the core's own words.
  */
-export async function coreStaffWrite(person, kind, id, payload, idempotencyKey) {
+export async function coreStaffWrite(person, kind, id, payload, idempotencyKey, subject) {
   const pathFor = STAFF_WRITES[kind];
   if (!pathFor) throw new Error(`not a staff write: ${kind}`);
   const validId = ["examRequest", "supportReferral"].includes(kind) ? /^[A-Za-z0-9_:-]{1,200}$/ : ID;
@@ -85,7 +88,7 @@ export async function coreStaffWrite(person, kind, id, payload, idempotencyKey) 
   if (!person?.core_token) {
     return { status: 403, body: { detail: "your staff account has no core token; ask an administrator" } };
   }
-  const res = await fetch(`${BASE_URL.replace(/\/$/, "")}/${pathFor(id)}`, {
+  const res = await fetch(`${BASE_URL.replace(/\/$/, "")}/${pathFor(id, subject)}`, {
     method: "POST",
     headers: {
       "X-Api-Key": person.core_token,

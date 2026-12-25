@@ -1236,8 +1236,8 @@ export const recommendOpening = (id, reason) => staffPost("opening-recommendatio
 export const approveOpening = (id, reason) => staffPost("opening-approval", { id, reason });
 export const fetchOpenings = (status) => getAll("account-openings", { status });
 
-export const requestRecords = (subject_ref, requested_for) =>
-  staffPost("exam-request", { subject_ref, requested_for, window_days: 90, filing_key: crypto.randomUUID() });
+export const requestRecords = (subject_ref, requested_for, scope = "full") =>
+  staffPost("exam-request", { subject_ref, requested_for, scope, window_days: 90, filing_key: crypto.randomUUID() });
 
 export const referContact = (subject_ref, contact_id, reason) =>
   staffPost("support-referral", { subject_ref, contact_id, reason, referral_key: crypto.randomUUID() });
@@ -1281,19 +1281,75 @@ export async function fetchSupportInbox(subject_ref) {
 
 export async function fetchExamSupport(request) {
   const { id: request_ref, subject_ref } = request;
-  if (!request_ref || !subject_ref || request.status !== "pending") throw new Error("Choose a pending request.");
+  if (!request_ref || !subject_ref || request.scope !== "full" || request.status !== "pending") throw new Error("Choose a pending full request.");
   const params = { subject_ref, request_ref };
   const [{ contacts, ids }, referrals] = await Promise.all([
     supportContacts("support/contacts", params, request),
     getAll("referrals", params),
   ]);
-  checkSupportRows(referrals, subject_ref, request);
+  checkReferrals(referrals, ids, request);
+  return { contacts, referrals };
+}
+
+function checkReferrals(referrals, ids, request) {
+  checkSupportRows(referrals, request.subject_ref, request);
   for (const referral of referrals) {
     if (!ids.delete(referral.contact_id) || referral.destination !== "tfe_compliance" || !referral.reason) {
       throw new Error("Could not match a referral to its original support contact.");
     }
   }
-  return { contacts, referrals };
+}
+
+function sameFiling(record, request) {
+  return ["id", "scope", "subject_ref", "requested_for", "requested_by", "window_days"]
+    .every(field => record[field] === request[field]) &&
+    ["requested_at", "window_start", "window_end"]
+      .every(field => Date.parse(record[field]) === Date.parse(request[field]));
+}
+
+// Parse the actual attachment only after checking its digest. An open inbox
+// or a fresh history request would not prove what the officer will receive.
+export async function inspectExamFile(request) {
+  const { id, subject_ref } = request;
+  const result = await staffPost("exam-review", { action: "inspect", id, subject_ref, action_key: crypto.randomUUID() });
+  const { request_id, manifest_id, sha256, complete, missing, findings, document } = result;
+  if (request_id !== id || !manifest_id || !/^[a-f0-9]{64}$/.test(sha256) || !Array.isArray(missing)) {
+    throw new Error("Unconfirmed inspection");
+  }
+  if (complete === false && !document && missing.length && missing.every(key => typeof findings[key] === "string")) {
+    return { complete, missing, findings };
+  }
+  if (request.scope !== "written_support" || complete !== true || missing.length || typeof document !== "string") {
+    throw new Error("Unconfirmed file scope");
+  }
+  const bytes = new TextEncoder().encode(document);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  if (Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("") !== sha256) {
+    throw new Error("File digest mismatch");
+  }
+  const file = JSON.parse(document);
+  const { support_contacts: contacts, referrals } = file;
+  if (Object.keys(file).sort().join() !== "referrals,request,support_contacts" || !sameFiling(file.request, request) ||
+      !Array.isArray(contacts) || !contacts.length || !Array.isArray(referrals) ||
+      contacts.some(row => row.channel !== "in_app" || !row.message)) {
+    throw new Error("Unconfirmed file contents");
+  }
+  const ids = checkSupportRows(contacts, subject_ref, request);
+  checkReferrals(referrals, ids, request);
+  return { complete, manifest_id, sha256, contacts, referrals, document };
+}
+
+export async function confirmExamFile(request, action, { manifest_id, sha256 }) {
+  const { id, subject_ref } = request;
+  const status = action === "review" ? "reviewed" : "released";
+  const result = await staffPost("exam-review", {
+    action, id, subject_ref, manifest_id, sha256, action_key: crypto.randomUUID(),
+  });
+  const matches = row => row.status === status && row.manifest_id === manifest_id && row.sha256 === sha256;
+  if (result.request_id !== id || !matches(result)) throw new Error("Unconfirmed file action");
+  const saved = await get(`exam-requests/${encodeURIComponent(id)}`, { subject_ref });
+  if (!sameFiling(saved, request) || !matches(saved)) throw new Error("Unconfirmed receipt");
+  return saved;
 }
 
 export async function fetchExamRequests(subject_ref) {
@@ -1313,7 +1369,7 @@ export async function fetchExamRequests(subject_ref) {
 // list includes later instructions and must never serve as a fallback here.
 export async function fetchExamWires(request) {
   const { id: request_ref, subject_ref, window_start, window_end } = request;
-  if (!request_ref || !subject_ref || request.status !== "pending") throw new Error("Choose a pending request.");
+  if (!request_ref || !subject_ref || request.scope !== "full" || request.status !== "pending") throw new Error("Choose a pending full request.");
   const accounts = await getAll("accounts", { entity_id: subject_ref });
   const start = Date.parse(window_start);
   const end = Date.parse(window_end);

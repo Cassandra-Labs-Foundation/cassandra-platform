@@ -102,7 +102,7 @@ export function SupportInbox({ subject }) {
   );
 }
 
-function History({ title, items, empty }) {
+export function SupportHistory({ title, items, empty }) {
   return (
     <section aria-label={title} className="space-y-2">
       <h4 className="font-medium">{title} · {items.length}</h4>
@@ -137,8 +137,8 @@ export function ExamSupport({ request }) {
       {open && !records && !error && <LoadingPanel>Loading support history…</LoadingPanel>}
       {open && records && <>
         <p className="text-ink-muted">In-app questions and their internal referrals recorded during this request period.</p>
-        <History title="Support contacts" items={records.contacts} empty="No in-app questions in this period." />
-        <History title="Referrals" items={records.referrals} empty="No referrals for these questions in this period." />
+        <SupportHistory title="Support contacts" items={records.contacts} empty="No in-app questions in this period." />
+        <SupportHistory title="Referrals" items={records.referrals} empty="No referrals for these questions in this period." />
       </>}
     </div>
   );

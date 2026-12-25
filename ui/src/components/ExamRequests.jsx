@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fetchExamRequests, fetchExamWires, formatCents, requestRecords } from '../lib/api';
 import { useSession } from '../lib/context/SessionContext';
+import { ExamReview } from './ExamReview';
 import { ExamSupport } from './Support';
 import { Banner, Field, LoadingPanel, Panel, Pill, buttonClass } from './ui/Console';
+
+const scopes = { full: 'Full record', written_support: 'Written support and referrals only' };
 
 function FilingTime({ value }) {
   return <time dateTime={value}>{new Date(value).toUTCString()}</time>;
@@ -67,16 +70,18 @@ function WireHistory({ request }) {
   );
 }
 
-function Receipt({ business, request, review = false }) {
+function Receipt({ business, request: initial, review = false }) {
+  const [request, setRequest] = useState(initial);
   const { whoIs } = useSession();
   const officer = whoIs(request.requested_by);
   return (
     <article className="space-y-3 px-5 py-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="break-words font-semibold text-ink">{business.name}</h3>
-        <Pill tone="warn">{request.status}</Pill>
+        <Pill tone={request.status === 'released' ? 'good' : request.status === 'reviewed' ? 'info' : 'warn'}>{request.status}</Pill>
       </header>
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <div className="sm:col-span-2"><Field label="Scope" value={scopes[request.scope]} /></div>
         <Field label="Request ID" value={<span aria-label="Request ID" className="font-mono">{request.id}</span>} />
         <Field label="Filed" value={<FilingTime value={request.requested_at} />} />
         <Field label="Requested by" value={officer?.name || request.requested_by}
@@ -89,15 +94,17 @@ function Receipt({ business, request, review = false }) {
           <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{request.requested_for}</dd>
         </div>
       </dl>
-      {review && request.status === 'pending' && <>
+      {review && request.scope === 'full' && request.status === 'pending' && <>
         <WireHistory request={request} />
         <ExamSupport request={request} />
       </>}
+      {review && <ExamReview request={request} onChange={setRequest} />}
     </article>
   );
 }
 
 function FilingForm({ business }) {
+  const [scope, setScope] = useState('full');
   const [purpose, setPurpose] = useState('');
   const [receipt, setReceipt] = useState(null);
   const [pending, setPending] = useState(false);
@@ -111,9 +118,9 @@ function FilingForm({ business }) {
     setPending(true);
     setError('');
     try {
-      const saved = await requestRecords(business.id, purpose.trim());
+      const saved = await requestRecords(business.id, purpose.trim(), scope);
       if (!saved?.id || saved.subject_ref !== business.id || saved.requested_for !== purpose.trim() ||
-          saved.window_days !== 90 || saved.status !== 'pending') {
+          saved.scope !== scope || saved.window_days !== 90 || saved.status !== 'pending') {
         throw new Error('Unconfirmed filing');
       }
       setReceipt(saved);
@@ -132,6 +139,17 @@ function FilingForm({ business }) {
   if (receipt) return <div role="status"><Receipt business={business} request={receipt} /></div>;
   return (
     <form className="space-y-3 px-5 py-4 text-sm" onSubmit={submit}>
+      <label className="block font-medium text-ink">
+        Request scope
+        <select value={scope} disabled={disabled} onChange={event => setScope(event.target.value)}
+          className="mt-1 block w-full rounded-lg border border-line bg-white p-3 font-normal focus:border-accent">
+          {Object.entries(scopes).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+        </select>
+      </label>
+      {scope === 'written_support' && <p className="text-ink-muted">
+        Demo only. This separate request covers in-app questions and their referrals within the period.
+        Any full request stays open.
+      </p>}
       <label className="block font-medium text-ink">
         Purpose of the request
         <textarea required maxLength={2000} rows={3} value={purpose} disabled={disabled}
@@ -154,7 +172,7 @@ export function ExamRequestPanel({ business }) {
   if (!can('exam.read')) return null;
   return (
     <Panel title="Exam request" aria-label="Exam request"
-      meta={`Full record for ${business.name} covering the 90 days before filing.`}
+      meta={`Records for ${business.name} covering the 90 days before filing.`}
       action={<Link className={buttonClass.secondary} href={{ pathname: '/compliance', query: { subject_ref: business.id } }}>
         View exam requests
       </Link>}>
