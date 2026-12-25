@@ -77,6 +77,12 @@ export async function postWireCallback(
       message: "Only a missing verified contact can be recorded. Supply only outcome not_attempted.",
     }]);
   }
+  // The profile guard makes the owner immutable on profiled wires.
+  // Verify that owner before asking the RPC to create or replay a receipt.
+  const owned = await db.schema("core").from("wire_transfer").select("id")
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).not("business_prior_cents", "is", null).maybeSingle();
+  if (owned.error) return internalErrorResponse(requestId, owned.error);
+  if (!owned.data) return notFoundResponse(requestId, "wire_transfer", wireId);
   const { data, error } = await db.schema("core").rpc("record_wire_no_contact", {
     p_id: wireId, p_actor: ctx.tokenId, p_provenance: ctx.evidenceProvenance,
     p_key: await sha256Hex(JSON.stringify([ctx.instanceId, ctx.tokenId, key])),

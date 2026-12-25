@@ -2235,6 +2235,7 @@ paths:
   /bsa/travel-rule:
     post:
       summary: BSA-10 / 31 CFR 1010.410(f). At $3,000 and above the wire must carry
+      description: This filing requires a wire of the authenticated owner. Historical read access does not permit filing.
       operationId: post_travel_rule_record
       requestBody:
         x-generated-from: handler
@@ -11651,14 +11652,14 @@ paths:
       operationId: post__payments_wire_prepare
       x-operation-id: post__payments_wire_prepare
       summary: Prepare a domestic wire for separate approval
-      description: Only the source account's partner or authorized staff can prepare a wire. The first bank approval for a
-        business snapshots its staff assessment. A recorded limit applies per wire and to the business's combined UTC daily
-        volume, including outstanding reservations. Per-wire excess takes precedence. Without an approved limit the default
-        daily account limit applies. A hold reserves no funds. Only a separate bank decision after an analyst recommendation
-        can waive the limit for that instruction. All other checks still apply. The approved business profile also requires
-        a fresh Treasury SDN name and alias check per instruction, and independent beneficiary confirmation before approval
-        and release. No verified contact source is available yet. Every such wire remains subject to callback even after a
-        limit exception.
+      description: Preparation and replay require the authenticated owner's source account, including for staff. The first
+        bank approval for a business snapshots its staff assessment. A recorded limit applies per wire and to the business's
+        combined UTC daily volume, including outstanding reservations. Per-wire excess takes precedence. Without an approved
+        limit the default daily account limit applies. A hold reserves no funds. Only a separate bank decision after an analyst
+        recommendation can waive the limit for that instruction. All other checks still apply. The approved business profile
+        also requires a fresh Treasury SDN name and alias check per instruction, and independent beneficiary confirmation
+        before approval and release. No verified contact source is available yet. Every such wire remains subject to callback
+        even after a limit exception.
       requestBody:
         x-generated-from: handler
         content:
@@ -11731,8 +11732,9 @@ paths:
       - wire_transfer.submitted
   /payments/wire/{id}/approve:
     post:
-      description: Partner credentials can act only on their own wires. An over-limit wire needs the bank decision first.
-        A bank-profiled business also needs independent beneficiary confirmation before approval.
+      description: Approval, rejection and replay require the authenticated owner's wire, including for staff. An over-limit
+        wire needs the bank decision first. A bank-profiled business also needs independent beneficiary confirmation before
+        approval.
       summary: The second pair of eyes. Refused if the approver is the originator — checked
       operationId: post_payment_approval
       requestBody:
@@ -11775,8 +11777,8 @@ paths:
     post:
       operationId: post_wire_callback
       summary: Record that no verified beneficiary contact was available
-      description: TFE operations may file only outcome not_attempted on a screened, submitted business wire. A receipt never
-        attests to a call or permits approval. Retry with the same credential, key and wire.
+      description: TFE operations may file or replay only outcome not_attempted on the authenticated owner's screened, submitted
+        business wire. A receipt never attests to a call or permits approval. Retry with the same credential, key and wire.
       parameters:
       - name: id
         in: path
@@ -11827,6 +11829,7 @@ paths:
   /payments/wire/{id}/cancel:
     post:
       summary: void the hold and release the funds
+      description: Only the authenticated owner can cancel or replay cancellation, including when staff act for the owner.
       operationId: post_wire_cancel
       requestBody:
         x-generated-from: handler
@@ -11866,8 +11869,9 @@ paths:
   /payments/wire/{id}/confirm:
     post:
       summary: Commit the inflight hold
-      description: Requires separate approval and, on bank-profiled businesses, independent beneficiary confirmation. Completion
-        evidence uses the canonical wire UUID regardless of the path spelling.
+      description: Confirmation and replay require the authenticated owner's wire, including for staff. Requires separate
+        approval and, on bank-profiled businesses, independent beneficiary confirmation. Completion evidence uses the canonical
+        wire UUID regardless of the path spelling.
       operationId: post_wire_confirm
       requestBody:
         x-generated-from: handler
@@ -12010,6 +12014,7 @@ paths:
   /payments/wire/{id}/reject:
     post:
       summary: the network refused the wire (card 38)
+      description: Only the authenticated owner can reject or replay rejection, including when staff act for the owner.
       operationId: post_wire_reject
       requestBody:
         x-generated-from: handler
@@ -15021,6 +15026,7 @@ paths:
   /sandbox/simulate:
     post:
       summary: Dispatch `/sandbox/simulate/<rest>` to the production writer that owns it
+      description: Wire commands enforce the same authenticated owner checks as the corresponding payment routes.
       operationId: post_simulate
       responses:
         2XX:

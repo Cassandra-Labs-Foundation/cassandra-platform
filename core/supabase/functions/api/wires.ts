@@ -29,7 +29,6 @@ import {
   idempotencyInProgressResponse,
 } from "./lib.ts";
 import { callbackRequired, screenBusinessWire } from "./wire_callback.ts";
-import { scopeToPartner } from "./ownership.ts";
 import { DUAL_CONTROL_STATUSES, openApproval, wireDualControl } from "./eps.ts";
 import { provenanceFor } from "./bsa.ts";
 import { startRetentionFor } from "./retention.ts";
@@ -174,6 +173,14 @@ export async function postWirePrepare(
     });
   }
 
+  // Check before claiming a key or replaying a response. Staff can read
+  // historical account references without authority to spend from them.
+  const { data: account, error: acctErr } = await db.schema("core").from("account")
+    .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+    .eq("id", sourceId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
+  if (acctErr) return internalErrorResponse(requestId, acctErr);
+  if (!account) return notFoundResponse(requestId, "account", sourceId);
+
   const requestHash = await sha256Hex(
     JSON.stringify({
       source_account_id: sourceId,
@@ -193,6 +200,22 @@ export async function postWirePrepare(
   );
 
   if (claim.kind === "replay") {
+    const saved = claim.responseBody as { id?: string; resource_id?: string };
+    let id = saved?.id ?? saved?.resource_id;
+    // Screening refusals can omit the resource ID. Resolve the original
+    // instruction from the same claim before replaying those errors.
+    if (!id) {
+      const original = await db.schema("core").from("idempotency_keys").select("blnk_reference")
+        .eq("partner_id", ctx.idempotencyScope).eq("idempotency_key", idempotencyKey)
+        .eq("endpoint", "POST /payments/wire/prepare").single();
+      if (original.error) return internalErrorResponse(requestId, original.error);
+      id = original.data.blnk_reference;
+    }
+    if (!id || !isUuid(id)) return internalErrorResponse(requestId, "missing wire response reference");
+    const current = await db.schema("core").from("wire_transfer").select("id")
+      .eq("id", id).eq("partner_id", ctx.ownerPartnerId).eq("originator->>account_id", sourceId).maybeSingle();
+    if (current.error) return internalErrorResponse(requestId, current.error);
+    if (!current.data) return notFoundResponse(requestId, "wire_transfer", id);
     return jsonResponse(claim.responseBody, claim.responseStatus, requestId, {
       "Idempotent-Replayed": "true",
     });
@@ -209,13 +232,6 @@ export async function postWirePrepare(
   // `reference` stays stable and we cannot double-hold the same funds.
   const wireId = claim.kind === "resume" ? claim.transferId : freshWireId;
 
-  const { data: account, error: acctErr } = await scopeToPartner(
-    db.schema("core").from("account")
-      .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
-      .eq("id", sourceId), ctx,
-  ).maybeSingle();
-  if (acctErr) return internalErrorResponse(requestId, acctErr);
-  if (!account) return notFoundResponse(requestId, "account", sourceId);
   if (!account.blnk_balance_id) {
     return apiError(409, "account_not_provisioned", requestId, {
       title: "Account Not Provisioned",
@@ -250,8 +266,9 @@ export async function postWirePrepare(
   if (insErr) return internalErrorResponse(requestId, insErr);
   let snapshot = inserted;
   if (!snapshot) {
-    const saved = await scopeToPartner(table().select(columns).eq("id", wireId), ctx).single();
+    const saved = await table().select(columns).eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
     if (saved.error) return internalErrorResponse(requestId, saved.error);
+    if (!saved.data) return notFoundResponse(requestId, "wire_transfer", wireId);
     snapshot = saved.data;
     if (snapshot.created_by !== ctx.tokenId || snapshot.status !== "pending_approval" || snapshot.hold_reason) {
       return apiError(409, "wire_already_prepared", requestId, {
@@ -312,7 +329,7 @@ export async function postWirePrepare(
     }
     const { data: held, error: heldErr } = await db.schema("core").from("wire_transfer")
       .select("id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
-      .eq("id", wireId).single();
+      .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).single();
     if (heldErr) return internalErrorResponse(requestId, heldErr);
     const heldBody = {
       ...wireResponse(held as WireRow, [{ control_id: "CG-VEL-01", decision: "hold" }]),
@@ -408,7 +425,7 @@ async function submitWire(
       blnk_reference: mirror.blnk_reference,
       synced_at: mirror.synced_at,
     })
-    .eq("id", wireId).eq("status", "pending_approval")
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "pending_approval")
     .select("id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
     .single();
   if (updErr) return internalErrorResponse(requestId, updErr);
@@ -477,17 +494,14 @@ async function resolveInflight(
   ctx: PartnerContext,
   action: "confirm" | "cancel",
 ): Promise<Response> {
-  const { data: wire, error: selErr } = await scopeToPartner(
-    db.schema("core").from("wire_transfer")
-      // dual_control_status is load-bearing: the EPS-06 check below reads it,
-      // and PostgREST returns only listed columns. Omitting it made the check
-      // read undefined — an unconfirmable wire, approved or not. The fake
-      // returns whole rows regardless of select list, so only live traffic
-      // could catch this.
-      .select("id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, blnk_transaction_id, blnk_reference, created_at")
-      .eq("id", wireId),
-    ctx,
-  ).maybeSingle();
+  const { data: wire, error: selErr } = await db.schema("core").from("wire_transfer")
+    // dual_control_status is load-bearing: the EPS-06 check below reads it,
+    // and PostgREST returns only listed columns. Omitting it made the check
+    // read undefined — an unconfirmable wire, approved or not. The fake
+    // returns whole rows regardless of select list, so only live traffic
+    // could catch this.
+    .select("id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, blnk_transaction_id, blnk_reference, created_at")
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (selErr) return internalErrorResponse(requestId, selErr);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", wireId);
 
@@ -596,7 +610,7 @@ async function resolveInflight(
       status: action === "confirm" ? "completed" : "canceled",
       synced_at: mirror.synced_at,
     })
-    .eq("id", wireId)
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId)
     .select("id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
     .single();
   if (updErr) return internalErrorResponse(requestId, updErr);
@@ -657,12 +671,9 @@ export async function postWireReject(
 ): Promise<Response> {
   const cols =
     "id, amount, status, beneficiary, purpose, imad, originator, return_reason, blnk_transaction_id, blnk_reference, created_at";
-  const { data: wire, error: selErr } = await scopeToPartner(
-    db.schema("core").from("wire_transfer")
-      .select(cols)
-      .eq("id", wireId),
-    ctx,
-  ).maybeSingle();
+  const { data: wire, error: selErr } = await db.schema("core").from("wire_transfer")
+    .select(cols)
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (selErr) return internalErrorResponse(requestId, selErr);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", wireId);
 
@@ -716,7 +727,7 @@ export async function postWireReject(
       return_reason: rawReason,
       synced_at: new Date().toISOString(),
     })
-    .eq("id", wireId)
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId)
     .select(cols)
     .single();
   if (updErr) return internalErrorResponse(requestId, updErr);

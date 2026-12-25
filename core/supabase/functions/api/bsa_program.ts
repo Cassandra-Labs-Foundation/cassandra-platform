@@ -1079,8 +1079,11 @@ export async function postTravelRuleRecord(
   // originator requirement, and kept records for wires that never existed
   // (caught by the BSA-program partner-flow suite).
   if (!isUuid(String(body.wire_ref))) return notFoundResponse(requestId, "wire_transfer", String(body.wire_ref));
-  const { data: wire, error: wireErr } = await db.schema(scope).from("wire_transfer")
-    .select("id, amount").eq("id", String(body.wire_ref)).maybeSingle();
+  // This filing can replace retained evidence. Historical reads confer
+  // no authority to file for a different owner.
+  let instruction = db.schema(scope).from("wire_transfer").select("id, amount").eq("id", String(body.wire_ref));
+  if (scope === "core") instruction = instruction.eq("partner_id", ctx.ownerPartnerId);
+  const { data: wire, error: wireErr } = await instruction.maybeSingle();
   if (wireErr) return internalErrorResponse(requestId, wireErr.message);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", String(body.wire_ref));
   const amount = Number((wire as Any).amount);

@@ -32,7 +32,6 @@
 
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { callbackRequired } from "./wire_callback.ts";
-import { scopeToPartner } from "./ownership.ts";
 import { type PartnerContext } from "./auth.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
 import {
@@ -220,13 +219,15 @@ export async function postPaymentApproval(
     }]);
   }
 
-  // Partner ownership applies in either schema. Only the core carries
-  // a bank profile, which must also be checked for internal actors.
+  // An approval is an owner action even for staff with history access.
+  // Check before loading an approval or replaying an earlier decision.
   let needsCallback = false;
-  if (resourceType === "wire_transfer" && (ctx.actorType === "partner" || scope === "core")) {
+  const ownedWire = resourceType === "wire_transfer" && (ctx.actorType === "partner" || scope === "core");
+  if (ownedWire) {
     const fields: string = scope === "core" ? "id, status, business_prior_cents" : "id, status";
-    const wire = await scopeToPartner(db.schema(scope).from("wire_transfer")
-      .select(fields).eq("id", resourceId), ctx).maybeSingle<{ status: string; business_prior_cents?: number | null }>();
+    const wire = await db.schema(scope).from("wire_transfer")
+      .select(fields).eq("id", resourceId).eq("partner_id", ctx.ownerPartnerId)
+      .maybeSingle<{ status: string; business_prior_cents?: number | null }>();
     if (wire.error) return internalErrorResponse(requestId, wire.error);
     if (!wire.data) return notFoundResponse(requestId, "wire_transfer", resourceId);
     if (wire.data.status === "in_review") {
@@ -276,9 +277,11 @@ export async function postPaymentApproval(
     .update(patch).eq("id", apprId);
   if (updErr) return internalErrorResponse(requestId, updErr);
 
-  const { error: railErr } = await db.schema(scope).from(resourceType)
+  let rail = db.schema(scope).from(resourceType)
     .update({ dual_control_status: outcome === "approve" ? "approved" : "rejected" })
     .eq("id", resourceId);
+  if (ownedWire) rail = rail.eq("partner_id", ctx.ownerPartnerId);
+  const { error: railErr } = await rail;
   if (railErr) return internalErrorResponse(requestId, railErr);
 
   try {
