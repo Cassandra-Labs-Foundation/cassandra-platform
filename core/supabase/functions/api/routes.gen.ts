@@ -9,6 +9,7 @@ import { createDb } from "./lib.ts";
 import { type Route } from "./auth.ts";
 import { postAccountLock, postAccountTransition } from "./accounts.ts";
 import { getAchTransfer, getAchTransfers } from "./ach.ts";
+import { getOpeningAgreement, getOpeningDisclosure, postOpeningAgreement } from "./agreements.ts";
 import {
   postApproveAuditPlan,
   postAuditEngagement,
@@ -393,6 +394,14 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, _params, requestId, ctx) =>
       await getAccountOpenings(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/account-openings\/disclosures\/?$/,
+    endpoint: "GET /account-openings/disclosures", tier: "read", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await getOpeningDisclosure(req, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/account-openings\/([^\/]+)\/approve\/?$/,
@@ -1438,6 +1447,22 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, _params, requestId, ctx) =>
       await postEntity(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/entities\/([^\/]+)\/account-agreement\/?$/,
+    endpoint: "GET /entities/{id}/account-agreement", tier: "read", paramNames: ["id"],
+    actors: ["partner", "cu_admin", "pynthia_ops"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getOpeningAgreement(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/entities\/([^\/]+)\/account-agreement\/?$/,
+    endpoint: "POST /entities/{id}/account-agreement", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await postOpeningAgreement(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/entities\/([^\/]+)\/owners\/?$/,

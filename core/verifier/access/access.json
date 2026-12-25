@@ -30,6 +30,16 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /account-openings/disclosures",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /account-openings/{id}/approve",
    "audience": "internal",
    "actors": [
@@ -1368,6 +1378,28 @@
    "actors": null,
    "tier": "read",
    "wiring": "hand",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /entities/{id}/account-agreement",
+   "audience": "partner",
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /entities/{id}/account-agreement",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
    "partner_kept_out_by": null
   },
   {

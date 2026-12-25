@@ -9,7 +9,7 @@ import {
   pageEnvelope, paginate, parseJsonBody, parsePageParams, sha256Hex, validationError,
 } from "./lib.ts";
 
-const COLUMNS = "id, subject_ref, type, attached, content_text, content_sha256, parent_entity_id, owner_entity_id, percent, certified_by, certified_at, signed_by, signed_at, signer_ids, evidence_ids, created_at";
+const COLUMNS = "id, subject_ref, type, attached, content_text, content_sha256, parent_entity_id, owner_entity_id, percent, certified_by, certified_at, signed_by, signed_at, agreement_version, signer_ids, evidence_ids, created_at";
 
 function business(db: SupabaseClient, ctx: PartnerContext, id: string) {
   return scopeToPartner(db.schema("core").from("entity").select("id,status")

@@ -77,7 +77,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G12 | S1 1 | **Closed 2026-12-20 (deployed and verified live 2026-12-20).** An entity can carry a `business_type`; `POST /entities` refuses one that is on the bank's list (`core.restricted_business_type`) with a validation error of type `restricted_business_type`, creates nothing and records `entity.eligibility.refused`. The list holds the three types the framework draft names (money services business, third-party payment processor, cannabis-related business); RiverBank has not supplied its own (Q11). Still open: no route for the bank to change the list (rows are added by migration), and the wider eligibility screen (consumers, sole proprietors, non-US entities) is not built | RiverBank's list; a write route for it if the bank is to change it without a migration |
 | G13 | S3 all | No sweep product. The `/sweep/...` routes in the test are placeholder names, not in the spec | Post-pilot. Declare the operations in the spec first |
 | G14 | S4 1–5 | No client-record request or export (the cash examiner package is cash-only; `POST /members/{id}/records/export` logs purpose and requester but exports nothing). `/exam-requests` in the test is a placeholder name | Exam request, export, log, release and fulfilment time (TST-6). Shape waits on Q13 |
-| G15 | S1 7 | **Closed: already in the core.** `POST /deposits/disclosures/deliver` keeps the agreement's delivery with its time | — |
+| G15 | S1 7 | The 2026-12-25 demo verified the pending administrator’s consent, electronic delivery, exact version, signed copy and separate timestamps. | Confirm bank terms and signature policy. Verify applicant and staff screens separately. |
 | G16 | S4 2 | The bank seat can read an entity, its checks, an account and a payment by id, but cannot list a client's payments, alerts, referrals or support contacts. The routes in the test are placeholder names | Client-level reads for the bank seat, or none if the bank reads only through TFE's released export (Q13) |
 
 Not covered by the core on purpose: Win's answers (S1 16–17). Win is the app's AI layer, and v0.6 keeps it off in the pilot. Step 17 still checks the data boundary under it.
@@ -245,3 +245,26 @@ Kate’s assignment. Keep the unscored sign-in result separate. The four gaps
 are the first disclosure, authenticated agreement, TFE recommendation and
 wire initiation. The 28 console obligations remain unchanged and were not
 rerun in the sign-in item. See the [evidence index](discussion-log.md).
+
+Independent pending-session review passed at fc7d6a9 on 2026-12-25 UTC. Step 3b proves storage only. Next, the initial disclosure and authenticated agreement.
+
+## Bright checking agreement, 2026-12-25 UTC
+
+The demo API now identifies RiverBank and TFE before application. The pending
+administrator can consent to electronic records and sign the delivered checking terms. See [the scope and assumptions](discussion-log.md).
+The client screen and the signed-in staff UI remain separate work.
+
+The independent [provisional agreement walk](../../../walks/bright-agreement/walk.md)
+passed on the deployed demo API. See [the limits](../../../walks/bright-agreement/notes.md),
+[script](bright_agreement.test.ts), [handler](../../supabase/functions/api/agreements.ts)
+and [receipt migration](../../supabase/migrations/20261225043000_opening_agreements.sql).
+Run `scripts/scenarios.sh --bright-agreement` with the same demo environment
+as the session walk. The provisional form is limited to demo evidence.
+No approved bank terms, identity proof or account access are implied.
+
+The 2026-12-25 UTC Bright run retained all 50 API checks. Thirteen passed,
+35 were blocked and two exposed gaps, the TFE recommendation and wire
+initiation. The focus run is separate. All 28 console checks remain unchanged
+and await a signed-in run. Codex should next address the recommendation
+and the screens while awaiting independent identity evidence. See [the
+evidence index](discussion-log.md).

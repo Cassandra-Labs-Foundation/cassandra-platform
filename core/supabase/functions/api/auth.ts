@@ -65,7 +65,7 @@ export interface EndpointScope {
 }
 
 // Derived personal credentials are confined to the partner's application.
-// Only the two session endpoints may receive this context.
+// Only session management and the applicant’s agreement may receive this context.
 export interface ClientSession {
   session_id: string;
   entity_id: string;
@@ -238,7 +238,9 @@ export async function authenticate(
     if (!session) return { ok: false, response: unauthorized(requestId) };
     if (!scope.actors?.includes("partner") ||
       !(scope.endpoint === "GET /client-sessions/current" && scope.tier === "read" ||
-        scope.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write")) {
+        scope.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write" ||
+        scope.endpoint === "GET /entities/{id}/account-agreement" && scope.tier === "read" ||
+        scope.endpoint === "POST /entities/{id}/account-agreement" && scope.tier === "write")) {
       return { ok: false, response: forbidden(requestId, "Application session only.") };
     }
     const { partner_id, provenance, ...client } = session as ClientSession & {

@@ -8,6 +8,7 @@
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
 #   scripts/scenarios.sh --bright-sessions  independent demo login and revocation walk only
+#   scripts/scenarios.sh --bright-agreement independent disclosure and signing walk only
 #
 # Credentials come from .env.local (DEMO_API_KEY, SUPABASE_URL,
 # SUPABASE_SERVICE_ROLE_KEY), or from the file named by ENV_FILE.
@@ -15,10 +16,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 FILTER=""
-SESSIONS_ONLY=false
+FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --bright-sessions) SESSIONS_ONLY=true; shift ;;
+    --bright-sessions) FOCUSED=bright_sessions; shift ;;
+    --bright-agreement) FOCUSED=bright_agreement; shift ;;
     -f) FILTER="$2"; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -28,7 +30,7 @@ set -a; source "${ENV_FILE:-.env.local}"; set +a
 args=(--no-check --allow-net --allow-env --allow-read --allow-write=.cache/scenario-coverage)
 # The temporary users sign in with the project's public key. If the demo
 # operator already has the CLI configured, select only that key in memory.
-if [[ "$SESSIONS_ONLY" == true || -z "$FILTER" || "$FILTER" == *"scenario 1"* || "$FILTER" == *Bright* ]]; then
+if [[ -n "$FOCUSED" || -z "$FILTER" || "$FILTER" == *"scenario 1"* || "$FILTER" == *Bright* ]]; then
   if [[ -z "${SUPABASE_ANON_KEY:-}" && "${SUPABASE_URL:-}" == https://jynsipdvrgqdkeqrlzcv.supabase.co ]] &&
      [[ -n "${SUPABASE_ACCESS_TOKEN:-}" ]] && command -v supabase >/dev/null; then
     SUPABASE_ANON_KEY=$(supabase projects api-keys --project-ref jynsipdvrgqdkeqrlzcv -o json |
@@ -36,9 +38,9 @@ if [[ "$SESSIONS_ONLY" == true || -z "$FILTER" || "$FILTER" == *"scenario 1"* ||
     export SUPABASE_ANON_KEY
   fi
 fi
-if [[ "$SESSIONS_ONLY" == true ]]; then
+if [[ -n "$FOCUSED" ]]; then
   : "${SUPABASE_ANON_KEY:?Missing demo public key}" "${SUPABASE_SERVICE_ROLE_KEY:?Missing demo service key}" "${DEMO_API_KEY:?Missing core credential}"
-  exec deno test "${args[@]}" core/verifier/scenarios/bright_sessions.test.ts
+  exec deno test "${args[@]}" "core/verifier/scenarios/$FOCUSED.test.ts"
 fi
 [ -n "$FILTER" ] && args+=(--filter "$FILTER")
 [ -z "$FILTER" ] && rm -rf .cache/scenario-coverage

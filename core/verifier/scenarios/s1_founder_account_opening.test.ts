@@ -26,7 +26,7 @@ const MAPLE = { name: "Maple Parts Co.", country: "US", routing_number: "0210000
 scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pays a new vendor", async (s) => {
   const c = await cast();
   const run = uid();
-  let bright = "", ana = "", ben = "", kate = "";
+  let bright = "", ana = "", ben = "", kate = "", disclosedVersion = "";
   let account = "";
   let connection: Any = null;
   let wire38 = "", wire120 = "";
@@ -59,11 +59,15 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     if (!proof || "simulated" in proof || proof.attested_by || !proof.id) throw new Blocked("real provider receipt required");
     if (!row.screening_reference) throw new Blocked("real screening reference required");
   };
-  const document = async (type: string, text: string, extra: Any = {}, key = c.client) => {
-    const input = { type, subject_ref: bright, attached: `${type}-${run}.txt`, content_text: text, ...extra };
+  const document = async (type: string, text: string, extra: Any = {}, receipt?: Any) => {
+    const key = c.client;
+    const input = { type, subject_ref: bright, attached: receipt ? "checking-agreement.txt" : `${type}-${run}.txt`, content_text: text, ...extra };
     const idem = uid();
-    const made = await api("POST", "/documents", input, { key, idem });
-    assertEq(made.status, 201, `${type} upload`);
+    const made = receipt
+      ? await api("GET", `/documents/${receipt.document_id}`, undefined, { key })
+      : await api("POST", "/documents", input, { key, idem });
+    assertEq(made.status, receipt ? 200 : 201, `${type} filing`);
+    if (receipt) assertEq(made.body.id, receipt.document_id, "original signed file");
     const { id, created_at } = made.body;
     assert(id && validTime(created_at) && !documents.some((d) => d.id === id), "document reference and time");
     documents.push({ ...input, id, created_at });
@@ -127,6 +131,8 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
         assert(r.status === 400 && JSON.stringify(r.body).includes("restricted_business_type"), `a restricted type is accepted (${show(r)})`);
         const disclosure = await api("GET", "/account-openings/disclosures", undefined, { key: c.client });
         assertEq(disclosure.status, 200, "pre-application disclosure");
+        disclosedVersion = disclosure.body.version;
+        assert(disclosedVersion, "checking agreement version");
         assert(/TFE is not a bank/i.test(disclosure.body.statement) && /RiverBank/i.test(disclosure.body.statement), "name the bank and explain TFE");
       });
     });
@@ -282,31 +288,51 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     });
 
     await s.step("7", "Ana signs the account agreement: consent and the delivery are kept with times", ["ONB-9"], async (x) => {
-      // E-sign consent is an internal route: TFE operations records the consent
-      // the client gave in the app (a partner token gets a 404 there).
+      const path = `/entities/${bright}/account-agreement`;
+      let accepted: Any;
       await x.check("the e-sign consent is kept with its time", {}, async () => {
-        const e = await api("POST", "/privacy/esign-consents", { entity_ref: bright, demonstrated_access: true }, { key: c.analyst });
-        assertEq(e.status, 201, `e-sign consent (${show(e)})`);
-        const consent = await rowById("esign_consent", `esign_${bright}`);
-        assert(validTime(consent?.started_at), "consent time kept");
-        s.fact("consent", consent.started_at);
+        const key = requireClient("Ana");
+        const notice = await api("GET", path, undefined, { key });
+        assertEq(notice.status, 200, "open electronic notice");
+        assert(notice.body.consent_text && notice.body.access_reference, "readable electronic notice");
+        assertEq(notice.body.version, disclosedVersion, "agreement offered at application");
+        const e = await api("POST", path, {
+          action: "consent", demonstrated_access: true, access_reference: notice.body.access_reference,
+        }, { key });
+        assertEq(e.status, 200, "Ana consents");
+        const consent = await rowById("esign_consent", e.body.consent_id);
+        assertEq(consent.entity_ref, bright, "consent for this business");
+        assert(validTime(consent.started_at) && validTime(consent.captured_at), "consent time kept");
+        assertEq(e.body.person_entity_id, ana, "Ana only");
+        assertEq(Date.parse(consent.captured_at), Date.parse(e.body.consented_at), "consent retained");
+        accepted = e.body;
+        s.fact("consent", accepted.consented_at);
       });
       await x.check("the agreement's delivery is kept with its time", { gap: "G15" }, async () => {
-        const r = await api("POST", "/deposits/disclosures/deliver", {
-          member_ref: bright, kind: "account_agreement", channel: "electronic",
-          esign_consent_id: `esign_${bright}`, delivered: true,
-        }, { key: c.analyst });
-        assert(r.status === 200 || r.status === 201, `delivery (${show(r)})`);
-        const delivered = await rowById("disclosure_delivery", r.body.data.id);
+        x.require(accepted?.consent_id, "Ana’s consent");
+        const key = requireClient("Ana");
+        const r = await api("POST", path, { action: "deliver" }, { key });
+        assertEq(r.status, 200, "deliver to Ana");
+        const delivered = await rowById("disclosure_delivery", r.body.delivery_id);
         assertEq(delivered?.member_ref, bright, "recipient");
         assertEq(delivered.kind, "account_agreement", "agreement delivered");
+        assertEq(delivered.channel, "electronic", "electronic delivery");
+        assertEq(delivered.entity_esign_consent_id, accepted.consent_id, "linked to Ana’s consent");
         assert(validTime(delivered.delivered_at), "delivery time");
+        assert(Date.parse(delivered.delivered_at) > Date.parse(accepted.consented_at), "after consent");
         s.fact("delivered", delivered.delivered_at);
-        const signed = await document("signed_agreement",
-          `Test agreement. I, Ana Cruz, accept the account agreement for ${company} with RiverBank. TFE is not a bank.`,
-          { signed_by: ana }, requireClient("Ana"));
-        const proof = await rowById("onboarding_document", signed);
-        assert(validTime(proof?.signed_at), "signature timestamp");
+        const { version, content_text } = r.body;
+        assertEq(version, disclosedVersion, "exact disclosed checking version");
+        assert(content_text.includes(company) && content_text.includes("RiverBank") &&
+          content_text.includes("TFE is not a bank") && content_text.includes("Ana Cruz") &&
+          /accept/i.test(content_text) && /checking/i.test(content_text), "checking terms for Ana and Bright");
+        const signed = await api("POST", path, { action: "sign", version, content_text }, { key });
+        assertEq(signed.status, 200, "Ana signs the delivered agreement");
+        const id = await document("signed_agreement", content_text, {
+          signed_by: ana, agreement_version: version, signed_at: signed.body.signed_at,
+        }, signed.body);
+        const proof = await rowById("onboarding_document", id);
+        assert(validTime(proof?.signed_at) && Date.parse(proof.signed_at) > Date.parse(delivered.delivered_at), "signature timestamp");
         s.fact("signed", proof.signed_at);
       });
     });

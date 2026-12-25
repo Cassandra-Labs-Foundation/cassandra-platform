@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 785,
+    "total": 788,
     "inputs": {
-      "core_api_resources": 72,
-      "endpoints": 387,
+      "core_api_resources": 73,
+      "endpoints": 390,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -25,6 +25,22 @@
         "method": "GET",
         "path": "/account-openings",
         "operation": "list_account_openings"
+      }
+    },
+    {
+      "target_id": "contract:GET:/account-openings/disclosures",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /account-openings/disclosures",
+      "payload": {
+        "method": "GET",
+        "path": "/account-openings/disclosures",
+        "operation": "get_opening_disclosure"
       }
     },
     {
@@ -377,6 +393,22 @@
         "method": "GET",
         "path": "/entities/{id}",
         "operation": "get_entity"
+      }
+    },
+    {
+      "target_id": "contract:GET:/entities/{id}/account-agreement",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /entities/{id}/account-agreement",
+      "payload": {
+        "method": "GET",
+        "path": "/entities/{id}/account-agreement",
+        "operation": "get_opening_agreement"
       }
     },
     {
@@ -2729,6 +2761,22 @@
         "method": "POST",
         "path": "/entities",
         "operation": "create_entity"
+      }
+    },
+    {
+      "target_id": "contract:POST:/entities/{id}/account-agreement",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /entities/{id}/account-agreement",
+      "payload": {
+        "method": "POST",
+        "path": "/entities/{id}/account-agreement",
+        "operation": "post_opening_agreement"
       }
     },
     {

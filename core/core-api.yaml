@@ -103,6 +103,30 @@ paths:
                       $ref: '#/components/schemas/AccountOpening'
                   pagination:
                     $ref: '#/components/schemas/Pagination'
+  /account-openings/disclosures:
+    get:
+      operationId: get_opening_disclosure
+      x-operation-id: get_opening_disclosure
+      summary: Identify the bank and the nonbank partner before the checking application
+      description: Provisional demo terms only. The partner must display this statement before collecting applicant details.
+      x-handler: agreements.getOpeningDisclosure
+      x-tier: read
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Accounts
+      responses:
+        '200':
+          description: The bank statement and checking agreement version.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statement: {}
+                  version: {}
   /account-openings/{id}/approve:
     post:
       operationId: approve_account_opening
@@ -6321,6 +6345,7 @@ paths:
               schema:
                 type: object
                 properties:
+                  agreement_version: {}
                   attached: {}
                   certified_at: {}
                   certified_by: {}
@@ -6693,6 +6718,131 @@ paths:
                   session_id: {}
       tags:
       - Entities
+  /entities/{id}/account-agreement:
+    get:
+      operationId: get_opening_agreement
+      x-operation-id: get_opening_agreement
+      summary: Review electronic consent or reopen the checking agreement
+      description: Only the pending administrator may start. Bank and operations staff can read existing receipts. The access
+        reference binds the electronic notice to the current session.
+      x-handler: agreements.getOpeningAgreement
+      x-tier: read
+      x-audience: partner
+      x-actors:
+      - partner
+      - cu_admin
+      - pynthia_ops
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The current state of the applicant's checking agreement.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_reference: {}
+                  consent_id: {}
+                  consent_text: {}
+                  consented_at: {}
+                  content_sha256: {}
+                  content_text: {}
+                  delivered_at: {}
+                  delivery_id: {}
+                  document_id: {}
+                  entity_id: {}
+                  partner_id: {}
+                  person_entity_id: {}
+                  signed_at: {}
+                  signed_by: {}
+                  version: {}
+        '403':
+          description: No authority for this business or action.
+    post:
+      operationId: post_opening_agreement
+      x-operation-id: post_opening_agreement
+      summary: Record consent, deliver the checking agreement or sign the delivered version
+      description: Requires a pending administrator session for this business. Consent requires demonstrated_access true and
+        the access_reference from the notice. Delivery requires consent. Signing requires the exact delivered version and
+        content_text. The applicant remains pending. Retry with the original idempotency key.
+      x-handler: agreements.postOpeningAgreement
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - consent
+                  - deliver
+                  - sign
+                demonstrated_access:
+                  type: boolean
+                access_reference:
+                  type: string
+                version:
+                  type: string
+                content_text:
+                  type: string
+              required:
+              - action
+      responses:
+        '200':
+          description: The current state of the applicant's checking agreement.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_reference: {}
+                  consent_id: {}
+                  consent_text: {}
+                  consented_at: {}
+                  content_sha256: {}
+                  content_text: {}
+                  delivered_at: {}
+                  delivery_id: {}
+                  document_id: {}
+                  entity_id: {}
+                  partner_id: {}
+                  person_entity_id: {}
+                  signed_at: {}
+                  signed_by: {}
+                  version: {}
+        '403':
+          description: No authority for this business or action.
+        '409':
+          description: A different submission, stale agreement or unmet prerequisite.
+      x-emits:
+      - disclosure.account_opening.delivered
+      - document.onboarding.recorded
+      - member.esign_consent.captured
   /entities/{id}/roles:
     get:
       operationId: list_entity_role
@@ -16260,6 +16410,69 @@ components:
         created_at:
           type: string
           format: date-time
+    OpeningAgreement:
+      type: object
+      description: Provisional checking application receipt. Before consent only the electronic notice and access reference
+        are available. No identity verification or authority to transact.
+      properties:
+        entity_id:
+          type: string
+        partner_id:
+          type: string
+        person_entity_id:
+          type: string
+        version:
+          type: string
+        consent_text:
+          type: string
+        access_reference:
+          type: string
+          nullable: true
+        consent_id:
+          type: string
+          nullable: true
+        consented_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivery_id:
+          type: string
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        content_text:
+          type: string
+          nullable: true
+        content_sha256:
+          type: string
+          nullable: true
+        signed_by:
+          type: string
+          nullable: true
+        signed_at:
+          type: string
+          format: date-time
+          nullable: true
+        document_id:
+          type: string
+          nullable: true
+        consent_session_id:
+          type: string
+          x-internal: true
+        delivery_session_id:
+          type: string
+          x-internal: true
+        signature_session_id:
+          type: string
+          x-internal: true
+        action_keys:
+          type: object
+          x-internal: true
+        provenance:
+          type: string
+          x-internal: true
     ClientSession:
       type: object
       description: Internal storage for client sessions. Never expose token hashes or Supabase session IDs.
@@ -16986,16 +17199,21 @@ components:
           - bo_certification
           - formation_document
           - board_resolution
+          - signed_agreement
+        agreement_version:
+          type: string
+          nullable: true
+          description: Present only on the exact checking copy signed by the authenticated applicant.
         signed_by:
           type: string
           nullable: true
-          description: The active controller who signed the filed resolution, as reported by the partner.
+          description: The controller reported on a resolution, or the authenticated pending administrator on a checking agreement.
         signed_at:
           type: string
           format: date-time
           nullable: true
-          description: UTC signing time on the resolution, to millisecond precision. The server records receipt separately
-            in created_at.
+          description: UTC signing time on the resolution or server time of applicant signature. The server records receipt
+            separately in created_at.
         signer_ids:
           type: array
           uniqueItems: true

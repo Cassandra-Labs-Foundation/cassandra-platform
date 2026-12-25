@@ -51,7 +51,9 @@ const PARTNER_SURFACE = new Set([
   // Personal exchange requires partner + MFA. Read/revoke require the resulting personal token.
   "POST /client-sessions", "GET /client-sessions/current", "POST /client-sessions/current/revoke",
   // Applications can be tracked by their partner. Approval remains cu_admin only.
-  "GET /account-openings",
+  "GET /account-openings", "GET /account-openings/disclosures",
+  // Writes require the pending administrator's personal session. Staff may read receipts.
+  "GET /entities/{id}/account-agreement", "POST /entities/{id}/account-agreement",
   "POST /accounts", "GET /accounts", "GET /accounts/{id}",
   "POST /accounts/{id}/numbers", "GET /accounts/{id}/numbers",
   "POST /accounts/{id}/lock", "POST /accounts/{id}/transition",
