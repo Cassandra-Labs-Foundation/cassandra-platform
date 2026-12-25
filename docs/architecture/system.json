@@ -5029,7 +5029,7 @@
   },
   "wires": {
    "file": "core/supabase/functions/api/wires.ts",
-   "lines": 1450,
+   "lines": 1471,
    "about": "",
    "exports": [
     "postWirePrepare",
@@ -10665,7 +10665,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 11907,
-   "handlerLine": 1236,
+   "handlerLine": 1257,
    "flows": [
     "wires"
    ]
@@ -10685,7 +10685,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 11956,
-   "handlerLine": 1310,
+   "handlerLine": 1331,
    "flows": [
     "wires"
    ]
@@ -12760,7 +12760,7 @@
    "route": "generated",
    "ui": true,
    "specLine": 16270,
-   "handlerLine": 1089,
+   "handlerLine": 1106,
    "flows": [
     "reads"
    ]
@@ -12778,7 +12778,7 @@
    "route": "generated",
    "ui": true,
    "specLine": 16358,
-   "handlerLine": 1159,
+   "handlerLine": 1178,
    "flows": [
     "wires"
    ]

@@ -131,3 +131,9 @@ deliveries. The [dashboard](../../core/supabase/functions/api/dashboard.ts)
 shows the filing type and wire review progress. The original decision
 uses the stored evidence. See [the review](discussion-log.md) and
 [the provisional privacy check](../../walks/bright-wire-invoice/guest-traces.md).
+
+At 1d82391, [shared demo wire summaries](../../core/supabase/functions/api/wires.ts)
+check for a filed invoice even when the analyst leaves the citation blank.
+The staff review stays in the original events. See the [source review](discussion-log.md)
+and [provisional decline check](../../walks/bright-wire-invoice/guest-traces.md).
+The updated read still needs live verification.
