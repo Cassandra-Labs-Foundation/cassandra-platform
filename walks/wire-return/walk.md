@@ -13,3 +13,14 @@ Lorenzo’s 2026-12-24 request was to “keep iterating until everything passes 
 5. File the original and compensating references, reason, decision, balance and replay evidence together in the private run record. Keep the case open for investigation if any of them disagree. Reconcile each previously pending case separately before reporting recovery.
 
 See [script, incident precautions and independent readback](notes.md).
+
+## Keep the right instance and the same wire through a return
+
+The independent review of 352d278 found that staff could reach another instance’s claim and that uppercase confirmation could prevent a later return. This companion uses the same partner's job. The [access record](../../core/verifier/access/README.md) distinguishes actor permissions from row ownership. The provisional assumption is to preserve existing local write permission for operations and bank staff. No general cross-instance authority follows from those permissions.
+
+1. An agent has the reference to a completed $100 test payment belonging to another instance. As the local partner, operations and bank seats, attempt to file a return. Each should see the same refusal as for a missing payment. Neither the debit nor the completed payment should change.
+2. As staff with write permission in the owning instance, file and reject a claim. Check each staff seat, the saved reasons and the unchanged debit. File a fresh claim as the owner. Back under foreign ownership, repeat the filing and try rejection and acceptance as each local actor. No response should disclose the claim, reserve a settlement, or change the balance, entries or decision.
+3. With ownership restored, accept the legitimate pending claim. Check one refund. A foreign replay after settlement must still reveal nothing. File the evidence with the test account and verify that the temporary ownership fixture has been removed.
+4. A separate payment was confirmed with the letters in its reference capitalized. Use the ordinary spelling to file and accept, then repeat acceptance in uppercase. The original amount should come back once. A new confirmation should leave one canonical evidence pair. A historical uppercase pair must still support the return and remain unchanged. Preserve both IDs and the replay result in the private evidence.
+
+These cases extend the [script and limitations](notes.md) without changing the historical incident records.
