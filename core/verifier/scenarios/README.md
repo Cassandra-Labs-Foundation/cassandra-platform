@@ -752,18 +752,17 @@ points to the reports and outstanding work.
   focused demo replay below. Include it in the final exclusive regression.
 - The [capital handler](../../supabase/functions/api/capital.ts) looked up
   an existing deadline before the failed 10% position even though that
-  position must carry a null deadline. Codex is checking a narrower read
-  for restricted positions only. Keep the original CP-08/CP-09 and capital
+  position must carry a null deadline. The restricted-only lookup
+  passed the focused demo checks below. Keep the original CP-08/CP-09 and capital
   flows, check both directions of restatement and never retry a write
   whose outcome is unknown. See the [log](discussion-log.md).
 
 Private diagnostics are in .cache/triage-9bd90ee/README.md and
 .cache/release-9bd90ee/checks/capital-{request,db,read}.log. See the [release
-record](discussion-log.md). Replay both unchanged flows, then require a fresh
-review and all release gates on the final candidate.
-
-- The [MFA change](#bright-mfa-challenges-2026-12-25-utc) awaits live
-  verification. Validate supplements separately from the combined score.
+record](discussion-log.md). The [MFA change](#bright-mfa-challenges-2026-12-25-utc)
+passed the multi-user demo walks. Check supplements separately from the
+combined score. Codex still needs fresh review and all release gates on
+the final candidate.
 
 ## BSA timer repair, 2026-12-25 UTC
 
@@ -786,32 +785,48 @@ The independent BSA review passed at 0b599f3. See the [run record](discussion-lo
 
 ## Capital lookup, 2026-12-25 UTC
 
-**Built at 3427392, unverified on demo.** The [position handler](../../supabase/functions/api/capital.ts)
+**Verified on demo at 68473c5.** The [position handler](../../supabase/functions/api/capital.ts)
 now reads the earlier deadline only for a restricted position. A lookup
 error still stops that request before any write. Unrestricted positions
 clear the deadline as before. No retries, test or contract changes.
 
-The deployment and live checks await cleared demo access. Automatic approval
-review blocked the source download despite the coordinator releasing the
-window. Codex should compare the deployed sources, deploy only the API to
-the demo, then run [CP-08/CP-09](../flows/internal_controls.test.ts),
-[capital](../flows/capital.test.ts) and both directions of restatement.
-The [verification record](discussion-log.md) lists the evidence. No new
-scenario credit, push or approval claim.
+Independent offline source review passed for 0b599f3..1712695. Demo API
+version 145 matched all 59 deployed files at 68473c5. The original
+[CP-08/CP-09](../flows/internal_controls.test.ts) and
+[capital](../flows/capital.test.ts) checks passed. One demo position
+had no deadline at 10%, gained one at 5%, kept it at 3% and cleared it
+at 6%. The [verification record](discussion-log.md) lists the
+evidence. The original timeout still lacks a direct SQL correlation ID.
+No new scenario credit, push or external approval claim.
 
 ## Bright MFA challenges, 2026-12-25 UTC
 
-**Built, unverified on demo.** The [login helper](bright_clients.ts)
+**Multi-user demo walks passed at 68473c5.** The [login helper](bright_clients.ts)
 queues enrollment and sign-in challenges. Each request starts at least
 one second after the last finished. The queue is local to one test module.
 Use [the scenario runner](../../../scripts/scenarios.sh) with its serial
 file execution. Concurrent processes or parallel test files do not share
 this queue. Avoid other Bright login runs during the demo window.
 
-Codex should run the provisional [agreement](../../../walks/bright-agreement/walk.md),
+The provisional [agreement](../../../walks/bright-agreement/walk.md),
 [sign-in](../../../walks/bright-opening/sessions.md) and
 [pending sharing](../../../walks/bright-pending-sharing/walk.md) checks
-with `--bright-agreement`, `--bright-sessions` and `--bright-pending-sharing`
-respectively. Verify cleanup and check the other login callers listed in
-the [log](discussion-log.md). No change to account access, scenario scores
-or deployment.
+passed with `--bright-agreement`, `--bright-sessions` and
+`--bright-pending-sharing` respectively. The three roles remained pending,
+each revoked session rejected replay and the sharing instruction was
+withdrawn without a cash view. See the [log](discussion-log.md).
+
+The [privacy](bright_privacy.test.ts) and both
+[recommendation](bright_recommendation.test.ts) checks passed. The
+[scored opening](s1_founder_account_opening.test.ts) matched 9bd90ee
+on every obligation and outcome. Fourteen passed, 34 remained blocked,
+and bank approval (409) and wire preparation (403) remained gaps. No
+flagged substitutes or runner errors. All 13 new client sessions were
+revoked. No temporary Bright Auth users remained. These focused API runs
+add no combined or console results. Identity checks, bank confirmation
+and payment authority remain open.
+
+Codex released the demo window at 08:12 UTC. The API remained on version
+145. Next, independently verify both repairs and run the complete release
+checks on the outgoing candidate. See the [evidence index](discussion-log.md).
+No push or production change.
