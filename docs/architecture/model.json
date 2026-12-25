@@ -424,9 +424,9 @@
     ]
   },
   "snapshot": {
-    "revision": "2bb9a0baa36488432cb5ec64f04a4fc0a711b06d",
+    "revision": "1f547ac60d420b7d210b67f0f41be2528bf323d9",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 of the working tree on 2bb9a0b. Compared with a4ec413. Reread the ACH, card authorization, book transfer and approval handlers and wire confirmation, cancellation and network rejection. Source account lookups confine a partner to its own accounts and an entry belongs to the account's partner. A partner token cannot send a business's money by ACH or to others by book transfer once the bank has activated its people. A protected wire is claimed for release in the database before the ledger call. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
+    "method": "Manual source trace on 2026-12-25 of 1f547ac. Compared with a4ec413. Reread the ACH, card authorization, book transfer and approval handlers and wire confirmation, cancellation and network rejection. Source account lookups confine a partner to its own accounts and an entry belongs to the account's partner. A partner token cannot send a business's money by ACH or to others by book transfer once the bank has activated its people. A protected wire is claimed for release in the database before the ledger call. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "1ecb1047f96fb22580559af61550ede0f76af9b3501797095edd14c2b9fe15dd",
       "core/verifier/flows/transfers.test.ts": "e5ddf8b27db528e084eddfd54b0490840eb1757cb7a8b21316d7002e50b1337b",
