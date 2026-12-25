@@ -11996,6 +11996,10 @@ paths:
   /payments/wire/{id}/return/resolve:
     post:
       summary: settle the pending return claim
+      description: Acceptance credits the original account once for the verified settlement, even for a partial confirmation.
+        The wire retains the held amount. A repeat acceptance resumes reconciliation of its reserved credit. A competing rejection
+        cannot undo acceptance. Only the demo permits a negative external clearing position for this reversal. Member overdraft
+        rules are unchanged.
       operationId: post_wire_return_resolve
       requestBody:
         x-generated-from: handler
@@ -17642,6 +17646,11 @@ components:
           type: object
           nullable: true
           description: Staff receipt that no verified number was available. Never proof of a call.
+        return_settlement_id:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The applied ledger debit reserved for one accepted return, including during reconciliation.
         callback_key_hash:
           type: string
           nullable: true

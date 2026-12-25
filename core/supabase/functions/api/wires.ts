@@ -4,7 +4,7 @@ import { attachControlResults, type GateResource, recordMovementArtifacts, runGa
 import {
   type BlnkConfig,
   BlnkError,
-  commitInflight,
+  commitInflight, customerLedgerId, getBalance, getTransaction, getTransactionByReference, searchTransactions,
   recordTransaction,
   transactionMirror,
   voidInflight,
@@ -16,7 +16,7 @@ import {
   internalErrorResponse,
   isNonEmptyString,
   isUuid,
-  jsonResponse,
+  jsonResponse, serviceUnavailableResponse,
   notFoundResponse,
   pageEnvelope,
   paginate,
@@ -759,7 +759,7 @@ export async function postWireReject(
 // paths stay append-only: settled history is never mutated.
 
 const RETURN_COLS =
-  "id, amount, status, beneficiary, purpose, imad, originator, return_reason, blnk_transaction_id, blnk_reference, created_at";
+  "id, amount, status, beneficiary, purpose, imad, originator, return_reason, partner_id, return_settlement_id, blnk_transaction_id, blnk_reference, created_at";
 
 /** POST /payments/wire/{id}/return — request the return of a completed wire. */
 export async function postWireReturn(
@@ -806,10 +806,11 @@ export async function postWireReturn(
 
   const { data: updated, error: updErr } = await db.schema("core").from("wire_transfer")
     .update({ status: "return_requested", return_reason: reason })
-    .eq("id", wireId)
+    .eq("id", wire.id).eq("status", "completed").is("return_settlement_id", null)
     .select(RETURN_COLS)
-    .single();
+    .maybeSingle();
   if (updErr) return internalErrorResponse(requestId, updErr);
+  if (!updated) return idempotencyInProgressResponse(requestId);
 
   return jsonResponse(wireResponse(updated as WireRow), 200, requestId);
 }
@@ -864,80 +865,128 @@ export async function postWireReturnResolve(
     const trail = `${wire.return_reason ?? "return requested"} | rejected: ${why}`;
     const { data: updated, error: updErr } = await db.schema("core").from("wire_transfer")
       .update({ status: "completed", return_reason: trail })
-      .eq("id", wireId)
+      .eq("id", wire.id).eq("status", "return_requested").is("return_settlement_id", null)
       .select(RETURN_COLS)
-      .single();
+      .maybeSingle();
     if (updErr) return internalErrorResponse(requestId, updErr);
+    if (!updated) return apiError(409, "invalid_state", requestId);
     return jsonResponse(wireResponse(updated as WireRow), 200, requestId);
   }
 
-  // accepted: undo with a compensating entry, never by mutating the original
-  const originatorAccountId = (wire.originator as { account_id?: string } | null)?.account_id;
-  if (!originatorAccountId) {
-    return apiError(409, "not_reversible", requestId, {
-      title: "Not Reversible",
-      detail: "completed wire has no originator account to credit back",
-    });
-  }
-  const { data: acct, error: acctErr } = await db.schema("core").from("account")
-    .select("id, blnk_balance_id")
-    .eq("id", originatorAccountId)
-    .maybeSingle();
-  if (acctErr) return internalErrorResponse(requestId, acctErr);
-  if (!acct?.blnk_balance_id) {
-    return apiError(409, "not_reversible", requestId, {
-      title: "Not Reversible",
-      detail: "originating account has no Blnk balance to credit back",
-    });
-  }
+  // The URL can contain multiple spellings of a UUID. Only the canonical row
+  // ID may key the original debit, reservation, return leg and audit records.
+  const id = wire.id as string;
+  const accountId = wire.originator?.account_id;
+  if (!accountId) return apiError(409, "not_reversible", requestId);
+  const core = db.schema("core");
+  const [account, completion] = await Promise.all([
+    core.from("account").select("blnk_balance_id").eq("id", accountId).eq("partner_id", wire.partner_id).maybeSingle(),
+    core.from("event").select("payload").eq("id", `evt_${id}_completed`)
+      .eq("resource_id", id).eq("code", "wire_transfer.completed").maybeSingle(),
+  ]);
+  if (account.error || completion.error) return internalErrorResponse(requestId, account.error ?? completion.error);
+  const member = account.data?.blnk_balance_id;
+  const evidence = completion.data?.payload;
+  const amount = evidence?.amount_cents;
+  const pending = () => serviceUnavailableResponse(requestId, "Awaiting reconciliation of the settled wire.");
+  if (!member || !evidence?.blnk_transaction_id || !Number.isSafeInteger(amount) ||
+    amount <= 0 || amount > wire.amount || evidence.held_cents !== wire.amount) return pending();
 
-  let mirror;
+  const resource = { table: "wire_transfer", id };
+  const reference = `wire_transfer:${id}:return`;
   try {
-    const reversal = await recordTransaction(cfg, {
-      coreResource: { table: "wire_transfer", id: wireId },
-      // ":return" leg keeps the reference distinct from the original wire's,
-      // so the reversal cannot be deduped away as a duplicate of it
-      leg: "return",
-      amountCents: wire.amount as number,
-      currency: CURRENCY,
-      source: FEDWIRE_BALANCE,
-      destination: acct.blnk_balance_id as string,
-      description: `wire return (${wire.return_reason ?? "unspecified"})`,
+    // The webhook may already have replaced the row's hold ID with a commit,
+    // void or return. The completion event permanently identifies the hold.
+    const settlement = await settledWire(cfg, id, member, wire.amount, amount, evidence.blnk_transaction_id);
+    if (!settlement) return pending();
+    if (wire.return_settlement_id === null) {
+      // Only one decision can claim the pending request. From now on a crash
+      // can resume acceptance, but a rejection cannot race the ledger write.
+      const claim = await core.from("wire_transfer").update({ return_settlement_id: settlement.id })
+        .eq("id", id).eq("status", "return_requested").eq("return_reason", wire.return_reason)
+        .is("return_settlement_id", null).select("id").maybeSingle();
+      if (claim.error) return internalErrorResponse(requestId, claim.error);
+      if (!claim.data) return idempotencyInProgressResponse(requestId);
+    } else if (wire.return_settlement_id !== settlement.id) return pending();
+
+    // On resumption an indexed transaction is a hint only. The unique
+    // reference also protects a simultaneous post or a lagging search index.
+    let leg = wire.return_settlement_id ? await getTransactionByReference(cfg, reference) : null;
+    if (!leg) {
+      const transfer = {
+        coreResource: resource, leg: "return", amountCents: amount, currency: CURRENCY,
+        source: settlement.clearing, destination: member, description: `wire return (${wire.return_reason})`,
+        metaData: { settlement_id: settlement.id },
+      };
+      try {
+        leg = (await recordTransaction(cfg, transfer)).transaction;
+      } catch (err) {
+        // A definitive synchronous refusal records nothing. Only the demo
+        // external clearing position can be negative, as for inbound receipts.
+        // Never retry a timeout, duplicate, ambiguous result or member debit.
+        const code = err instanceof BlnkError
+          ? (err.body as { error_detail?: { code?: string } } | null)?.error_detail?.code : null;
+        if (!(err instanceof BlnkError) || err.status !== 400 || code !== "TXN_INSUFFICIENT_FUNDS" ||
+          ctx.evidenceProvenance !== "demo" ||
+          Deno.env.get("SUPABASE_URL") !== "https://jynsipdvrgqdkeqrlzcv.supabase.co" ||
+          cfg.apiUrl.replace(/\/$/, "") !== "https://pynthia-pynthia-test.deploy.blnkfinance.com") throw err;
+        leg = (await recordTransaction(cfg, {
+          ...transfer, allowOverdraft: true, metaData: { ...transfer.metaData, clearing_refusal: code },
+        })).transaction;
+      }
+    }
+    const credit = await getTransaction(cfg, leg.transaction_id);
+    if (credit.status !== "APPLIED" || credit.reference !== reference || credit.source !== settlement.clearing ||
+      credit.destination !== member || credit.currency !== CURRENCY || credit.precision !== 100 ||
+      Number(credit.precise_amount) !== amount || credit.meta_data?.settlement_id !== settlement.id) return pending();
+
+    // Both deterministic upserts must complete before replay can report success.
+    await recordMovementArtifacts(db, {
+      bkeId: `bke_${id}_returned`, evtId: `evt_${id}_returned`, code: "wire_transfer.returned",
+      resourceType: "wire_transfer", resourceId: id, amountCents: amount, accountId,
+      payload: { amount_cents: amount, reason: wire.return_reason, blnk_transaction_id: credit.transaction_id },
     });
-    mirror = reversal.mirror;
+    const updated = await core.from("wire_transfer").update({ status: "returned", synced_at: new Date().toISOString() })
+      .eq("id", id).eq("status", "return_requested").eq("return_settlement_id", settlement.id)
+      .select(RETURN_COLS).maybeSingle();
+    if (updated.error) return internalErrorResponse(requestId, updated.error);
+    if (!updated.data) return idempotencyInProgressResponse(requestId);
+    return jsonResponse(wireResponse(updated.data as WireRow), 200, requestId);
   } catch (err) {
-    if (err instanceof BlnkError) return bankErrorResponse(requestId);
+    if (err instanceof BlnkError) {
+      const code = (err.body as { error_detail?: { code?: string } } | null)?.error_detail?.code;
+      console.error("Wire return ledger refusal", requestId, err.status, /^[A-Z_]{1,60}$/.test(code ?? "") ? code : "unknown");
+      return bankErrorResponse(requestId);
+    }
     return internalErrorResponse(requestId, err);
   }
+}
 
-  const { data: updated, error: updErr } = await db.schema("core").from("wire_transfer")
-    .update({ status: "returned", synced_at: mirror.synced_at })
-    .eq("id", wireId)
-    .select(RETURN_COLS)
-    .single();
-  if (updErr) return internalErrorResponse(requestId, updErr);
-
-  // The reversal moved money back — it gets its own evidence pair.
-  try {
-    await recordMovementArtifacts(db, {
-      bkeId: `bke_${wireId}_returned`,
-      evtId: `evt_${wireId}_returned`,
-      code: "wire_transfer.returned",
-      resourceType: "wire_transfer",
-      resourceId: wireId,
-      amountCents: wire.amount as number,
-      accountId: originatorAccountId,
-      payload: {
-        amount_cents: wire.amount,
-        reason: wire.return_reason ?? null,
-        blnk_transaction_id: mirror.blnk_transaction_id,
-      },
-    });
-  } catch (artErr) {
-    console.error(`wire return artifacts failed for ${wireId}: ${artErr}`);
-  }
-
-  return jsonResponse(wireResponse(updated as WireRow), 200, requestId);
+// A hold alone is not proof of settlement. A terminal partial confirmation
+// has one APPLIED child and may also have a VOID child for the remainder.
+async function settledWire(
+  cfg: BlnkConfig, id: string, member: string, held: number, amount: number, holdId: string,
+) {
+  const parent = await getTransaction(cfg, holdId);
+  if (parent.reference !== `wire_transfer:${id}` || parent.status !== "INFLIGHT" ||
+    parent.source !== member || !parent.destination || parent.destination === member ||
+    parent.precision !== 100 || parent.currency !== CURRENCY || Number(parent.precise_amount) !== held) return null;
+  const [children, clearing, customer] = await Promise.all([
+    searchTransactions(cfg, {
+      q: "*", queryBy: "reference", filterBy: `parent_transaction:=${holdId}`, perPage: 3,
+    }),
+    getBalance(cfg, parent.destination),
+    getBalance(cfg, member),
+  ]);
+  const applied = children.filter(t => t.status === "APPLIED");
+  if (applied.length !== 1 || children.length > 2 || clearing.indicator !== FEDWIRE_BALANCE ||
+    clearing.balance_id !== parent.destination || clearing.currency !== CURRENCY ||
+    customer.balance_id !== member || customer.ledger_id !== customerLedgerId() || customer.currency !== CURRENCY) return null;
+  const debit = await getTransaction(cfg, applied[0].transaction_id);
+  if (debit.parent_transaction !== holdId || debit.status !== "APPLIED" ||
+    debit.source !== member || debit.destination !== clearing.balance_id || debit.currency !== CURRENCY ||
+    debit.precision !== 100 || Number(debit.precise_amount) !== amount) return null;
+  return { id: debit.transaction_id, clearing: clearing.balance_id };
 }
 
 // ---------------------------------------------------------------- reads

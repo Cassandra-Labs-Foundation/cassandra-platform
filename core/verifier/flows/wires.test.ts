@@ -735,3 +735,38 @@ flow("wires: sandbox simulator — network accepts one wire, rejects another", a
     assertEq((await wireRow(acc)).status, "completed", "completed wire untouched");
   });
 });
+
+flow("wires: concurrent acceptance returns only the amount settled from a partial hold", async (t) => {
+  const partner = await actor("partner");
+  const ops = await actor("pynthia_ops");
+  const source = await onboard(partner);
+  let id = "";
+  await t.step("settle $800 of a $2,500 wire and request a return", async () => {
+    const p = await prepare(partner, source, 250_000);
+    assertEq(p.status, 201, "prepare");
+    id = String(p.body.id);
+    assertEq((await api("POST", `/payments/wire/${id}/approve`, {}, { key: ops })).status, 200, "approval");
+    const c = await api("POST", `/payments/wire/${id}/confirm`, { amount_cents: 80_000 }, { key: partner });
+    assertEq(c.status, 200, "partial confirm");
+    await settledBalance(partner, source, OPENING - 80_000, "only settlement debited");
+    const claim = await api("POST", `/payments/wire/${id}/return`, { reason: "partial settlement claim" }, { key: partner });
+    assertEq(claim.status, 200, "claim filed");
+  });
+  await t.step("competing acceptances, including the uppercase UUID, can only return $800 once", async () => {
+    const accept = (wire: string) =>
+      api("POST", `/payments/wire/${wire}/return/resolve`, { outcome: "accepted" }, { key: partner });
+    const results = await Promise.all([accept(id), accept(id.toUpperCase())]);
+    assert(results.some(r => r.status === 200), "an acceptance must succeed");
+    for (const r of results) {
+      if (r.status === 409) assertEq(r.body.type, "idempotency_request_in_progress", "competing claim");
+      else assertEq(r.body.status, "returned", "accepted");
+    }
+    const replay = await accept(id);
+    assertEq(replay.headers.get("Idempotent-Replayed"), "true", "accepted replay");
+    await settledBalance(partner, source, OPENING, "original deposit restored exactly");
+    for (const state of ["completed", "returned"]) {
+      assertEq((await rowById("bookkeeping_entry", `bke_${id}_${state}`))?.amount, 80_000, state);
+      assertEq((await rowById("event", `evt_${id}_${state}`))?.payload?.amount_cents, 80_000, state);
+    }
+  });
+});
