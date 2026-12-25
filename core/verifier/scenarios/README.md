@@ -924,3 +924,16 @@ owning demo partner. Recheck the exact debit and absence of a return, then
 reconcile each response and ledger record. Never post directly to Blnk.
 The original release result remains FAIL until the required release checks.
 No new score, production change or push.
+
+### Review of wire returns, 2026-12-25 UTC
+
+The independent review of 352d278 found unscoped staff handling and a
+case mismatch on confirmation evidence. Codex is checking both under the
+[provisional return walk](../../../walks/wire-return/walk.md). Keep both
+original claims pending until a fresh review passes. See [the log](discussion-log.md).
+
+The [script](../../../walks/wire-return/scope.test.ts) by wire_walk reproduced
+both issues on two new $100 demo wires. The candidate binds the return
+lookup and every state change to the authenticated owner. New completion
+evidence uses the database UUID. Historical comparisons require one exact
+match ignoring case. Live verification is pending.

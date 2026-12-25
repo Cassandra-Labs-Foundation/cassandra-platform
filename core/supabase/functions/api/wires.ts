@@ -607,11 +607,11 @@ async function resolveInflight(
     const movedCents = partialCents ?? (wire.amount as number);
     try {
       await recordMovementArtifacts(db, {
-        bkeId: `bke_${wireId}_completed`,
-        evtId: `evt_${wireId}_completed`,
+        bkeId: `bke_${wire.id}_completed`,
+        evtId: `evt_${wire.id}_completed`,
         code: "wire_transfer.completed",
         resourceType: "wire_transfer",
-        resourceId: wireId,
+        resourceId: wire.id,
         amountCents: movedCents,
         accountId: (wire.originator as { account_id?: string } | null)?.account_id ?? null,
         payload: {
@@ -761,6 +761,13 @@ export async function postWireReject(
 const RETURN_COLS =
   "id, amount, status, beneficiary, purpose, imad, originator, return_reason, partner_id, return_settlement_id, blnk_transaction_id, blnk_reference, created_at";
 
+// Staff can read across partners. A return, including a replay, must
+// always belong to the owner resolved by authentication for this instance.
+function returnWire(db: SupabaseClient, wireId: string, ctx: PartnerContext) {
+  return db.schema("core").from("wire_transfer").select(RETURN_COLS)
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
+}
+
 /** POST /payments/wire/{id}/return — request the return of a completed wire. */
 export async function postWireReturn(
   req: Request,
@@ -782,12 +789,7 @@ export async function postWireReturn(
     }]);
   }
 
-  const { data: wire, error: selErr } = await scopeToPartner(
-    db.schema("core").from("wire_transfer")
-      .select(RETURN_COLS)
-      .eq("id", wireId),
-    ctx,
-  ).maybeSingle();
+  const { data: wire, error: selErr } = await returnWire(db, wireId, ctx);
   if (selErr) return internalErrorResponse(requestId, selErr);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", wireId);
 
@@ -806,7 +808,7 @@ export async function postWireReturn(
 
   const { data: updated, error: updErr } = await db.schema("core").from("wire_transfer")
     .update({ status: "return_requested", return_reason: reason })
-    .eq("id", wire.id).eq("status", "completed").is("return_settlement_id", null)
+    .eq("id", wire.id).eq("partner_id", ctx.ownerPartnerId).eq("status", "completed").is("return_settlement_id", null)
     .select(RETURN_COLS)
     .maybeSingle();
   if (updErr) return internalErrorResponse(requestId, updErr);
@@ -839,12 +841,7 @@ export async function postWireReturnResolve(
     }]);
   }
 
-  const { data: wire, error: selErr } = await scopeToPartner(
-    db.schema("core").from("wire_transfer")
-      .select(RETURN_COLS)
-      .eq("id", wireId),
-    ctx,
-  ).maybeSingle();
+  const { data: wire, error: selErr } = await returnWire(db, wireId, ctx);
   if (selErr) return internalErrorResponse(requestId, selErr);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", wireId);
 
@@ -865,7 +862,7 @@ export async function postWireReturnResolve(
     const trail = `${wire.return_reason ?? "return requested"} | rejected: ${why}`;
     const { data: updated, error: updErr } = await db.schema("core").from("wire_transfer")
       .update({ status: "completed", return_reason: trail })
-      .eq("id", wire.id).eq("status", "return_requested").is("return_settlement_id", null)
+      .eq("id", wire.id).eq("partner_id", ctx.ownerPartnerId).eq("status", "return_requested").is("return_settlement_id", null)
       .select(RETURN_COLS)
       .maybeSingle();
     if (updErr) return internalErrorResponse(requestId, updErr);
@@ -880,9 +877,11 @@ export async function postWireReturnResolve(
   if (!accountId) return apiError(409, "not_reversible", requestId);
   const core = db.schema("core");
   const [account, completion] = await Promise.all([
-    core.from("account").select("blnk_balance_id").eq("id", accountId).eq("partner_id", wire.partner_id).maybeSingle(),
-    core.from("event").select("payload").eq("id", `evt_${id}_completed`)
-      .eq("resource_id", id).eq("code", "wire_transfer.completed").maybeSingle(),
+    core.from("account").select("blnk_balance_id").eq("id", accountId).eq("partner_id", ctx.ownerPartnerId).maybeSingle(),
+    // Older confirmations copied the path casing. The UUID comes from the
+    // row, and escaped separators are literal. Multiple matches fail closed.
+    core.from("event").select("payload").ilike("id", `evt\\_${id}\\_completed`)
+      .ilike("resource_id", id).eq("code", "wire_transfer.completed").maybeSingle(),
   ]);
   if (account.error || completion.error) return internalErrorResponse(requestId, account.error ?? completion.error);
   const member = account.data?.blnk_balance_id;
@@ -903,7 +902,7 @@ export async function postWireReturnResolve(
       // Only one decision can claim the pending request. From now on a crash
       // can resume acceptance, but a rejection cannot race the ledger write.
       const claim = await core.from("wire_transfer").update({ return_settlement_id: settlement.id })
-        .eq("id", id).eq("status", "return_requested").eq("return_reason", wire.return_reason)
+        .eq("id", id).eq("partner_id", ctx.ownerPartnerId).eq("status", "return_requested").eq("return_reason", wire.return_reason)
         .is("return_settlement_id", null).select("id").maybeSingle();
       if (claim.error) return internalErrorResponse(requestId, claim.error);
       if (!claim.data) return idempotencyInProgressResponse(requestId);
@@ -947,7 +946,7 @@ export async function postWireReturnResolve(
       payload: { amount_cents: amount, reason: wire.return_reason, blnk_transaction_id: credit.transaction_id },
     });
     const updated = await core.from("wire_transfer").update({ status: "returned", synced_at: new Date().toISOString() })
-      .eq("id", id).eq("status", "return_requested").eq("return_settlement_id", settlement.id)
+      .eq("id", id).eq("partner_id", ctx.ownerPartnerId).eq("status", "return_requested").eq("return_settlement_id", settlement.id)
       .select(RETURN_COLS).maybeSingle();
     if (updated.error) return internalErrorResponse(requestId, updated.error);
     if (!updated.data) return idempotencyInProgressResponse(requestId);

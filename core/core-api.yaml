@@ -11776,7 +11776,8 @@ paths:
   /payments/wire/{id}/confirm:
     post:
       summary: Commit the inflight hold
-      description: Requires separate approval and, on bank-profiled businesses, independent beneficiary confirmation.
+      description: Requires separate approval and, on bank-profiled businesses, independent beneficiary confirmation. Completion
+        evidence uses the canonical wire UUID regardless of the path spelling.
       operationId: post_wire_confirm
       requestBody:
         x-generated-from: handler
@@ -11957,6 +11958,7 @@ paths:
   /payments/wire/{id}/return:
     post:
       summary: request the return of a completed wire
+      description: Only the authenticated owner can file or replay a claim, including when staff act for the owner.
       operationId: post_wire_return
       requestBody:
         x-generated-from: handler
@@ -11999,7 +12001,8 @@ paths:
       description: Acceptance credits the original account once for the verified settlement, even for a partial confirmation.
         The wire retains the held amount. A repeat acceptance resumes reconciliation of its reserved credit. A competing rejection
         cannot undo acceptance. Only the demo permits a negative external clearing position for this reversal. Member overdraft
-        rules are unchanged.
+        rules are unchanged. Both decisions and replays require the authenticated owner, including when staff act for the
+        owner. Historical completion evidence must match the exact identifiers, ignoring letter case.
       operationId: post_wire_return_resolve
       requestBody:
         x-generated-from: handler
