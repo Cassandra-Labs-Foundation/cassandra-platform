@@ -83,7 +83,7 @@
       "sub": "Internal actor + Investigations role",
       "tech": "postAlertTriage · bsa_investigator",
       "intent": "BSA-06 assigns opening and closing cases to the Investigations role.",
-      "behavior": "A valid personal application session receives 403 before dispatch to triage. The handler returns 404 to partner API tokens and 403 to internal actors without the Investigations role. An already-triaged alert replays the original result.",
+      "behavior": "A valid application or sweep session receives 403 before dispatch to triage. The handler returns 404 to partner API tokens and 403 to internal actors without the Investigations role. An already-triaged alert replays the original result.",
       "boundary": "The diagram shows authorization at this endpoint. It does not establish the integrity of every credential or identity source.",
       "file": "core/supabase/functions/api/bsa.ts",
       "line": 284,
@@ -424,9 +424,9 @@
     ]
   },
   "snapshot": {
-    "revision": "2230359279d2b3775b3832083818b9e4ce85035f",
+    "revision": "b3b90b02d713767298f8bb9e4209bb32b003d17e",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 at 2230359. Compared with e09a09a. Rechecked wire preparation, the bank exception retry, large movement alert, separate approval and callback requirement. The exam read joins an existing alert through its creation event. It does not evaluate the gate or triage an alert. Test links identify assertions only.",
+    "method": "Manual source trace on 2026-12-25 at b3b90b0. Compared with 2230359. Rechecked endpoint selection, both personal session lookups and allowlists, BSA triage and officer decisions. Neither sweep nor application sessions reach those handlers. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "1c6dc5a9c7b047fa17209d3ec1667ad62d662ab71b7930b5e90dd4ff76f2fbfb",
       "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
@@ -435,7 +435,7 @@
       "core/verifier/flows/bsa.test.ts": "90e8cb63c1e6311cfdf793b7c7eabdfc8607dd7ae626f0a4fbbc8f62c6b1d4f8",
       "compliance/policies/bsa/bsa.md": "de6517098b93fdb09b2ea55d395fac1db035a3adbba5fe3aa3dfda852c3d6152",
       "core/supabase/functions/api/index.ts": "867961c9bfba86d4408ff404e88f72bd19a09093aa7fce48277ff714f71f9500",
-      "core/supabase/functions/api/auth.ts": "f87f03748ac5f649906f4d6ee4e6a9e29aa2a8be5d4e2f3d91ee83b7cb175484",
+      "core/supabase/functions/api/auth.ts": "38cf940947fb21941b42e2b4628f637d3c4b9655a80eac71325bad905b722cb3",
       "core/supabase/functions/api/ach.ts": "44c81aebae50fb3568f6b8adf14e0c8a7d0f8a10974bbeccf52edea8bdfb2287",
       "core/supabase/functions/api/wires.ts": "1f4439cb9648327d1f7069d364eb22ea68b714fe2ebc5d9a3349e2ed3d9b255e",
       "core/supabase/functions/api/cards.ts": "8aa99996cd74671a89a59878e295f4c290cb4cf6d06b04d781c9df64b07a9c69",
@@ -449,7 +449,9 @@
       "core/supabase/functions/api/inbound.ts": "0be327abe317a8cff9ec93e24ebab2831b4526f0f6c84ae757bf515f06bf29f5",
       "core/supabase/functions/api/gate_rules.gen.ts": "346d049a090540fcbb8b9a0cc61a64a6435e53a644884d7d5a58ac75187a46a3",
       "core/supabase/migrations/20261225100000_wire_limits.sql": "ea0b331ce63a1b70b4e190cc5352fc752a0f20a58f7bfd1b3ccc74ef56c9128a",
-      "core/verifier/scenarios/bright_limits.test.ts": "6a4f2118294f11a4976ca7ee32513091d79936f483c3b0609d496cd706d4431b"
+      "core/verifier/scenarios/bright_limits.test.ts": "6a4f2118294f11a4976ca7ee32513091d79936f483c3b0609d496cd706d4431b",
+      "core/supabase/functions/api/client_sessions.ts": "3d87d5e708e6c437745629ae5905a53e8a9381269ec93da7c7b4b767eaf91e9f",
+      "core/supabase/migrations/20261225220000_sweep_access.sql": "11e8c06b2f3eef9264cba8894d727d7ec775da973d430291859e17c9acab2a96"
     }
   },
   "gap": "The policy calls for committee review of each SAR decision. The traced code requires one BSA Officer and records the committee’s concurrence without enforcing quorum or composition."
