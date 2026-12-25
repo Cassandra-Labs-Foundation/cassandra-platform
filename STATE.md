@@ -10,7 +10,7 @@
 |---|---|
 | endpoints | 427 |
 | routed operations (`routes.gen.ts`) | 386 |
-| registered event codes | 1504 |
+| registered event codes | 1505 |
 | canonical event types (`x-event-types`) | 119 |
 | UI-surface paths (proxy allowlist) | 37 |
 | operations with stub response contracts | 4 |
@@ -19,7 +19,7 @@
 
 | | |
 |---|---|
-| migrations | 131 |
+| migrations | 132 |
 | API modules | 65 |
 | e2e harness assertions (`check` calls) | 397 |
 | architecture decisions (D1–D28) | 28 |

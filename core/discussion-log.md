@@ -1171,3 +1171,12 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - The callback gate (x-gates wire_beneficiary) now accepts a completed call or a payee the same business already confirmed and paid. Operations attest to a call and file its evidence. The core never creates one.
 - Found on the way: default privileges let the API's role update entity_role. The migration revokes that. A connection request for a business with nominated logins stays refused after activation.
 - Provisional decisions and what remains are in [the scenarios README](verifier/scenarios/README.md).
+
+## 2026-12-25 UTC | Four reviewed sweep findings fixed, built only
+
+- From the placement review in the [scenario log](verifier/scenarios/discussion-log.md). The [handler](supabase/functions/api/sweep_placements.ts) and [migration](supabase/migrations/20261226030000_sweep_recovery.sql) are not deployed and their ledger calls have not run anywhere.
+- The operating debit is now a Blnk hold. The run reads what is left with the hold in place, then commits it or voids it, so a payment in between cannot take operating below the signed target. The saved debit is the entry that commit creates.
+- A refused run stays open until the ledger has been checked ten minutes later. A hold it left is voided. A debit that landed in clearing goes back to operating, both entries are saved and the run stays refused. The next run for the account does this before it reads a balance.
+- The sweep view reads again when clearing appears between its two reads.
+- GET /accounts and GET /accounts/{id} return held to bank and operations staff only. Partners get no field, and nobody gets the reason.
+- Checked on a private local Postgres: every migration and 17 checks in [the Summit test](supabase/tests/06_summit.test.sql).

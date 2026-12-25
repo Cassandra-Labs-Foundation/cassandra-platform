@@ -3232,6 +3232,10 @@
     {
       "code": "sweep_run.started",
       "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.returned",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
     }
   ],
   "templated": [

@@ -207,7 +207,9 @@ a run, and the core picks the amounts. Money leaves operating in one ledger
 debit to the account's own clearing balance, then moves to one ledger balance
 per example program bank. Submitting the same date again finishes an
 interrupted run. A freeze stops the next posting and leaves the rest in
-clearing. The [tables and functions](supabase/migrations/20261225230000_sweep_placements.sql)
+clearing. The operating debit is a ledger hold first, committed only if what
+is left still covers the target. If a refused run's debit reaches the ledger
+late, the next run [returns it](supabase/migrations/20261226030000_sweep_recovery.sql). The [tables and functions](supabase/migrations/20261225230000_sweep_placements.sql)
 hold the plan and each confirmed posting. The program banks are invented.
 Returns, reconciliation and interest are not built.
 See the [walk](../walks/summit-placements/walk.md).

@@ -743,7 +743,13 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Account'
+                      allOf:
+                      - $ref: '#/components/schemas/Account'
+                      - type: object
+                        properties:
+                          held:
+                            type: boolean
+                            description: Staff only. A live account or institution freeze stops money leaving now.
                   pagination:
                     $ref: '#/components/schemas/Pagination'
         '400':
@@ -791,6 +797,7 @@ paths:
                   created_at: {}
                   decision: {}
                   entity_id: {}
+                  held: {}
                   id: {}
                   status: {}
         '404':
@@ -7616,10 +7623,11 @@ paths:
       x-operation-id: run_sweep
       summary: Post the end-of-day sweep for one signed account and date
       description: Bank only. The core reads the available ledger balance and chooses the destinations from the signed program
-        list, limits and exclusions. The caller cannot supply them. One run per account and UTC date. A new run must be for
-        today. Repeating the date returns the posted run or finishes an interrupted one without posting anything twice. Every
-        posting rechecks holds and freezes, and a freeze stops the remaining placements until it is released. Demo ledger
-        entries only, with no external settlement.
+        list, limits and exclusions. The caller cannot supply them. The operating debit is held first and committed only if
+        what is left still covers the signed target. One run per account and UTC date. A new run must be for today, and first
+        returns anything a refused run left behind. Repeating the date returns the posted run or finishes an interrupted one
+        without posting anything twice. Every posting rechecks holds and freezes, and a freeze stops the remaining placements
+        until it is released. Demo ledger entries only, with no external settlement.
       x-handler: sweep_placements.runSweep
       x-tier: write
       x-audience: internal
@@ -7707,6 +7715,7 @@ paths:
       - sweep_run.held
       - sweep_run.posted
       - sweep_run.refused
+      - sweep_run.returned
       - sweep_run.started
   /accounts/{id}/sweep-access:
     get:
@@ -19476,6 +19485,15 @@ components:
           type: string
           format: date-time
           nullable: true
+        refused_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the ledger was last checked for a refused run and anything it had taken was back in operating.
         provenance:
           type: string
     SweepPlacement:
@@ -74852,6 +74870,9 @@ x-events:
   sweep_run.refused:
     subject: sweep_run
     type: refused
+  sweep_run.returned:
+    subject: sweep_run
+    type: returned
   sweep_run.started:
     subject: sweep_run
     type: started

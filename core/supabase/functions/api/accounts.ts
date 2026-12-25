@@ -378,6 +378,28 @@ const ACCOUNT_STATUSES = ["open", "frozen", "closed"];
  * belongs to another partner must narrow this page to nothing rather than
  * reach across.
  */
+/**
+ * Which of these accounts a live freeze stops now. For staff only: a partner
+ * must not learn of a freeze from a read, so it gets undefined and the field
+ * is left out. The reason is never returned.
+ */
+async function heldAccounts(
+  db: SupabaseClient, ctx: PartnerContext, ids: string[],
+): Promise<(id: string) => boolean | undefined> {
+  const staff = (ctx.actorType === "cu_admin" || ctx.actorType === "pynthia_ops") && ctx.tokenId !== "tok_demo_bootstrap";
+  if (!staff || !ids.length) return () => undefined;
+  const core = db.schema("core");
+  const [frozen, blocked, institution] = await Promise.all([
+    core.from("account_freeze").select("account_ref").in("account_ref", ids).is("released_at", null),
+    core.from("account").select("id").in("id", ids).eq("debits_blocked", true),
+    core.from("institution_freeze").select("id").not("activated_at", "is", null).is("released_at", null).limit(1),
+  ]);
+  const error = frozen.error ?? blocked.error ?? institution.error;
+  if (error) throw new Error(`freeze lookup: ${error.message}`);
+  const held = new Set([...frozen.data!.map((f) => f.account_ref), ...blocked.data!.map((a) => a.id)]);
+  return (id) => institution.data!.length > 0 || held.has(id);
+}
+
 export async function getAccounts(
   req: Request,
   db: SupabaseClient,
@@ -418,7 +440,14 @@ export async function getAccounts(
     (data ?? []) as Record<string, unknown>[],
     limit,
   );
-  return jsonResponse(pageEnvelope(page, { limit, has_more, next_after }), 200, requestId);
+  let accounts;
+  try {
+    const held = await heldAccounts(db, ctx, page.map((row) => row.id as string));
+    accounts = page.map((row) => ({ ...row, held: held(row.id as string) }));
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  return jsonResponse(pageEnvelope(accounts, { limit, has_more, next_after }), 200, requestId);
 }
 
 export async function getAccount(
@@ -437,13 +466,19 @@ export async function getAccount(
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "account", accountId);
 
+  let held;
+  try {
+    held = (await heldAccounts(db, ctx, [data.id]))(data.id);
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
   if (ctx.actorType === "cu_admin") {
     const decision = await db.schema("core").from("account_opening")
       .select("approved_by,approved_at,reason").eq("id", accountId).maybeSingle();
     if (decision.error) return internalErrorResponse(requestId, decision.error);
-    if (decision.data) return jsonResponse({ ...data, decision: decision.data }, 200, requestId);
+    if (decision.data) return jsonResponse({ ...data, held, decision: decision.data }, 200, requestId);
   }
-  return jsonResponse(data, 200, requestId);
+  return jsonResponse({ ...data, held }, 200, requestId);
 }
 
 // ------------------------------------------------- locks + transitions (24/29)

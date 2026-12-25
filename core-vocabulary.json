@@ -3,7 +3,7 @@
     "spec_title": "Cassandra Banking Core API",
     "spec_version": "3.2.0",
     "parser_version": "0.2.0",
-    "parsed_at": "2026-12-25T18:13:30.587057Z",
+    "parsed_at": "2026-12-25T18:47:50.789619Z",
     "note": "Specific domain codes (e.g. sar.filed, vendor_review) live as `subject` values in vocab-migration.json, not as distinct vocabulary elements.",
     "sources": [
       "core-api.yaml",
@@ -12,9 +12,9 @@
   },
   "stats": {
     "entities": 303,
-    "fields": 2959,
+    "fields": 2961,
     "computed_fields": 0,
-    "events": 1504,
+    "events": 1505,
     "endpoints": 427,
     "state_machines": 25,
     "plugins": 0,
@@ -840,7 +840,7 @@
     {
       "name": "sweep_run",
       "schema_name": "SweepRun",
-      "field_count": 15,
+      "field_count": 17,
       "computed_field_count": 0,
       "state_machine_field": null,
       "events": [],
@@ -16619,6 +16619,23 @@
       "bound_controls": []
     },
     {
+      "path": "sweep_run.closed_at",
+      "field": "closed_at",
+      "entity": "SweepRun",
+      "type": "string (date-time)",
+      "required": false,
+      "nullable": true,
+      "description": "",
+      "enum_values": null,
+      "pii": false,
+      "is_computed": false,
+      "computed": null,
+      "plugin": null,
+      "freshness": null,
+      "is_state_machine": false,
+      "bound_controls": []
+    },
+    {
       "path": "sweep_run.created_at",
       "field": "created_at",
       "entity": "SweepRun",
@@ -16742,6 +16759,23 @@
       "field": "provenance",
       "entity": "SweepRun",
       "type": "string",
+      "required": false,
+      "nullable": true,
+      "description": "",
+      "enum_values": null,
+      "pii": false,
+      "is_computed": false,
+      "computed": null,
+      "plugin": null,
+      "freshness": null,
+      "is_state_machine": false,
+      "bound_controls": []
+    },
+    {
+      "path": "sweep_run.refused_at",
+      "field": "refused_at",
+      "entity": "SweepRun",
+      "type": "string (date-time)",
       "required": false,
       "nullable": true,
       "description": "",
@@ -61630,6 +61664,12 @@
       "code": "sweep_run.refused",
       "entity": "sweep_run",
       "description": "canonical event_type: `refused`"
+    },
+    {
+      "name": "sweep_run.returned",
+      "code": "sweep_run.returned",
+      "entity": "sweep_run",
+      "description": "canonical event_type: `returned`"
     },
     {
       "name": "sweep_run.started",
