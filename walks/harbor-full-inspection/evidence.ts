@@ -127,7 +127,7 @@ export async function verify(test: Awaited<ReturnType<typeof original>>, investi
   // The API keeps its original findings strings for earlier readers.
   // The private snapshot stores the inventory itself and derives
   // completeness from document presence, constrained by missing[].
-  assert(copy.revision === 2 && copy.document === null && copy.missing.length > 0, "private inventory only");
+  assert([2, 3].includes(copy.revision) && copy.document === null && copy.missing.length > 0, "private inventory only");
   findings({ ...copy, sources: copy.findings, complete: copy.document !== null });
   if (response) {
     assertEq(JSON.stringify(response.sources), JSON.stringify(copy.findings), "exact persisted source inventory");

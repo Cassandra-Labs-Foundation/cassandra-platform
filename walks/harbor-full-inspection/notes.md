@@ -71,3 +71,9 @@ present. If the stored report uses a different representation, check
 the same evidence on that immutable inspection. The persisted report
 must match what the investigator saw. A separate digest for an
 incomplete inspection is optional. No document exists to download.
+
+The [source copy walk](../harbor-bundle/walk.md) also permits an
+inventory in revision 3. This changes only the allowed revision number.
+Every original source distinction remains required, no manifest document
+is allowed and the officer cannot receive any partial contents. The
+separate investigator-only copy and its audit have their own checks.
