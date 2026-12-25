@@ -1,6 +1,6 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type AccountRow } from "./accounts.ts";
-import { attachControlResults, type GateResource, recordMovementArtifacts, runGate } from "./transfers.ts";
+import { attachControlResults, type GateResource, recordMovementArtifacts, refuseForFunds, runGate } from "./transfers.ts";
 import {
   type BlnkConfig,
   BlnkError,
@@ -31,6 +31,7 @@ import {
 import {
   administratorRequired, callbackRequired, clientWireRecord, ownsWireAccount, personalPayments, personNames, screenBusinessWire,
 } from "./wire_callback.ts";
+import { finishRelease, fundingState, releaseWire, reserveWire, undoWire, wireCapacity, wirePayer, wireReservation } from "./wire_funding.ts";
 import { DUAL_CONTROL_STATUSES, openApproval, wireDualControl } from "./eps.ts";
 import { provenanceFor } from "./bsa.ts";
 import { examWirePage } from "./exam_requests.ts";
@@ -321,6 +322,7 @@ export async function postWirePrepare(
   try {
     gate = await runGate(db, cfg, WIRE_RESOURCE(wireId), account as AccountRow, null, amount, ctx, {
       reviewable: true,
+      placedFunds: await placedFunds(db, wireId),
       wireLimit: business ? snapshot.limit_cents : undefined,
       businessPrior: snapshot.business_prior_cents ?? undefined,
     });
@@ -364,7 +366,14 @@ export async function postWirePrepare(
   }
 
   const submitted = await submitWire(db, cfg, wireId, account as AccountRow, amount, purposeText, ctx, requestId);
-  if (submitted instanceof Response) return submitted;
+  if (submitted instanceof Response) {
+    // 409 and 422 closed the wire with nothing held, so they are the answer
+    // to this key. Anything else can be retried and is not saved.
+    if (submitted.status === 409 || submitted.status === 422) {
+      await storeIdempotencyResponse(db, keyspace, idempotencyKey, submitted.status, await submitted.clone().json());
+    }
+    return submitted;
+  }
 
   // BSA-21: wire transfer records retain 5 years from when the record was made.
   try {
@@ -408,6 +417,47 @@ async function emitWireEvent(
  * record. Shared by prepare and by a bank-approved limit exception, so a held
  * wire re-enters exactly the path an under-limit wire takes.
  */
+async function placedFunds(db: SupabaseClient, wireId: string): Promise<number> {
+  const capacity = await wireCapacity(db, wireId);
+  return capacity ? capacity.placed_cents + capacity.own_cents : 0;
+}
+
+/**
+ * Fund the wire from placements when operating cannot give it above the
+ * signed target. True when the money is set aside and the wire is submitted,
+ * false when it draws on operating as usual.
+ */
+async function fundFromPlacements(
+  db: SupabaseClient, cfg: BlnkConfig, wireId: string, account: AccountRow, amount: number, ctx: PartnerContext, requestId: string,
+): Promise<boolean | Response> {
+  let reserved;
+  try {
+    reserved = await reserveWire(db, cfg, wireId, account.blnk_balance_id!);
+    if (reserved.outcome === "insufficient") {
+      const refused = await refuseForFunds(db, WIRE_RESOURCE(wireId), account.id, amount, reserved.available, ctx);
+      return jsonResponse(refused.body, refused.status, requestId);
+    }
+    if (reserved.outcome === "restricted" || reserved.outcome === "changed") {
+      // Nothing was planned, or everything held was given back.
+      const { error } = await db.schema("core").from("wire_transfer").update({ status: "rejected" })
+        .eq("id", wireId).eq("status", "pending_approval");
+      if (error) return internalErrorResponse(requestId, error);
+      return reserved.outcome === "restricted"
+        ? apiError(409, "account_restricted", requestId, { resourceId: wireId, detail: "The account can no longer move money. Nothing is held." })
+        : apiError(409, "wire_funding_changed", requestId, {
+          resourceId: wireId, detail: "The operating balance changed while the money was being set aside. Nothing is held. Prepare the wire again.",
+        });
+    }
+  } catch (err) {
+    console.error(`[${requestId}] wire reservation ${wireId}: ${err instanceof Error ? err.message : String(err)}`);
+    return serviceUnavailableResponse(requestId, "The ledger did not confirm. Send the same request again after a minute, or cancel the wire.");
+  }
+  if (reserved.outcome === "busy") {
+    return serviceUnavailableResponse(requestId, "Another request is setting money aside for this account. Try again shortly.");
+  }
+  return reserved.outcome === "held";
+}
+
 async function submitWire(
   db: SupabaseClient,
   cfg: BlnkConfig,
@@ -418,36 +468,46 @@ async function submitWire(
   ctx: PartnerContext,
   requestId: string,
 ): Promise<WireRow | Response> {
-  let mirror;
-  try {
-    const result = await recordTransaction(cfg, {
-      coreResource: { table: "wire_transfer", id: wireId },
-      amountCents: amount,
-      currency: CURRENCY,
-      source: account.blnk_balance_id!,
-      destination: FEDWIRE_BALANCE,
-      description: purposeText ?? "outbound wire",
-      inflight: true,
-    });
-    mirror = result.mirror;
-  } catch (err) {
-    // Leave the row in pending_approval with no Blnk id; the reconciler's
-    // non-terminal sweep will retry or surface it. 502 is not stored against
-    // the idempotency claim, so the caller can safely retry the same key.
-    if (err instanceof BlnkError) return bankErrorResponse(requestId);
-    return internalErrorResponse(requestId, err);
+  const funded = await fundFromPlacements(db, cfg, wireId, account, amount, ctx, requestId);
+  if (funded instanceof Response) return funded;
+  const columns = "id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at";
+  const table = () => db.schema("core").from("wire_transfer");
+  let saved;
+  if (funded) {
+    // Its own ledger transaction is posted on release. Until then the holds
+    // in wire_reservation carry the money.
+    saved = await table().select(columns).eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).single();
+  } else {
+    let mirror;
+    try {
+      const result = await recordTransaction(cfg, {
+        coreResource: { table: "wire_transfer", id: wireId },
+        amountCents: amount,
+        currency: CURRENCY,
+        source: account.blnk_balance_id!,
+        destination: FEDWIRE_BALANCE,
+        description: purposeText ?? "outbound wire",
+        inflight: true,
+      });
+      mirror = result.mirror;
+    } catch (err) {
+      // Leave the row in pending_approval with no Blnk id; the reconciler's
+      // non-terminal sweep will retry or surface it. 502 is not stored against
+      // the idempotency claim, so the caller can safely retry the same key.
+      if (err instanceof BlnkError) return bankErrorResponse(requestId);
+      return internalErrorResponse(requestId, err);
+    }
+    saved = await table()
+      .update({
+        status: "submitted",
+        blnk_transaction_id: mirror.blnk_transaction_id,
+        blnk_reference: mirror.blnk_reference,
+        synced_at: mirror.synced_at,
+      })
+      .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "pending_approval")
+      .select(columns).single();
   }
-
-  const { data: updated, error: updErr } = await db.schema("core").from("wire_transfer")
-    .update({
-      status: "submitted",
-      blnk_transaction_id: mirror.blnk_transaction_id,
-      blnk_reference: mirror.blnk_reference,
-      synced_at: mirror.synced_at,
-    })
-    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "pending_approval")
-    .select("id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
-    .single();
+  const { data: updated, error: updErr } = saved;
   if (updErr) return internalErrorResponse(requestId, updErr);
 
   // The maker-checker record. Opened here rather than at confirm so the
@@ -539,6 +599,12 @@ async function resolveInflight(
     if (refused) return refused;
   }
 
+  let funding: string | null;
+  try {
+    funding = await fundingState(db, wire.id);
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
   // Only a submitted (held) wire can be resolved. Re-confirming a completed
   // wire is a no-op replay rather than an error, so retries stay safe.
   if (wire.status === (action === "confirm" ? "completed" : "canceled")) {
@@ -546,13 +612,15 @@ async function resolveInflight(
       "Idempotent-Replayed": "true",
     });
   }
-  if (wire.status !== "submitted") {
+  // A wire whose money was only partly set aside can still be canceled.
+  const partlyReserved = action === "cancel" && funding !== null && wire.status === "pending_approval";
+  if (wire.status !== "submitted" && !partlyReserved) {
     return apiError(409, "invalid_state", requestId, {
       title: "Invalid State",
       detail: `wire_transfer ${wireId} is ${wire.status}; only 'submitted' can be ${action}ed`,
     });
   }
-  if (!wire.blnk_transaction_id) {
+  if (!wire.blnk_transaction_id && !funding) {
     return apiError(409, "not_held", requestId, {
       title: "Not Held",
       detail: "wire has no inflight Blnk transaction to resolve",
@@ -597,9 +665,16 @@ async function resolveInflight(
           message: `must be a positive integer no greater than the held amount (${wire.amount})`,
         }]);
       }
+      if (funding && raw !== wire.amount) {
+        return validationError(requestId, [{
+          type: "invalid_value", field: "amount_cents", message: "a wire paid from program banks is sent whole",
+        }]);
+      }
       partialCents = raw;
     }
   }
+
+  if (funding) return await resolveFunded(db, cfg, requestId, ctx, wire as WireRow, action);
 
   let blnkTxn;
   try {
@@ -681,6 +756,60 @@ async function resolveInflight(
   return jsonResponse(wireResponse(updated as WireRow), 200, requestId);
 }
 
+/** Cancel or send a wire whose money was set aside from placements. */
+async function resolveFunded(
+  db: SupabaseClient, cfg: BlnkConfig, requestId: string, ctx: PartnerContext, wire: WireRow, action: "confirm" | "cancel",
+): Promise<Response> {
+  const conflict = (type: string, detail: string) => apiError(409, type, requestId, { detail, resourceId: wire.id });
+  try {
+    if (action === "cancel") {
+      const undone = await undoWire(db, cfg, wire.id, "canceled");
+      if (undone.outcome === "busy") return idempotencyInProgressResponse(requestId);
+      if (undone.outcome === "releasing") return conflict("release_started", "The wire is being sent and can no longer be canceled.");
+      if (undone.status !== "canceled") return conflict("invalid_state", `The wire is already ${undone.status}. Its money is released.`);
+      if (ctx.client) {
+        await emitWireEvent(db, wire.id, "canceled", "wire_transfer.canceled", {
+          canceled_by: ctx.tokenId, canceled_by_person: ctx.client.person_entity_id, role: ctx.client.role,
+        }, ctx);
+      }
+    } else {
+      const released = await releaseWire(db, cfg, wire.id, ctx.client!.session_id, wire.purpose ?? "outbound wire");
+      if (released.outcome === "denied") return apiError(403, "payment_access_refused", requestId);
+      if (released.outcome === "busy") return idempotencyInProgressResponse(requestId);
+      if (released.outcome === "unapproved") return conflict("dual_control_required", "A different approver must approve this wire first.");
+      if (released.outcome === "restricted") {
+        return conflict("account_restricted", "The account cannot move money now. Nothing is lost. Send the wire again once the restriction ends.");
+      }
+      if (released.outcome === "expired") {
+        await undoWire(db, cfg, wire.id, "expired");
+        return conflict("reservation_expired", "The money was set aside for too long and has been released. Prepare the wire again.");
+      }
+      if (released.outcome === "none" || released.outcome === "lost") return conflict("invalid_state", "The wire can no longer be sent.");
+      if (released.outcome === "sent") {
+        // Evidence first, then the state change: a repeat after a failure
+        // here finds the wire unfinished and writes the same rows again.
+        await recordMovementArtifacts(db, {
+          bkeId: `bke_${wire.id}_completed`, evtId: `evt_${wire.id}_completed`, code: "wire_transfer.completed",
+          resourceType: "wire_transfer", resourceId: wire.id, amountCents: wire.amount,
+          accountId: wire.originator?.account_id ?? null,
+          payload: {
+            amount_cents: wire.amount, held_cents: wire.amount, blnk_transaction_id: released.holdId,
+            released_by: ctx.tokenId, released_by_person: ctx.client!.person_entity_id,
+          },
+        });
+        await finishRelease(db, wire.id);
+      }
+    }
+  } catch (err) {
+    console.error(`[${requestId}] funded wire ${action} ${wire.id}: ${err instanceof Error ? err.message : String(err)}`);
+    return serviceUnavailableResponse(requestId, "The ledger did not confirm. Send the same request again after a minute. Finished steps are kept.");
+  }
+  const { data, error } = await db.schema("core").from("wire_transfer")
+    .select("id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
+    .eq("id", wire.id).eq("partner_id", ctx.ownerPartnerId).single();
+  if (error) return internalErrorResponse(requestId, error);
+  return jsonResponse(wireResponse(data as WireRow), 200, requestId);
+}
 
 /**
  * POST /payments/wire/{id}/reject — the network refused the wire (card 38).
@@ -732,7 +861,13 @@ export async function postWireReject(
         `a completed wire must be returned`,
     });
   }
-  if (!wire.blnk_transaction_id) {
+  let funding: string | null;
+  try {
+    funding = await fundingState(db, wire.id);
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  if (!wire.blnk_transaction_id && !funding) {
     return apiError(409, "not_held", requestId, {
       title: "Not Held",
       detail: "wire has no inflight Blnk transaction to release",
@@ -752,8 +887,16 @@ export async function postWireReject(
   }
 
   try {
-    await voidInflight(cfg, wire.blnk_transaction_id);
+    if (funding) {
+      const undone = await undoWire(db, cfg, wire.id, "refused");
+      if (undone.outcome !== "undone") {
+        return apiError(409, "release_started", requestId, { detail: "The wire is changing. Read it again before rejecting it." });
+      }
+    } else {
+      await voidInflight(cfg, wire.blnk_transaction_id);
+    }
   } catch (err) {
+    if (funding) return serviceUnavailableResponse(requestId, "The ledger did not confirm. Send the same request again after a minute.");
     if (err instanceof BlnkError) return bankErrorResponse(requestId);
     return internalErrorResponse(requestId, err);
   }
@@ -946,7 +1089,10 @@ export async function postWireReturnResolve(
   try {
     // The webhook may already have replaced the row's hold ID with a commit,
     // void or return. The completion event permanently identifies the hold.
-    const settlement = await settledWire(cfg, id, member, wire.amount, amount, evidence.blnk_transaction_id);
+    // A funded wire left from its own balance, but a return always credits
+    // the customer's operating balance.
+    const payer = await wirePayer(db, id) ?? member;
+    const settlement = await settledWire(cfg, id, payer, wire.amount, amount, evidence.blnk_transaction_id);
     if (!settlement) return pending();
     if (wire.return_settlement_id === null) {
       // Only one decision can claim the pending request. From now on a crash
@@ -1195,6 +1341,23 @@ function wireReadResponse(row: WireReadRow, ctx: PartnerContext, filed?: Readonl
   };
 }
 
+function reservationResponse(r: Awaited<ReturnType<typeof wireReservation>>) {
+  if (!r) return null;
+  return {
+    run_id: r.run_id,
+    status: r.status,
+    outcome: r.outcome,
+    operating_cents: r.operating_cents,
+    remainder_cents: r.remainder_cents,
+    placements: r.placements.map((p) => ({
+      program_bank: p.program_bank, name: p.name, run_id: p.run_id, amount_cents: p.amount_cents,
+    })),
+    reserved_at: r.reserved_at,
+    expires_at: r.expires_at,
+    released_at: r.released_at,
+  };
+}
+
 /** GET /wire-transfers */
 export async function getWireTransfers(
   req: Request,
@@ -1291,12 +1454,14 @@ export async function getWireTransfer(
   let filed;
   let record: Awaited<ReturnType<typeof clientWireRecord>> | null = null;
   let names = new Map<string, string>();
+  let r: Awaited<ReturnType<typeof wireReservation>> = null;
   try {
     if (ctx.client && !await ownsWireAccount(db, ctx, (data as unknown as WireReadRow).originator?.account_id)) {
       return notFoundResponse(requestId, "wire_transfer", wireId);
     }
     [row] = await attachWireEvidence(db, [data as unknown as WireReadRow], ctx);
     filed = await filedInvoices(db, [row], ctx);
+    if (row.partner_id === ctx.ownerPartnerId) r = await wireReservation(db, row.id);
     if (canReadWireHistory(ctx) && row.partner_id === ctx.ownerPartnerId) {
       record = await clientWireRecord(db, row.id);
       const a = record.approval;
@@ -1311,6 +1476,7 @@ export async function getWireTransfer(
   const decider = a?.approved_by_person ?? a?.rejected_by_person;
   return jsonResponse({
     ...wireReadResponse(row, ctx, filed),
+    reservation: reservationResponse(r),
     client_approval: record && row.prepared_by_person
       ? {
         prepared_by: names.get(row.prepared_by_person) ?? row.prepared_by_person,
@@ -1585,6 +1751,7 @@ export async function postWireLimitExceptionDecision(
   try {
     gate = await runGate(db, cfg, WIRE_RESOURCE(wireId), account as AccountRow, null, wire.amount, ctx, {
       reviewable: true,
+      placedFunds: await placedFunds(db, wireId),
       limitException: true,
     });
   } catch (err) {

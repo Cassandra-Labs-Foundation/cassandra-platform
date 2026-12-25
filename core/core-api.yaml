@@ -7356,7 +7356,8 @@ paths:
       description: Demo only. The two approved signers through their own sweep session, for that session's account, or the
         bank. Balances come from the ledger. The program banks are examples. No bank relationship, external settlement or
         insurance coverage is claimed. During a run the money that has left operating but is not yet recorded at a bank is
-        in_transit_cents, so the total never drops.
+        in_transit_cents, so the total never drops. Money set aside for a wire stays at its program bank and in the total
+        until the wire is released. reserved_cents says how much, and available_cents leaves it out.
       x-handler: sweep_placements.getSweep
       x-tier: read
       x-audience: partner
@@ -7392,6 +7393,12 @@ paths:
                     type: integer
                   in_transit_cents:
                     type: integer
+                  reserved_cents:
+                    type: integer
+                    description: Held for wires that are not yet released or canceled.
+                  available_cents:
+                    type: integer
+                    description: What a new wire could use now. Operating less its holds, plus placements no wire holds.
                   run_id:
                     type: string
                     nullable: true
@@ -7423,6 +7430,14 @@ paths:
                           type: string
                         amount_cents:
                           type: integer
+                        reserved_cents:
+                          type: integer
+                        wires:
+                          type: array
+                          description: The wires holding this money.
+                          items:
+                            type: string
+                            format: uuid
                   enrollment:
                     type: object
                     nullable: true
@@ -7792,11 +7807,259 @@ paths:
                           format: date-time
                         reason:
                           type: string
+  /accounts/{id}/payment-mandates:
+    post:
+      operationId: record_payment_mandate
+      x-operation-id: record_payment_mandate
+      summary: Record who may pay from a demo checking account
+      description: Bank only, for an open demo account. One signed mandate per business binds two distinct owner logins to
+        administrator and approver. Separate from any sweep mandate. Recording is not verification or activation.
+      x-handler: payment_access.recordPaymentMandate
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                signed_at:
+                  type: string
+                  format: date-time
+                content_text:
+                  type: string
+                signers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      person_entity_id:
+                        type: string
+                      role:
+                        type: string
+                        enum:
+                        - administrator
+                        - approver
+                      auth_user_id:
+                        type: string
+                        format: uuid
+                        x-internal: true
+                    additionalProperties: false
+                    required:
+                    - person_entity_id
+                    - role
+                    - auth_user_id
+                  minItems: 2
+                  maxItems: 2
+              required:
+              - signed_at
+              - content_text
+              - signers
+      responses:
+        '201':
+          description: Record who may pay from a demo checking account.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+  /payment-mandates/{id}/claims:
+    post:
+      operationId: claim_payment_access
+      x-operation-id: claim_payment_access
+      summary: Claim a preassigned payment role
+      description: Owning demo partner and live aal2 proof for the bank-bound owner. No access before an individual bank decision.
+      x-handler: payment_access.claimPaymentAccess
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: X-Client-Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                person_entity_id:
+                  type: string
+                role:
+                  type: string
+                  enum:
+                  - administrator
+                  - approver
+              required:
+              - person_entity_id
+              - role
+      responses:
+        '201':
+          description: Claim a preassigned payment role.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+  /payment-access/{id}/approve:
+    post:
+      operationId: approve_payment_access
+      x-operation-id: approve_payment_access
+      summary: Approve an individual pending payment claim
+      description: Demo bank only. A recorded reason and reviewer are final. From the first approval the business's wires
+        need its own people, as with activated roles. No role changes, sweep rights or onboarding rights.
+      x-handler: payment_access.approvePaymentAccess
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+              required:
+              - reason
+      responses:
+        '200':
+          description: Approve an individual pending payment claim.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+  /accounts/{id}/payment-access:
+    get:
+      operationId: get_payment_access
+      x-operation-id: get_payment_access
+      summary: Read the private payment mandate and decisions
+      description: Bank only, for one demo checking account on this instance. Excludes authentication identifiers and credentials.
+      x-handler: payment_access.getPaymentAccess
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      x-ui-surface: true
+      responses:
+        '200':
+          description: Read the private payment mandate and decisions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_id:
+                    type: string
+                  entity_id:
+                    type: string
+                  mandate:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      content_text:
+                        type: string
+                      signed_at:
+                        type: string
+                        format: date-time
+                      signers:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            person_entity_id:
+                              type: string
+                            name:
+                              type: string
+                            role:
+                              type: string
+                  claims:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        mandate_id:
+                          type: string
+                        person_entity_id:
+                          type: string
+                        role:
+                          type: string
+                        scope:
+                          type: string
+                          enum:
+                          - wire_prepare
+                          - wire_approve
+                        status:
+                          type: string
+                        approved_by:
+                          type: string
+                        approved_at:
+                          type: string
+                          format: date-time
+                        reason:
+                          type: string
   /client-sessions:
     post:
       operationId: create_client_session
       x-operation-id: create_client_session
-      summary: Exchange a partner credential and a current MFA sign-in for a personal application or limited sweep session
+      summary: Exchange a partner credential and a current MFA sign-in for a personal application, sweep or payment session
       description: Only the authenticated user's own assignment on this business is eligible. Return a personal token once,
         valid for at most 15 minutes and no longer than the MFA bearer. A new exchange requires a fresh sign-in. Pending sessions
         can manage their own session and use only their authorized application operations. The bank's opening of the account
@@ -7805,7 +8068,10 @@ paths:
         them. A viewer can do none of these. A valid session gets 403 outside this allowlist, including unsupported cash reads.
         A revoked session gets 401. On a bank-approved demo business without a personal role, an individually approved mandate
         can instead issue an active session with scope sweep and account_id. This session may read or revoke itself and use
-        its own account's demo sweep.
+        its own account's demo sweep. Ask for scope wire_prepare or wire_approve to use a bank-approved payment claim on such
+        a business. wire_prepare can prepare, read, cancel and, after approval, release its own account's wires. wire_approve
+        can read, approve and decline them. Neither can use the sweep, and a sweep session cannot use wires. Asking for a
+        scope the person does not hold is refused and leaves the sign-in unused.
       x-handler: client_sessions.postClientSession
       x-audience: partner
       x-tier: write
@@ -7828,6 +8094,12 @@ paths:
               properties:
                 entity_id:
                   type: string
+                scope:
+                  type: string
+                  enum:
+                  - wire_prepare
+                  - wire_approve
+                  description: Only for a bank-approved payment claim. Leave out for an application or sweep session.
               required:
               - entity_id
       responses:
@@ -7867,7 +8139,7 @@ paths:
       - partner
       responses:
         '200':
-          description: Current assignment and expiry with scope and account_id on active sweep sessions.
+          description: Current assignment and expiry, with scope and account_id on sweep and payment sessions.
           x-generated-from: handler
           content:
             application/json:
@@ -13490,7 +13762,11 @@ paths:
         and release to a new or changed payee, even after a limit exception. Once the bank has activated an administrator
         or approver on the business, only an active administrator's personal session can prepare, on that business's account.
         A partner or staff token is refused with personal_session_required. The wire records the person, role, session and
-        time. A business with neither role keeps the partner flow.
+        time. A business with neither role keeps the partner flow. An approved payment claim counts as such a role, through
+        a wire_prepare session. When operating cannot give the amount above the signed sweep target, whole placements are
+        held for the wire, newest first, and operating keeps its target. No money moves before release, and no two requests
+        can hold the same money. 503 means the ledger did not confirm. Send the same request again after a minute, or cancel
+        the wire.
       requestBody:
         x-generated-from: handler
         content:
@@ -13564,6 +13840,8 @@ paths:
       - record.retention.expires_at
       - record.retention_clock_set
       - wire_transfer.held
+      - wire_transfer.reservation.held
+      - wire_transfer.reservation.released
       - wire_transfer.submitted
   /payments/wire/{id}/approve:
     post:
@@ -13571,7 +13849,9 @@ paths:
         wire needs the bank decision first. A new or changed payee on a bank-profiled or personally prepared wire also needs
         a completed callback. A wire prepared by a client administrator can be decided only by an active approver's personal
         session at the same business, never by its preparer, a viewer, or a partner or staff token (personal_approval_required).
-        The decision records the person, role, session and time, is final, and replays for the same person.
+        The decision records the person, role, session and time, is final, and replays for the same person. A client's decline
+        closes the wire as rejected and gives back everything held for it. If that part fails the answer is 503, and repeating
+        the decline finishes it. A wire whose reservation has expired cannot be approved (reservation_expired).
       summary: The second pair of eyes. Refused if the approver is the originator — checked
       operationId: post_payment_approval
       requestBody:
@@ -13866,7 +14146,9 @@ paths:
     post:
       summary: void the hold and release the funds
       description: Only the authenticated owner can cancel or replay cancellation, including when staff act for the owner.
-        An active administrator's personal session can also cancel a wire on its own business's account.
+        An active administrator's personal session can also cancel a wire on its own business's account. For a wire holding
+        placements every hold is voided, also during a freeze or after a request that stopped part way. Once its release has
+        started the answer is release_started.
       operationId: post_wire_cancel
       requestBody:
         x-generated-from: handler
@@ -13908,13 +14190,18 @@ paths:
       x-emits:
       - wire_transfer.canceled
       - wire_transfer.completed
+      - wire_transfer.reservation.held
+      - wire_transfer.reservation.released
   /payments/wire/{id}/confirm:
     post:
       summary: Commit the inflight hold
       description: Confirmation and replay require the authenticated owner's wire, including for staff. Requires separate
         approval and, for a new or changed payee on a protected wire, a completed callback. A personally prepared wire is
         released only by an active administrator's personal session at that business. Completion evidence uses the canonical
-        wire UUID regardless of the path spelling.
+        wire UUID regardless of the path spelling. A wire holding placements is sent whole. One linked return per placement
+        is posted, anything above the wire amount goes to operating, then the wire leaves. A freeze, sanctions hold or safe
+        mode is checked before each posting. If a step fails, repeating the request continues from there and posts nothing
+        twice. A reservation older than seven days is released instead (reservation_expired).
       operationId: post_wire_confirm
       requestBody:
         x-generated-from: handler
@@ -13956,6 +14243,8 @@ paths:
       x-emits:
       - wire_transfer.canceled
       - wire_transfer.completed
+      - wire_transfer.reservation.held
+      - wire_transfer.reservation.released
   /payments/wire/{id}/limit-exception:
     post:
       summary: A TFE analyst reviews an over-limit wire and recommends release or decline
@@ -14058,6 +14347,8 @@ paths:
       - bsa_alert.created
       - bsa_alert.triage.timer
       - wire_transfer.limit_exception.decided
+      - wire_transfer.reservation.held
+      - wire_transfer.reservation.released
       - wire_transfer.submitted
   /payments/wire/{id}/reject:
     post:
@@ -18443,7 +18734,8 @@ paths:
         or not the analyst cited it. A client's active administrator or approver session can read only its own business's
         wires, without staff records. For the owner's wires, dedicated staff credentials also receive client_approval (who
         prepared and who decided, with role, session and time) and payee_callback (the completed call, its contact and when
-        that contact was verified).
+        that contact was verified). reservation names the sweep run and program banks whose money is set aside for the wire,
+        the same for the client's people and the bank. It is null for a wire paid from operating alone.
       responses:
         '200':
           description: The requested WireTransfer.
@@ -18473,6 +18765,26 @@ paths:
                   payee_callback: {}
                   per_wire_limit_cents: {}
                   purpose: {}
+                  reservation:
+                    type: object
+                    properties:
+                      expires_at: {}
+                      operating_cents: {}
+                      outcome: {}
+                      placements:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            amount_cents: {}
+                            name: {}
+                            program_bank: {}
+                            run_id: {}
+                      released_at: {}
+                      remainder_cents: {}
+                      reserved_at: {}
+                      run_id: {}
+                      status: {}
                   return_reason: {}
                   status: {}
         '404':
@@ -19513,6 +19825,7 @@ components:
     SweepLedgerEntry:
       type: object
       description: A confirmed ledger posting. The operating debit has no program bank. Each program bank credit names one.
+        A later debit at a program bank is the return for a wire.
       properties:
         id:
           type: string
@@ -19532,6 +19845,208 @@ components:
         posted_at:
           type: string
           format: date-time
+        provenance:
+          type: string
+    PaymentMandate:
+      type: object
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        entity_id:
+          type: string
+        partner_id:
+          type: string
+        instance_id:
+          type: string
+        signed_at:
+          type: string
+          format: date-time
+        content_text:
+          type: string
+        recorded_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    PaymentSigner:
+      type: object
+      properties:
+        mandate_id:
+          type: string
+        person_entity_id:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - administrator
+          - approver
+        auth_user_id:
+          type: string
+          format: uuid
+          x-internal: true
+        claim_id:
+          type: string
+          nullable: true
+        claimed_at:
+          type: string
+          format: date-time
+          nullable: true
+        claimed_by:
+          type: string
+          nullable: true
+        auth_session_id:
+          type: string
+          format: uuid
+          x-internal: true
+          nullable: true
+        approved_by:
+          type: string
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+    PaymentSession:
+      type: object
+      properties:
+        id:
+          type: string
+        claim_id:
+          type: string
+        issuer_token_id:
+          type: string
+        auth_session_id:
+          type: string
+          format: uuid
+          x-internal: true
+        token_hash:
+          type: string
+          x-internal: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+    WireFunding:
+      type: object
+      description: Where the money for one wire comes from, and how far reserving, undoing or releasing it got.
+      properties:
+        wire_id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+        run_id:
+          type: string
+        amount_cents:
+          type: integer
+        operating_cents:
+          type: integer
+        placed_cents:
+          type: integer
+        remainder_cents:
+          type: integer
+        state:
+          type: string
+          enum:
+          - reserving
+          - held
+          - undoing
+          - undone
+          - releasing
+          - sent
+        undo_reason:
+          type: string
+          enum:
+          - canceled
+          - declined
+          - expired
+          - refused
+          - abandoned
+          nullable: true
+        lease:
+          type: string
+          format: uuid
+          x-internal: true
+        lease_until:
+          type: string
+          format: date-time
+          x-internal: true
+        reserved_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        released_at:
+          type: string
+          format: date-time
+          nullable: true
+        remainder_transaction_id:
+          type: string
+          nullable: true
+        payout_hold_id:
+          type: string
+          nullable: true
+        provenance:
+          type: string
+    WireReservation:
+      type: object
+      description: One source held for a wire and kept after release. transaction_id is the ledger hold, settlement_id the
+        entry that ended it.
+      properties:
+        id:
+          type: string
+        wire_id:
+          type: string
+          format: uuid
+        run_id:
+          type: string
+        placement_id:
+          type: string
+          nullable: true
+        program_bank:
+          type: string
+          nullable: true
+        amount_cents:
+          type: integer
+        position:
+          type: integer
+        attempted_at:
+          type: string
+          format: date-time
+          nullable: true
+        transaction_id:
+          type: string
+          nullable: true
+        reserved_at:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          enum:
+          - voided
+          - returned
+          nullable: true
+        settlement_id:
+          type: string
+          nullable: true
+        released_at:
+          type: string
+          format: date-time
+          nullable: true
         provenance:
           type: string
     ClientSession:
@@ -75388,6 +75903,12 @@ x-events:
   wire_transfer.rejected:
     subject: wire_transfer
     type: rejected
+  wire_transfer.reservation.held:
+    subject: wire_transfer
+    type: held
+  wire_transfer.reservation.released:
+    subject: wire_transfer
+    type: released
   wire_transfer.returned:
     subject: wire_transfer
     type: returned
@@ -83025,7 +83546,7 @@ x-gates:
       available:
         type: int
         unit: cents
-        meaning: ledger balance minus funds already held
+        meaning: ledger balance minus funds already held, plus whole placements a personally prepared wire may use
       has_dest:
         type: bool
         meaning: the rail names a destination account (book transfers only)
@@ -83314,6 +83835,89 @@ x-gates:
       statement: No operating debit starts when it would leave less than the signed target.
       given: accepted and not debited
       then: operating_after >= target
+      expect: holds
+  wire_funding:
+    title: Demo wire paid from program bank placements
+    handler: wire_funding.fundingDecision
+    description: Checked while money is set aside for a wire and again before it is released. The core picks whole placements,
+      newest first. The caller supplies no source. The ledger holds are what stop two requests using one dollar.
+    limits: {}
+    inputs:
+      eligible:
+        type: bool
+        meaning: The account has a signed sweep and no freeze, lock, owner hold or safe mode
+      releasing:
+        type: bool
+        meaning: The money is about to move, not only be set aside
+      approved:
+        type: bool
+        meaning: A second person approved and a new payee is confirmed
+      all_held:
+        type: bool
+        meaning: The ledger holds the money from every source
+      amount:
+        type: int
+        assume: amount > 0
+        meaning: Wire amount in cents
+      operating_part:
+        type: int
+        assume: operating_part >= 0
+        meaning: Cents taken from operating
+      placed_part:
+        type: int
+        assume: placed_part >= 0
+        meaning: Cents taken from whole placements
+      operating_left:
+        type: int
+        meaning: Available operating balance with this wire's part already held in cents
+      target:
+        type: int
+        assume: target >= 0
+        meaning: Signed operating target in cents
+      unreserved:
+        type: int
+        assume: unreserved >= 0
+        meaning: Placement money no wire holds in cents
+    rules:
+    - id: unavailable
+      name: Stop while the account cannot move money
+      when: not eligible
+      effect: refuse
+      records:
+      - REC-2
+    - id: not_ready
+      name: Move nothing before the second approval and every hold
+      when: releasing and (not approved or not all_held)
+      effect: refuse
+      records:
+      - PAY-2
+    - id: short_of_money
+      name: Never send a wire its sources do not cover
+      when: operating_part + placed_part < amount
+      effect: refuse
+      records:
+      - CG-NSF-01
+    - id: below_target
+      name: Use placements before going below the signed target
+      when: not releasing and operating_part > 0 and unreserved > 0 and operating_left < target
+      effect: refuse
+      records:
+      - REC-2
+    properties:
+    - id: release_after_approval
+      statement: No reserved money moves before a second person approves and the ledger holds every source.
+      given: accepted and releasing
+      then: eligible and approved and all_held
+      expect: holds
+    - id: wire_covered
+      statement: The reserved sources always cover the whole wire.
+      given: accepted
+      then: operating_part + placed_part >= amount
+      expect: holds
+    - id: target_before_placements
+      statement: A reservation takes operating below the target only when no placement is left to use.
+      given: accepted and not releasing and operating_part > 0 and unreserved > 0
+      then: operating_left >= target
       expect: holds
   wire_beneficiary:
     title: Business wire beneficiary screening and callback

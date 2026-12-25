@@ -104,3 +104,10 @@
 - [Wire preparation](../../core/supabase/functions/api/wires.ts) checks personal authority before it claims a key, then reaches the same gate at line 322. The bank retry at line 1586 is unchanged and keeps the original preparer. The new preparer trigger fires before the volume reservation and changes neither amounts nor limits. The large movement alert is unchanged.
 - The callback condition at [second approval](../../core/supabase/functions/api/eps.ts) line 278 and confirmation at wires.ts line 566 now accepts a filed call or a payee the same business already confirmed and paid. A client's approval runs in [one database transaction](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql) with the same condition. Corrected the claims that said no callback evidence can exist. The [database test](../../core/supabase/tests/05_client_wires.test.sql) uses synthetic calls.
 - Source review only. No live run, browser review of the explorer or Pages publication.
+
+## 2026-12-25 UTC | Summit payment sessions and funded wires on 4a371b9
+
+- Compared with a4ec413. The [dispatcher](../../core/supabase/functions/api/auth.ts) looks up payment sessions separately and gives them the five wire operations only. They still receive 403 before BSA triage or an officer decision. The agreement and sharing handlers now refuse every scoped session.
+- [Wire preparation](../../core/supabase/functions/api/wires.ts) at line 323 and the bank retry at line 1752 pass the value of free placements to the same gate. Only the [funds check](../../core/supabase/functions/api/transfers.ts) uses it. Its refusal moved to a helper with the same evidence. Limits, the large movement alert and the structuring checks are unchanged, and they run before any hold.
+- A declined client wire is now closed as rejected and its hold voided. Second approval and confirmation keep the callback condition.
+- The ledger returns inside a [release](../../core/supabase/functions/api/wire_funding.ts) are postings between the customer's own balances. They pass no movement gate and raise no alert. The wire itself did. Source review only. Not deployed.

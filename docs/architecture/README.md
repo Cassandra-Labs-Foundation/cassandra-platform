@@ -176,3 +176,8 @@ At 81d0892 the [dispatcher](../../core/supabase/functions/api/auth.ts)
 also lets these credentials read, sign and exclude a bank for the
 [demo sweep](../../core/supabase/functions/api/sweep_placements.ts) on their own account.
 The [source trace](discussion-log.md) covers the BSA boundary.
+
+The [payments walk](../../walks/summit-payments/walk.md) adds separate
+[payment sessions](../../core/supabase/migrations/20261226031000_payment_access.sql) and
+[wires paid from placements](../../core/supabase/functions/api/wire_funding.ts).
+These sessions reach five wire operations and no sweep or BSA operation.

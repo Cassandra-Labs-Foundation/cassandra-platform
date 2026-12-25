@@ -11,6 +11,8 @@ import {
   parseJsonBody, parsePageParams, serviceUnavailableResponse, sha256Hex, validationError,
 } from "./lib.ts";
 import { screenSender as screenName } from "./sdn.ts";
+import { blnkConfigFromEnv } from "../_shared/blnk.ts";
+import { releaseDeclinedWire } from "./wire_funding.ts";
 
 interface Inputs {
   profiled: boolean;
@@ -296,6 +298,10 @@ export async function decideClientWire(
     p_note: note ?? null, p_provenance: ctx.evidenceProvenance, code: "eps.wire.second_approval",
   });
   if (error) return refusal(error, requestId, "wire_transfer", wireId);
+  if (outcome === "reject") {
+    const pending = await releaseDeclinedWire(db, blnkConfigFromEnv(), wireId, requestId);
+    if (pending) return pending;
+  }
   return jsonResponse({
     id: data.approval_id, resource_type: "wire_transfer", resource_id: wireId, outcome,
     originator_person: data.originator_person, approver_person: data.approver_person, decided_at: data.decided_at,

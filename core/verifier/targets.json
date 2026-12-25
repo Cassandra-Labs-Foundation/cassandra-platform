@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 825,
+    "total": 829,
     "inputs": {
-      "core_api_resources": 97,
-      "endpoints": 427,
+      "core_api_resources": 102,
+      "endpoints": 431,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -105,6 +105,22 @@
         "method": "GET",
         "path": "/accounts/{id}/numbers",
         "operation": "get_account_numbers"
+      }
+    },
+    {
+      "target_id": "contract:GET:/accounts/{id}/payment-access",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /accounts/{id}/payment-access",
+      "payload": {
+        "method": "GET",
+        "path": "/accounts/{id}/payment-access",
+        "operation": "get_payment_access"
       }
     },
     {
@@ -921,6 +937,22 @@
         "method": "POST",
         "path": "/accounts/{id}/numbers",
         "operation": "post_account_number"
+      }
+    },
+    {
+      "target_id": "contract:POST:/accounts/{id}/payment-mandates",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /accounts/{id}/payment-mandates",
+      "payload": {
+        "method": "POST",
+        "path": "/accounts/{id}/payment-mandates",
+        "operation": "record_payment_mandate"
       }
     },
     {
@@ -4777,6 +4809,38 @@
         "method": "POST",
         "path": "/members/{id}/service-requests",
         "operation": "post_service_request"
+      }
+    },
+    {
+      "target_id": "contract:POST:/payment-access/{id}/approve",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payment-access/{id}/approve",
+      "payload": {
+        "method": "POST",
+        "path": "/payment-access/{id}/approve",
+        "operation": "approve_payment_access"
+      }
+    },
+    {
+      "target_id": "contract:POST:/payment-mandates/{id}/claims",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payment-mandates/{id}/claims",
+      "payload": {
+        "method": "POST",
+        "path": "/payment-mandates/{id}/claims",
+        "operation": "claim_payment_access"
       }
     },
     {

@@ -7,7 +7,7 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:a0944022ff99759ea47bff967602197d81f7997f2ca2d229963c541bdef010f0";
+export const GATE_RULE_SET = "sha256:3be941905889932add13876a3563e54dd0b52b9a333ac28a8cc0d4d1e2edea66";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
@@ -117,6 +117,35 @@ export const SWEEP_PLACEMENT = {
     over_bank_limit: (i: { bank_limit: number; placed: number; amount: number }): boolean => ((i.placed + i.amount) > i.bank_limit),
     /** Leave the signed target in the operating account: not debited and operating_after < target -> refuse */
     below_target: (i: { debited: boolean; operating_after: number; target: number }): boolean => (!(i.debited) && (i.operating_after < i.target)),
+  },
+} as const;
+
+/** Demo wire paid from program bank placements. Rules in the order the gate must evaluate them. */
+export const WIRE_FUNDING = {
+  limits: {
+  },
+  order: ["unavailable", "not_ready", "short_of_money", "below_target"],
+  effect: {
+    unavailable: "refuse",
+    not_ready: "refuse",
+    short_of_money: "refuse",
+    below_target: "refuse",
+  },
+  records: {
+    unavailable: ["REC-2"],
+    not_ready: ["PAY-2"],
+    short_of_money: ["CG-NSF-01"],
+    below_target: ["REC-2"],
+  },
+  when: {
+    /** Stop while the account cannot move money: not eligible -> refuse */
+    unavailable: (i: { eligible: boolean }): boolean => !(i.eligible),
+    /** Move nothing before the second approval and every hold: releasing and (not approved or not all_held) -> refuse */
+    not_ready: (i: { releasing: boolean; approved: boolean; all_held: boolean }): boolean => (i.releasing && (!(i.approved) || !(i.all_held))),
+    /** Never send a wire its sources do not cover: operating_part + placed_part < amount -> refuse */
+    short_of_money: (i: { amount: number; operating_part: number; placed_part: number }): boolean => ((i.operating_part + i.placed_part) < i.amount),
+    /** Use placements before going below the signed target: not releasing and operating_part > 0 and unreserved > 0 and operating_left < target -> refuse */
+    below_target: (i: { releasing: boolean; operating_part: number; unreserved: number; operating_left: number; target: number }): boolean => (!(i.releasing) && (i.operating_part > 0) && (i.unreserved > 0) && (i.operating_left < i.target)),
   },
 } as const;
 

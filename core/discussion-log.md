@@ -1179,4 +1179,15 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - A refused run stays open until the ledger has been checked ten minutes later. A hold it left is voided. A debit that landed in clearing goes back to operating, both entries are saved and the run stays refused. The next run for the account does this before it reads a balance.
 - The sweep view reads again when clearing appears between its two reads.
 - GET /accounts and GET /accounts/{id} return held to bank and operations staff only. Partners get no field, and nobody gets the reason.
-- Checked on a private local Postgres: every migration and 17 checks in [the Summit test](supabase/tests/06_summit.test.sql).
+- Checked on a private local Postgres: every migration and the sweep checks in [the Summit test](supabase/tests/06_summit.test.sql).
+
+## 2026-12-25 UTC | Payment access and wires paid from placements, built only
+
+- For the provisional [Summit payments walk](../walks/summit-payments/walk.md): Dan pays Delta $1,200,000 while $240,000 sits in operating and $5,760,000 is placed. Nothing is deployed or migrated, and no ledger call below has run anywhere.
+- [Payment access](supabase/migrations/20261226031000_payment_access.sql) copies the sweep access pattern into its own tables: a mandate the bank holds, a claim with live MFA, the bank's approval and a 15 minute session with a scope. An approved grant counts as an activated role in the existing wire triggers. The person still comes from the session, never from the caller.
+- [Wire funding](supabase/migrations/20261226032000_wire_funding.sql) plans under the lock a starting sweep takes. Each source gets one Blnk hold to a balance that belongs to that wire. The wire is submitted only when every hold is saved. A unique index stops two wires from claiming one placement, and the ledger refuses an overdrawn hold.
+- Undo voids every hold. Where a request got no answer from the ledger, it first claims that reference, so nothing can land later. The scheduled job undoes declined, expired and abandoned reservations. Once a release has started only the administrator can finish it, by sending the same request again.
+- Found on the way: answers to a client's wire request were stored under a different key from the claim, so a repeat never replayed them. Fixed. A declined client wire also kept its ledger hold. The decline now voids it and closes the wire as rejected.
+- Two sessions raced on a private local Postgres: two plans, plan and sweep, cancel and approve, cancel and release, two releases, freeze and posting. It showed that a wire could be approved while its cancel was unfinished. That is now refused. The [database test](supabase/tests/06_summit.test.sql) covers the rest with synthetic callback rows.
+- Provisional: newest placements first, seven days to expiry, whole amounts only on release, excess back to operating. The signed sweep terms do not say any of this yet.
+- Open: sandbox_reset already fails on a fresh local database, at inbound_wire. It would also need these tables.
