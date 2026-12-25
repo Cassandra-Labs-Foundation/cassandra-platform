@@ -547,7 +547,7 @@
   }
  },
  "counts": {
-  "operations": 401,
+  "operations": 402,
   "modules": 60,
   "policies": 27,
   "controls": 333,
@@ -565,7 +565,7 @@
    "id": "api",
    "title": "Core API",
    "kind": "Supabase edge function · Deno",
-   "about": "401 operations across 60 modules",
+   "about": "402 operations across 60 modules",
    "href": "#/api"
   },
   {
@@ -604,7 +604,7 @@
    "id": "postgres",
    "title": "Postgres",
    "kind": "Supabase Postgres · core schema",
-   "about": "116 migrations · 25 declared state machines",
+   "about": "117 migrations · 25 declared state machines",
    "href": "#/container/postgres"
   },
   {
@@ -618,7 +618,7 @@
    "id": "ui",
    "title": "Staff console",
    "kind": "Next.js on Vercel",
-   "about": "18 pages · reads 29 UI-surface operations through a read-only proxy",
+   "about": "18 pages · reads 30 UI-surface operations through a read-only proxy",
    "href": "#/container/ui"
   },
   {
@@ -2741,19 +2741,24 @@
   },
   "exam_requests": {
    "file": "core/supabase/functions/api/exam_requests.ts",
-   "lines": 102,
+   "lines": 139,
    "about": "",
    "exports": [
     "postExamRequest",
     "getExamRequests",
-    "getExamRequest"
+    "getExamRequest",
+    "getExamWireAlerts",
+    "examWirePage"
    ],
    "imports": [
     "auth",
     "lib"
    ],
-   "importedBy": [],
+   "importedBy": [
+    "wires"
+   ],
    "ops": [
+    "GET /bsa/alerts",
     "POST /exam-requests",
     "GET /exam-requests",
     "GET /exam-requests/{id}"
@@ -5063,7 +5068,7 @@
   },
   "wires": {
    "file": "core/supabase/functions/api/wires.ts",
-   "lines": 1512,
+   "lines": 1514,
    "about": "",
    "exports": [
     "postWirePrepare",
@@ -5082,6 +5087,7 @@
     "auth",
     "bsa",
     "eps",
+    "exam_requests",
     "lib",
     "retention",
     "transfers",
@@ -5811,6 +5817,25 @@
     "bsa_program"
    ]
   },
+  "GET /bsa/alerts": {
+   "method": "GET",
+   "path": "/bsa/alerts",
+   "summary": "Reconcile a requested account's outgoing wires with their alerts",
+   "operationId": "list_exam_wire_alerts",
+   "module": "exam_requests",
+   "handler": "exam_requests.getExamWireAlerts",
+   "audience": "internal",
+   "tier": "read",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "route": "generated",
+   "ui": true,
+   "specLine": 1355,
+   "handlerLine": 103,
+   "flows": []
+  },
   "POST /bsa/alerts/{id}/triage": {
    "method": "POST",
    "path": "/bsa/alerts/{id}/triage",
@@ -5823,7 +5848,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1355,
+   "specLine": 1416,
    "handlerLine": 284,
    "flows": [
     "bsa",
@@ -5843,7 +5868,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 1417,
+   "specLine": 1478,
    "handlerLine": 644,
    "flows": [
     "bsa"
@@ -5861,7 +5886,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1452,
+   "specLine": 1513,
    "handlerLine": 416,
    "flows": [
     "bsa"
@@ -5879,7 +5904,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1506,
+   "specLine": 1567,
    "handlerLine": 914,
    "flows": [
     "bsa_program"
@@ -5897,7 +5922,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1561,
+   "specLine": 1622,
    "handlerLine": 1148,
    "flows": [
     "bsa_program"
@@ -5915,7 +5940,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1598,
+   "specLine": 1659,
    "handlerLine": 1259,
    "flows": [
     "bsa_program"
@@ -5936,7 +5961,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 1635,
+   "specLine": 1696,
    "handlerLine": 282,
    "flows": [
     "bsa_program",
@@ -5955,7 +5980,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1635,
+   "specLine": 1696,
    "handlerLine": 230,
    "flows": [
     "bsa_program",
@@ -5974,7 +5999,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1717,
+   "specLine": 1778,
    "handlerLine": 302,
    "flows": [
     "bsa_program",
@@ -5993,7 +6018,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1765,
+   "specLine": 1826,
    "handlerLine": 820,
    "flows": [
     "bsa_program"
@@ -6011,7 +6036,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1801,
+   "specLine": 1862,
    "handlerLine": 859,
    "flows": [
     "bsa_program"
@@ -6029,7 +6054,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1840,
+   "specLine": 1901,
    "handlerLine": 567,
    "flows": [
     "bsa_program"
@@ -6047,7 +6072,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1878,
+   "specLine": 1939,
    "handlerLine": 608,
    "flows": [
     "bsa_program"
@@ -6065,7 +6090,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1919,
+   "specLine": 1980,
    "handlerLine": 465,
    "flows": [
     "bsa_program"
@@ -6083,7 +6108,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 1968,
+   "specLine": 2029,
    "handlerLine": 1285,
    "flows": [
     "bsa_program"
@@ -6101,7 +6126,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2006,
+   "specLine": 2067,
    "handlerLine": 112,
    "flows": [
     "bsa_program",
@@ -6120,7 +6145,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2046,
+   "specLine": 2107,
    "handlerLine": 191,
    "flows": [
     "bsa_program"
@@ -6138,7 +6163,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2082,
+   "specLine": 2143,
    "handlerLine": 387,
    "flows": [
     "bsa_program",
@@ -6157,7 +6182,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2124,
+   "specLine": 2185,
    "handlerLine": 740,
    "flows": [
     "bsa_program"
@@ -6175,7 +6200,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2166,
+   "specLine": 2227,
    "handlerLine": 1193,
    "flows": [
     "bsa_program"
@@ -6193,7 +6218,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2210,
+   "specLine": 2271,
    "handlerLine": 567,
    "flows": [
     "bsa"
@@ -6211,7 +6236,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2235,
+   "specLine": 2296,
    "handlerLine": 1062,
    "flows": [
     "bsa_program",
@@ -6230,7 +6255,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2281,
+   "specLine": 2342,
    "handlerLine": 428,
    "flows": [
     "internal_controls"
@@ -6248,7 +6273,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2338,
+   "specLine": 2399,
    "handlerLine": 637,
    "flows": [
     "capital"
@@ -6266,7 +6291,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2392,
+   "specLine": 2453,
    "handlerLine": 128,
    "flows": [
     "basel",
@@ -6287,7 +6312,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2468,
+   "specLine": 2529,
    "handlerLine": 412,
    "flows": [
     "capital",
@@ -6306,7 +6331,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2518,
+   "specLine": 2579,
    "handlerLine": 303,
    "flows": [
     "basel"
@@ -6324,7 +6349,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2566,
+   "specLine": 2627,
    "handlerLine": 459,
    "flows": [
     "capital"
@@ -6342,7 +6367,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2599,
+   "specLine": 2660,
    "handlerLine": 528,
    "flows": [
     "capital"
@@ -6360,7 +6385,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2644,
+   "specLine": 2705,
    "handlerLine": 663,
    "flows": [
     "reads"
@@ -6378,7 +6403,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2644,
+   "specLine": 2705,
    "handlerLine": 555,
    "flows": [
     "reads"
@@ -6396,7 +6421,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2746,
+   "specLine": 2807,
    "handlerLine": 713,
    "flows": [
     "cards"
@@ -6414,7 +6439,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2787,
+   "specLine": 2848,
    "handlerLine": 101,
    "flows": [
     "cash_ops",
@@ -6433,7 +6458,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2823,
+   "specLine": 2884,
    "handlerLine": 197,
    "flows": [
     "cash_ops"
@@ -6451,7 +6476,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2862,
+   "specLine": 2923,
    "handlerLine": 750,
    "flows": [
     "cash_ops",
@@ -6470,7 +6495,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2906,
+   "specLine": 2967,
    "handlerLine": 434,
    "flows": [
     "cash_ops"
@@ -6488,7 +6513,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 2948,
+   "specLine": 3009,
    "handlerLine": 1425,
    "flows": [
     "cash_ops"
@@ -6509,7 +6534,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 2981,
+   "specLine": 3042,
    "handlerLine": 590,
    "flows": [
     "cash_ops",
@@ -6532,7 +6557,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 3024,
+   "specLine": 3085,
    "handlerLine": 647,
    "flows": [
     "cash_ops"
@@ -6553,7 +6578,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 3060,
+   "specLine": 3121,
    "handlerLine": 682,
    "flows": [
     "cash_ops",
@@ -6572,7 +6597,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3097,
+   "specLine": 3158,
    "handlerLine": 1139,
    "flows": [
     "cash_ops"
@@ -6590,7 +6615,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3134,
+   "specLine": 3195,
    "handlerLine": 1183,
    "flows": [
     "cash_ops"
@@ -6608,7 +6633,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3171,
+   "specLine": 3232,
    "handlerLine": 296,
    "flows": [
     "cash_ops"
@@ -6626,7 +6651,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3217,
+   "specLine": 3278,
    "handlerLine": 379,
    "flows": [
     "cash_ops"
@@ -6644,7 +6669,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3254,
+   "specLine": 3315,
    "handlerLine": 1296,
    "flows": [
     "cash_ops"
@@ -6662,7 +6687,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3290,
+   "specLine": 3351,
    "handlerLine": 1339,
    "flows": [
     "cash_ops",
@@ -6681,7 +6706,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3328,
+   "specLine": 3389,
    "handlerLine": 131,
    "flows": [
     "cash_ops"
@@ -6699,7 +6724,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3372,
+   "specLine": 3433,
    "handlerLine": 1021,
    "flows": [
     "cash_ops"
@@ -6717,7 +6742,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3408,
+   "specLine": 3469,
    "handlerLine": 831,
    "flows": [
     "cash_ops"
@@ -6735,7 +6760,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3443,
+   "specLine": 3504,
    "handlerLine": 1256,
    "flows": [
     "cash_ops"
@@ -6753,7 +6778,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3480,
+   "specLine": 3541,
    "handlerLine": 1464,
    "flows": [
     "cash_ops"
@@ -6771,7 +6796,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3520,
+   "specLine": 3581,
    "handlerLine": 870,
    "flows": [
     "bsa_program",
@@ -6790,7 +6815,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3562,
+   "specLine": 3623,
    "handlerLine": 945,
    "flows": [
     "cash_ops"
@@ -6808,7 +6833,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3601,
+   "specLine": 3662,
    "handlerLine": 1053,
    "flows": [
     "cash_ops"
@@ -6826,7 +6851,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3637,
+   "specLine": 3698,
    "handlerLine": 1084,
    "flows": [
     "cash_ops"
@@ -6844,7 +6869,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3674,
+   "specLine": 3735,
    "handlerLine": 505,
    "flows": [
     "cash_ops"
@@ -6862,7 +6887,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3700,
+   "specLine": 3761,
    "handlerLine": 547,
    "flows": [
     "cash_ops"
@@ -6883,7 +6908,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 3735,
+   "specLine": 3796,
    "handlerLine": 370,
    "flows": [
     "cash"
@@ -6904,7 +6929,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 3774,
+   "specLine": 3835,
    "handlerLine": 519,
    "flows": [
     "cash",
@@ -6926,7 +6951,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 3803,
+   "specLine": 3864,
    "handlerLine": 436,
    "flows": [
     "cash",
@@ -6948,7 +6973,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 3845,
+   "specLine": 3906,
    "handlerLine": 143,
    "flows": [
     "cash",
@@ -6967,7 +6992,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3905,
+   "specLine": 3966,
    "handlerLine": 358,
    "flows": [
     "cda"
@@ -6985,7 +7010,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3948,
+   "specLine": 4009,
    "handlerLine": 1808,
    "flows": [
     "cda"
@@ -7003,7 +7028,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 3985,
+   "specLine": 4046,
    "handlerLine": 685,
    "flows": [
     "cda"
@@ -7021,7 +7046,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4028,
+   "specLine": 4089,
    "handlerLine": 760,
    "flows": [
     "cda"
@@ -7039,7 +7064,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4065,
+   "specLine": 4126,
    "handlerLine": 1679,
    "flows": [
     "cda"
@@ -7057,7 +7082,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4100,
+   "specLine": 4161,
    "handlerLine": 1714,
    "flows": [
     "cda"
@@ -7075,7 +7100,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4136,
+   "specLine": 4197,
    "handlerLine": 1768,
    "flows": [
     "cda"
@@ -7093,7 +7118,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4171,
+   "specLine": 4232,
    "handlerLine": 1866,
    "flows": [
     "cda"
@@ -7111,7 +7136,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4206,
+   "specLine": 4267,
    "handlerLine": 1630,
    "flows": [
     "cda"
@@ -7129,7 +7154,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4244,
+   "specLine": 4305,
    "handlerLine": 127,
    "flows": [
     "cda"
@@ -7147,7 +7172,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4285,
+   "specLine": 4346,
    "handlerLine": 190,
    "flows": [
     "cda"
@@ -7165,7 +7190,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4312,
+   "specLine": 4373,
    "handlerLine": 1286,
    "flows": []
   },
@@ -7181,7 +7206,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4350,
+   "specLine": 4411,
    "handlerLine": 235,
    "flows": [
     "cda"
@@ -7199,7 +7224,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4392,
+   "specLine": 4453,
    "handlerLine": 296,
    "flows": [
     "cda"
@@ -7217,7 +7242,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4429,
+   "specLine": 4490,
    "handlerLine": 435,
    "flows": [
     "cda"
@@ -7235,7 +7260,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4471,
+   "specLine": 4532,
    "handlerLine": 1243,
    "flows": []
   },
@@ -7251,7 +7276,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4506,
+   "specLine": 4567,
    "handlerLine": 1567,
    "flows": [
     "cda"
@@ -7269,7 +7294,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4544,
+   "specLine": 4605,
    "handlerLine": 1063,
    "flows": [
     "cda"
@@ -7287,7 +7312,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4593,
+   "specLine": 4654,
    "handlerLine": 1404,
    "flows": [
     "cda"
@@ -7305,7 +7330,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4629,
+   "specLine": 4690,
    "handlerLine": 625,
    "flows": [
     "cda"
@@ -7323,7 +7348,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4665,
+   "specLine": 4726,
    "handlerLine": 1507,
    "flows": [
     "cda"
@@ -7341,7 +7366,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4701,
+   "specLine": 4762,
    "handlerLine": 814,
    "flows": [
     "cda"
@@ -7359,7 +7384,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4736,
+   "specLine": 4797,
    "handlerLine": 928,
    "flows": []
   },
@@ -7375,7 +7400,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4769,
+   "specLine": 4830,
    "handlerLine": 1196,
    "flows": []
   },
@@ -7391,7 +7416,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4809,
+   "specLine": 4870,
    "handlerLine": 1457,
    "flows": [
     "cda"
@@ -7409,7 +7434,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4845,
+   "specLine": 4906,
    "handlerLine": 852,
    "flows": [
     "cda"
@@ -7427,7 +7452,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4880,
+   "specLine": 4941,
    "handlerLine": 1356,
    "flows": []
   },
@@ -7443,7 +7468,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4917,
+   "specLine": 4978,
    "handlerLine": 964,
    "flows": [
     "cda"
@@ -7461,7 +7486,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4954,
+   "specLine": 5015,
    "handlerLine": 1,
    "flows": [
     "aggregator",
@@ -7480,7 +7505,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 4966,
+   "specLine": 5027,
    "handlerLine": 71,
    "flows": [
     "complaints"
@@ -7498,7 +7523,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5029,
+   "specLine": 5090,
    "handlerLine": 559,
    "flows": [
     "complaints"
@@ -7516,7 +7541,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5070,
+   "specLine": 5131,
    "handlerLine": 490,
    "flows": [
     "complaints",
@@ -7535,7 +7560,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5110,
+   "specLine": 5171,
    "handlerLine": 179,
    "flows": [
     "complaints"
@@ -7553,7 +7578,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5143,
+   "specLine": 5204,
    "handlerLine": 252,
    "flows": [
     "complaints"
@@ -7571,7 +7596,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5180,
+   "specLine": 5241,
    "handlerLine": 214,
    "flows": [
     "complaints"
@@ -7589,7 +7614,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5217,
+   "specLine": 5278,
    "handlerLine": 1,
    "flows": [
     "dashboard"
@@ -7607,7 +7632,7 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 5229,
+   "specLine": 5290,
    "handlerLine": 87,
    "flows": []
   },
@@ -7623,7 +7648,7 @@
    "actors": [],
    "route": "hand",
    "ui": true,
-   "specLine": 5333,
+   "specLine": 5394,
    "handlerLine": 490,
    "flows": []
   },
@@ -7639,7 +7664,7 @@
    "actors": [],
    "route": "hand",
    "ui": true,
-   "specLine": 5381,
+   "specLine": 5442,
    "handlerLine": 431,
    "flows": []
   },
@@ -7655,7 +7680,7 @@
    "actors": [],
    "route": "hand",
    "ui": true,
-   "specLine": 5427,
+   "specLine": 5488,
    "handlerLine": 535,
    "flows": [
     "unassessed"
@@ -7673,7 +7698,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 5462,
+   "specLine": 5523,
    "handlerLine": 605,
    "flows": [
     "dashboard"
@@ -7691,7 +7716,7 @@
    "actors": [],
    "route": "hand",
    "ui": true,
-   "specLine": 5512,
+   "specLine": 5573,
    "handlerLine": 26,
    "flows": [
     "platform",
@@ -7711,7 +7736,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5563,
+   "specLine": 5624,
    "handlerLine": 708,
    "flows": [
     "risk"
@@ -7729,7 +7754,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5604,
+   "specLine": 5665,
    "handlerLine": 777,
    "flows": [
     "risk"
@@ -7747,7 +7772,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5631,
+   "specLine": 5692,
    "handlerLine": 643,
    "flows": [
     "risk"
@@ -7765,7 +7790,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5671,
+   "specLine": 5732,
    "handlerLine": 827,
    "flows": [
     "risk"
@@ -7783,7 +7808,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5704,
+   "specLine": 5765,
    "handlerLine": 839,
    "flows": [
     "deposits"
@@ -7801,7 +7826,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5740,
+   "specLine": 5801,
    "handlerLine": 69,
    "flows": [
     "deposits"
@@ -7819,7 +7844,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5776,
+   "specLine": 5837,
    "handlerLine": 113,
    "flows": [
     "deposits"
@@ -7837,7 +7862,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5847,
+   "specLine": 5908,
    "handlerLine": 271,
    "flows": [
     "deposits"
@@ -7855,7 +7880,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5883,
+   "specLine": 5944,
    "handlerLine": 310,
    "flows": [
     "deposits"
@@ -7873,7 +7898,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5919,
+   "specLine": 5980,
    "handlerLine": 357,
    "flows": [
     "deposits"
@@ -7891,7 +7916,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 5962,
+   "specLine": 6023,
    "handlerLine": 312,
    "flows": [
     "complaints"
@@ -7909,7 +7934,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 6016,
+   "specLine": 6077,
    "handlerLine": 362,
    "flows": [
     "complaints"
@@ -7927,7 +7952,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6053,
+   "specLine": 6114,
    "handlerLine": 434,
    "flows": [
     "complaints"
@@ -7945,7 +7970,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6091,
+   "specLine": 6152,
    "handlerLine": 208,
    "flows": [
     "ecommerce"
@@ -7963,7 +7988,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6132,
+   "specLine": 6193,
    "handlerLine": 307,
    "flows": [
     "ecommerce"
@@ -7981,7 +8006,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6160,
+   "specLine": 6221,
    "handlerLine": 265,
    "flows": [
     "ecommerce"
@@ -7999,7 +8024,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6196,
+   "specLine": 6257,
    "handlerLine": 131,
    "flows": [
     "ecommerce"
@@ -8017,7 +8042,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6240,
+   "specLine": 6301,
    "handlerLine": 46,
    "flows": [
     "ecommerce"
@@ -8035,7 +8060,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6285,
+   "specLine": 6346,
    "handlerLine": 348,
    "flows": [
     "ecommerce"
@@ -8053,7 +8078,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6325,
+   "specLine": 6386,
    "handlerLine": 392,
    "flows": [
     "ecommerce"
@@ -8071,7 +8096,7 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 6361,
+   "specLine": 6422,
    "handlerLine": 24,
    "flows": [
     "onboarding_documents"
@@ -8091,7 +8116,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 6361,
+   "specLine": 6422,
    "handlerLine": 58,
    "flows": [
     "onboarding_documents"
@@ -8109,7 +8134,7 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 6472,
+   "specLine": 6533,
    "handlerLine": 49,
    "flows": [
     "onboarding_documents"
@@ -8127,7 +8152,7 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 6498,
+   "specLine": 6559,
    "handlerLine": 198,
    "flows": [
     "accounts",
@@ -8171,7 +8196,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6498,
+   "specLine": 6559,
    "handlerLine": 90,
    "flows": [
     "accounts",
@@ -8215,7 +8240,7 @@
    "actors": [],
    "route": "hand",
    "ui": true,
-   "specLine": 6619,
+   "specLine": 6680,
    "handlerLine": 237,
    "flows": [
     "platform",
@@ -8234,7 +8259,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 6667,
+   "specLine": 6728,
    "handlerLine": 320,
    "flows": [
     "onboarding"
@@ -8254,7 +8279,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 6710,
+   "specLine": 6771,
    "handlerLine": 37,
    "flows": []
   },
@@ -8272,7 +8297,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 6765,
+   "specLine": 6826,
    "handlerLine": 72,
    "flows": []
   },
@@ -8290,7 +8315,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 6793,
+   "specLine": 6854,
    "handlerLine": 83,
    "flows": []
   },
@@ -8310,7 +8335,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 6827,
+   "specLine": 6888,
    "handlerLine": 34,
    "flows": []
   },
@@ -8328,7 +8353,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 6827,
+   "specLine": 6888,
    "handlerLine": 53,
    "flows": []
   },
@@ -8344,7 +8369,7 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 6954,
+   "specLine": 7015,
    "handlerLine": 18,
    "flows": [
     "entity_roles",
@@ -8365,7 +8390,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 6954,
+   "specLine": 7015,
    "handlerLine": 35,
    "flows": [
     "entity_roles",
@@ -8384,7 +8409,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7066,
+   "specLine": 7127,
    "handlerLine": 275,
    "flows": [
     "onboarding"
@@ -8402,7 +8427,7 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 7127,
+   "specLine": 7188,
    "handlerLine": 227,
    "flows": [
     "aggregator",
@@ -8425,7 +8450,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7127,
+   "specLine": 7188,
    "handlerLine": 57,
    "flows": [
     "aggregator",
@@ -8448,7 +8473,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7195,
+   "specLine": 7256,
    "handlerLine": 1114,
    "flows": [
     "eps_controls"
@@ -8469,7 +8494,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 7234,
+   "specLine": 7295,
    "handlerLine": 39,
    "flows": [
     "eps_controls"
@@ -8490,7 +8515,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 7278,
+   "specLine": 7339,
    "handlerLine": 126,
    "flows": [
     "eps_controls"
@@ -8511,7 +8536,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 7321,
+   "specLine": 7382,
    "handlerLine": 387,
    "flows": [
     "eps"
@@ -8529,7 +8554,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7358,
+   "specLine": 7419,
    "handlerLine": 877,
    "flows": [
     "eps_controls"
@@ -8547,7 +8572,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7407,
+   "specLine": 7468,
    "handlerLine": 959,
    "flows": [
     "eps_controls"
@@ -8568,7 +8593,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 7458,
+   "specLine": 7519,
    "handlerLine": 274,
    "flows": [
     "eps_controls"
@@ -8586,7 +8611,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7488,
+   "specLine": 7549,
    "handlerLine": 1156,
    "flows": [
     "eps_controls"
@@ -8607,7 +8632,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 7527,
+   "specLine": 7588,
    "handlerLine": 322,
    "flows": [
     "eps"
@@ -8628,7 +8653,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 7557,
+   "specLine": 7618,
    "handlerLine": 189,
    "flows": [
     "eps_controls"
@@ -8646,7 +8671,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7600,
+   "specLine": 7661,
    "handlerLine": 1207,
    "flows": [
     "eps_controls"
@@ -8667,7 +8692,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 7636,
+   "specLine": 7697,
    "handlerLine": 221,
    "flows": [
     "eps_controls"
@@ -8685,7 +8710,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7675,
+   "specLine": 7736,
    "handlerLine": 781,
    "flows": [
     "eps_controls"
@@ -8703,7 +8728,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 7724,
+   "specLine": 7785,
    "handlerLine": 1045,
    "flows": [
     "eps_controls"
@@ -8724,7 +8749,7 @@
    ],
    "route": "hand",
    "ui": false,
-   "specLine": 7768,
+   "specLine": 7829,
    "handlerLine": 261,
    "flows": [
     "isolation",
@@ -8745,7 +8770,7 @@
    ],
    "route": "hand",
    "ui": false,
-   "specLine": 7805,
+   "specLine": 7866,
    "handlerLine": 248,
    "flows": [
     "aggregator",
@@ -8767,7 +8792,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 7831,
+   "specLine": 7892,
    "handlerLine": 38,
    "flows": []
   },
@@ -8786,7 +8811,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 7831,
+   "specLine": 7892,
    "handlerLine": 75,
    "flows": []
   },
@@ -8805,7 +8830,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 7918,
+   "specLine": 7979,
    "handlerLine": 91,
    "flows": []
   },
@@ -8824,7 +8849,7 @@
    ],
    "route": "hand",
    "ui": false,
-   "specLine": 7951,
+   "specLine": 8012,
    "handlerLine": 414,
    "flows": [
     "isolation",
@@ -8846,7 +8871,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 7981,
+   "specLine": 8042,
    "handlerLine": 379,
    "flows": [
     "isolation",
@@ -8865,7 +8890,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 8017,
+   "specLine": 8078,
    "handlerLine": 573,
    "flows": [
     "internal_controls"
@@ -8883,7 +8908,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 8052,
+   "specLine": 8113,
    "handlerLine": 602,
    "flows": [
     "internal_controls"
@@ -8904,7 +8929,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8101,
+   "specLine": 8162,
    "handlerLine": 333,
    "flows": [
     "governance"
@@ -8922,7 +8947,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 8139,
+   "specLine": 8200,
    "handlerLine": 742,
    "flows": []
   },
@@ -8941,7 +8966,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 8174,
+   "specLine": 8235,
    "handlerLine": 438,
    "flows": [
     "governance"
@@ -8962,7 +8987,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8174,
+   "specLine": 8235,
    "handlerLine": 134,
    "flows": [
     "governance"
@@ -8983,7 +9008,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8242,
+   "specLine": 8303,
    "handlerLine": 225,
    "flows": [
     "governance"
@@ -9004,7 +9029,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8282,
+   "specLine": 8343,
    "handlerLine": 40,
    "flows": [
     "cash_ops",
@@ -9027,7 +9052,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8322,
+   "specLine": 8383,
    "handlerLine": 129,
    "flows": [
     "people"
@@ -9048,7 +9073,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8361,
+   "specLine": 8422,
    "handlerLine": 71,
    "flows": [
     "cash_ops",
@@ -9071,7 +9096,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8401,
+   "specLine": 8462,
    "handlerLine": 160,
    "flows": [
     "people"
@@ -9092,7 +9117,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8438,
+   "specLine": 8499,
    "handlerLine": 216,
    "flows": [
     "people"
@@ -9113,7 +9138,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 8479,
+   "specLine": 8540,
    "handlerLine": 70,
    "flows": []
   },
@@ -9131,7 +9156,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8479,
+   "specLine": 8540,
    "handlerLine": 125,
    "flows": []
   },
@@ -9149,7 +9174,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8625,
+   "specLine": 8686,
    "handlerLine": 263,
    "flows": []
   },
@@ -9168,7 +9193,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8682,
+   "specLine": 8743,
    "handlerLine": 73,
    "flows": [
     "basel",
@@ -9191,7 +9216,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8754,
+   "specLine": 8815,
    "handlerLine": 474,
    "flows": [
     "deadlines"
@@ -9212,7 +9237,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8782,
+   "specLine": 8843,
    "handlerLine": 532,
    "flows": [
     "deadlines",
@@ -9234,7 +9259,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8822,
+   "specLine": 8883,
    "handlerLine": 433,
    "flows": [
     "basel"
@@ -9255,7 +9280,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8848,
+   "specLine": 8909,
    "handlerLine": 408,
    "flows": []
   },
@@ -9274,7 +9299,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8875,
+   "specLine": 8936,
    "handlerLine": 634,
    "flows": []
   },
@@ -9293,7 +9318,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8912,
+   "specLine": 8973,
    "handlerLine": 238,
    "flows": [
     "deadlines"
@@ -9314,7 +9339,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8952,
+   "specLine": 9013,
    "handlerLine": 579,
    "flows": [
     "incidents"
@@ -9335,7 +9360,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 8989,
+   "specLine": 9050,
    "handlerLine": 709,
    "flows": []
   },
@@ -9354,7 +9379,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 9025,
+   "specLine": 9086,
    "handlerLine": 192,
    "flows": []
   },
@@ -9373,7 +9398,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 9061,
+   "specLine": 9122,
    "handlerLine": 660,
    "flows": []
   },
@@ -9392,7 +9417,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 9096,
+   "specLine": 9157,
    "handlerLine": 375,
    "flows": []
   },
@@ -9411,7 +9436,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 9132,
+   "specLine": 9193,
    "handlerLine": 731,
    "flows": []
   },
@@ -9430,7 +9455,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 9168,
+   "specLine": 9229,
    "handlerLine": 332,
    "flows": [
     "deadlines"
@@ -9451,7 +9476,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 9202,
+   "specLine": 9263,
    "handlerLine": 685,
    "flows": []
   },
@@ -9467,7 +9492,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9237,
+   "specLine": 9298,
    "handlerLine": 265,
    "flows": [
     "internal_controls"
@@ -9485,7 +9510,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9281,
+   "specLine": 9342,
    "handlerLine": 195,
    "flows": [
     "internal_controls"
@@ -9503,7 +9528,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9329,
+   "specLine": 9390,
    "handlerLine": 321,
    "flows": [
     "internal_controls"
@@ -9521,7 +9546,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9373,
+   "specLine": 9434,
    "handlerLine": 383,
    "flows": [
     "internal_controls"
@@ -9539,7 +9564,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9408,
+   "specLine": 9469,
    "handlerLine": 92,
    "flows": [
     "internal_controls"
@@ -9557,7 +9582,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9454,
+   "specLine": 9515,
    "handlerLine": 53,
    "flows": [
     "internal_controls"
@@ -9575,7 +9600,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9490,
+   "specLine": 9551,
    "handlerLine": 1254,
    "flows": [
     "investment"
@@ -9593,7 +9618,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9537,
+   "specLine": 9598,
    "handlerLine": 334,
    "flows": [
     "deadlines",
@@ -9612,7 +9637,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9575,
+   "specLine": 9636,
    "handlerLine": 379,
    "flows": [
     "deadlines",
@@ -9631,7 +9656,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9611,
+   "specLine": 9672,
    "handlerLine": 181,
    "flows": [
     "investment"
@@ -9649,7 +9674,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9653,
+   "specLine": 9714,
    "handlerLine": 236,
    "flows": [
     "investment"
@@ -9667,7 +9692,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9689,
+   "specLine": 9750,
    "handlerLine": 492,
    "flows": [
     "investment"
@@ -9685,7 +9710,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9726,
+   "specLine": 9787,
    "handlerLine": 1184,
    "flows": [
     "investment"
@@ -9703,7 +9728,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9761,
+   "specLine": 9822,
    "handlerLine": 1208,
    "flows": [
     "investment",
@@ -9722,7 +9747,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9796,
+   "specLine": 9857,
    "handlerLine": 1403,
    "flows": [
     "investment"
@@ -9740,7 +9765,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9836,
+   "specLine": 9897,
    "handlerLine": 1372,
    "flows": [
     "investment"
@@ -9758,7 +9783,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9874,
+   "specLine": 9935,
    "handlerLine": 1035,
    "flows": [
     "investment"
@@ -9776,7 +9801,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9919,
+   "specLine": 9980,
    "handlerLine": 278,
    "flows": [
     "investment"
@@ -9794,7 +9819,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9954,
+   "specLine": 10015,
    "handlerLine": 425,
    "flows": [
     "investment"
@@ -9812,7 +9837,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 9994,
+   "specLine": 10055,
    "handlerLine": 1116,
    "flows": [
     "investment"
@@ -9830,7 +9855,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10033,
+   "specLine": 10094,
    "handlerLine": 1325,
    "flows": [
     "investment",
@@ -9849,7 +9874,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10071,
+   "specLine": 10132,
    "handlerLine": 988,
    "flows": [
     "investment"
@@ -9867,7 +9892,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10110,
+   "specLine": 10171,
    "handlerLine": 686,
    "flows": [
     "investment"
@@ -9885,7 +9910,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10168,
+   "specLine": 10229,
    "handlerLine": 855,
    "flows": [
     "investment"
@@ -9903,7 +9928,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10210,
+   "specLine": 10271,
    "handlerLine": 931,
    "flows": [
     "investment"
@@ -9921,7 +9946,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10247,
+   "specLine": 10308,
    "handlerLine": 54,
    "flows": [
     "investment"
@@ -9942,7 +9967,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10278,
+   "specLine": 10339,
    "handlerLine": 636,
    "flows": [
     "liquidity"
@@ -9963,7 +9988,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10316,
+   "specLine": 10377,
    "handlerLine": 661,
    "flows": [
     "liquidity"
@@ -9984,7 +10009,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10360,
+   "specLine": 10421,
    "handlerLine": 706,
    "flows": [
     "liquidity"
@@ -10002,7 +10027,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10401,
+   "specLine": 10462,
    "handlerLine": 444,
    "flows": [
     "liquidity"
@@ -10020,7 +10045,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10442,
+   "specLine": 10503,
    "handlerLine": 498,
    "flows": [
     "liquidity"
@@ -10038,7 +10063,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10487,
+   "specLine": 10548,
    "handlerLine": 89,
    "flows": [
     "liquidity"
@@ -10059,7 +10084,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10521,
+   "specLine": 10582,
    "handlerLine": 739,
    "flows": [
     "liquidity"
@@ -10080,7 +10105,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10560,
+   "specLine": 10621,
    "handlerLine": 764,
    "flows": [
     "liquidity"
@@ -10101,7 +10126,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10597,
+   "specLine": 10658,
    "handlerLine": 785,
    "flows": [
     "liquidity"
@@ -10119,7 +10144,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10635,
+   "specLine": 10696,
    "handlerLine": 565,
    "flows": [
     "liquidity"
@@ -10137,7 +10162,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10675,
+   "specLine": 10736,
    "handlerLine": 140,
    "flows": [
     "liquidity"
@@ -10155,7 +10180,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10721,
+   "specLine": 10782,
    "handlerLine": 219,
    "flows": [
     "liquidity"
@@ -10176,7 +10201,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10767,
+   "specLine": 10828,
    "handlerLine": 810,
    "flows": [
     "liquidity"
@@ -10197,7 +10222,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10802,
+   "specLine": 10863,
    "handlerLine": 828,
    "flows": [
     "liquidity"
@@ -10218,7 +10243,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10840,
+   "specLine": 10901,
    "handlerLine": 851,
    "flows": [
     "liquidity"
@@ -10236,7 +10261,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10876,
+   "specLine": 10937,
    "handlerLine": 306,
    "flows": [
     "liquidity"
@@ -10254,7 +10279,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 10917,
+   "specLine": 10978,
    "handlerLine": 371,
    "flows": [
     "liquidity"
@@ -10275,7 +10300,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 10967,
+   "specLine": 11028,
    "handlerLine": 873,
    "flows": [
     "liquidity"
@@ -10293,7 +10318,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 11011,
+   "specLine": 11072,
    "handlerLine": 411,
    "flows": [
     "deposits"
@@ -10311,7 +10336,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 11055,
+   "specLine": 11116,
    "handlerLine": 473,
    "flows": [
     "deposits"
@@ -10329,7 +10354,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 11095,
+   "specLine": 11156,
    "handlerLine": 606,
    "flows": [
     "deposits"
@@ -10350,7 +10375,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 11128,
+   "specLine": 11189,
    "handlerLine": 167,
    "flows": [
     "isolation",
@@ -10372,7 +10397,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 11168,
+   "specLine": 11229,
    "handlerLine": 207,
    "flows": [
     "isolation",
@@ -10394,7 +10419,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 11210,
+   "specLine": 11271,
    "handlerLine": 320,
    "flows": [
     "isolation",
@@ -10413,7 +10438,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 11254,
+   "specLine": 11315,
    "handlerLine": 527,
    "flows": []
   },
@@ -10429,7 +10454,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 11292,
+   "specLine": 11353,
    "handlerLine": 623,
    "flows": [
     "deposits"
@@ -10447,7 +10472,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 11328,
+   "specLine": 11389,
    "handlerLine": 556,
    "flows": [
     "deposits"
@@ -10465,7 +10490,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 11369,
+   "specLine": 11430,
    "handlerLine": 648,
    "flows": []
   },
@@ -10481,7 +10506,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11406,
+   "specLine": 11467,
    "handlerLine": 148,
    "flows": [
     "ach",
@@ -10503,7 +10528,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11452,
+   "specLine": 11513,
    "handlerLine": 202,
    "flows": [
     "eps"
@@ -10521,7 +10546,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11492,
+   "specLine": 11553,
    "handlerLine": 601,
    "flows": [
     "ach"
@@ -10539,7 +10564,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11534,
+   "specLine": 11595,
    "handlerLine": 380,
    "flows": [
     "ach",
@@ -10558,7 +10583,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11576,
+   "specLine": 11637,
    "handlerLine": 364,
    "flows": [
     "ach",
@@ -10578,7 +10603,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11618,
+   "specLine": 11679,
    "handlerLine": 96,
    "flows": [
     "cards",
@@ -10599,7 +10624,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11663,
+   "specLine": 11724,
    "handlerLine": 258,
    "flows": [
     "cards",
@@ -10619,7 +10644,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11702,
+   "specLine": 11763,
    "handlerLine": 382,
    "flows": [
     "cards"
@@ -10637,7 +10662,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11733,
+   "specLine": 11794,
    "handlerLine": 475,
    "flows": [
     "cards",
@@ -10656,8 +10681,8 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11770,
-   "handlerLine": 116,
+   "specLine": 11831,
+   "handlerLine": 117,
    "flows": [
     "bsa_program",
     "member_protection",
@@ -10678,7 +10703,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11853,
+   "specLine": 11914,
    "handlerLine": 202,
    "flows": [
     "reads",
@@ -10700,7 +10725,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 11896,
+   "specLine": 11957,
    "handlerLine": 67,
    "flows": [
     "reads"
@@ -10718,8 +10743,8 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11949,
-   "handlerLine": 477,
+   "specLine": 12010,
+   "handlerLine": 478,
    "flows": [
     "member_protection",
     "reads",
@@ -10738,8 +10763,8 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 11989,
-   "handlerLine": 465,
+   "specLine": 12050,
+   "handlerLine": 466,
    "flows": [
     "transfers",
     "wires"
@@ -10759,8 +10784,8 @@
    ],
    "route": "hand",
    "ui": false,
-   "specLine": 12031,
-   "handlerLine": 1298,
+   "specLine": 12092,
+   "handlerLine": 1300,
    "flows": [
     "wires"
    ]
@@ -10779,8 +10804,8 @@
    ],
    "route": "hand",
    "ui": false,
-   "specLine": 12080,
-   "handlerLine": 1372,
+   "specLine": 12141,
+   "handlerLine": 1374,
    "flows": [
     "wires"
    ]
@@ -10797,8 +10822,8 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 12134,
-   "handlerLine": 664,
+   "specLine": 12195,
+   "handlerLine": 665,
    "flows": []
   },
   "POST /payments/wire/{id}/return": {
@@ -10813,8 +10838,8 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 12176,
-   "handlerLine": 783,
+   "specLine": 12237,
+   "handlerLine": 784,
    "flows": [
     "transfers",
     "wires"
@@ -10832,8 +10857,8 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 12216,
-   "handlerLine": 836,
+   "specLine": 12277,
+   "handlerLine": 837,
    "flows": [
     "transfers",
     "wires"
@@ -10854,7 +10879,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12261,
+   "specLine": 12322,
    "handlerLine": 558,
    "flows": [
     "primitives"
@@ -10875,7 +10900,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12304,
+   "specLine": 12365,
    "handlerLine": 379,
    "flows": [
     "primitives"
@@ -10896,7 +10921,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12349,
+   "specLine": 12410,
    "handlerLine": 477,
    "flows": [
     "primitives"
@@ -10917,7 +10942,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12386,
+   "specLine": 12447,
    "handlerLine": 103,
    "flows": [
     "primitives"
@@ -10938,7 +10963,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12439,
+   "specLine": 12500,
    "handlerLine": 296,
    "flows": [
     "primitives"
@@ -10959,7 +10984,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12479,
+   "specLine": 12540,
    "handlerLine": 201,
    "flows": [
     "primitives"
@@ -10980,7 +11005,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12524,
+   "specLine": 12585,
    "handlerLine": 1069,
    "flows": [
     "isolation",
@@ -10999,7 +11024,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 12570,
+   "specLine": 12631,
    "handlerLine": 547,
    "flows": [
     "privacy"
@@ -11017,7 +11042,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 12614,
+   "specLine": 12675,
    "handlerLine": 614,
    "flows": [
     "privacy"
@@ -11035,7 +11060,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 12657,
+   "specLine": 12718,
    "handlerLine": 680,
    "flows": [
     "privacy"
@@ -11055,7 +11080,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12682,
+   "specLine": 12743,
    "handlerLine": 55,
    "flows": []
   },
@@ -11073,7 +11098,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12746,
+   "specLine": 12807,
    "handlerLine": 29,
    "flows": []
   },
@@ -11091,7 +11116,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12788,
+   "specLine": 12849,
    "handlerLine": 72,
    "flows": []
   },
@@ -11107,7 +11132,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 12836,
+   "specLine": 12897,
    "handlerLine": 1173,
    "flows": [
     "isolation",
@@ -11129,7 +11154,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12878,
+   "specLine": 12939,
    "handlerLine": 1286,
    "flows": [
     "isolation",
@@ -11151,7 +11176,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 12916,
+   "specLine": 12977,
    "handlerLine": 985,
    "flows": [
     "isolation",
@@ -11170,7 +11195,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 12963,
+   "specLine": 13024,
    "handlerLine": 902,
    "flows": [
     "privacy"
@@ -11188,7 +11213,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13002,
+   "specLine": 13063,
    "handlerLine": 173,
    "flows": [
     "deposits",
@@ -11207,7 +11232,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13043,
+   "specLine": 13104,
    "handlerLine": 764,
    "flows": [
     "privacy"
@@ -11225,7 +11250,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13087,
+   "specLine": 13148,
    "handlerLine": 854,
    "flows": [
     "privacy"
@@ -11243,7 +11268,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13125,
+   "specLine": 13186,
    "handlerLine": 932,
    "flows": [
     "privacy"
@@ -11261,7 +11286,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13167,
+   "specLine": 13228,
    "handlerLine": 715,
    "flows": [
     "privacy"
@@ -11279,7 +11304,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13206,
+   "specLine": 13267,
    "handlerLine": 72,
    "flows": [
     "privacy"
@@ -11297,7 +11322,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13245,
+   "specLine": 13306,
    "handlerLine": 118,
    "flows": [
     "privacy"
@@ -11315,7 +11340,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13284,
+   "specLine": 13345,
    "handlerLine": 221,
    "flows": [
     "privacy"
@@ -11333,7 +11358,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13323,
+   "specLine": 13384,
    "handlerLine": 286,
    "flows": [
     "privacy"
@@ -11351,7 +11376,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13358,
+   "specLine": 13419,
    "handlerLine": 332,
    "flows": [
     "privacy"
@@ -11369,7 +11394,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13395,
+   "specLine": 13456,
    "handlerLine": 389,
    "flows": [
     "privacy"
@@ -11387,7 +11412,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13432,
+   "specLine": 13493,
    "handlerLine": 435,
    "flows": [
     "privacy"
@@ -11405,7 +11430,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13476,
+   "specLine": 13537,
    "handlerLine": 498,
    "flows": [
     "privacy"
@@ -11423,7 +11448,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13517,
+   "specLine": 13578,
    "handlerLine": 382,
    "flows": [
     "records_admin"
@@ -11441,7 +11466,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13553,
+   "specLine": 13614,
    "handlerLine": 422,
    "flows": [
     "records_admin"
@@ -11462,7 +11487,7 @@
    ],
    "route": "generated",
    "ui": true,
-   "specLine": 13590,
+   "specLine": 13651,
    "handlerLine": 618,
    "flows": [
     "deadlines",
@@ -11481,7 +11506,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13590,
+   "specLine": 13651,
    "handlerLine": 555,
    "flows": [
     "deadlines",
@@ -11500,7 +11525,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13676,
+   "specLine": 13737,
    "handlerLine": 638,
    "flows": [
     "deadlines",
@@ -11519,7 +11544,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13712,
+   "specLine": 13773,
    "handlerLine": 187,
    "flows": [
     "records_admin",
@@ -11538,7 +11563,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13755,
+   "specLine": 13816,
    "handlerLine": 826,
    "flows": [
     "records_admin"
@@ -11556,7 +11581,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13793,
+   "specLine": 13854,
    "handlerLine": 459,
    "flows": [
     "records_admin"
@@ -11574,7 +11599,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13819,
+   "specLine": 13880,
    "handlerLine": 529,
    "flows": [
     "records_admin"
@@ -11592,7 +11617,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13854,
+   "specLine": 13915,
    "handlerLine": 273,
    "flows": [
     "records_admin"
@@ -11610,7 +11635,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13892,
+   "specLine": 13953,
    "handlerLine": 318,
    "flows": [
     "records_admin"
@@ -11628,7 +11653,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13935,
+   "specLine": 13996,
    "handlerLine": 759,
    "flows": [
     "records_admin"
@@ -11646,7 +11671,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 13975,
+   "specLine": 14036,
    "handlerLine": 79,
    "flows": [
     "records_admin",
@@ -11665,7 +11690,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14034,
+   "specLine": 14095,
    "handlerLine": 689,
    "flows": [
     "records_admin",
@@ -11684,7 +11709,7 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 14070,
+   "specLine": 14131,
    "handlerLine": 99,
    "flows": [
     "platform"
@@ -11702,7 +11727,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14099,
+   "specLine": 14160,
    "handlerLine": 244,
    "flows": [
     "resolution"
@@ -11720,7 +11745,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14150,
+   "specLine": 14211,
    "handlerLine": 546,
    "flows": [
     "resolution"
@@ -11738,7 +11763,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14185,
+   "specLine": 14246,
    "handlerLine": 573,
    "flows": [
     "resolution"
@@ -11756,7 +11781,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14223,
+   "specLine": 14284,
    "handlerLine": 115,
    "flows": [
     "resolution"
@@ -11774,7 +11799,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14263,
+   "specLine": 14324,
    "handlerLine": 187,
    "flows": [
     "resolution"
@@ -11792,7 +11817,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14300,
+   "specLine": 14361,
    "handlerLine": 322,
    "flows": [
     "resolution"
@@ -11810,7 +11835,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14347,
+   "specLine": 14408,
    "handlerLine": 407,
    "flows": []
   },
@@ -11826,7 +11851,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14392,
+   "specLine": 14453,
    "handlerLine": 450,
    "flows": [
     "resolution"
@@ -11844,7 +11869,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14430,
+   "specLine": 14491,
    "handlerLine": 509,
    "flows": [
     "resolution"
@@ -11862,7 +11887,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14464,
+   "specLine": 14525,
    "handlerLine": 679,
    "flows": [
     "resolution"
@@ -11883,7 +11908,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 14523,
+   "specLine": 14584,
    "handlerLine": 472,
    "flows": [
     "isolation",
@@ -11905,7 +11930,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 14563,
+   "specLine": 14624,
    "handlerLine": 538,
    "flows": [
     "isolation",
@@ -11927,7 +11952,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 14600,
+   "specLine": 14661,
    "handlerLine": 514,
    "flows": [
     "member_protection"
@@ -11948,7 +11973,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 14636,
+   "specLine": 14697,
    "handlerLine": 450,
    "flows": [
     "retention"
@@ -11969,7 +11994,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 14664,
+   "specLine": 14725,
    "handlerLine": 173,
    "flows": [
     "bsa",
@@ -11991,7 +12016,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 14729,
+   "specLine": 14790,
    "handlerLine": 342,
    "flows": [
     "bsa",
@@ -12013,7 +12038,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 14770,
+   "specLine": 14831,
    "handlerLine": 514,
    "flows": [
     "bsa",
@@ -12033,7 +12058,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14815,
+   "specLine": 14876,
    "handlerLine": 315,
    "flows": [
     "risk"
@@ -12051,7 +12076,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14857,
+   "specLine": 14918,
    "handlerLine": 462,
    "flows": [
     "risk"
@@ -12069,7 +12094,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14890,
+   "specLine": 14951,
    "handlerLine": 396,
    "flows": [
     "risk"
@@ -12087,7 +12112,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14924,
+   "specLine": 14985,
    "handlerLine": 128,
    "flows": [
     "risk"
@@ -12105,7 +12130,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14962,
+   "specLine": 15023,
    "handlerLine": 258,
    "flows": [
     "risk"
@@ -12123,7 +12148,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 14999,
+   "specLine": 15060,
    "handlerLine": 172,
    "flows": [
     "risk"
@@ -12141,7 +12166,7 @@
    "actors": [],
    "route": "generated",
    "ui": false,
-   "specLine": 15056,
+   "specLine": 15117,
    "handlerLine": 84,
    "flows": [
     "risk"
@@ -12161,7 +12186,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15093,
+   "specLine": 15154,
    "handlerLine": 1,
    "flows": []
   },
@@ -12179,7 +12204,7 @@
    ],
    "route": "hand",
    "ui": false,
-   "specLine": 15107,
+   "specLine": 15168,
    "handlerLine": 20,
    "flows": []
   },
@@ -12195,7 +12220,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 15146,
+   "specLine": 15207,
    "handlerLine": 164,
    "flows": [
     "reads"
@@ -12216,7 +12241,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15160,
+   "specLine": 15221,
    "handlerLine": 42,
    "flows": [
     "people"
@@ -12237,7 +12262,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15202,
+   "specLine": 15263,
    "handlerLine": 94,
    "flows": [
     "people"
@@ -12258,7 +12283,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15239,
+   "specLine": 15300,
    "handlerLine": 122,
    "flows": [
     "people"
@@ -12279,7 +12304,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15279,
+   "specLine": 15340,
    "handlerLine": 660,
    "flows": [
     "internal_controls"
@@ -12300,7 +12325,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15317,
+   "specLine": 15378,
    "handlerLine": 683,
    "flows": [
     "internal_controls"
@@ -12321,7 +12346,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15355,
+   "specLine": 15416,
    "handlerLine": 716,
    "flows": [
     "internal_controls"
@@ -12342,7 +12367,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15392,
+   "specLine": 15453,
    "handlerLine": 743,
    "flows": []
   },
@@ -12361,7 +12386,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15428,
+   "specLine": 15489,
    "handlerLine": 762,
    "flows": []
   },
@@ -12380,7 +12405,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15466,
+   "specLine": 15527,
    "handlerLine": 557,
    "flows": []
   },
@@ -12399,7 +12424,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15501,
+   "specLine": 15562,
    "handlerLine": 575,
    "flows": []
   },
@@ -12418,7 +12443,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15537,
+   "specLine": 15598,
    "handlerLine": 186,
    "flows": [
     "internal_controls"
@@ -12439,7 +12464,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15575,
+   "specLine": 15636,
    "handlerLine": 216,
    "flows": [
     "internal_controls"
@@ -12460,7 +12485,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15613,
+   "specLine": 15674,
    "handlerLine": 787,
    "flows": []
   },
@@ -12479,7 +12504,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15651,
+   "specLine": 15712,
    "handlerLine": 804,
    "flows": []
   },
@@ -12498,7 +12523,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15689,
+   "specLine": 15750,
    "handlerLine": 637,
    "flows": []
   },
@@ -12517,7 +12542,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15729,
+   "specLine": 15790,
    "handlerLine": 594,
    "flows": []
   },
@@ -12536,7 +12561,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15762,
+   "specLine": 15823,
    "handlerLine": 608,
    "flows": []
   },
@@ -12555,7 +12580,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15801,
+   "specLine": 15862,
    "handlerLine": 252,
    "flows": [
     "internal_controls"
@@ -12576,7 +12601,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15844,
+   "specLine": 15905,
    "handlerLine": 364,
    "flows": []
   },
@@ -12595,7 +12620,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15886,
+   "specLine": 15947,
    "handlerLine": 471,
    "flows": [
     "internal_controls"
@@ -12616,7 +12641,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15921,
+   "specLine": 15982,
    "handlerLine": 500,
    "flows": [
     "internal_controls"
@@ -12637,7 +12662,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15959,
+   "specLine": 16020,
    "handlerLine": 540,
    "flows": []
   },
@@ -12656,7 +12681,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 15987,
+   "specLine": 16048,
    "handlerLine": 525,
    "flows": []
   },
@@ -12675,7 +12700,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 16015,
+   "specLine": 16076,
    "handlerLine": 305,
    "flows": []
   },
@@ -12694,7 +12719,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 16056,
+   "specLine": 16117,
    "handlerLine": 333,
    "flows": []
   },
@@ -12713,7 +12738,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 16096,
+   "specLine": 16157,
    "handlerLine": 402,
    "flows": [
     "internal_controls"
@@ -12734,7 +12759,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 16131,
+   "specLine": 16192,
    "handlerLine": 446,
    "flows": [
     "internal_controls"
@@ -12755,7 +12780,7 @@
    ],
    "route": "generated",
    "ui": false,
-   "specLine": 16167,
+   "specLine": 16228,
    "handlerLine": 424,
    "flows": [
     "internal_controls"
@@ -12773,7 +12798,7 @@
    "actors": [],
    "route": "hand",
    "ui": false,
-   "specLine": 16205,
+   "specLine": 16266,
    "handlerLine": 866,
    "flows": [
     "accounts",
@@ -12804,7 +12829,7 @@
    "actors": [],
    "route": "hand",
    "ui": true,
-   "specLine": 16205,
+   "specLine": 16266,
    "handlerLine": 1164,
    "flows": [
     "accounts",
@@ -12835,7 +12860,7 @@
    "actors": [],
    "route": "hand",
    "ui": true,
-   "specLine": 16356,
+   "specLine": 16417,
    "handlerLine": 1225,
    "flows": [
     "onboard_transfer_large_txn",
@@ -12854,8 +12879,8 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 16396,
-   "handlerLine": 1145,
+   "specLine": 16457,
+   "handlerLine": 1146,
    "flows": [
     "reads"
    ]
@@ -12872,8 +12897,8 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 16492,
-   "handlerLine": 1217,
+   "specLine": 16562,
+   "handlerLine": 1219,
    "flows": [
     "reads",
     "wires"
@@ -50113,7 +50138,7 @@
     "disabled",
     "archived"
    ],
-   "specLine": 34668,
+   "specLine": 34738,
    "tables": [
     "core.entity"
    ]
@@ -50124,7 +50149,7 @@
     "frozen",
     "closed"
    ],
-   "specLine": 34673,
+   "specLine": 34743,
    "tables": [
     "core.account"
    ]
@@ -50135,7 +50160,7 @@
     "disabled",
     "canceled"
    ],
-   "specLine": 34677,
+   "specLine": 34747,
    "tables": [
     "core.account_number"
    ]
@@ -50146,7 +50171,7 @@
     "approved",
     "denied"
    ],
-   "specLine": 34681,
+   "specLine": 34751,
    "tables": [
     "core.verification",
     "sim.verification"
@@ -50161,7 +50186,7 @@
     "rejected",
     "canceled"
    ],
-   "specLine": 34685,
+   "specLine": 34755,
    "tables": [
     "core.ach_transfer"
    ]
@@ -50177,7 +50202,7 @@
     "rejected",
     "canceled"
    ],
-   "specLine": 34692,
+   "specLine": 34762,
    "tables": [
     "core.wire_transfer"
    ]
@@ -50188,7 +50213,7 @@
     "in_review",
     "closed"
    ],
-   "specLine": 34701,
+   "specLine": 34771,
    "tables": [
     "core.case",
     "sim.case"
@@ -50203,7 +50228,7 @@
     "amended",
     "nil_determined"
    ],
-   "specLine": 34705,
+   "specLine": 34775,
    "tables": [
     "core.filing"
    ]
@@ -50215,7 +50240,7 @@
     "completed",
     "overdue"
    ],
-   "specLine": 34712,
+   "specLine": 34782,
    "tables": [
     "core.task"
    ]
@@ -50228,7 +50253,7 @@
     "postmortem",
     "closed"
    ],
-   "specLine": 34717,
+   "specLine": 34787,
    "tables": [
     "core.incident",
     "sim.incident"
@@ -50241,7 +50266,7 @@
     "counteroffer",
     "final_action"
    ],
-   "specLine": 34723,
+   "specLine": 34793,
    "tables": [
     "core.loan_application",
     "sim.loan_application"
@@ -50253,7 +50278,7 @@
     "booked",
     "funded"
    ],
-   "specLine": 34728,
+   "specLine": 34798,
    "tables": [
     "core.loan"
    ]
@@ -50265,7 +50290,7 @@
     "risk_accepted",
     "closed"
    ],
-   "specLine": 34732,
+   "specLine": 34802,
    "tables": [
     "core.finding",
     "sim.finding"
@@ -50278,7 +50303,7 @@
     "resolved",
     "closed"
    ],
-   "specLine": 34733,
+   "specLine": 34803,
    "tables": [
     "core.complaint",
     "sim.complaint"
@@ -50291,7 +50316,7 @@
     "resolved",
     "closed"
    ],
-   "specLine": 34734,
+   "specLine": 34804,
    "tables": [
     "core.dispute",
     "sim.dispute"
@@ -50304,7 +50329,7 @@
     "deployed",
     "closed"
    ],
-   "specLine": 34735,
+   "specLine": 34805,
    "tables": [
     "core.change"
    ]
@@ -50316,7 +50341,7 @@
     "settled",
     "blocked"
    ],
-   "specLine": 34736,
+   "specLine": 34806,
    "tables": [
     "core.trade",
     "sim.trade"
@@ -50328,7 +50353,7 @@
     "under_review",
     "determined"
    ],
-   "specLine": 34737,
+   "specLine": 34807,
    "tables": [
     "core.coi"
    ]
@@ -50339,7 +50364,7 @@
     "provisioned",
     "completed"
    ],
-   "specLine": 34738,
+   "specLine": 34808,
    "tables": [
     "core.handover"
    ]
@@ -50351,7 +50376,7 @@
     "determined",
     "paid"
    ],
-   "specLine": 34739,
+   "specLine": 34809,
    "tables": [
     "core.indemnification"
    ]
@@ -50363,7 +50388,7 @@
     "monitored",
     "closed"
    ],
-   "specLine": 34740,
+   "specLine": 34810,
    "tables": [
     "core.risk"
    ]
@@ -50375,7 +50400,7 @@
     "completed",
     "lapsed"
    ],
-   "specLine": 34741,
+   "specLine": 34811,
    "tables": [
     "core.training"
    ]
@@ -50387,7 +50412,7 @@
     "complete",
     "failed"
    ],
-   "specLine": 34742,
+   "specLine": 34812,
    "tables": [
     "core.records_package",
     "sim.records_package"
@@ -50400,7 +50425,7 @@
     "approved",
     "denied"
    ],
-   "specLine": 34743,
+   "specLine": 34813,
    "tables": [
     "core.insider",
     "sim.insider"
@@ -50414,7 +50439,7 @@
     "restored",
     "closed"
    ],
-   "specLine": 34744,
+   "specLine": 34814,
    "tables": [
     "core.incident",
     "sim.incident"
@@ -87518,7 +87543,7 @@
    "from": "ui",
    "to": "api",
    "kind": "ui",
-   "count": 29
+   "count": 30
   }
  ]
 }

@@ -16,13 +16,13 @@ function reader(ctx: PartnerContext) {
   return officer(ctx) || (ctx.actorType === "pynthia_ops" && ctx.roles.includes("bsa_investigator"));
 }
 
-function businessId(value: unknown): value is string {
+function validId(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_:-]{1,200}$/.test(value);
 }
 
 function subjectOf(req: Request) {
   const values = new URL(req.url).searchParams.getAll("subject_ref");
-  return values.length === 1 && businessId(values[0]) ? values[0] : null;
+  return values.length === 1 && validId(values[0]) ? values[0] : null;
 }
 
 // Scope both the original filing and the current owner. Empty embeds filter
@@ -43,7 +43,7 @@ export async function postExamRequest(
   if (!key || key.length > 200) return apiError(400, "idempotency_key_required", requestId);
   const body = await parseJsonBody(req) as Record<string, unknown> | null;
   const purpose = typeof body?.requested_for === "string" ? body.requested_for.trim() : "";
-  if (!body || !businessId(body.subject_ref) || body.window_days !== 90 ||
+  if (!body || !validId(body.subject_ref) || body.window_days !== 90 ||
     !/\p{L}/u.test(purpose) || purpose.includes("\0") || purpose.length > 2000 ||
     Object.keys(body).some(k => !["subject_ref", "window_days", "requested_for"].includes(k))) {
     return apiError(400, "invalid_exam_request", requestId, {
@@ -98,4 +98,41 @@ export async function getExamRequest(
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "exam_request", id);
   return jsonResponse(data, 200, requestId, privateHeaders);
+}
+
+export function getExamWireAlerts(
+  req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  return examWirePage("alert", new URL(req.url).searchParams, db, requestId, ctx);
+}
+
+export async function examWirePage(
+  section: "wire" | "alert", q: URLSearchParams, db: SupabaseClient, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  if (!reader(ctx)) return apiError(403, "insufficient_role", requestId);
+  const subject = section === "wire" ? "account_id" : "subject_ref";
+  const request = q.get("request_ref");
+  const account = q.get(subject);
+  const after = q.get("after");
+  for (const key of q.keys()) {
+    if (!["request_ref", subject, "limit", "after"].includes(key) || q.getAll(key).length !== 1) {
+      return apiError(400, "invalid_exam_filter", requestId);
+    }
+  }
+  if (!validId(request) || !validId(account) || (after !== null && !validId(after))) {
+    return apiError(400, "invalid_exam_filter", requestId);
+  }
+  // These sections page by unique ID, not the timestamp used on ordinary wire lists.
+  const pageParams = new URLSearchParams(q);
+  pageParams.delete("after");
+  const { limit, errors } = parsePageParams(pageParams);
+  if (errors.length) return validationError(requestId, errors);
+  const { data, error } = await db.schema("core").rpc("exam_wire_records", {
+    p_reader: ctx.tokenId, p_instance: ctx.instanceId, p_partner: ctx.ownerPartnerId,
+    p_request: request, p_account: account, p_section: section, p_after: after, p_limit: limit,
+  });
+  if (error) return internalErrorResponse(requestId, error);
+  if (data === null) return notFoundResponse(requestId, "exam_request", request);
+  const { page, has_more, next_after } = paginate(data as Record<string, unknown>[], limit, "id");
+  return jsonResponse(pageEnvelope(page, { limit, has_more, next_after }), 200, requestId, privateHeaders);
 }

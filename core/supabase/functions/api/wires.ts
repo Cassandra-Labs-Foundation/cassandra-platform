@@ -31,6 +31,7 @@ import {
 import { callbackRequired, screenBusinessWire } from "./wire_callback.ts";
 import { DUAL_CONTROL_STATUSES, openApproval, wireDualControl } from "./eps.ts";
 import { provenanceFor } from "./bsa.ts";
+import { examWirePage } from "./exam_requests.ts";
 import { startRetentionFor } from "./retention.ts";
 import { type PartnerContext } from "./auth.ts";
 import { MONEY_MOVEMENT } from "./gate_rules.gen.ts";
@@ -1149,6 +1150,7 @@ export async function getWireTransfers(
   ctx: PartnerContext,
 ): Promise<Response> {
   const q = new URL(req.url).searchParams;
+  if (q.has("request_ref")) return examWirePage("wire", q, db, requestId, ctx);
   const { limit, after, errors } = parsePageParams(q);
 
   const status = q.get("status");

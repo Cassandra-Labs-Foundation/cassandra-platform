@@ -166,7 +166,12 @@ import {
   postPospayDecision,
   postPospayException,
 } from "./eps_controls.ts";
-import { getExamRequest, getExamRequests, postExamRequest } from "./exam_requests.ts";
+import {
+  getExamRequest,
+  getExamRequests,
+  getExamWireAlerts,
+  postExamRequest,
+} from "./exam_requests.ts";
 import {
   getObligations,
   postCalendarSweep,
@@ -596,6 +601,14 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await post314aResponse(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/bsa\/alerts\/?$/,
+    endpoint: "GET /bsa/alerts", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getExamWireAlerts(req, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/bsa\/alerts\/([^\/]+)\/triage\/?$/,

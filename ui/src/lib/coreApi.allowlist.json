@@ -18,6 +18,10 @@
       "pattern": "^ach\\-transfers/[A-Za-z0-9_:-]+$"
     },
     {
+      "path": "/bsa/alerts",
+      "pattern": "^bsa/alerts$"
+    },
+    {
       "path": "/bsa/edd",
       "pattern": "^bsa/edd$"
     },
@@ -135,6 +139,7 @@
     "last_seen",
     "limit",
     "provenance",
+    "request_ref",
     "src",
     "status",
     "subject_ref",

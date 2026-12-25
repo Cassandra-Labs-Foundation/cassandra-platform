@@ -3,7 +3,7 @@
     "spec_title": "Cassandra Banking Core API",
     "spec_version": "3.2.0",
     "parser_version": "0.2.0",
-    "parsed_at": "2026-12-25T14:39:49.550824Z",
+    "parsed_at": "2026-12-25T14:59:39.037707Z",
     "note": "Specific domain codes (e.g. sar.filed, vendor_review) live as `subject` values in vocab-migration.json, not as distinct vocabulary elements.",
     "sources": [
       "core-api.yaml",
@@ -15,7 +15,7 @@
     "fields": 2750,
     "computed_fields": 0,
     "events": 1490,
-    "endpoints": 401,
+    "endpoints": 402,
     "state_machines": 25,
     "plugins": 0,
     "task_types": 54,
@@ -59104,6 +59104,15 @@
       "method": "POST",
       "path": "/bsa/314a/{id}/respond",
       "summary": "post_3_1_4a_response",
+      "control_refs": [],
+      "audit_events": [],
+      "request_schema": null,
+      "response_schema": null
+    },
+    {
+      "method": "GET",
+      "path": "/bsa/alerts",
+      "summary": "list_exam_wire_alerts",
       "control_refs": [],
       "audit_events": [],
       "request_schema": null,

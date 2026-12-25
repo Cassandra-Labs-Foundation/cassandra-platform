@@ -303,6 +303,17 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "GET /bsa/alerts",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /bsa/alerts/{id}/triage",
    "audience": "internal",
    "actors": null,

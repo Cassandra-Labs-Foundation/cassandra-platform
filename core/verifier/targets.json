@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 799,
+    "total": 800,
     "inputs": {
       "core_api_resources": 76,
-      "endpoints": 401,
+      "endpoints": 402,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -121,6 +121,22 @@
         "method": "GET",
         "path": "/ach-transfers/{id}",
         "operation": "get_ach_transfer"
+      }
+    },
+    {
+      "target_id": "contract:GET:/bsa/alerts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /bsa/alerts",
+      "payload": {
+        "method": "GET",
+        "path": "/bsa/alerts",
+        "operation": "list_exam_wire_alerts"
       }
     },
     {

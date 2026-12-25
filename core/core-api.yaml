@@ -1352,6 +1352,67 @@ paths:
       x-audience: internal
       x-handler: bsa_program.post314aResponse
       x-tier: write
+  /bsa/alerts:
+    get:
+      operationId: list_exam_wire_alerts
+      x-operation-id: list_exam_wire_alerts
+      summary: Reconcile a requested account's outgoing wires with their alerts
+      description: Only bank BSA officers and TFE compliance investigators can inspect this pending request. The account must
+        belong to the requested business on this instance. Each alert is linked through its creation event to an outgoing
+        order. All three records must fall within the filing window. The result shows current status. No release or export.
+        Pages use ascending alert IDs.
+      x-handler: exam_requests.getExamWireAlerts
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Compliance
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      - name: request_ref
+        in: query
+        required: true
+        description: Pending exam request ID.
+        schema:
+          type: string
+      - name: subject_ref
+        in: query
+        required: true
+        description: Originating account ID within the requested business.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A page of linked alerts. No investigation notes or case details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        wire_id:
+                          type: string
+                        alert_type:
+                          type: string
+                        status:
+                          type: string
+                        created_at:
+                          type: string
+                          format: date-time
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '404':
+          description: The request and account are unavailable together.
   /bsa/alerts/{id}/triage:
     post:
       summary: BSA-06's first decision point. `resolved` closes the alert; `escalated` opens
@@ -16407,7 +16468,10 @@ paths:
         remains true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing
         contact receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared
         demo credential receives a null limit_exception for every wire with a filed invoice, whether or not the analyst cited
-        it.
+        it. With request_ref, only the bank BSA officer and TFE compliance investigator can read a pending exam request. The
+        account must belong to the requested business on this instance. Only orders created within the filing window are included,
+        with id, account_id, amount_cents, current status and created_at. These pages use ascending wire IDs. Status and dual
+        control filters are unavailable for this review.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -16457,6 +16521,12 @@ paths:
       parameters:
       - $ref: '#/components/parameters/Limit'
       - $ref: '#/components/parameters/After'
+      - name: request_ref
+        in: query
+        required: false
+        description: Scope to a pending exam request. Requires account_id. Use the last returned ID for after.
+        schema:
+          type: string
       - name: account_id
         in: query
         required: false
