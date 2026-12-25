@@ -1,5 +1,21 @@
 # TFE sponsor-bank scenarios: end-to-end evals
 
+## Where it stands (2026-12-26)
+
+The goal is not finished. One run on the demo's v165 gave **50 of 106 core checks and 26 of 52 staff checks**, with no wrong answer. Every open check needs something from outside the code, or a decision from Lorenzo.
+
+| Scenario | Core | Staff | What the rest needs |
+|---|---|---|---|
+| Cedar Health | 22/22 | 12/12 | Nothing, but its identity results are simulated |
+| Bright Labs | 14/50 | 9/28 | A real identity result for the business and its people. Its wires also need a real recorded call to Maple Parts, its cash view a decision on Q10, and its savings a way to record signed savings terms |
+| Summit Bio | 9/15 | 3/4 | A real identity result (1 core), a real recorded call to Delta Research (4 core, 1 staff; the statement also needs the bank's rate), an independent network report (1 core) |
+| Harbor Analytics | 5/19 | 2/8 | A real identity result for the business. The full export also needs Win's history (off, by decision) and older activity |
+
+- The staff half ran against a local build of the console signed in to the demo. The hosted console was not tested (HTTP 402).
+- Not run live: the undo of a Summit payment already under way, the console's buttons for failed and interrupted wires, and anything against real Persona.
+- Nothing after 6ead2e8 is pushed. The branch waits for Lorenzo's decision on the release.
+- [Every open check with its reason](COVERAGE.md). The sections below are history unless they say otherwise.
+
 These four files turn the TFE scenarios for RiverBank into end-to-end tests against the deployed core, and `console_walk.cjs` walks the same steps as staff in the banking console. The point is to find gaps in the core and the console; open decisions do not block that. They use the same harness as `core/verifier/flows/`: real tokens minted per run, real API calls, and evidence read back from the database. Identity checks still use the demo provider simulations described below.
 
 They are **evals, not regression tests**. Each step is one numbered step of a written scenario, split into **checks**, one per thing the step asks for. Each check ends as pass, gap (it failed and names a ledger entry below), blocked (a result it needed was not produced) or error (something that should work broke, or the test is wrong). They live outside `flows/` so a known gap never turns the regression suite (`scripts/flow.sh`) or the request/response shape gates red.

@@ -579,3 +579,7 @@ The provisional opening, sharing and wire records are in b/walks/bright-*/. The 
 
 - Deployed f1570b5 as v165 with migrations 20261226050000, 20261226050010 and 20261226060000, and blnk-reconcile 28. All 69 API files and 24 reconcile files match. No safe mode or freeze. 19 gates and 538 SQL checks passed on the merged code.
 - Live: with no Persona settings, a Persona check is refused with 503, no form link is given, and no verification or sanctions screen is saved.
+- Live on v165: Summit payments (core and staff), the waiting half of the Summit undo walk, the cash view refusals, and the full ACH, onboarding, wires, cards and transfers flows passed. The other half of the undo walk stops, as designed, for want of a real call to Delta Research.
+- One fresh run of all four scenarios on v165: core 50 of 106 (Cedar 22, Bright 14, Summit 9, Harbor 5), staff 26 of 52 (12, 9, 3, 2). 55 core checks blocked, one gap (Win), no errors and no stand-ins except Cedar's simulated identity results. The three staff "gaps" at Bright all wait on identity. Staff ran on a local build of the console. Summit rose from 7 to 9 core and 2 to 3 staff.
+- `scripts/scenario_coverage.py` stopped on assumptions with no question number. Fixed, and the reports are rebuilt from this run.
+- No open check can be closed by more building alone. The list for Lorenzo goes on a private Notion page, not on the RiverBank card, because TFE reads that card.

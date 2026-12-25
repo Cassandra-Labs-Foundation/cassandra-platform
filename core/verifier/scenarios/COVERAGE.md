@@ -10,66 +10,66 @@ A check marked *stand-in* passed only because the test substituted something the
 
 | Scenario | Run at (UTC) | Checks | pass | of which stand-in | gap | blocked | error | Steps fully passing |
 |---|---|---|---|---|---|---|---|---|
-| s1: Bright Labs opens an account, takes its round and pays a new vendor | 2026-12-21 03:29 | 50 | 32 | 4 | 18 | 0 | 0 | 13/24 |
-| s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens | 2026-12-21 03:30 | 22 | 17 | 0 | 5 | 0 | 0 | 5/9 |
-| s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it | 2026-12-21 03:31 | 15 | 5 | 2 | 10 | 0 | 0 | 1/9 |
-| s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE | 2026-12-21 03:32 | 19 | 9 | 0 | 10 | 0 | 0 | 1/6 |
-| **all** | | **106** | **63** | **6** | **43** | **0** | **0** | |
+| s1: Bright Labs opens an account, takes its round and pays a new vendor | 2026-12-25 23:33 | 50 | 14 | 0 | 0 | 36 | 0 | 5/24 |
+| s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens | 2026-12-25 23:32 | 22 | 22 | 0 | 0 | 0 | 0 | 9/9 |
+| s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it | 2026-12-25 23:34 | 15 | 9 | 0 | 0 | 6 | 0 | 5/9 |
+| s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE | 2026-12-25 23:32 | 19 | 5 | 0 | 1 | 13 | 0 | 0/6 |
+| **all** | | **106** | **50** | **0** | **1** | **55** | **0** | |
 
 ## s1: Bright Labs opens an account, takes its round and pays a new vendor
 
 | Step | Check | Result | Gap | Note |
 |---|---|---|---|---|
 | 1 | a money services business is refused at entry | pass | G12 |  |
-| 2 | KYB verification is recorded against Bright Labs | pass |  |  |
-| 2 | the OFAC result is kept | pass |  |  |
-| 2 | the time of the check is kept | pass |  |  |
-| 2b | the formation document is stored against Bright Labs | gap | G7 |  |
+| 2 | KYB verification is recorded against Bright Labs | blocked |  | Bright Labs needs a real, saved provider result and sanctions screen: no identity provider is connected, by decision (Lorenzo, 2026-12-25) |
+| 2 | the OFAC result is kept | blocked |  | Bright Labs needs a real, saved provider result and sanctions screen: no identity provider is connected, by decision (Lorenzo, 2026-12-25) |
+| 2 | the time of the check is kept | blocked |  | Bright Labs needs a real, saved provider result and sanctions screen: no identity provider is connected, by decision (Lorenzo, 2026-12-25) |
+| 2b | the formation document is stored against Bright Labs | pass | G7 |  |
 | 3 | both owners are recorded with their shares | pass |  |  |
-| 3 | each owner is verified and screened clear | pass |  |  |
-| 3b | a control person can be recorded on the business | gap | G4 |  |
-| 4 | Ana is given the administrator role | gap | G4 |  |
-| 4 | Ben is given the approver role | gap | G4 |  |
-| 4 | Kate is given the viewer role | gap | G4 |  |
-| 4 | the board resolution behind the roles is stored | gap | G7 |  |
-| 5 | the permission is created with its scope | pass |  |  |
-| 5 | the consent is recorded with its time | pass |  |  |
-| 5 | the consent names the person who gave it (Ana) | gap | G11 |  |
+| 3 | each owner is verified and screened clear | blocked |  | Ana needs a real, saved provider result and sanctions screen: no identity provider is connected, by decision (Lorenzo, 2026-12-25) |
+| 3b | a control person can be recorded on the business | pass | G4 |  |
+| 4 | Ana is given the administrator role | pass | G4 |  |
+| 4 | Ben is given the approver role | pass | G4 |  |
+| 4 | Kate is given the viewer role | blocked | G4 | Kate needs a real, saved provider result and sanctions screen: no identity provider is connected, by decision (Lorenzo, 2026-12-25) |
+| 4 | the board resolution behind the roles is stored | pass | G7 |  |
+| 5 | the permission is created with its scope | blocked |  | no authenticated Kate session |
+| 5 | the consent is recorded with its time | blocked |  | needs consent, which an earlier step did not produce |
+| 5 | the consent names the person who gave it (Ana) | blocked | G11 | needs consent, which an earlier step did not produce |
 | 6 | the CDD profile records the LOW rating | pass |  |  |
 | 6 | expected activity is stored | pass | G10 |  |
 | 6 | the reasons for the rating are stored | pass | G10 |  |
 | 7 | the e-sign consent is kept with its time | pass |  |  |
 | 7 | the agreement's delivery is kept with its time | pass | G15 |  |
-| 8 | the application is accepted | pass |  | *stand-in:* the $750,000 round is deposited at opening (G8) |
-| 8 | the account is not open until the bank approves | gap | G3 |  |
-| 8 | the TFE analyst cannot open it | gap | G3 |  |
-| 9 | the bank's approval is on the record | gap | G3 |  |
-| 9 | the account is open | pass |  |  |
-| 10 | an inbound wire from Oak Ventures LP is received and credited | gap | G8 |  |
-| 10 | an inbound wire from Pine Angels LLC is received and credited | gap | G8 |  |
-| 10 | the senders are screened and compared with expected activity | gap | G8 |  |
-| 11 | it goes straight to the second approver (Bright Labs' own limit covers it) | gap | G1 |  |
-| 11 | held wire released through the limit exception | pass |  | *stand-in:* the fixed $25,000 limit held it (G1); released so steps 11c-12 can measure dual control |
-| 11 | a second approver is required | pass |  |  |
-| 11b | a beneficiary callback is recorded | gap | G9 |  |
-| 11c | self-approval is refused | pass |  |  |
-| 12 | a second person approves and the preparer sends | pass |  | *stand-in:* a TFE analyst token plays Ben (G4) |
-| 13 | the wire is held for review, not refused | pass |  |  |
-| 13 | the hold is recorded for Ana's notice | pass |  |  |
-| 13b | approve-and-send is refused while it is held | pass |  |  |
-| 14-15 | the analyst's recommendation is recorded | pass |  |  |
-| 14-15 | the analyst cannot decide their own recommendation | pass |  |  |
-| 14-15 | the bank approves; approver, limit and reason are kept | pass |  |  |
-| 14-15 | the wire returns to the client's two-approver path | pass |  |  |
-| 15b | a second person approves and the preparer sends | pass |  | *stand-in:* a TFE analyst token plays Ben (G4) |
-| 17 | the cash view inside the permission works | pass |  |  |
-| 17 | the viewer cannot start a payment | pass |  |  |
-| 17 | the viewer cannot read outside the cash view | pass |  |  |
-| 17b | views through a permission are logged | gap | G11 |  |
-| 5b | a fresh permission works before it is removed | pass |  |  |
-| 5b | the client can revoke the permission | gap | G11 |  |
-| 5b | access ends with the permission | gap | G11 |  |
-| end | balances and wires add up | pass |  |  |
+| 8 | the application is accepted | pass | G3 |  |
+| 8 | the account is not open until the bank approves | blocked | G3 | no authenticated Kate session |
+| 8 | the TFE analyst cannot open it | pass | G3 |  |
+| 9 | the bank's approval is on the record | blocked | G3 | needs all three client roles on file with their own logins. Kate's waits for a real result on her: no identity provider is connected, by decision (Lorenzo, 2026 |
+| 9 | the account is open | blocked |  | needs bank approval, which an earlier step did not produce |
+| 10 | an inbound wire from Oak Ventures LP is received and credited | blocked | G8 | needs open account, which an earlier step did not produce |
+| 10 | an inbound wire from Pine Angels LLC is received and credited | blocked | G8 | needs open account, which an earlier step did not produce |
+| 10 | the senders are screened and compared with expected activity | blocked | G8 | needs both receipts, which an earlier step did not produce |
+| 11 | it goes straight to the second approver (Bright Labs' own limit covers it) | blocked | G1 | needs open account, which an earlier step did not produce |
+| 11 | no hold or exception was needed to release the $38,000 wire | blocked | G1 | needs prepared wire, which an earlier step did not produce |
+| 11 | a second approver is required | blocked |  | needs prepared wire, which an earlier step did not produce |
+| 11b | a beneficiary callback is recorded | blocked | G9 | needs need $38,000 wire, which an earlier step did not produce |
+| 11c | self-approval is refused | blocked |  | needs prepared wire, which an earlier step did not produce |
+| 12 | a second person approves and the preparer sends | blocked |  | wire was not prepared |
+| 13 | the wire is held for review, not refused | blocked |  | needs open account, which an earlier step did not produce |
+| 13 | the hold is recorded for Ana's notice | blocked |  | needs prepared wire, which an earlier step did not produce |
+| 13b | approve-and-send is refused while it is held | blocked |  | needs need $120,000 wire, which an earlier step did not produce |
+| 14-15 | the analyst's recommendation is recorded | blocked |  | needs need $120,000 wire, which an earlier step did not produce |
+| 14-15 | the analyst cannot decide their own recommendation | blocked |  | needs prepared wire, which an earlier step did not produce |
+| 14-15 | the bank approves; approver, limit and reason are kept | blocked |  | needs prepared wire, which an earlier step did not produce |
+| 14-15 | the wire returns to the client's two-approver path | blocked |  | needs prepared wire, which an earlier step did not produce |
+| 15b | a second person approves and the preparer sends | blocked |  | needs bank exception required, which an earlier step did not produce |
+| 17 | the cash view inside the permission works | blocked |  | no authenticated Kate session |
+| 17 | the viewer cannot start a payment | blocked |  | no authenticated Kate session |
+| 17 | the viewer cannot read outside the cash view | blocked |  | no authenticated Kate session |
+| 17b | views through a permission are logged | blocked | G11 | no permission |
+| 5b | a fresh permission works before it is removed | blocked |  | needs permission, which an earlier step did not produce |
+| 5b | the client can revoke the permission | blocked | G11 | needs permission, which an earlier step did not produce |
+| 5b | access ends with the permission | blocked | G11 | needs need a live permission revoked by Ana, which an earlier step did not produce |
+| end | balances and wires add up | blocked |  | needs need both approved outgoing wires, which an earlier step did not produce |
 
 ## s2: Cedar Health's layered ownership is traced to its beneficial owners before the account opens
 
@@ -82,65 +82,65 @@ A check marked *stand-in* passed only because the test substituted something the
 | 2 | the trust's indirect share (27%) is computed | pass | G5 |  |
 | 2 | Ridge's indirect share (18%) is computed | pass | G5 |  |
 | 3 | John is verified and screened | pass |  |  |
-| 3 | John is recorded as trustee of the trust | gap | G4 |  |
+| 3 | John is recorded as trustee of the trust | pass | G4 |  |
 | 4 | Ridge is verified and Sam recorded as its owner | pass |  |  |
 | 4 | Sam's direct and indirect shares are added (28%) | pass | G5 |  |
 | 5 | the reason the trace stops at Lake Fund is recorded | pass | G5 |  |
 | 6 | the direct holdings add to 100% | pass |  |  |
-| 6 | each ownership line links to a supporting document | gap | G7 |  |
-| 6 | Maria's certification is stored with who and when | gap | G7 |  |
+| 6 | each ownership line links to a supporting document | pass | G7 |  |
+| 6 | Maria's certification is stored with who and when | pass | G7 |  |
 | 7 | EDD opens under a layered-ownership category | pass | G6 |  |
 | 7 | the analyst cannot approve the EDD file | pass |  |  |
 | 8 | the BSA officer approves the EDD file | pass |  |  |
 | 8 | the risk rating is recorded | pass |  |  |
 | 8 | the reasons for the rating are recorded | pass | G10 |  |
-| 8 | the account waits for the bank's approval before it opens | gap | G3 |  |
+| 8 | only the bank can release Cedar's pending application, with a recorded decision for that account | pass | G3 |  |
 | end | three beneficial owners at 25% or more are derivable | pass | G5 |  |
-| end | a control person is on record | gap | G4 |  |
+| end | a control person is on record | pass | G4 |  |
 
 ## s3: Summit Bio sweeps above $240,000 across 24 program banks and pays from it
 
 | Step | Check | Result | Gap | Note |
 |---|---|---|---|---|
-| 0 | Summit Bio is verified and its account opened | pass |  |  |
-| 1 | enrolment without the signed disclosure is refused | gap | G13 |  |
-| 1 | enrolment with the signed disclosure is accepted | gap | G13 |  |
-| 2 | a program bank can be excluded for this client | gap | G13 |  |
-| 3 | the end-of-day sweep places $240,000 at each of 24 banks, none at Bank 7 | gap | G13 |  |
-| 4 | the account read shows the sweep balance by bank | gap | G13 |  |
-| 5 | a sweep reconciliation runs and opens owned exceptions | gap | G13 |  |
-| 6 | the wire is accepted and waits, not refused | pass |  |  |
-| 6 | it goes straight to the second approver (Summit Bio's own limit covers it) | gap | G1 |  |
-| 6 | the sweep balance counts as available for it | gap | G13 |  |
-| 7 | held wire released through the limit exception | pass |  | *stand-in:* the fixed $25,000 limit held it (G1); released so the approval can be measured |
-| 7 | a second person approves and the preparer sends | pass |  | *stand-in:* a TFE analyst token plays Lily (G4) |
-| 7 | $240,000 returns from each of five program banks | gap | G13 |  |
-| 8 | the monthly statement is produced | pass |  |  |
-| 8 | the statement shows interest per program bank | gap | G13 |  |
+| 0 | Summit Bio is verified, bank-approved, funded once for $6M and accessible to both sweep users | blocked |  | Summit, before the bank's approval, needs a real, saved provider result and sanctions screen: no identity provider is connected, by decision (Lorenzo, 2026-12-2 |
+| 1 | enrolment without the signed disclosure is refused | pass | G13 |  |
+| 1 | enrolment with Dan's signed disclosure and $240,000 reserve is persisted | pass | G13 |  |
+| 2 | the exclusion remains on this enrollment | pass | G13 |  |
+| 3 | bank-only posting to 24 different eligible banks at $240,000 each | pass | G13 |  |
+| 4 | Dan reads $240,000 operating, $5,760,000 swept and all 24 positions | pass | G13 |  |
+| 5 | compare core, network and TFE and assign each discrepancy | blocked | G13 | No independent network report, TFE source and owned-difference evidence for this posted run |
+| 6 | screened Delta wire waits for a second person | pass |  |  |
+| 6 | Summit's own limit routes the request directly to Lily | pass | G1 |  |
+| 6 | the $1.2M reservation actually draws on this sweep | pass | G13 |  |
+| 7 | no limit hold or release override in the submitted wire history | pass |  |  |
+| 7 | Lily independently approves before release and Delta receives $1.2M | blocked |  | no real call to Delta Research: a person must verify its number, call it, file both with operations before the run, then set SUMMIT_CALLBACK_REFERENCE. Each run |
+| 7 | five linked $240,000 returns leave $4.8M and 19 eligible positions | blocked | G13 | needs Lily's approval and Delta settlement, which an earlier step did not produce |
+| 8 | month-end statement comes from the actual closed period | blocked |  | needs step 7, which did not pass |
+| 8 | per-bank interest and principal agree with the approved rate and credited ledger | blocked | G13 | needs issued statement for this period, which an earlier step did not produce |
 
 ## s4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE
 
 | Step | Check | Result | Gap | Note |
 |---|---|---|---|---|
-| 0 | Harbor is verified and its account opened | pass |  |  |
-| 0 | a $12,000 wire is prepared and raises the large-movement alert | pass |  |  |
-| 1 | the request is recorded with who asked, for what and the window | gap | G14 |  |
-| 1 | a record export can be logged with purpose and requester (today's nearest route) | pass |  |  |
+| 0 | Harbor is verified and its account opened | blocked |  | Harbor needs a real, saved provider result and sanctions screen: no identity provider is connected, by decision (Lorenzo, 2026-12-25) |
+| 0 | a $12,000 wire is prepared and raises the large-movement alert | blocked |  | needs approved Harbor checking, which an earlier step did not produce |
+| 1 | the request is recorded with who asked, for what and the window | pass | G14 |  |
+| 1 | a record export can be logged with purpose and requester (today's nearest route) | blocked | G14 | requires reviewed, released, retrievable export. The core holds this file back: missing client_file, account_decisions, ai_conversations, alerts, identity, olde |
 | 2 | client file: the entity record | pass |  |  |
-| 2 | client file: the identity checks run on it | pass |  |  |
-| 2 | the account itself | pass |  |  |
-| 2 | account decisions: who approved opening it, and why | gap | G3 |  |
-| 2 | payments: one payment read by id | pass |  |  |
-| 2 | payments: every payment of this client listed | pass | G16 |  |
-| 2 | alerts: the client's alerts read by the bank seat | gap | G16 |  |
-| 2 | referrals: the client's referrals read by the bank seat | gap | G16 |  |
-| 2 | support contacts: the client's support history read by the bank seat | gap | G16 |  |
+| 2 | client file: the identity checks run on it | blocked |  | needs a real provider result for Harbor: no identity provider is connected, by decision (Lorenzo, 2026-12-25), which an earlier step did not produce |
+| 2 | the account itself | blocked |  | needs Harbor account, which an earlier step did not produce |
+| 2 | account decisions: who approved opening it, and why | blocked | G3 | needs Harbor account, which an earlier step did not produce |
+| 2 | payments: one payment read by id | blocked |  | needs Harbor wire, which an earlier step did not produce |
+| 2 | payments: every payment of this client listed | blocked | G16 | needs Harbor wire, which an earlier step did not produce |
+| 2 | alerts: the client's alerts read by the bank seat | blocked | G16 | needs Harbor alert, which an earlier step did not produce |
+| 2 | referrals: the client's referrals read by the bank seat | pass | G16 |  |
+| 2 | support contacts: the client's support history read by the bank seat | pass | G16 |  |
 | 2 | Win logs: the client's AI conversations | gap | G14 |  |
-| 2 | one bundled export with every section | gap | G14 |  |
-| 3 | the export log names purpose and requester | pass |  |  |
-| 3 | the bank's request is on TFE's exam request log | gap | G14 |  |
-| 4 | a release step with a completeness check | gap | G14 |  |
-| 5 | requested and fulfilled times are shown | gap | G14 |  |
+| 2 | one bundled export with every section | blocked | G14 | needs request and complete Harbor fixture, which an earlier step did not produce |
+| 3 | the export log names purpose and requester | blocked | G14 | requires reviewed, released, retrievable export. The core holds this file back: missing client_file, account_decisions, ai_conversations, alerts, identity, olde |
+| 3 | the bank's request is on TFE's exam request log | pass | G14 |  |
+| 4 | a release step with a completeness check | blocked | G14 | needs request and complete Harbor fixture, which an earlier step did not produce |
+| 5 | requested and fulfilled times are shown | blocked | G14 | requires reviewed, released, retrievable export. The core holds this file back: missing client_file, account_decisions, ai_conversations, alerts, identity, olde |
 
 ## By gap
 
@@ -148,41 +148,32 @@ Route kinds: *live* = in `paths:` (built; the behaviour is missing), *proposed* 
 
 | Gap | Checks it stops | Scenarios | Routes called (kind, status) |
 |---|---|---|---|
-| G1 | 2 | s1, s3 | (no call failed: behaviour) |
-| G3 | 5 | s1, s2, s4 | `POST /accounts/{id}/transition` (live, 409) |
-| G4 | 6 | s1, s2 | `GET /entities/{id}/roles` (proposed, 404); `POST /entities/{id}/roles` (proposed, 404) |
-| G7 | 4 | s1, s2 | `GET /documents` (proposed, 404); `POST /documents` (proposed, 404) |
-| G8 | 3 | s1 | `POST /sandbox/simulate/wire/receive` (proposed, 501) |
-| G9 | 1 | s1 | (no call failed: behaviour) |
-| G11 | 4 | s1 | `POST /privacy/connections/{id}/revoke` (not in spec, 404) |
-| G13 | 9 | s3 | `POST /sweep/enrollments` (not in spec, 404); `POST /sweep/enrollments/{id}/exclusions` (not in spec, 404); `POST /sweep/reconciliations` (not in spec, 404); `POST /sweep/runs` (not in spec, 404) |
-| G14 | 6 | s4 | `GET /ai/conversations` (not in spec, 404); `GET /exam-requests/{id}` (not in spec, 404); `POST /exam-requests` (not in spec, 404); `POST /exam-requests/{id}/release` (not in spec, 404) |
-| G16 | 3 | s4 | `GET /bsa/alerts` (not in spec, 404); `GET /referrals` (not in spec, 404); `GET /support/contacts` (not in spec, 404) |
+| G14 | 1 | s4 | `GET /ai/conversations` (not in spec, 404) |
 
 ## By framework control
 
 | Control | pass | gap | blocked | error |
 |---|---|---|---|---|
-| (fixture) | 3 | 0 | 0 | 0 |
-| AI-5 | 3 | 5 | 0 | 0 |
+| (fixture) | 0 | 0 | 3 | 0 |
+| AI-5 | 2 | 1 | 5 | 0 |
 | CDD-1 | 3 | 0 | 0 | 0 |
-| CDD-2 | 5 | 1 | 0 | 0 |
-| MKT-2 | 0 | 2 | 0 | 0 |
-| MKT-3 | 1 | 5 | 0 | 0 |
+| CDD-2 | 6 | 0 | 0 | 0 |
+| MKT-2 | 2 | 0 | 0 | 0 |
+| MKT-3 | 4 | 0 | 2 | 0 |
 | ONB-1 | 1 | 0 | 0 | 0 |
-| ONB-2 | 9 | 1 | 0 | 0 |
-| ONB-3 | 14 | 5 | 0 | 0 |
-| ONB-4 | 6 | 1 | 0 | 0 |
-| ONB-5 | 6 | 1 | 0 | 0 |
-| ONB-6 | 5 | 4 | 0 | 0 |
-| ONB-7 | 0 | 3 | 0 | 0 |
-| ONB-8 | 0 | 4 | 0 | 0 |
-| ONB-9 | 7 | 5 | 0 | 0 |
-| PAY-1 | 0 | 4 | 0 | 0 |
-| PAY-2 | 9 | 5 | 0 | 0 |
-| PAY-3 | 11 | 3 | 0 | 0 |
-| PAY-4 | 0 | 3 | 0 | 0 |
-| REC-2 | 0 | 2 | 0 | 0 |
-| REC-3 | 0 | 1 | 0 | 0 |
-| SEC-8 | 6 | 4 | 0 | 0 |
-| TST-6 | 5 | 8 | 0 | 0 |
+| ONB-2 | 7 | 0 | 3 | 0 |
+| ONB-3 | 18 | 0 | 1 | 0 |
+| ONB-4 | 3 | 0 | 4 | 0 |
+| ONB-5 | 7 | 0 | 0 | 0 |
+| ONB-6 | 6 | 0 | 3 | 0 |
+| ONB-7 | 0 | 0 | 3 | 0 |
+| ONB-8 | 3 | 0 | 1 | 0 |
+| ONB-9 | 5 | 0 | 7 | 0 |
+| PAY-1 | 3 | 0 | 1 | 0 |
+| PAY-2 | 4 | 0 | 10 | 0 |
+| PAY-3 | 3 | 0 | 11 | 0 |
+| PAY-4 | 0 | 0 | 3 | 0 |
+| REC-2 | 1 | 0 | 1 | 0 |
+| REC-3 | 0 | 0 | 1 | 0 |
+| SEC-8 | 0 | 0 | 10 | 0 |
+| TST-6 | 4 | 0 | 9 | 0 |

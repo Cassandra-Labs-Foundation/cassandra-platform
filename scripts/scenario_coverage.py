@@ -398,7 +398,8 @@ def checklist(runs: list[dict], console: dict | None, items: dict[str, dict]) ->
                 else:
                     w(f"- [ ] {verb}: {c['label']} — *{c.get('item') or 'gap'}: {c['finding']}*")
             for a in dict.fromkeys(assumed):
-                w(f"- *Assumed ({a.split(':', 1)[0]}):* {a.split(':', 1)[1].strip()}")
+                label, sep, text = a.partition(":")
+                w(f"- *Assumed ({label}):* {text.strip()}" if sep else f"- *Assumed:* {a}")
         w("")
     w("## The gaps")
     w("")
