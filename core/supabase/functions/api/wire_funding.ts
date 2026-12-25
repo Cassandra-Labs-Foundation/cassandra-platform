@@ -24,7 +24,7 @@ import { GATE_RULE_SET, WIRE_FUNDING as G } from "./gate_rules.gen.ts";
 import { availableCents } from "./inbound.ts";
 import type { PartnerContext } from "./auth.ts";
 import { serviceUnavailableResponse } from "./lib.ts";
-import { closeWire, RELEASE_COLS, releaseOutcome } from "./wire_release.ts";
+import { type Closer, closerOf, closeWire, RELEASE_COLS, releaseOutcome } from "./wire_release.ts";
 import { appliedPosting, bounded, matchesPosting, refreshOperating } from "./sweep_placements.ts";
 
 interface Decision {
@@ -48,7 +48,11 @@ interface Funding {
   remainder_transaction_id: string | null; operating_ref: string; settlement_ref: string | null; lines: Line[];
 }
 
-const EVENT = { held: { code: "wire_transfer.reservation.held" }, released: { code: "wire_transfer.reservation.released" } };
+const EVENT = {
+  held: { code: "wire_transfer.reservation.held" },
+  // The database adds the second one when a person canceled the wire.
+  released: { code: "wire_transfer.reservation.released", canceled: "wire_transfer.canceled" },
+};
 const FEDWIRE_BALANCE = "@FedWire";
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const account = (f: Funding) => ({ table: "account", id: f.account_id });
@@ -215,7 +219,7 @@ export type Undone = { outcome: "none" | "busy" | "releasing" | "paid" | "undone
  */
 export async function undoWire(
   db: SupabaseClient, config: BlnkConfig, wireId: string,
-  reason: UndoReason, by: { lease?: string; actor?: string; note?: string } = {},
+  reason: UndoReason, by: { lease?: string; closer?: Closer; note?: string } = {},
 ): Promise<Undone> {
   const lease = by.lease ?? crypto.randomUUID();
   const cfg = bounded(config);
@@ -231,8 +235,8 @@ export async function undoWire(
   const begin = (payoutVoid: string | null) =>
     call<{ outcome: Exclude<Undone["outcome"], "paid"> | "undo" | "payout"; status?: string; funding?: Funding }>(
       db, "begin_wire_undo", {
-        p_wire: wireId, p_reason: reason, p_lease: lease, p_actor: by.actor ?? null, p_note: by.note ?? null,
-        p_payout_void: payoutVoid,
+        p_wire: wireId, p_reason: reason, p_lease: lease, p_actor: by.closer?.token ?? null, p_note: by.note ?? null,
+        p_payout_void: payoutVoid, p_closer: by.closer ?? null,
       });
   let begun = await begin(null);
   if (begun.outcome === "payout") {
@@ -246,12 +250,13 @@ export async function undoWire(
   if (begun.outcome !== "undo") return { outcome: begun.outcome, status: begun.status };
   const f = begun.funding!;
   const interrupted = f.undo_reason === "interrupted";
-  if (interrupted && !f.payout_hold_id) {
-    // A hold the release placed without saving it can no longer be paid, but
-    // it would keep the returned money from going back.
+  if (!f.payout_hold_id) {
+    // A hold on the wire's own reference that nobody saved: the release placed
+    // it, or an earlier request took it from operating and its answer was
+    // lost. It can no longer be paid, and it must not outlive the wire.
     const unsaved = await lookupReference(cfg, blnkReference(payout));
     if (unsaved && !await voidPayout(unsaved.transaction_id, f.amount_cents)) {
-      throw new Error(`unsaved payout ${unsaved.transaction_id} was paid`);
+      throw new Error(`unsaved hold ${unsaved.transaction_id} was paid`);
     }
   }
   for (const line of f.lines) {
@@ -453,7 +458,7 @@ export async function releaseDeclinedWire(
 ): Promise<Response | null> {
   try {
     if (await fundingState(db, wireId)) {
-      const undone = await undoWire(db, cfg, wireId, "declined", { actor: ctx.tokenId });
+      const undone = await undoWire(db, cfg, wireId, "declined", { closer: closerOf(ctx) });
       if (undone.outcome === "undone") return null;
       throw new Error(undone.outcome);
     }

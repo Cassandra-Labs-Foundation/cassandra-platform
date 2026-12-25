@@ -1265,6 +1265,8 @@ async function staffPost(path, payload, { timeoutMs } = {}) {
   return body;
 }
 
+/** The bank stops a wire that got stuck, or undoes a release that stopped part way. */
+export const cancelWire = (wire_id, reason) => staffPost("wire-cancel", { wire_id, reason });
 export const recommendOpening = (id, reason) => staffPost("opening-recommendation", { id, reason });
 export const approveOpening = (id, reason) => staffPost("opening-approval", { id, reason });
 export const fetchOpenings = (status) => getAll("account-openings", { status });

@@ -17,6 +17,43 @@
 --   ledger  if a payout hold was already saved, its commit may be on the way.
 --           Then the state only changes once the ledger has voided that hold,
 --           and it refuses to void a hold it has paid.
+--
+-- Who stopped a wire, and why, is saved with that decision, for every wire.
+-- What the bank or operations wrote is for their own staff, so the words of a
+-- partner or client are kept apart and are all their credentials are shown.
+-- Rows closed before this have neither, and then the reason stays hidden.
+alter table "core"."wire_transfer" add column "closer" jsonb;
+alter table "core"."wire_transfer" add column "customer_reason" text;
+alter table "core"."wire_transfer" add constraint wire_closer_named
+  check (closer is null or coalesce(closer->>'party','') in ('bank','operations','partner','client') and closer->>'token' is not null);
+
+-- One event when a person stops a wire, built from the saved decision, so it
+-- is the same whoever finishes it, and however often.
+create function core.record_wire_canceled(p_wire uuid,p_event jsonb)
+returns void language sql volatile security definer set search_path = '' as $$
+  insert into core.event(id,code,resource_type,resource_id,created_at,provenance,payload)
+    select 'evt_'||w.id||'_canceled',p_event->>'code','wire_transfer','wire_transfer:'||w.id,clock_timestamp(),
+      coalesce(p_event->>'provenance','demo'),jsonb_strip_nulls(jsonb_build_object('canceled_by',w.closer->>'token',
+        'canceled_by_person',w.closer->>'person','role',w.closer->>'role','closed_by_party',w.closer->>'party',
+        'reason',w.return_reason,'customer_reason',w.customer_reason))
+    from core.wire_transfer w where w.id=p_wire and w.closer is not null
+  on conflict (id) do nothing
+$$;
+
+-- No money is set aside for a wire somebody has decided to stop.
+create function core.guard_wire_funding_open() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select from core.wire_transfer where id=new.wire_id and closer is not null) then
+    raise exception using errcode='P4009',message='wire_closing'; end if;
+  return new;
+end
+$$;
+create trigger wire_funding_open before insert on core.wire_funding
+  for each row execute function core.guard_wire_funding_open();
+revoke all on function core.record_wire_canceled(uuid,jsonb),core.guard_wire_funding_open() from public,anon,authenticated,service_role;
+grant execute on function core.record_wire_canceled(uuid,jsonb) to service_role;
+
 alter table "core"."wire_funding" drop constraint wire_funding_undo_reason_check;
 alter table "core"."wire_funding" add constraint wire_funding_undo_reason_check
   check ("undo_reason" in ('canceled','declined','expired','refused','abandoned','interrupted'));
@@ -33,7 +70,7 @@ alter table core.wire_funding add constraint wire_funding_refund check (
 -- wire has a payout hold. Void it in the ledger, then ask again with the void.
 drop function core.begin_wire_undo(uuid,text,uuid,text);
 create function core.begin_wire_undo(p_wire uuid,p_reason text,p_lease uuid,p_actor text,
-  p_note text default null,p_payout_void text default null)
+  p_note text default null,p_payout_void text default null,p_closer jsonb default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare f core.wire_funding; w core.wire_transfer;
 begin
@@ -68,9 +105,10 @@ begin
     then raise exception using errcode='P4009',message='invalid_undo'; end if;
     f.undo_reason := p_reason;
   end if;
-  -- The first decision's reason stays, whoever finishes it.
-  if f.state<>'undoing' and btrim(p_note)<>'' then
-    update core.wire_transfer set return_reason=p_note where id=p_wire;
+  -- The first decision and its reason stay, whoever finishes it.
+  if f.state<>'undoing' and w.closer is null then
+    update core.wire_transfer set closer=p_closer,return_reason=coalesce(nullif(btrim(p_note),''),return_reason),
+      customer_reason=case when p_closer->>'party' in ('partner','client') then nullif(btrim(p_note),'') end where id=p_wire;
   end if;
   update core.wire_funding set state='undoing',undo_reason=f.undo_reason,payout_void_id=f.payout_void_id,lease=p_lease,
     lease_until=clock_timestamp()+interval '60 seconds' where wire_id=p_wire returning * into f;
@@ -158,7 +196,9 @@ begin
 end
 $$;
 
--- As before, and the event now says who closed the wire and why.
+-- As before, and the events now say who closed the wire and why. A wire a
+-- person stopped gets its canceled event here, in the same step that closes
+-- it, so an undo finished after a crash has it too.
 create or replace function core.finish_wire_undo(p_wire uuid,p_lease uuid,p_event jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
 declare f core.wire_funding; w core.wire_transfer; due bigint;
@@ -178,10 +218,13 @@ begin
     synced_at=clock_timestamp() where id=p_wire returning * into w;
   perform core.wire_funding_event(p_wire,'reservation_released',p_event,jsonb_build_object('run_id',f.run_id,
     'reason',f.undo_reason,'operating_cents',f.operating_cents,'placed_cents',f.placed_cents,
-    'closed_by',w.closing_by,'note',w.return_reason)
+    'closed_by',w.closing_by,'closed_by_party',w.closer->>'party','note',w.return_reason,'customer_reason',w.customer_reason)
     || case when f.undo_reason='interrupted' then jsonb_build_object('refund_cents',due,'refund_transaction_id',f.refund_transaction_id,
       'remainder_cents',case when f.remainder_transaction_id is null then 0 else f.remainder_cents end,
       'payout_void_id',f.payout_void_id) else '{}' end);
+  if w.status='canceled' and p_event ? 'canceled' then
+    perform core.record_wire_canceled(p_wire,jsonb_build_object('code',p_event->>'canceled'));
+  end if;
   return w.status;
 end
 $$;
@@ -203,8 +246,27 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   from core.wire_funding f where f.wire_id=p_wire
 $$;
 
-revoke all on function core.begin_wire_undo(uuid,text,uuid,text,text,text), core.wire_refund_due(core.wire_funding),
+-- For bank and operations staff: a release that stopped part way, or the undo
+-- of one. `busy_until` is when the request that may still be running must have
+-- ended, `reviewer` whether this credential may undo it, `operating_cents` what
+-- is in operating after an undo and `placed_cents` what stays at the banks.
+create function core.interrupted_release(p_actor text,p_wire uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('undoing',f.state='undoing',
+    'busy_until',(select max(t) from (values (f.lease_until),
+        (case when core.release_pending(w) then w.release_at+interval '1 minute' end)) v(t) where t>clock_timestamp()),
+    'reviewer',core.sweep_actor(p_actor,(select instance_id from core.sweep_mandate where account_id=f.account_id),null),
+    'operating_cents',(select coalesce(sum(r.amount_cents) filter (where r.outcome='returned' or r.program_bank is null),0) from core.wire_reservation r where r.wire_id=f.wire_id),
+    'placed_cents',(select coalesce(sum(r.amount_cents) filter (where r.outcome is distinct from 'returned' and r.program_bank is not null),0)
+      from core.wire_reservation r where r.wire_id=f.wire_id))
+  from core.wire_funding f join core.wire_transfer w on w.id=f.wire_id
+  where f.wire_id=p_wire and (f.state='releasing' or f.state='undoing' and f.undo_reason='interrupted')
+$$;
+
+revoke all on function core.interrupted_release(text,uuid) from public,anon,authenticated;
+grant execute on function core.interrupted_release(text,uuid) to service_role;
+revoke all on function core.begin_wire_undo(uuid,text,uuid,text,text,text,jsonb), core.wire_refund_due(core.wire_funding),
   core.record_wire_refund(uuid,text,text,text,bigint) from public,anon,authenticated;
 revoke all on function core.wire_refund_due(core.wire_funding) from service_role;
-grant execute on function core.begin_wire_undo(uuid,text,uuid,text,text,text),
+grant execute on function core.begin_wire_undo(uuid,text,uuid,text,text,text,jsonb),
   core.record_wire_refund(uuid,text,text,text,bigint) to service_role;

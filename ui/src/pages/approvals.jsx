@@ -150,11 +150,14 @@ function HeldWires() {
   const nextStep = (w) => {
     const ex = w.limit_exception ?? {};
     if (w.status === 'pending_approval') {
-      return { text: 'Bank approved, but the core does not show the money as set aside. If it still says this after five minutes, finish the approval', mine: can('wire.decide'), action: 'Finish' };
+      return { text: 'Bank approved, but the money is not set aside yet. If this lasts more than five minutes, the bank can approve it again, decline it or cancel it', mine: can('wire.decide'), action: 'Decide' };
     }
     if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
+    if (ex.outcome === 'approve') {
+      return { text: 'Bank approved, but setting the money aside did not finish. The bank can approve it again, decline it or cancel it', mine: can('wire.decide'), action: 'Decide' };
+    }
     if (ex.outcome) {
-      return { text: `The bank's ${ex.outcome} is recorded but did not finish`, mine: can('wire.decide'), action: 'Finish' };
+      return { text: "The bank's decline is recorded but did not finish", mine: can('wire.decide'), action: 'Finish' };
     }
     return {
       text: `TFE recommends ${ex.recommendation}; needs the bank's decision`,

@@ -14028,7 +14028,8 @@ paths:
         a wire_prepare session. When operating cannot give the amount above the signed sweep target, whole placements are
         held for the wire, newest first, and operating keeps its target. No money moves before release, and no two requests
         can hold the same money. 503 means the ledger did not confirm. Send the same request again after a minute, or cancel
-        the wire.
+        the wire. If the ledger had taken the hold, the repeat finds it under the wire's own reference and uses it, and never
+        sets money aside twice.
       requestBody:
         x-generated-from: handler
         content:
@@ -14419,7 +14420,11 @@ paths:
         with the reviewer and the reason on record. It works during a freeze and without the business's administrator. It
         is refused with 409 release_in_progress while the release may still be running, with 409 already_released once the
         ledger has paid, and with 503 while the ledger cannot say. A bank reviewer can also cancel a wire whose limit exception
-        was approved but which never got submitted.
+        was approved but which never got submitted, or finish a decline that stopped part way. A wire whose prepare never
+        finished can be canceled by whoever could cancel it once submitted, and a hold the ledger took for it is voided first.
+        closed_by_party says who stopped the wire (bank, operations, partner or client). What the bank or operations wrote
+        in reason is returned only to their own staff, here, in every wire read and in every event. The first decision and
+        its reason stay, whoever finishes it.
       operationId: post_wire_cancel
       requestBody:
         x-generated-from: handler
@@ -14579,8 +14584,12 @@ paths:
         the wire. Approve runs the money movement gate again with `limit_exception` set, so the large-movement alert and the
         funds check still apply, then holds the funds and submits the wire with dual control required, exactly as an under-limit
         wire. Approver, limit and reason are kept as an event. If the money cannot be held, the wire goes back to in_review
-        and stops counting toward the limit. The approval stays on record, and the same reviewer can send it again with the
-        same reason, or the bank can decline, cancel or reject the wire. A decline after an approval is kept as a second event.
+        and stops counting toward the limit. The approval stays on record. Any bank reviewer other than the wire's preparer
+        and recommender can approve it again, and a new approver or reason is kept as a further event. The bank can also
+        decline, cancel or reject the wire, and a decline after an approval is kept as its own event. Once the bank has started
+        to cancel or decline it, an approval is refused with 409 wire_closing.
+        If the ledger took the hold but its answer was lost, approving again finds that hold and uses it. While the ledger
+        cannot say, the answer is 503 and nothing more is set aside.
       operationId: post_wire_limit_exception_decision
       requestBody:
         x-generated-from: handler
@@ -14638,7 +14647,8 @@ paths:
       description: Only the authenticated owner can reject or replay rejection, including when staff act for the owner. Like
         a cancel, the decision is saved before the hold is voided. A wire being released gets 409 release_in_progress, one
         the ledger already paid gets 409 already_released, and one being canceled gets 409 wire_closing. A bank reviewer can
-        also reject a wire whose limit exception was approved but which never got submitted.
+        also reject a wire whose limit exception was approved but which never got submitted. A reason the bank or operations
+        wrote is returned only to their own staff.
       operationId: post_wire_reject
       requestBody:
         x-generated-from: handler
@@ -14681,7 +14691,8 @@ paths:
   /payments/wire/{id}/return:
     post:
       summary: request the return of a completed wire
-      description: Only the authenticated owner can file or replay a claim, including when staff act for the owner.
+      description: Only the authenticated owner can file or replay a claim, including when staff act for the owner. A reason
+        the bank or operations wrote is returned only to their own staff.
       operationId: post_wire_return
       requestBody:
         x-generated-from: handler
@@ -14725,7 +14736,8 @@ paths:
         The wire retains the held amount. A repeat acceptance resumes reconciliation of its reserved credit. A competing rejection
         cannot undo acceptance. Only the demo permits a negative external clearing position for this reversal. Member overdraft
         rules are unchanged. Both decisions and replays require the authenticated owner, including when staff act for the
-        owner. Historical completion evidence must match the exact identifiers, ignoring letter case.
+        owner. Historical completion evidence must match the exact identifiers, ignoring letter case. A reason the bank or
+        operations wrote is returned only to their own staff.
       operationId: post_wire_return_resolve
       requestBody:
         x-generated-from: handler
@@ -18997,6 +19009,8 @@ paths:
         a pending exam request. The account must belong to the requested business on this instance. Only orders created within
         the filing window are included, with id, account_id, amount_cents, current status and created_at. These pages use
         ascending wire IDs. Status and dual control filters are unavailable for this review.
+        return_reason and limit_exception.decision_reason hold what the bank wrote only for dedicated staff, and closed_by_party
+        says who stopped a canceled or rejected wire.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -19103,6 +19117,14 @@ paths:
         prepared and who decided, with role, session and time) and payee_callback (the completed call, its contact and when
         that contact was verified). reservation names the sweep run and program banks whose money is set aside for the wire,
         the same for the client's people and the bank. It is null for a wire paid from operating alone.
+        closed_by_party says who stopped a canceled or rejected wire, null when the core did or it is not known. return_reason
+        and limit_exception.decision_reason hold what the bank wrote only for dedicated staff. For everyone else return_reason
+        is what the partner or client wrote.
+        staff_actions is for dedicated staff and names a wire that stopped part way. situation is approval_unfinished, closing_unfinished
+        or release_interrupted. allowed lists what the core would accept from this credential now, out of approve, decline,
+        cancel and undo. If nobody can act yet, wait says why (running, unknown or paid) and retry_at when to look again.
+        For an interrupted release, to_operating_cents is what an undo leaves in operating, placed_cents what stays at the
+        program banks, and undo_started whether the bank already began one.
       responses:
         '200':
           description: The requested WireTransfer.
@@ -21604,6 +21626,19 @@ components:
           nullable: true
           x-internal: true
           description: When it was decided.
+        closer:
+          type: object
+          nullable: true
+          x-internal: true
+          description: Who stopped the wire, saved with that decision. party is bank, operations, partner or client, token
+            is the session or credential, and person and role are set for a client's session. Null when the core stopped it.
+            Answers show only the party, as closed_by_party.
+        customer_reason:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The part of return_reason that the partner or the client wrote. It is all their credentials are ever
+            shown.
         return_settlement_id:
           type: string
           nullable: true
@@ -21677,6 +21712,8 @@ components:
           description: Evidences control BSA-10.
         blnk_reference:
           type: string
+          description: The ledger reference of the wire's own hold. Saved before the hold is asked for, so a request whose
+            answer was lost can be matched to it.
         blnk_transaction_id:
           type: string
         created_at:
@@ -21693,6 +21730,8 @@ components:
           type: string
         return_reason:
           type: string
+          description: Why the wire was stopped or came back. Bank and operations staff read all of it. Partners and clients
+            read only what a partner or client wrote.
         synced_at:
           type: string
           format: date-time

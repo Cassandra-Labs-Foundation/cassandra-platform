@@ -65,9 +65,10 @@ async function stopped(s: Summit, wire: string, reason: string, back: number, ou
   assertEq(funding.refund_cents ?? 0, back, "what had come back went to operating");
   assert(lines.every((l) => l.settlement_id && dated(l.released_at)), "every source ended");
   assertEq(lines.filter((l) => l.outcome === "returned").reduce((sum, l) => sum + l.amount_cents, 0), back, "returned sources");
-  const [view, order, codes, paid] = await Promise.all([
+  const [view, order, partner, codes, paid] = await Promise.all([
     api("GET", "/accounts/" + s.account + "/sweep", undefined, { key: s.c.bank }),
     api("GET", "/wire-transfers/" + wire, undefined, { key: s.c.bank }),
+    api("GET", "/wire-transfers/" + wire, undefined, { key: s.c.client }),
     eventCodes("wire_transfer:" + wire), rowById("bookkeeping_entry", "bke_" + wire + "_completed"),
   ]);
   assertEq(view.body.total_balance_cents, total, "Summit still owns $6,000,000");
@@ -76,6 +77,9 @@ async function stopped(s: Summit, wire: string, reason: string, back: number, ou
   assert(view.body.reserved_cents === 0 && view.body.available_cents === total, "nothing reserved, all of it available");
   assertEq(order.body.reservation?.status, "released", "the bank reads the sources as released");
   assertEq(order.body.reservation.outcome, outcome, "and why");
+  assertEq(order.body.return_reason, reason, "the bank reads its own reason");
+  assertEq(partner.body.closed_by_party, "bank", "the partner reads that the bank stopped it");
+  assert(!JSON.stringify(partner.body).includes(reason), "but not what the bank wrote");
   assertEq(paid, null, "nothing paid");
   assert(codes.includes("wire_transfer.canceled") && !codes.includes("wire_transfer.completed"), "canceled, never sent");
   assertEq(codes.filter((c) => c === "wire_transfer.reservation.released").length, 1, "released once");
@@ -146,6 +150,9 @@ if (Deno.mainModule === import.meta.url) {
 
       const reason = "E2E release interrupted by a fraud hold " + s.run;
       refused(await api("POST", `/payments/wire/${wire}/confirm`, {}, { key: keys.dan }), "Dan cannot finish it while frozen", denied);
+      const stuck = (key: string) => api("GET", "/wire-transfers/" + wire, undefined, { key }).then((x) => x.body.staff_actions);
+      assertEq((await stuck(s.c.analyst))?.situation, "release_interrupted", "staff read that the release is stuck");
+      assertEq((await stuck(s.c.client)) ?? null, null, "the partner does not");
       for (const key of [s.c.client, s.c.analyst]) {
         const r = await cancel(wire, key, { reason });
         assertEq(r.status, 409, "only the bank can undo a release");

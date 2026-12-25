@@ -43,12 +43,14 @@ Every name below is provisional. The builder may change a path, field or label w
 6. After a freeze is lifted, does a session opened before it resume? Left open. The check accepts either.
 7. Do deposits stay at the program banks until release, or return when Dan prepares? Assumed until release. The source returns them after Lily approves.
 
-8. Step 9 follows Lorenzo's rule, relayed by the coordinator on 2026-12-25: the bank gets a safe exit that never pays out. Still assumed: one bank reviewer is enough, and the client is not shown the reviewer's reason.
+8. Step 9 follows Lorenzo's rule, relayed by the coordinator on 2026-12-25: the bank gets a safe exit that never pays out. Still assumed: one bank reviewer is enough. Decided since: what the bank writes when it stops or declines a wire is for bank and operations staff only. The client and the partner read that the bank stopped it, and any reason they wrote themselves.
 
 ## Gaps
 
 - Step 9 and [undo.ts](undo.ts) were written by the builder of the fix, not by an independent author.
 - The interrupted release can pay before the freeze lands. The check then says so and stops, and needs a new call.
+- The console shows what the core answers in `staff_actions`: approve again, decline or cancel after a failed approval, and "Undo and return the money" on a release that stopped part way. No walk opens these screens on the real service. They were rendered at 1440 and 390 px from the real handlers' answers. The Approvals list does not show an interrupted release: staff find it on the wire's own page.
+- A lost answer to the operating hold cannot be staged on the real service either. It was reproduced on the same private Postgres and stand-in, on the way in and on every way out.
 - An approval that fails because another reservation runs too long cannot be staged on the real service without a test hook, so no walk covers it. It was reproduced on a private Postgres with a local stand-in for the ledger.
 
 - **Approval and everything after it.** Delta is a new payee, so approval needs a real call placed and filed by operations. None exists. The checks require the core to answer `callback_required` to Lily's approval and to Dan's send. Release, returns, Delta's receipt, reconciliation and month end are untested here. The scored scenario checks release and returns with [release.ts](release.ts) once a real call exists.

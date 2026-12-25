@@ -145,6 +145,10 @@ export async function deliverEvents(
 // RAW_PII_KEYS in ../aggregator/handler.ts.
 const BOUNDARY_PII_KEYS = ["name", "ssn", "date_of_birth", "dob", "address", "email", "phone"];
 
+const WIRE_STOPS = [
+  "wire_transfer.canceled", "wire_transfer.rejected", "wire_transfer.returned", "wire_transfer.reservation.released",
+];
+
 // Use the same projection on stored history and new deliveries. Never edit
 // the source event: the wire review and outbox marks still need its original
 // payload and key. An invoice event's key is itself "evt_" + the document ID.
@@ -162,6 +166,22 @@ export async function publicEventFields(
   if (code === "wire_transfer.limit_exception.reviewed" || code === "wire_transfer.limit_exception.decided") {
     const { wire_id, amount_cents, limit_cents, hold_reason, outcome } = data ?? {};
     return { id, payload: { wire_id, amount_cents, limit_cents, hold_reason, outcome } };
+  }
+  // Who at the bank or in operations stopped a wire, and what they wrote, is
+  // for their own staff. Only a partner's or client's own words go out. An
+  // event from before the two were kept apart shows no words at all.
+  if (data && WIRE_STOPS.includes(String(code))) {
+    const { reason, customer_reason, note: _note, canceled_by, rejected_by, closed_by, recorded_by: _by, ...shared } = data;
+    const theirs = data.closed_by_party === "partner" || data.closed_by_party === "client";
+    return {
+      id,
+      payload: {
+        ...shared,
+        ...(theirs ? { canceled_by, rejected_by, closed_by } : {}),
+        // On a reservation this is the core's own word for the outcome.
+        ...(code === "wire_transfer.reservation.released" ? { reason } : customer_reason ? { reason: customer_reason } : {}),
+      },
+    };
   }
   if (privateRecordCodes.includes(String(code))) return { id, payload: {} };
   // Who shares a company's cash with whom is between them and the bank.

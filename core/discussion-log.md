@@ -1264,3 +1264,15 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - The [flow's](verifier/flows/persona_identity.test.ts) temporary partner is offboarded, so it cannot lock out staff tokens.
 - Checked locally only, against a throwaway responder. [Details and what is unverified](../walks/persona-person/notes.md).
 - For Lorenzo: a simulated approval still shows a green "Verified". A mismatched Sandbox approval can still support a role or release a demo identity hold, because Sandbox always replaces the name. The [console scenario](verifier/scenarios/console_walk.cjs) looks for "Verified" on each owner, which a mismatched approval no longer shows.
+
+## 2026-12-25 UTC | Summit payments, last fix round, built only
+
+- Four findings from the second review, each reproduced first on a private Postgres with a stand-in for the ledger kept outside the repo.
+- **Who reads the bank's reason.** A cancel that finished a failed decline showed the bank's words to the client and the partner. Decided (relayed by the coordinator): they are for bank and operations staff only. The wire now saves who stopped it (`closer`) and, apart, what a partner or client wrote (`customer_reason`), with the decision itself, so whoever finishes it cannot change either. Every wire answer is built in one place that needs the reader, and answers `closed_by_party`. The same holds for cancel, reject, decline, returns, lists, the limit decision, and every event that leaves the core. The shared demo credential counts as a customer here.
+- **What the console offers.** `GET /wire-transfers/{id}` gives dedicated staff `staff_actions`: what the core would accept from that credential now, or why nobody can act yet. It asks the ledger too. The [wire page](../ui/src/components/wires/WireParts.jsx) draws only that. A second bank reviewer can now approve again after a failed approval, and each approval is kept as its own event.
+- **One hold per wire.** The wire's ledger reference is saved before its operating hold is asked for. A repeat asks under the same reference, so it gets the first hold or takes one, never two. While the ledger cannot say, the answer is 503 and nothing else is set aside. Canceling voids that hold before the wire closes, and a wire somebody decided to stop can take no new money. A wire whose prepare never finished can now be canceled by its owner too.
+- **The canceled event** is written by the database in the step that closes the wire, once, for every wire a person cancels. Before, one was missing after a crash.
+- The unpublished [migration](supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql) was edited. Order as before: migrations, then the function, then the console.
+- Wires closed before this have no saved author, so partners and clients see no reason on them, even one they wrote.
+- Two scenario checks and the invoice walk read the bank's decision reason with the partner's token. They now check that it is absent there and read it as staff.
+- Not verified live: nothing is deployed, and an interrupted release still needs a real call to Delta.

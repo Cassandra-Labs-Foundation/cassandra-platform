@@ -159,7 +159,10 @@ flow("Bright limits: two checking accounts share one daily cap and the bank cann
     assertEq(ex?.outcome, "approve", "saved outcome");
     assertEq(ex.recommendation, "release", "saved recommendation");
     assertEq(ex.recommendation_reason, advice, "saved analyst reason");
-    assertEq(ex.decision_reason, reason, "saved bank reason");
+    assertEq(ex.decision_reason ?? null, null, "the partner never sees the bank's reason");
+    const staff = await api("GET", "/wire-transfers/" + w.id, undefined, { key: c.bank });
+    assertEq(staff.status, 200, "bank reopens wire");
+    assertEq(staff.body.limit_exception?.decision_reason, reason, "saved bank reason");
     assertEq(ex.amount_cents, w.amount, "saved amount");
     assertEq(ex.limit_cents, w.account.limit, "original threshold");
     assert(ex.recommended_by && ex.decided_by && ex.decided_by !== ex.recommended_by, "separate credentials");

@@ -13,7 +13,7 @@
       "file": "core/supabase/functions/api/transfers.ts",
       "line": 333,
       "test": "core/verifier/scenarios/bright_limits.test.ts",
-      "testline": 180,
+      "testline": 183,
       "contract": "runGate sums selected rows created since UTC midnight, excluding the current row on its own rail. For profiled wires, reserve_wire_volume locks the business and snapshots prior volume before insert. Pending and submitted wires count across midnight. Completed wires use the sync time or creation time. The bank approval snapshot supplies wire_limit. The generated predicates skip both wire limits on a bank exception."
     },
     "threshold": {
@@ -426,7 +426,7 @@
   "snapshot": {
     "revision": "5c7dc66064f942e350874130836781013f0da365",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 of 910f52b merged with 313b38c. Both sides were traced before the merge and the merged handlers were reread. Payment sessions reach five wire operations and no BSA route. The funds check can count placements. Source account lookups confine a partner to its own accounts, and a partner token cannot send a business's money by ACH or to others by book transfer once the bank has approved its people. The release change on top of that merge was then reread: every wire is claimed for release or closing in the database before the ledger call. The cash view merge was reread too: an active administrator or viewer session gains only the three cash view operations, a payment session gains none of them, and neither reaches triage. The bank's undo of an interrupted release and its retry of an unfinished limit exception were reread last: neither pays anyone, and an approval sent again passes the same gate. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
+    "method": "Manual source trace on 2026-12-25 of 910f52b merged with 313b38c. Both sides were traced before the merge and the merged handlers were reread. Payment sessions reach five wire operations and no BSA route. The funds check can count placements. Source account lookups confine a partner to its own accounts, and a partner token cannot send a business's money by ACH or to others by book transfer once the bank has approved its people. The release change on top of that merge was then reread: every wire is claimed for release or closing in the database before the ledger call. The cash view merge was reread too: an active administrator or viewer session gains only the three cash view operations, a payment session gains none of them, and neither reaches triage. The bank's undo of an interrupted release and its retry of an unfinished limit exception were reread last: neither pays anyone. An approval or prepare sent again passes the same gate, unless the ledger already holds the money for that wire. The gate had passed before that hold was asked for, so the repeat only finishes the record and keeps the saved control results. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "3ab53816d0ae3e5107c7c8abdc0b45c7f010ab8a87da299c5b972b6dd377580c",
       "core/verifier/flows/transfers.test.ts": "e5ddf8b27db528e084eddfd54b0490840eb1757cb7a8b21316d7002e50b1337b",
@@ -437,7 +437,7 @@
       "core/supabase/functions/api/index.ts": "5f2978eb30f19ee2ff023a2039511e2a997cd7dd58d0a43a97f60f4699f5c688",
       "core/supabase/functions/api/auth.ts": "d77ca7bb0d002cb0f2d0bfeee61f93a4eff102b4967d16265b0bf4c5b4332550",
       "core/supabase/functions/api/ach.ts": "4d6253476318ac9f1dcdcf5d458965ff0027fa1ca5dc450854d64b7491e59666",
-      "core/supabase/functions/api/wires.ts": "6a7177d115059b9dba5f0d00a39189e4022542c27138e33f1391c565f9f64179",
+      "core/supabase/functions/api/wires.ts": "a843a0f6fdaff4919318146a0ccad7ac110d52596a3e25d66b74e4a2934c6ba8",
       "core/supabase/functions/api/cards.ts": "fe5273d2412bee677559fc81b61b5876f3d8597b784c1fd42f981ca0115f11dc",
       "core/supabase/functions/api/cda.ts": "1b9c725c7e39949e409a3204d92fa0f3cc4084a5bd942939d746528d6f7d9e0a",
       "scripts/rebuild_artifacts.sh": "1c931a23095fe3a15e5e9c18e7580bbfc9c6306c8e545737f0d85df35b5f2d07",
@@ -449,11 +449,11 @@
       "core/supabase/functions/api/inbound.ts": "fedbe9d761d31d0cb067198e432891d05f92ccc69991a7e6288a37191c8fb766",
       "core/supabase/functions/api/gate_rules.gen.ts": "dac223c6ea1cf769ae0c8590fdf42bb92d21ff56c71182863887eaefa2a434fa",
       "core/supabase/migrations/20261225100000_wire_limits.sql": "ea0b331ce63a1b70b4e190cc5352fc752a0f20a58f7bfd1b3ccc74ef56c9128a",
-      "core/verifier/scenarios/bright_limits.test.ts": "6a4f2118294f11a4976ca7ee32513091d79936f483c3b0609d496cd706d4431b",
+      "core/verifier/scenarios/bright_limits.test.ts": "2babe6b7cc5eabca20b3751e02197e7e9aecbbafb4fa48972325b5d531033286",
       "core/supabase/functions/api/client_sessions.ts": "580cfc69b2fd248a1425a6cf76f1aa1244c05a15d1cae32fa3aa449beb3c5388",
       "core/supabase/migrations/20261225220000_sweep_access.sql": "11e8c06b2f3eef9264cba8894d727d7ec775da973d430291859e17c9acab2a96",
       "core/supabase/migrations/20261225221000_sweep_freeze.sql": "06fab6ac44ba67932d7ac60cda31983a4e029b8bc3efd9cf964ba02364b097ce",
-      "core/supabase/functions/api/wire_funding.ts": "3743f7e59b3dd379d1f9a963d5220139c9732555bf584ddbffbcc97ccaa9c6f6"
+      "core/supabase/functions/api/wire_funding.ts": "ef8fd202072d67874ece6f73c6df3d7a6753acbc807f9f0332d83e78f70b5d96"
     }
   },
   "gap": "The policy calls for committee review of each SAR decision. The traced code requires one BSA Officer and records the committee’s concurrence without enforcing quorum or composition."

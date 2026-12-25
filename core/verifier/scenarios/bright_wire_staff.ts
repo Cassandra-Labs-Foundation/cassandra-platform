@@ -105,7 +105,10 @@ flow("Bright wire staff: two seats reopen the precise limit, recommendation and 
     assertEq(ex.recommendation, w.approve ? "release" : "decline", "analyst advice");
     assertEq(ex.outcome, w.approve ? "approve" : "decline", "bank outcome");
     assertEq(ex.recommendation_reason, w.advice, "original advice");
-    assertEq(ex.decision_reason, w.reason, "original bank reason");
+    assertEq(ex.decision_reason ?? null, null, "the company never sees the bank's reason");
+    const staff = await api("GET", "/wire-transfers/" + w.id, undefined, analyst);
+    assertEq(staff.status, 200, "staff reopen wire");
+    assertEq(staff.body.limit_exception?.decision_reason, w.reason, "original bank reason");
     assert(ex.recommended_by && ex.decided_by && ex.recommended_by !== ex.decided_by, "independent credentials");
     assert(Date.parse(ex.recommended_at) <= Date.parse(ex.decided_at), "ordered staff evidence");
   }
