@@ -143,10 +143,13 @@ export async function getCashView(
   }, 200, requestId, privateHeaders);
 }
 
-/** GET /entities/{id}/cash-permissions. Staff only: who allowed whom, and each view. */
+/** GET /entities/{id}/cash-permissions. Staff, or the business's own active administrator: who allowed whom, and each view. */
 export async function getCashPermissions(
-  _req: Request, entityId: string, db: SupabaseClient, requestId: string, _ctx: PartnerContext,
+  _req: Request, entityId: string, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
+  if (ctx.actorType === "partner" && person(ctx, "administrator")?.entity_id !== entityId) {
+    return notFoundResponse(requestId, "entity", entityId);
+  }
   const core = db.schema("core");
   const [entity, held] = await Promise.all([
     core.from("entity").select("id").eq("id", entityId).maybeSingle(),

@@ -1629,8 +1629,8 @@ export const generatedRoutes: Route[] = [
   {
     method: "GET", pattern: /^\/entities\/([^\/]+)\/cash-permissions\/?$/,
     endpoint: "GET /entities/{id}/cash-permissions", tier: "read", paramNames: ["id"],
-    actors: ["cu_admin", "pynthia_ops"],
-    audience: "internal",
+    actors: ["cu_admin", "pynthia_ops", "partner"],
+    audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await getCashPermissions(req, params.id, createDb(), requestId, ctx),
   },

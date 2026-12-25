@@ -8456,13 +8456,15 @@ paths:
       operationId: list_cash_permissions
       summary: Who may see this business's cash, and each view
       description: Every cash view permission the business has given, newest first, with who granted and removed it. Each
-        lists its latest 100 views and the count of all of them.
+        lists its latest 100 views and the count of all of them. Staff may read any business. The business's active administrator,
+        signed in personally, may read their own, so they can find a permission to end. Anyone else gets 404.
       x-handler: cash_view.getCashPermissions
       x-tier: read
-      x-audience: internal
+      x-audience: partner
       x-actors:
       - cu_admin
       - pynthia_ops
+      - partner
       x-ui-surface: true
       tags:
       - Entities
