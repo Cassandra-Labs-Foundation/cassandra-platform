@@ -1311,10 +1311,10 @@ function sameFiling(record, request) {
 // count. Reporting zero there would assert that the record is absent.
 const examSources = {
   entity: "Business record",
-  identity: "Company verification",
+  identity: "Independent company verification",
   screening: "Screening",
   account_decisions: "Account opening",
-  payments: "Outgoing wires",
+  payments: "Payments",
   alerts: "Linked alerts",
   support_contacts: "Support contacts",
   referrals: "Referrals",
@@ -1335,6 +1335,38 @@ function inspectionRows({ sources, missing }) {
   });
 }
 
+async function checkedExamDocument({ document, sha256 }) {
+  if (typeof document !== "string") throw new Error("Missing file contents");
+  const bytes = new TextEncoder().encode(document);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  if (Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("") !== sha256) {
+    throw new Error("File digest mismatch");
+  }
+  return JSON.parse(document);
+}
+
+// A private copy has its own digest. The inspection digest only covers the
+// inventory. Never use the copy to authorize a review or reconstruct it from
+// current histories, which can include records added after filing.
+export async function readExamCopy(request, manifest_id) {
+  const { id, subject_ref } = request;
+  if (request.scope !== "full" || request.status !== "pending" || !manifest_id) {
+    throw new Error("Choose a pending full request.");
+  }
+  const copy = await staffPost("exam-review", {
+    action: "working-copy", id, subject_ref, manifest_id, action_key: crypto.randomUUID(),
+  });
+  if (copy.request_id !== id || copy.manifest_id !== manifest_id) throw new Error("Unconfirmed copy");
+  const file = await checkedExamDocument(copy);
+  if (!sameFiling(file.request, request) || file.client_file?.entity_id !== subject_ref ||
+      file.complete !== false || !Array.isArray(file.missing) || !file.missing.length ||
+      ![file.account_decisions, file.payments, file.alerts, file.support_contacts, file.referrals].every(Array.isArray) ||
+      [...file.support_contacts, ...file.referrals].some(row => row.subject_ref !== subject_ref)) {
+    throw new Error("Unconfirmed source records");
+  }
+  return { manifest_id, sha256: copy.sha256, document: copy.document, file };
+}
+
 // Parse the actual attachment only after checking its digest. An open inbox
 // or a fresh history request would not prove what the officer will receive.
 export async function inspectExamFile(request) {
@@ -1348,19 +1380,15 @@ export async function inspectExamFile(request) {
     if (request.scope === "full" && result.sources) {
       const sources = inspectionRows(result);
       const remaining = missing.filter(key => !Object.hasOwn(examSources, key));
-      return { complete, missing: remaining, findings, sources };
+      return { complete, missing: remaining, findings, sources,
+        workingCopyId: result.has_working_copy === true ? manifest_id : null };
     }
     return { complete, missing, findings };
   }
   if (request.scope !== "written_support" || complete !== true || missing.length || typeof document !== "string") {
     throw new Error("Unconfirmed file scope");
   }
-  const bytes = new TextEncoder().encode(document);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  if (Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("") !== sha256) {
-    throw new Error("File digest mismatch");
-  }
-  const file = JSON.parse(document);
+  const file = await checkedExamDocument(result);
   const { support_contacts: contacts, referrals } = file;
   if (Object.keys(file).sort().join() !== "referrals,request,support_contacts" || !sameFiling(file.request, request) ||
       !Array.isArray(contacts) || !contacts.length || !Array.isArray(referrals) ||

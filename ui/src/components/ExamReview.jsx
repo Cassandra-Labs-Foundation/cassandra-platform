@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { confirmExamFile, inspectExamFile } from '../lib/api';
+import { confirmExamFile, formatCents, inspectExamFile, readExamCopy } from '../lib/api';
 import { useSession } from '../lib/context/SessionContext';
 import { SupportHistory } from './Support';
 import { Banner, Field, Pill, buttonClass } from './ui/Console';
@@ -19,20 +19,81 @@ function InspectionFindings({ sources }) {
   return (
     <section aria-label="Inspection findings" className="space-y-2">
       <h4 className="font-semibold">Inspection findings</h4>
-      <p className="text-ink-muted">Counts cover the records listed below as of the filing date.</p>
+      <p className="text-ink-muted">Counts cover available records at filing. A count alone cannot establish completeness.</p>
       <ul className="divide-y divide-line rounded-lg border border-line">
-        {sources.map(({ key, label, status, count, detail }) => (
-          <li key={key} className="space-y-1 px-3 py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong className="font-medium">{label}</strong>
-              <Pill tone={tones[status]} className="tabular-nums">
-                {status[0].toUpperCase() + status.slice(1)}{count !== null && ` · ${count}`}
-              </Pill>
-            </div>
-            <p className="text-ink-muted">{detail}</p>
+        {sources.map(({ key, label, status, count }) => (
+          <li key={key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+            <strong className="font-medium">{label}</strong>{' '}
+            <Pill tone={tones[status]} className="tabular-nums">
+              {status[0].toUpperCase() + status.slice(1)}{count !== null && ` · ${count}`}
+            </Pill>
           </li>
         ))}
       </ul>
+      <details>
+        <summary className="cursor-pointer font-medium">What these counts cover</summary>
+        <dl className="mt-2 space-y-3 rounded-lg bg-canvas p-3">
+          {sources.map(({ key, label, detail }) => <Field key={key} label={label} value={detail} />)}
+        </dl>
+      </details>
+    </section>
+  );
+}
+
+const paymentTypes = {
+  wire_transfer: 'Outgoing wire', inbound_wire: 'Incoming wire', ach_transfer: 'ACH transfer',
+  transfer: 'Transfer', card_authorization: 'Card authorization',
+};
+
+function SourceCopy({ copy }) {
+  const { client_file, account_decisions, payments, alerts, support_contacts, referrals } = copy.file;
+  return (
+    <section aria-label="Source copy" className="space-y-4">
+      <div>
+        <h4 className="font-semibold">Private source copy · Incomplete</h4>
+        <p className="break-words">{client_file.name || client_file.entity_id}</p>
+        <p className="text-ink-muted">These records are for your inspection only. The bank request stays pending.</p>
+      </div>
+      <FileReference file={copy} />
+      {account_decisions.map(item => (
+        <div className="space-y-1" key={item.account_id}>
+          <h5 className="font-medium">Account opening · <code className="break-all text-xs">{item.account_id}</code></h5>
+          <p className="whitespace-pre-wrap break-words">{item.reason}</p>
+          <p className="text-ink-muted">Approved by <code className="break-all text-xs">{item.approved_by}</code>
+            {' · '}<time dateTime={item.approved_at}>{new Date(item.approved_at).toUTCString()}</time></p>
+        </div>
+      ))}
+      {payments.length > 0 && <div className="space-y-2">
+        <h5 className="font-medium">Payments and linked alerts</h5>
+        <ul className="divide-y divide-line rounded-lg border border-line">
+          {payments.map(item => (
+            <li className="space-y-1 p-3" key={`${item.kind}:${item.id}:${item.account_id}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="tabular-nums">{formatCents(item.amount_cents)}</strong>
+                <span>{paymentTypes[item.kind] || item.kind}</span>
+                <Pill>{item.status || 'Status unknown at filing'}</Pill>
+                {item.older && <Pill>Before the requested period</Pill>}
+              </div>
+              <p className="text-xs text-ink-muted"><time dateTime={item.created_at}>{new Date(item.created_at).toUTCString()}</time>
+                {' · '}<code className="break-all">{item.id}</code></p>
+              <p className="text-xs text-ink-muted">Account <code className="break-all">{item.account_id}</code></p>
+              {alerts.filter(alert => alert.kind === item.kind && alert.payment_id === item.id).map(alert => (
+                <div key={alert.id} className="space-y-1 rounded-md bg-canvas p-2">
+                  <p>Alert · {alert.alert_type === 'ctr_threshold' ? 'CTR threshold' : alert.alert_type} <Pill>{alert.status}</Pill></p>
+                  <p className="text-xs text-ink-muted"><time dateTime={alert.created_at}>{new Date(alert.created_at).toUTCString()}</time>
+                    {' · '}<code className="break-all">{alert.id}</code></p>
+                </div>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </div>}
+      {support_contacts.length > 0 && <SupportHistory title="Support contacts" items={support_contacts} />}
+      {referrals.length > 0 && <SupportHistory title="Referrals" items={referrals} />}
+      <div>
+        <h5 className="font-medium">Original JSON · SHA-256 verified</h5>
+        <pre tabIndex={0} aria-label="Original JSON" className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-canvas p-3 text-xs leading-relaxed">{copy.document}</pre>
+      </div>
     </section>
   );
 }
@@ -74,6 +135,7 @@ function Decision({ label, by, at }) {
 export function ExamReview({ request, onChange }) {
   const { can, whoIs } = useSession();
   const [file, setFile] = useState(null);
+  const [copy, setCopy] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const disabled = busy || Boolean(error);
@@ -89,6 +151,7 @@ export function ExamReview({ request, onChange }) {
     setBusy(true);
     try {
       if (action === 'inspect') setFile(await inspectExamFile(request));
+      else if (action === 'working-copy') setCopy(await readExamCopy(request, file.workingCopyId));
       else {
         const receipt = await confirmExamFile(request, action, action === 'review' ? file : request);
         setFile(null);
@@ -107,6 +170,16 @@ export function ExamReview({ request, onChange }) {
       {pending && !file && <button type="button" className={buttonClass.secondary} disabled={disabled}
         onClick={() => act('inspect')}>Inspect file</button>}
       {pending && file && <Inspection file={file} disabled={disabled} onReview={() => act('review')} />}
+      {pending && file?.workingCopyId && <>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className={buttonClass.secondary} disabled={disabled} aria-expanded={Boolean(copy)}
+            onClick={() => copy ? setCopy(null) : act('working-copy')}>
+            {copy ? 'Hide source copy' : 'View source copy'}
+          </button>
+          <p className="text-ink-muted">Each time you open the copy, the system logs your access.</p>
+        </div>
+        {copy && <SourceCopy copy={copy} />}
+      </>}
       {!pending && <dl className="grid gap-3 sm:grid-cols-2">
         <Decision label="Reviewed by" by={request.reviewed_by} at={request.reviewed_at} />
         {released && <>

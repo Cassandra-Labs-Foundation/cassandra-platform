@@ -396,3 +396,26 @@ passed on 2026-12-25 UTC using an isolated local production build with
 demo v156. Run `scripts/scenarios.sh --harbor-review-staff` with demo
 settings and the four Harbor logins. A full export and the scope decision
 under Q13 remain open. See [discussion-log.md](discussion-log.md).
+
+The [provisional source copy walk](../walks/harbor-bundle/walk.md)
+checks two existing pending full filings separately. Run
+`scripts/scenarios.sh --harbor-bundle-staff` in the same isolated demo
+environment with [the two original receipts](../walks/harbor-bundle/notes.md).
+This check never recreates either business or payment history.
+
+On a pending full request, TFE compliance can select **Inspect file**
+and open **What these counts cover** for the [scope of each finding](src/components/ExamReview.jsx).
+Choose **View source copy** to see available records and the exact
+stored JSON. The [console](src/lib/api.js) verifies the copy's own
+SHA-256 and matches the original filing, business and inspection before
+displaying the file. **Hide source copy** clears it from the view.
+Each opening requires the inspecting investigator's own credential
+and creates a [private access entry](../core/supabase/migrations/20261225200000_exam_bundle.sql).
+The bank still sees a pending request. Win remains disabled and
+full-file release remains open.
+
+On 2026-12-25 UTC the [source copy walk](../walks/harbor-bundle/staff.ts),
+[inspection walk](../walks/harbor-full-inspection/walk.md) and separate
+[written-support release](../walks/harbor-review/walk.md) passed on an
+isolated local production build with demo v157. The hosted console remains
+unverified. See [discussion-log.md](discussion-log.md).

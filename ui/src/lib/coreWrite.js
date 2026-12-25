@@ -66,6 +66,7 @@ const STAFF_WRITES = {
   supportReferral: () => "referrals",
   examRequest: () => "exam-requests",
   examInspect: (id, subject) => `exam-requests/${id}/inspect?subject_ref=${encodeURIComponent(subject)}`,
+  examWorkingCopy: (id, subject) => `exam-requests/${id}/working-copy?subject_ref=${encodeURIComponent(subject)}`,
   examReview: (id, subject) => `exam-requests/${id}/review?subject_ref=${encodeURIComponent(subject)}`,
   examRelease: (id, subject) => `exam-requests/${id}/release?subject_ref=${encodeURIComponent(subject)}`,
 };
