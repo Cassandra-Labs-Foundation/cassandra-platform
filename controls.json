@@ -1,8 +1,8 @@
 {
   "meta": {
     "generator": "scripts/extract_controls.py",
-    "generated_at": "2026-12-25T20:42:50+00:00",
-    "repo_root": "persona2",
+    "generated_at": "2026-12-25T21:15:43+00:00",
+    "repo_root": "persona3",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
       "spec_version": "3.2.0",

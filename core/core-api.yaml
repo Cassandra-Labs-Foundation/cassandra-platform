@@ -8714,8 +8714,8 @@ paths:
         check as `expired`, with `result` inquiry_missing in the history, and starts a new one. A timeout, a refused key,
         a rate limit or an outage never counts as that. `details_match` says whether the name and birth date the provider
         decided on are the ones on file. A middle name we do not hold is no mismatch, and a middle initial matches a middle
-        name that starts with it. In live, an approval on other details is recorded as denied. In test it is recorded as
-        the provider gave it, with `details_match` false.
+        name that starts with it. In live, an approval on other details is recorded as denied. In test it is recorded as the
+        provider gave it, with `details_match` false.
       requestBody:
         x-generated-from: handler
         content:
