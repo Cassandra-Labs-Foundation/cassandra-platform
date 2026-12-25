@@ -46,7 +46,11 @@ if [[ -n "$FOCUSED" || -z "$FILTER" || "$FILTER" == *"scenario 1"* || "$FILTER" 
 fi
 if [[ -n "$FOCUSED" ]]; then
   : "${SUPABASE_ANON_KEY:?Missing demo public key}" "${SUPABASE_SERVICE_ROLE_KEY:?Missing demo service key}" "${DEMO_API_KEY:?Missing core credential}"
-  exec deno test "${args[@]}" "core/verifier/scenarios/$FOCUSED.test.ts"
+  focused_tests=("core/verifier/scenarios/$FOCUSED.test.ts")
+  if [[ "$FOCUSED" == bright_inbound ]]; then
+    focused_tests+=(core/verifier/scenarios/bright_inbound_returns.test.ts)
+  fi
+  exec deno test "${args[@]}" "${focused_tests[@]}"
 fi
 [ -n "$FILTER" ] && args+=(--filter "$FILTER")
 [ -z "$FILTER" ] && rm -rf .cache/scenario-coverage

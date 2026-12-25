@@ -8408,7 +8408,8 @@ paths:
       operationId: return_inbound_wire
       x-operation-id: return_inbound_wire
       summary: Record a bank return of an unposted above-round demo receipt
-      description: No external funds move. An SDN name match stays held for separate investigation.
+      description: No external funds move. An SDN name match stays held for separate investigation. The bank credential's
+        key identifies one operation, receipt and trimmed reason. A matching retry returns the saved response.
       x-handler: inbound.returnInboundWire
       x-tier: write
       x-audience: internal
@@ -8417,6 +8418,12 @@ paths:
       tags:
       - Payments
       parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 200
       - name: id
         in: path
         required: true
@@ -8438,10 +8445,19 @@ paths:
       responses:
         '200':
           description: The saved demo return.
+          headers:
+            Idempotent-Replayed:
+              description: True when the saved return was replayed.
+              schema:
+                type: boolean
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/InboundWire'
+        '400':
+          description: Missing or invalid key or reason.
+        '409':
+          description: Reused key with different arguments, return in progress or receipt not returnable.
       x-emits:
       - inbound_wire.returned
   /incidents:

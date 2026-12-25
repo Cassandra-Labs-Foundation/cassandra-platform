@@ -184,19 +184,42 @@ export async function returnInboundWire(
   req: Request, id: string, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
   if (!demoBank(ctx)) return notFoundResponse(requestId, "route", "inbound-wires");
+  const key = req.headers.get("Idempotency-Key")?.trim();
+  if (!key || key.length > 200) return apiError(400, "idempotency_key_required", requestId);
   const body = await parseJsonBody(req) as Record<string, unknown> | null;
   const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
   if (!body || Object.keys(body).length !== 1 || !/\p{L}/u.test(reason) || reason.length > 2000 || reason.includes("\0")) {
     return invalid(requestId, "reason", "Explain the return in writing.");
+  }
+  // Share the bank credential's keyspace with receipt intake. A claim
+  // covers both the operation and its target before touching any hold.
+  const path = "POST /inbound-wires/{id}/return";
+  const hash = await sha256Hex(JSON.stringify([path, id, reason]));
+  const claim = await claimIdempotency(db, ctx.idempotencyScope, key, hash, id, path);
+  if (claim.kind === "conflict") return apiError(409, "idempotency_key_reused", requestId);
+  if (claim.kind === "in_progress") return idempotencyInProgressResponse(requestId);
+  if (claim.kind === "replay") {
+    return jsonResponse(claim.responseBody, claim.responseStatus, requestId, { "Idempotent-Replayed": "true" });
   }
   const wires = () => db.schema("core").from("inbound_wire");
   const result = await wires().update({
     status: "returned", code: "inbound_wire.returned", returned_by: ctx.tokenId, return_reason: reason,
   }).eq("partner_id", ctx.ownerPartnerId).eq("id", id).eq("status","in_review").eq("ofac_result","clear").select(FIELDS).maybeSingle();
   if (result.error) return internalErrorResponse(requestId, result.error);
-  if (result.data) return jsonResponse(result.data, 200, requestId);
-  const retry = await wires().select(FIELDS).eq("partner_id",ctx.ownerPartnerId).eq("id", id)
-    .eq("status","returned").eq("returned_by",ctx.tokenId).eq("return_reason",reason).maybeSingle();
-  if (retry.error) return internalErrorResponse(requestId);
-  return retry.data ? jsonResponse(retry.data, 200, requestId) : apiError(409, "wire_not_returnable", requestId);
+  let saved = result.data;
+  if (!saved) {
+    // A previous attempt can commit the return and audit event but lose
+    // its response. Recover only this actor's identical, immutable return.
+    const retry = await wires().select(FIELDS).eq("partner_id", ctx.ownerPartnerId).eq("id", id)
+      .eq("status", "returned").eq("returned_by", ctx.tokenId).eq("return_reason", reason).maybeSingle();
+    if (retry.error) return internalErrorResponse(requestId);
+    saved = retry.data;
+  }
+  if (!saved) {
+    const refusal = apiError(409, "wire_not_returnable", requestId);
+    await storeIdempotencyResponse(db, ctx.idempotencyScope, key, 409, await refusal.clone().json());
+    return refusal;
+  }
+  await storeIdempotencyResponse(db, ctx.idempotencyScope, key, 200, saved);
+  return jsonResponse(saved, 200, requestId);
 }

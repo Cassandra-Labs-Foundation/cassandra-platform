@@ -492,3 +492,11 @@ failed closed. No outage or interrupted ledger write was induced on the demo.
 The original 106 API checks and 52 console checks are unchanged.
 The scored Bright application remains blocked, and the release failure above
 still requires a full review and rerun before a push.
+
+Independent review of 863a238 exposed a return-key collision. The deployed
+demo now binds the key to one bank credential, operation, receipt and trimmed
+reason. The [two-return companion](bright_inbound_returns.test.ts) passed on
+2026-12-25 UTC alongside the original walk via `scripts/scenarios.sh --bright-inbound`.
+A changed target stayed held. Concurrent retries produced one return event.
+The [review record](discussion-log.md) includes the private evidence location.
+Fresh independent review is pending. No push.
