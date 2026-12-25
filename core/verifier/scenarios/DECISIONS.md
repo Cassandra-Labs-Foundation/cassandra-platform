@@ -137,3 +137,7 @@ This was "setup only" before because the test asked for one export route that do
 **Q14. Stand-ins to retire.** These pass today only through a substitution, and each goes away with its decision: an analyst token plays Ben or Lily (Q3); the round is deposited when the account opens (Q7); the $38k wire is released through a limit exception (Q1); the EDD file is opened as `pep` (Q5).
 
 **Q15. A scope violation revokes the permission at once (found in this run).** If Kate's view token is ever used outside its scope, the core revokes it immediately (privacy.ts). That is safe, but it means one mistake by the investor's software cuts off its access with no warning to Ana. Keep it, or refuse the call and alert instead? *Recommendation:* keep it for the pilot, but tell the client when it happens.
+
+**Q16. How old may a check be when an account opens?** The build uses 90 days for identity and business checks and 7 days for reading the sanctions list. Both are provisional, and the bank has to confirm them. No policy gives an age for a check relied on before opening. The nearest rules, for clients already open, are in [the BSA policy](../../../compliance/policies/bsa/bsa.md): refresh every 12 to 36 months by risk (BSA-04), and re-screen within one business day of a new list (BSA-05). The second is stricter than 7 days.
+
+**Q17. Are owning companies and trusts screened?** Today the business and every person behind it are screened by name. A company or trust in between is traced to its people but not screened itself.

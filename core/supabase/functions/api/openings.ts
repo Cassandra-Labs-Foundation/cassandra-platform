@@ -4,7 +4,7 @@ import {
 } from "../_shared/blnk.ts";
 import { type PartnerContext } from "./auth.ts";
 import { scopeToPartner } from "./ownership.ts";
-import { traceOwnership } from "./beneficial_owners.ts";
+import { ownershipGaps, traceOwnership } from "./beneficial_owners.ts";
 import {
   apiError, bankErrorResponse, internalErrorResponse, jsonResponse, notFoundResponse,
   pageEnvelope, paginate, parseJsonBody, parsePageParams, validationError,
@@ -26,7 +26,7 @@ export async function getAccountOpenings(
   }
   if (errors.length) return validationError(requestId, errors);
   // A partner can track its applications without seeing the bank's internal notes.
-  const columns = ctx.actorType === "partner" ? APPLICATION : `${DECISION},identity_hold,savings_review:savings_state`;
+  const columns = ctx.actorType === "partner" ? APPLICATION : `${DECISION},identity_hold`;
   let q = scopeToPartner(db.schema("core").from("account_opening").select(columns), ctx)
     .order("created_at", { ascending: false }).limit(limit + 1);
   if (entity) q = q.eq("entity_id", entity);
@@ -35,6 +35,15 @@ export async function getAccountOpenings(
   const { data, error } = await q;
   if (error) return internalErrorResponse(requestId, error);
   const { page, has_more, next_after } = paginate(data as unknown as Record<string, unknown>[], limit);
+  if (ctx.actorType !== "partner" && page.length) {
+    // The database gives the notes to a named staff credential only. The
+    // shared demo credential authenticates as operations and gets none.
+    const notes = await db.schema("core").rpc("savings_reviews", {
+      p_actor: ctx.tokenId, p_instance: ctx.instanceId, p_openings: page.map((row) => row.id),
+    });
+    if (notes.error) return internalErrorResponse(requestId, notes.error);
+    for (const row of page) row.savings_review = notes.data[String(row.id)] ?? null;
+  }
   return jsonResponse(pageEnvelope(page, { limit, has_more, next_after }), 200, requestId);
 }
 
@@ -99,7 +108,7 @@ export async function approveAccountOpening(
   if (app.status === "open") return await result();
   if (app.status === "pending") {
     const chain = await traceOwnership(db, app.entity_id, ctx);
-    if (!chain.complete) return conflict("Complete ownership review before opening.");
+    if (!chain.complete) return conflict(`Complete ownership review before opening. ${ownershipGaps(chain).join("; ")}.`);
   }
   const cfg = blnkConfigFromEnv();
   // Only one reviewer can win. The approval, EDD check and audit event share
@@ -116,6 +125,9 @@ export async function approveAccountOpening(
   const { data: approved, error: claimErr } = await claim.select("*").maybeSingle();
   if (claimErr?.message === "independent_identity_required") {
     return conflict("Independent identity checks and bank confirmation are required before opening any account for this business.");
+  }
+  if (claimErr?.message === "identity_file_changed") {
+    return conflict("The owners or roles changed while this was being decided. Read the application again.");
   }
   if (claimErr?.message === "savings_terms_required") {
     return conflict("Savings needs identity evidence and its own signed savings terms before the bank can approve it.");

@@ -10,11 +10,12 @@
  *   Ridge = 28%);
  * - a company whose owners are recorded is looked through and not listed;
  * - a trust is listed as itself: its beneficial owner is its trustee, recorded
- *   as a role rather than as an owner;
+ *   as a role rather than as an owner. At 25% or more with no trustee on file
+ *   the chain is incomplete;
  * - a company with no owners recorded stops the trace. Below 25% the stop is
  *   recorded with its reason, because no one through it can reach 25%. At 25%
  *   or more the chain is incomplete, and an account cannot open (see
- *   `ownershipIncomplete`).
+ *   `ownershipGaps`).
  *
  * The 25% threshold is the CDD rule's (31 CFR 1010.230). These rules are the
  * recommendation in the scenario decisions (Q4), assumed until decided.
@@ -40,15 +41,15 @@ export interface ChainLine {
   beneficial_owner: boolean;
   /** A trustee represents the trust's share and is never counted a second time. */
   trustees?: { entity_id: string; name: string }[];
-  /** Why the trace stops at this party, when it is a company with no owners recorded. */
+  /** Why the trace stops at this party: no owners recorded, or no trustee on file. */
   trace_stopped_reason: string | null;
-  /** A company at 25% or more whose owners are not recorded: the chain is incomplete. */
+  /** At 25% or more, a company with no owners recorded or a trust with no trustee: the chain is incomplete. */
   owners_unknown: boolean;
 }
 
 export interface OwnershipChain {
   lines: ChainLine[];
-  /** False while some company at 25% or more has no owners recorded. */
+  /** False while some company at 25% or more has no owners recorded, or some trust there has no trustee. */
   complete: boolean;
   /**
    * False when the business or trust itself has no owners recorded, so its
@@ -57,6 +58,13 @@ export interface OwnershipChain {
    */
   owners_recorded: boolean;
 }
+
+/** What is missing at 25% or more, by name, for a refusal or the evidence screen. */
+export const ownershipGaps = (chain: OwnershipChain): string[] =>
+  chain.lines.filter((l) => l.owners_unknown).map((l) =>
+    `${l.name ?? l.entity_id} (${l.effective_percent}%): ${
+      l.type === "trust" ? "no trustee is on file" : l.trace_stopped_reason ?? "its owners are not recorded"
+    }`);
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -144,6 +152,10 @@ export async function traceOwnership(
       // An owner this caller cannot read is a gap in the chain, not a person.
       l.owners_unknown = l.effective_percent >= BENEFICIAL_OWNER_PERCENT;
       l.trace_stopped_reason = "the owner's record could not be read";
+    } else if (r.type === "trust" && !l.trustees?.length) {
+      // A trust with nobody on file to act for it leads to no person.
+      l.owners_unknown = l.beneficial_owner;
+      l.trace_stopped_reason = "no trustee is on file";
     } else if (untraced && l.effective_percent < BENEFICIAL_OWNER_PERCENT) {
       l.trace_stopped_reason = `holds ${l.effective_percent}% of ${root.name}, below ${BENEFICIAL_OWNER_PERCENT}%, ` +
         `so no one owning it can reach ${BENEFICIAL_OWNER_PERCENT}% through it`;

@@ -124,6 +124,22 @@ release. A release opens nothing. The bank still approves, and any later change 
 [identity file](supabase/functions/api/opening_reviews.ts) shows each check, its problem and every release.
 Built 2026-12-25, not yet verified live.
 
+[Repairs after review](supabase/migrations/20261226022000_identity_file_gaps_and_age.sql), 2026-12-25, not yet verified live:
+
+- Every trust needs a trustee, and every owning company must lead to a person, at any percentage. The refusal and the
+  staff screen name what is missing. Companies and trusts themselves are still not sanctions-screened.
+- A check counts for 90 days and a sanctions list read for 7, when the hold is released and until the account opens.
+  Both limits are provisional. No policy sets them, and the bank has to confirm them.
+- A business with no owners on file shows a warning, and the release records it. It is not refused, because
+  [scenario decision Q4](verifier/scenarios/DECISIONS.md) is open.
+- An approval waits for any edit in flight on the business, its owners and its role holders.
+- A provider's pending answer can be [followed once by its final one](supabase/migrations/20261226022100_provider_answers.sql).
+  Both are kept, and no role can delete provider evidence.
+- The savings notes [need a named staff credential](supabase/migrations/20261226022200_savings_notes_access.sql). The shared
+  demo credential no longer reads them. Deploy that migration and the API together: the earlier API reads the old field.
+
+The [database test](supabase/tests/06_identity_release.test.sql) covers these on synthetic evidence.
+
 No verification provider has been chosen, so no hold can be released yet. The
 [provider boundary](supabase/functions/api/verification_provider.ts) has an empty list and refuses with
 `verification_provider_not_configured`. To add one, write its entry from its own documentation, then set

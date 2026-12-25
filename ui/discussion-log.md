@@ -549,3 +549,9 @@ Records export (K7) stays hidden until G14.
 - A later savings request shows its own hold, one TFE recommendation and one bank follow-up. The [business record](src/pages/members/%5Bid%5D.jsx) now says when a check was simulated or vouched for by the partner.
 - Both bank seats can release, matching who can approve an opening today. Confirm with Lorenzo.
 - Built, not yet verified live. The production build passed and guests get 401 on the new routes. No signed-in screen was opened.
+
+## 2026-12-25: identity evidence after review (Claude Code)
+
+- [Identity evidence](src/components/IdentityEvidence.jsx) now dates every check and list read and marks old ones. "Current" is gone. It names trusts and companies that lead to nobody, warns when no owners are on file, and states the provisional limits.
+- The [ownership panel](src/components/members/DiligenceParts.jsx) says when a trust at 25% or more has no trustee.
+- Lint and the production build passed. No signed-in screen was opened, so this is not verified live.

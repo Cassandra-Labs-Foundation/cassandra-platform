@@ -4,7 +4,7 @@
 // The database decides every refusal, under the business lock.
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type PartnerContext } from "./auth.ts";
-import { traceOwnership } from "./beneficial_owners.ts";
+import { ownershipGaps, traceOwnership } from "./beneficial_owners.ts";
 import { apiError, internalErrorResponse, jsonResponse, notFoundResponse, parseJsonBody, validationError } from "./lib.ts";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -12,6 +12,9 @@ const privateHeaders = { "Cache-Control": "private, no-store" };
 const PROBLEMS: Record<string, string> = {
   missing: "no provider check on file",
   no_record_of_subject: "no record of this owner",
+  no_trustee: "this trust has no trustee on file",
+  no_owner_or_control_person: "this company has no owner or control person on file",
+  ownership_loop: "its recorded owners never lead to a person",
   simulated: "the result is simulated",
   partner_attested: "the partner vouched, no provider checked",
   no_provider: "the check names no provider result",
@@ -23,6 +26,8 @@ const PROBLEMS: Record<string, string> = {
   not_screened: "no Treasury screen is tied to the check",
   sanctions_hold: "a sanctions hold is open",
   stale: "owners, roles or identity details changed after the check",
+  check_too_old: "the check is older than the provisional limit",
+  list_read_too_old: "the sanctions list was read longer ago than the provisional limit",
   another_subject: "the check is about someone not on this file",
   more_than_one_record: "name one check per subject",
 };
@@ -88,6 +93,10 @@ export async function getIdentityReview(
     savings_terms_required: file.savings_terms_required,
     control_person_recorded: file.control_person_recorded,
     ownership_complete: chain.complete,
+    ownership_gaps: ownershipGaps(chain),
+    // False warns, and never refuses: scenario decision Q4 is open.
+    owners_recorded: file.owners_recorded,
+    provisional_limits: file.provisional_limits,
     subjects,
     releases: file.releases,
     // For this caller, now. The release itself checks everything again.
@@ -116,7 +125,9 @@ export async function releaseIdentityHold(
   if (!target.data) return notFoundResponse(requestId, "account_opening", id);
   const chain = await traceOwnership(db, target.data.entity_id, ctx);
   if (!chain.complete) {
-    return apiError(409, "ownership_incomplete", requestId, { detail: "Complete ownership review before releasing the hold." });
+    return apiError(409, "ownership_incomplete", requestId, {
+      detail: `Complete ownership review before releasing the hold. ${ownershipGaps(chain).join("; ")}.`,
+    });
   }
   const event = { code: "account.opening_identity.released" };
   const { data: release, error } = await core.rpc("release_identity_hold", {
@@ -125,7 +136,7 @@ export async function releaseIdentityHold(
   });
   if (error) return refused(requestId, error);
   if (!release) return notFoundResponse(requestId, "account_opening", id);
-  const saved = await core.from("identity_release").select("id,opening_id,entity_id,released_by,released_at,reason")
+  const saved = await core.from("identity_release").select("id,opening_id,entity_id,released_by,released_at,reason,owners_recorded")
     .eq("id", release).single();
   if (saved.error) return internalErrorResponse(requestId, saved.error);
   return jsonResponse({
@@ -135,6 +146,7 @@ export async function releaseIdentityHold(
     released_by: saved.data.released_by,
     released_at: saved.data.released_at,
     reason: saved.data.reason,
+    owners_recorded: saved.data.owners_recorded,
     verification_ids: ids,
   }, 201, requestId, privateHeaders);
 }

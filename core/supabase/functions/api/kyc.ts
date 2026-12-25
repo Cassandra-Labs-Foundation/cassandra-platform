@@ -322,7 +322,7 @@ async function providerVerification(
   });
   if (error?.code === "23505") {
     return apiError(409, "provider_reference_reused", requestId, {
-      detail: "The provider returned a decision that is already on file, so no new check was recorded.",
+      detail: "The provider's answer is already on file under this reference, so no new check was recorded.",
     });
   }
   if (error) return internalErrorResponse(requestId, error);

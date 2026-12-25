@@ -120,7 +120,8 @@ paths:
                             nullable: true
                             readOnly: true
                             description: Staff only. Present on a savings request that follows the business's first bank decision,
-                              and null on every other application.
+                              and null on every other application. Always null for the shared demo credential, which names
+                              no reviewer.
                   pagination:
                     $ref: '#/components/schemas/Pagination'
   /account-openings/disclosures:
@@ -323,17 +324,44 @@ paths:
                     type: boolean
                   ownership_complete:
                     type: boolean
+                    description: False while a company at 25% or more has no owners recorded, or a trust there has no trustee.
+                  ownership_gaps:
+                    type: array
+                    description: What makes the ownership incomplete, by name.
+                    items:
+                      type: string
+                  owners_recorded:
+                    type: boolean
+                    nullable: true
+                    description: False when no owners are on file for this business. A warning, not a refusal, because whether
+                      the bank may release without one is undecided (scenario decision Q4). Null for a trust.
+                  provisional_limits:
+                    type: object
+                    description: How old a check may be when the hold is released and when the account opens. Provisional.
+                      No policy sets these ages, and the bank has to confirm them.
+                    properties:
+                      identity_check_days:
+                        type: integer
+                        description: Identity and business checks, counted from the provider's check or the reading of the
+                          details it used, whichever is earlier.
+                      sanctions_list_days:
+                        type: integer
+                        description: Counted from when the Treasury list was read, not from when it was published.
                   can_release:
                     type: boolean
                     description: This caller could release the hold with the checks listed. The release checks everything
                       again.
                   subjects:
                     type: array
+                    description: The business and everyone to be checked, and any trust or owning company that leads to no
+                      person. Those carry a problem and no verification.
                     items:
                       type: object
                       properties:
                         entity_id:
                           type: string
+                          nullable: true
+                          description: Null when an owner is recorded by name only.
                         name:
                           type: string
                           nullable: true
@@ -351,7 +379,8 @@ paths:
                         problem:
                           type: string
                           nullable: true
-                          description: Why this subject's newest check cannot be relied on. Null when it can.
+                          description: Why this subject's newest check cannot be relied on, or what is missing from the file.
+                            Null when the check can be relied on now.
                         verification:
                           type: object
                           nullable: true
@@ -383,6 +412,9 @@ paths:
                             checked_at:
                               type: string
                               format: date-time
+                            check_is_old:
+                              type: boolean
+                              description: Older than the provisional limit now.
                             recorded_at:
                               type: string
                               format: date-time
@@ -403,6 +435,10 @@ paths:
                               type: string
                               format: date-time
                               nullable: true
+                            list_read_is_old:
+                              type: boolean
+                              nullable: true
+                              description: The Treasury list was read longer ago than the provisional limit.
                   releases:
                     type: array
                     items:
@@ -417,9 +453,15 @@ paths:
                           format: date-time
                         reason:
                           type: string
+                        owners_recorded:
+                          type: boolean
+                          nullable: true
+                          description: Whether the business had any owners on file at this release. Null on a trust and on
+                            releases made before this was recorded.
                         stands:
                           type: boolean
-                          description: False once an owner, role, identity detail or later check has put the hold back.
+                          description: False once an owner, role, identity detail, later check or, until the account opens,
+                            a check's age has put the hold back.
                         evidence:
                           type: array
                           items:
@@ -464,6 +506,9 @@ paths:
                                   checked_at:
                                     type: string
                                     format: date-time
+                                  check_is_old:
+                                    type: boolean
+                                    description: Older than the provisional limit now.
                                   recorded_at:
                                     type: string
                                     format: date-time
@@ -484,6 +529,10 @@ paths:
                                     type: string
                                     format: date-time
                                     nullable: true
+                                  list_read_is_old:
+                                    type: boolean
+                                    nullable: true
+                                    description: The Treasury list was read longer ago than the provisional limit.
         '404':
           description: No such application on this instance.
   /account-openings/{id}/identity-release:
@@ -493,8 +542,10 @@ paths:
       summary: Release the identity hold on one application as the bank
       description: Names one provider check for the business and for each required person. Refused when any is missing, simulated,
         partner-attested, undecided, denied, about someone else, older than the latest change to owners, roles or identity
-        details, or has no Treasury screen, and when the reviewer filed or recommended an application for this business. A
-        release opens nothing. The ordinary approval still follows, and any later change puts the hold back.
+        details, past its provisional age limit, or has no Treasury screen. Also refused by name when a trust has no trustee,
+        when an owning company leads to no person, and when the reviewer filed or recommended an application for this business.
+        A release opens nothing. The ordinary approval still follows, any later change puts the hold back, and the ages are
+        checked again until the account opens.
       x-handler: opening_reviews.releaseIdentityHold
       x-tier: write
       x-audience: internal
@@ -551,6 +602,10 @@ paths:
                     format: date-time
                   reason:
                     type: string
+                  owners_recorded:
+                    type: boolean
+                    nullable: true
+                    description: False when no owners were on file for the business at this release.
                   verification_ids:
                     type: array
                     items:
@@ -8237,7 +8292,8 @@ paths:
       operationId: post_verification
       description: Without `independent`, a provider that is not configured here is simulated and labelled so. With `independent`,
         the named provider decides after a current Treasury SDN screen, or the request is refused with 503 and nothing is
-        recorded. A provider check needs an Idempotency-Key. Repeating the key returns the same check.
+        recorded. A provider check needs an Idempotency-Key. Repeating the key returns the same check. A pending answer stays
+        on file. Ask again with a new key to file the provider's final answer beside it, once, under the same reference.
       requestBody:
         x-generated-from: handler
         content:
@@ -18593,6 +18649,10 @@ components:
           format: date-time
         reason:
           type: string
+        owners_recorded:
+          type: boolean
+          nullable: true
+          description: Whether the business had any owners on file at the release.
         provenance:
           type: string
           x-internal: true

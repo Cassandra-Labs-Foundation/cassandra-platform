@@ -104,3 +104,7 @@
 - [Wire preparation](../../core/supabase/functions/api/wires.ts) checks personal authority before it claims a key, then reaches the same gate at line 322. The bank retry at line 1586 is unchanged and keeps the original preparer. The new preparer trigger fires before the volume reservation and changes neither amounts nor limits. The large movement alert is unchanged.
 - The callback condition at [second approval](../../core/supabase/functions/api/eps.ts) line 278 and confirmation at wires.ts line 566 now accepts a filed call or a payee the same business already confirmed and paid. A client's approval runs in [one database transaction](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql) with the same condition. Corrected the claims that said no callback evidence can exist. The [database test](../../core/supabase/tests/05_client_wires.test.sql) uses synthetic calls.
 - Source review only. No live run, browser review of the explorer or Pages publication.
+
+## 2026-12-25: identity release repairs (Claude Code)
+
+- The approval and the release now take [the same locks over the whole ownership file](../../core/supabase/migrations/20261226022000_identity_file_gaps_and_age.sql), in id order. The README says so. The hand-traced slice reads none of the changed files, so its claims were not touched.

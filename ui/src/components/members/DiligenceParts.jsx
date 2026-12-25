@@ -57,8 +57,8 @@ export function OwnershipChainPanel({ entity }) {
     >
       {entity.ownership_complete === false && (
         <p className="border-b border-line px-5 py-3 text-sm text-rose-700" role="alert">
-          A company holding 25% or more has no owners recorded, so the beneficial owners are unknown. The core refuses
-          an account until they are.
+          A company holding 25% or more has no owners recorded, or a trust holding 25% or more has no trustee on file,
+          so the beneficial owners are unknown. The core refuses an account until they are recorded.
         </p>
       )}
       <ul className="divide-y divide-line" data-testid="ownership-chain">
@@ -74,7 +74,6 @@ export function OwnershipChainPanel({ entity }) {
                     <Link href={`/members/${t.entity_id}`} className="font-semibold text-accent hover:text-accent-deep">{t.name}</Link>
                   </div>
                 ))}
-                {l.type === 'trust' && !l.trustees?.length && <div className="text-xs text-rose-700">No trustee on file</div>}
                 {l.trace_stopped_reason && (
                   <span className="text-xs text-ink-muted"> · trace stops here: {l.trace_stopped_reason}</span>
                 )}
@@ -84,7 +83,7 @@ export function OwnershipChainPanel({ entity }) {
                 {l.beneficial_owner && (
                   <Pill tone="good">{l.type === 'trust' ? 'Beneficial owner (through its trustee)' : 'Beneficial owner'}</Pill>
                 )}
-                {l.owners_unknown && <Pill tone="bad">Owners not recorded</Pill>}
+                {l.owners_unknown && <Pill tone="bad">{l.type === 'trust' ? 'Trustee not recorded' : 'Owners not recorded'}</Pill>}
               </div>
             </div>
             {layered && <div className="mt-0.5 text-xs text-ink-muted">{pathText(l.paths ?? [])}</div>}
