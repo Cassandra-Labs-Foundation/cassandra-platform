@@ -58,3 +58,7 @@
 ## 2026-12-25 UTC | Invoice review at 914aa05
 
 - Compared the traced sources with 8e007e1. Only wires.ts changed. Rechecked BSA-06, runGate, the large transfer flow and the held-wire flow, business volume reservation, beneficiary screening, the analyst reference and bank decision. The owner-scoped bank retry at wires.ts line 1430 passes limitException and resumes large movement monitoring. It retains the original preparer and a separate second approval. The profiled callback condition remains active for approval and confirmation. Filing or citing an original is outside the movement gate. Updated the manual snapshot, retry source line and generated inventory. No topology change or Pages deployment.
+
+## 2026-12-25 UTC | Invoice history at 85eb631
+
+- Compared the manual sources with 914aa05. Only wires.ts changed, at the common list and detail serializer. The shared demo credential now receives a null exception when the recommendation cites an invoice. Reread BSA-06, runGate, the large transfer flow, the held wire flow, the volume reservation, analyst record and bank retry. The bank still reads the original event, returns an approved wire through runGate at line 1430 with large movement monitoring and requires separate approval. The profiled callback condition still bars release. The public event projection and outbox serialization operate after evidence creation and outside the movement gate. The original event ID remains the delivery mark key. No diagram or navigation change. No Pages deployment.

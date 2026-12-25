@@ -124,3 +124,10 @@ The [wire review](../../core/supabase/functions/api/wires.ts) can cite a
 filed on the held instruction. The recommendation grants no authority.
 The bank's exception retries the gate. See the [source review](discussion-log.md)
 and [provisional staff check](../../walks/bright-wire-invoice/walk.md).
+
+The 2026-12-25 [event projection](../../core/supabase/functions/api/events.ts)
+gives invoice events a stable opaque ID on public histories and new
+deliveries. The [dashboard](../../core/supabase/functions/api/dashboard.ts)
+shows the filing type and wire review progress. The original decision
+uses the stored evidence. See [the review](discussion-log.md) and
+[the provisional privacy check](../../walks/bright-wire-invoice/guest-traces.md).

@@ -1071,6 +1071,32 @@ release checks. No change to the original 106 API and 52 UI obligations.
 
 Independent review failed on demo v149. The [provisional guest supplement](../../../walks/bright-wire-invoice/guest-traces.md)
 and [read-only replay](../../../walks/bright-wire-invoice/guest-traces.mjs)
-by invoice_review exposed private evidence in the public dashboard feed and
-histories. See [the review findings](discussion-log.md). Codex is checking
-the repair against the retained and new demo filings before fresh review.
+by invoice_review confirmed that public histories and event feeds exposed
+the invoice reference and digest, both written reasons and reviewer IDs on
+labeled demo records. The shared demo credential also revealed the reference
+and review on the wire list and detail. The invoice text and filename stayed
+private in those checks.
+
+Demo v150 at 85eb631 passed the supplement on a retained filing and a new
+one. Both signed-in staff seats reopened the original, recommendation
+and bank decision after cancellation. The [event projection](../../supabase/functions/api/events.ts)
+gives invoice events a stable opaque ID and publishes only the document type.
+Public review events omit the citation, advice, free text and reviewer IDs.
+The [wire reads](../../supabase/functions/api/wires.ts) withhold invoice-backed
+exceptions from the shared demo credential. The original owner-scoped records
+remain in place.
+
+The demo aggregator still holds two earlier archive references and four
+staff payloads from those two v149 test filings. These already delivered
+records were left unchanged. Anonymous search and overview returned 401.
+Public histories and cursor pages for both filings withheld the private
+fields. A new demo delivery contained only the public fields for each event.
+The alternate webhook target and hosted console were not exercised. See
+[the scope and evidence](discussion-log.md). Public evidence policy still
+needs Lorenzo and RiverBank confirmation. No additional scenario credit.
+
+The original invoice and legacy staff walks, dashboard regression,
+platform and access checks passed on demo v150. The signed-in and guest
+consoles ran as isolated local production builds. After cleanup all
+deployed API files matched 85eb631. The demo window is released. Next
+for Codex are fresh independent review and the full release checks.
