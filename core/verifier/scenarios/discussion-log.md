@@ -567,3 +567,4 @@ The provisional opening, sharing and wire records are in b/walks/bright-*/. The 
 - Deployed to the demo as v164 = 9c07a9d, latest migration 20261226040100. All 69 deployed files match, with no safe mode or freeze. Live runs of the cash view walk and the related flows are in progress.
 - Live on v164: the cash view walk passed (only its refusals; grant, view and removal need an opened account, which needs an identity provider), and the business opening, client roles and privacy flows passed.
 - Ana can now list the cash permissions of her own business, so she can find one to end. Built, not deployed, and her successful read cannot run live until an account opens.
+- The full wires flow passed live on v164: 12 of 12, including simultaneous partial confirms paying once and a cancel never hiding a payment. That race stopped on a wrong test assumption on v163.
