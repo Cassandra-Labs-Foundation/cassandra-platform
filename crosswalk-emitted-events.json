@@ -72,6 +72,10 @@
       "source": "core/supabase/functions/api/ops_security.ts:155"
     },
     {
+      "code": "account.opening.reviewed",
+      "source": "core/supabase/functions/api/openings.ts"
+    },
+    {
       "code": "account.opening.approved",
       "source": "core/supabase/functions/api/openings.ts"
     },

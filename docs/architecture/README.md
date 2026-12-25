@@ -66,3 +66,9 @@ read and submission for the pending administrator’s business. The demo
 agreement grants no account or payment rights.
 [The reviewed source notes](discussion-log.md) distinguish their rejection
 at dispatch from the BSA handler’s refusal of a partner API token.
+
+The 2026-12-25 generated [inventory](system.json) also includes the
+[opening recommendation](../../core/supabase/functions/api/openings.ts).
+The public review event contains no staff note or author. See [the
+application walk](../../walks/bright-opening/recommendation.md) for what
+has been verified separately from the BSA-06 trace.

@@ -8,9 +8,9 @@
 
 | | |
 |---|---|
-| endpoints | 390 |
-| routed operations (`routes.gen.ts`) | 349 |
-| registered event codes | 1482 |
+| endpoints | 391 |
+| routed operations (`routes.gen.ts`) | 350 |
+| registered event codes | 1483 |
 | canonical event types (`x-event-types`) | 118 |
 | UI-surface paths (proxy allowlist) | 24 |
 | operations with stub response contracts | 4 |
@@ -19,7 +19,7 @@
 
 | | |
 |---|---|
-| migrations | 104 |
+| migrations | 105 |
 | API modules | 55 |
 | e2e harness assertions (`check` calls) | 397 |
 | architecture decisions (D1–D28) | 28 |
@@ -45,6 +45,6 @@
 
 | | |
 |---|---|
-| targets | 788 (608 ready) |
-| by kind | 390 contract, 333 control, 41 property, 24 state-machine |
-| non-control (drill does not cover) | 455 |
+| targets | 789 (609 ready) |
+| by kind | 391 contract, 333 control, 41 property, 24 state-machine |
+| non-control (drill does not cover) | 456 |

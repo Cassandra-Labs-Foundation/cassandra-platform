@@ -127,13 +127,81 @@ paths:
                 properties:
                   statement: {}
                   version: {}
+  /account-openings/{id}/recommend:
+    post:
+      operationId: recommend_account_opening
+      x-operation-id: recommend_account_opening
+      summary: Recommend approval of a pending business application with a written reason
+      description: One recommendation per application. The analyst and bank can reopen the original in the staff queue. It
+        leaves the application pending and conveys no access, approval or verification.
+      x-handler: openings.recommendAccountOpening
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                recommendation:
+                  type: string
+                  enum:
+                  - approve
+                reason:
+                  type: string
+                  description: Explain the basis for the recommendation in writing.
+                  maxLength: 2000
+              required:
+              - recommendation
+              - reason
+      responses:
+        '201':
+          description: The pending application and original dated recommendation.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_type: {}
+                  approved_at: {}
+                  approved_by: {}
+                  created_at: {}
+                  entity_id: {}
+                  entity_name: {}
+                  id: {}
+                  opening_deposit_cents: {}
+                  reason: {}
+                  recommendation: {}
+                  recommendation_reason: {}
+                  recommended_at: {}
+                  recommended_by: {}
+                  status: {}
+        '409':
+          description: An analyst already recommended, the applicant is the analyst or a bank decision exists.
+      x-emits:
+      - account.opening.reviewed
   /account-openings/{id}/approve:
     post:
       operationId: approve_account_opening
       x-operation-id: approve_account_opening
       summary: Approve a pending application as the bank and provision its account
-      description: Requires complete ownership and no outstanding enhanced diligence. The approval and event persist before
-        ledger provisioning. A retry by the same reviewer with the same reason resumes the original decision.
+      description: Requires complete ownership, no outstanding enhanced diligence and a different reviewer from the analyst.
+        All applications of a business with a recommendation, client nomination or signing exhibit stay pending until independent
+        identity release is supported. The approval and event persist before ledger provisioning. A retry by the same reviewer
+        with the same reason resumes the original decision.
       x-handler: openings.approveAccountOpening
       x-tier: write
       x-audience: internal
@@ -175,6 +243,10 @@ paths:
                   id: {}
                   opening_deposit_cents: {}
                   reason: {}
+                  recommendation: {}
+                  recommendation_reason: {}
+                  recommended_at: {}
+                  recommended_by: {}
                   status: {}
         '409':
           description: Review incomplete, application in progress or an incompatible decision already recorded.
@@ -15846,8 +15918,8 @@ components:
   schemas:
     AccountOpening:
       type: object
-      description: Application and staff decision. Partner responses omit the bank reason and reviewer. Internal storage fields
-        are omitted for every caller.
+      description: Application and staff decision. Partner responses omit all recommendation, bank reason and reviewer fields.
+        Internal storage fields are omitted for every caller.
       properties:
         partner_id:
           type: string
@@ -15906,6 +15978,21 @@ components:
         created_at:
           type: string
           format: date-time
+        recommendation:
+          type: string
+          enum:
+          - approve
+          nullable: true
+        recommendation_reason:
+          type: string
+          nullable: true
+        recommended_at:
+          type: string
+          format: date-time
+          nullable: true
+        recommended_by:
+          type: string
+          nullable: true
         approved_by:
           type: string
           nullable: true
@@ -67400,6 +67487,9 @@ x-events:
   account.opening.approved:
     subject: account
     type: approved
+  account.opening.reviewed:
+    subject: account
+    type: reviewed
   account.opened:
     subject: account
     type: opened

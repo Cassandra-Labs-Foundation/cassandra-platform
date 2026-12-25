@@ -50,6 +50,16 @@
    "partner_kept_out_by": "class_check"
   },
   {
+   "endpoint": "POST /account-openings/{id}/recommend",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "GET /accounts",
    "audience": "partner",
    "actors": null,

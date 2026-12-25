@@ -25,3 +25,7 @@
 
 - Rechecked the source at 326149c against BSA-06, the dispatch path, authentication, agreement and BSA handlers, and role assertions in the BSA flow. Personal sessions can now reach two more operations. The agreement handler checks the administrator, business and pending state. No change to payment, investigation or officer authorization. The router still refuses BSA actions from a personal session. An ordinary partner API key that reaches the BSA handler receives 404. Staff with the wrong duty role receive 403.
 - Updated the [model](model.json) snapshot after that trace. The function entry point remains at auth.ts line 219. Added agreements to the members domain and regenerated system.json. Six affected live flow files passed on demo, including bsa.test.ts. No new diagram or navigation, browser review or hosted Pages publication.
+
+## 2026-12-25 UTC | Business account recommendation
+
+- Regenerated the inventory for the staff recommendation operation, event, application columns and late refusal flow. The [database guard](../../core/supabase/migrations/20261225052000_opening_recommendations.sql) keeps the staff note out of the public event. No BSA-06 traced source changed. Kept the inspected revision for that separate trace. No diagram, navigation or hosted Pages change.

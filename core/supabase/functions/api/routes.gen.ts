@@ -249,7 +249,7 @@ import {
   postSafeModeProcessorConfirm,
 } from "./member_protection.ts";
 import { postAccountNumber, postNumberTransition } from "./numbers.ts";
-import { approveAccountOpening, getAccountOpenings } from "./openings.ts";
+import { approveAccountOpening, getAccountOpenings, recommendAccountOpening } from "./openings.ts";
 import {
   postAccessDeprovision,
   postAccessGrant,
@@ -410,6 +410,14 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await approveAccountOpening(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/recommend\/?$/,
+    endpoint: "POST /account-openings/{id}/recommend", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await recommendAccountOpening(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/accounts\/([^\/]+)\/lock\/?$/,

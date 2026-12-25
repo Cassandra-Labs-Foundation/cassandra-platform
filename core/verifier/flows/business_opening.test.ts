@@ -2,7 +2,7 @@ import { api, assert, assertEq, core, flow, uid } from "./helpers.ts";
 import { business, cast, eventCodes, rowById, verify } from "../scenarios/support.ts";
 
 flow("Business opening: bank decision, EDD and exactly one funded account", async () => {
-  const { client: key, bank, bankBsa, compliance } = await cast();
+  const { client: key, analyst, bank, bankBsa, compliance } = await cast();
   const entity = await business(key, "E2E openings " + uid());
   await verify(key, entity, "middesk");
   const opts = { key, idem: uid() };
@@ -27,6 +27,14 @@ flow("Business opening: bank decision, EDD and exactly one funded account", asyn
   }, { key: bankBsa })).status, 200, "EDD completed");
   const reason = "Officer signed the file";
   assertEq((await decide(reason)).status, 200, "bank approves");
+  const late = await api("POST", `/account-openings/${id}/recommend`, {
+    recommendation: "approve", reason: "E2E attempted recommendation after bank approval",
+  }, { key: analyst });
+  assertEq(late.status, 409, "cannot recommend after approval");
+  assert(!(await eventCodes(id)).includes("account.opening.reviewed"), "no late recommendation event");
+  const decided = await rowById("account_opening", id);
+  assert(decided?.status === "open" && decided.recommended_by == null && decided.recommended_at == null &&
+    decided.recommendation == null && decided.recommendation_reason == null, "approval remains final");
   assertEq((await decide(reason)).status, 200, "retry returns same decision");
   assertEq((await decide("replaced")).status, 409, "no changing a decision");
   const account = await api("GET", `/accounts/${id}`, undefined, { key });

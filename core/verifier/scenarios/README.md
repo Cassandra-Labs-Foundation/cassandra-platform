@@ -272,3 +272,49 @@ evidence index](discussion-log.md).
 The demo sources match implementation 326149c. The private walk results
 are in `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-25-walk-check-bright-agreement/326149c/`.
 Six affected live flow files passed. Independent review is pending.
+
+Independent agreement review passed at b40fbc5 on 2026-12-25 UTC. Codex should scope privacy notice consents to the right business and purpose before release. See the [review finding](discussion-log.md).
+
+## Bright opening recommendation, 2026-12-25 UTC
+
+Codex deployed the API for step 8 of the [provisional opening walk](../../../walks/bright-opening/walk.md).
+The staff screens and bank release remain separate work. See the [discussion log](discussion-log.md).
+
+See the [independent supplement](../../../walks/bright-opening/recommendation.md),
+[script](bright_recommendation.test.ts) and [late refusal regression](../flows/business_opening.test.ts).
+The focused check covers staff access, refusal and non-release, independent of the scored scenario.
+
+Run `scripts/scenarios.sh --bright-recommendation` with the demo environment
+used by the session walk. The provisional focused walk passed against the
+demo on 2026-12-25 UTC. [The staff queue](../../supabase/functions/api/openings.ts)
+returns the original analyst, time and note to analyst and bank seats.
+The [migration](../../supabase/migrations/20261225052000_opening_recommendations.sql)
+records the note and a public event without staff details in one transaction.
+The written recommendation itself never opens the account.
+
+Approval is deliberately unavailable across a business with a recommendation,
+client nomination, formation certificate, board resolution or signed agreement.
+No independent provider receipt, screening reference or bank release exists
+for this workflow. The bank receives HTTP 409 even for a sibling application.
+A legacy business with none of those records still follows the prior
+ownership and EDD path. Cedar uses that path and remains subject to the
+separate real provider requirement for final acceptance. The hold covers
+a single business entity ID, with no duplicate company matching.
+
+API credentials identify staff seats. One token cannot both recommend and
+approve. Confirm distinct people and a stable staff identity across token
+rotation before enabling release. The provisional walk assumes approval can
+be recommended subject to independent review. The API rejects blank and
+nontext reasons. A reviewer still judges the substance.
+
+The scored demo run on 2026-12-25 UTC preserved the wording and order of all 50
+Bright checks. Fourteen passed and 34 were blocked. Bank approval (409) and
+the wire request (403) remain gaps. No substitute counted. The 28 console
+checks were unchanged and not run for this API change. Cedar passed its 22
+API checks with the previously documented provider limitation. Next for
+Codex are the staff screens and bank-controlled verification.
+
+Seven affected live regression files passed, including the post-approval
+refusal check. The [evidence index](discussion-log.md) lists the deployment,
+concurrent submission, scored scenario, demo readback and regression results.
+Independent review remains pending.

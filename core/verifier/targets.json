@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 788,
+    "total": 789,
     "inputs": {
       "core_api_resources": 73,
-      "endpoints": 390,
+      "endpoints": 391,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -601,6 +601,22 @@
         "method": "POST",
         "path": "/account-openings/{id}/approve",
         "operation": "approve_account_opening"
+      }
+    },
+    {
+      "target_id": "contract:POST:/account-openings/{id}/recommend",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/recommend",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/recommend",
+        "operation": "recommend_account_opening"
       }
     },
     {

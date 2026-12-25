@@ -110,7 +110,7 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
   const cash = () => api("GET", `/entities/${bright}/cash-view`, undefined, { key: requireClient("Kate") });
   const permissionScope = "GET /entities/{id}/cash-view";
   const grantParty = `oak_ventures_${run}`;
-  const openingReason = `Verified founders and domestic activity for ${run}`;
+  const openingReason = `The founders report 90% combined ownership and domestic vendor payments. Recommend approval subject to independent identity and screening checks for ${run}.`;
   const recommendation = async (id: string) => {
     const r = await api("POST", `/account-openings/${id}/recommend`, {
       recommendation: "approve", reason: openingReason,

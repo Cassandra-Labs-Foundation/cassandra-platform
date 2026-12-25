@@ -11,7 +11,7 @@ import {
 } from "./lib.ts";
 
 const APPLICATION = "id,entity_id,entity_name,account_type,opening_deposit_cents,status,created_at";
-const DECISION = "id,entity_id,entity_name,account_type,opening_deposit_cents,status,created_at,approved_by,approved_at,reason";
+const DECISION = "id,entity_id,entity_name,account_type,opening_deposit_cents,status,created_at,approved_by,approved_at,reason,recommendation,recommendation_reason,recommended_by,recommended_at";
 
 export async function getAccountOpenings(
   req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
@@ -38,6 +38,40 @@ export async function getAccountOpenings(
   return jsonResponse(pageEnvelope(page, { limit, has_more, next_after }), 200, requestId);
 }
 
+export async function recommendAccountOpening(
+  req: Request, id: string, db: SupabaseClient, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  const body = await parseJsonBody(req) as Record<string, unknown> | null;
+  if (body?.recommendation !== "approve") {
+    return validationError(requestId, [{ type: "invalid_value", field: "recommendation", message: "Expected approve." }]);
+  }
+  const unknown = Object.keys(body).find((key) => key !== "recommendation" && key !== "reason");
+  if (unknown !== undefined) {
+    return validationError(requestId, [{ type: "invalid_value", field: unknown, message: "Unexpected field." }]);
+  }
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (reason.length > 2000 || !/\p{L}/u.test(reason) || reason.includes("\0")) {
+    return validationError(requestId, [{ type: "invalid_value", field: "reason", message: "Explain the recommendation in writing, up to 2000 characters." }]);
+  }
+
+  // A conditional update and its trigger commit the note, time and audit
+  // event together. A racing analyst can neither replace it nor approve it.
+  const openings = () => db.schema("core").from("account_opening");
+  const { data, error } = await openings().update({
+    recommendation: body.recommendation, recommendation_reason: reason,
+    recommended_by: ctx.tokenId, code: "account.opening.reviewed",
+  }).eq("id", id).eq("status", "pending").is("recommended_by", null)
+    .neq("submitted_by", ctx.tokenId).select(DECISION).maybeSingle();
+  if (error) return internalErrorResponse(requestId, error);
+  if (data) return jsonResponse(data, 201, requestId);
+  const existing = await openings().select("id").eq("id", id).maybeSingle();
+  if (existing.error) return internalErrorResponse(requestId, existing.error);
+  if (!existing.data) return notFoundResponse(requestId, "account_opening", id);
+  return apiError(409, "opening_conflict", requestId, {
+    detail: "Only an unreviewed pending application from another applicant can receive a recommendation.",
+  });
+}
+
 export async function approveAccountOpening(
   req: Request, id: string, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
@@ -52,6 +86,7 @@ export async function approveAccountOpening(
   if (!app) return notFoundResponse(requestId, "account_opening", id);
   const conflict = (detail: string) => apiError(409, "opening_conflict", requestId, { detail });
   if (app.submitted_by === ctx.tokenId) return conflict("The applicant cannot approve their own request.");
+  if (app.recommended_by === ctx.tokenId) return conflict("The analyst cannot approve their recommendation.");
   if (app.status !== "pending" && (app.approved_by !== ctx.tokenId || app.reason !== reason)) {
     return conflict("A bank decision has already been recorded.");
   }
@@ -78,6 +113,9 @@ export async function approveAccountOpening(
   let claim = openings().update(patch).eq("id", id).eq("status", app.status);
   if (app.status === "approved") claim = claim.lt("lease_until", new Date().toISOString());
   const { data: approved, error: claimErr } = await claim.select("*").maybeSingle();
+  if (claimErr?.message === "independent_identity_required") {
+    return conflict("Independent identity checks and bank confirmation are required before opening any account for this business.");
+  }
   if (claimErr?.message === "outstanding_edd") return conflict("Complete enhanced due diligence first.");
   if (claimErr) return internalErrorResponse(requestId, claimErr);
   if (!approved) return conflict("Another approval is in progress. Refresh the queue.");
