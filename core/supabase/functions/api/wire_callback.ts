@@ -241,7 +241,7 @@ export async function postBeneficiaryCall(
 export async function ownsWireAccount(
   db: SupabaseClient, ctx: PartnerContext, accountId: string | undefined,
 ): Promise<boolean> {
-  if (!ctx.client || !accountId) return false;
+  if (!ctx.client || !accountId || ctx.client.account_id && ctx.client.account_id !== accountId) return false;
   const { data, error } = await db.schema("core").from("account").select("id").eq("id", accountId)
     .eq("partner_id", ctx.ownerPartnerId).eq("entity_id", ctx.client.entity_id).maybeSingle();
   if (error) throw new Error(`client account lookup: ${error.message}`);
@@ -274,10 +274,9 @@ export async function administratorRequired(
 
 export async function personalPayments(db: SupabaseClient, entityId: string | null): Promise<boolean> {
   if (!entityId) return false;
-  const { data, error } = await db.schema("core").from("entity_role").select("id").eq("entity_id", entityId)
-    .eq("status", "active").in("role", ["administrator", "approver"]).limit(1);
-  if (error) throw new Error(`payment role lookup: ${error.message}`);
-  return !!data?.length;
+  const { data, error } = await db.schema("core").rpc("personal_payments_required", { p_entity: entityId });
+  if (error) throw new Error(`payment authority lookup: ${error.message}`);
+  return data === true;
 }
 
 /** An approver's decision, committed with its evidence under the wire's lock. */
