@@ -8,6 +8,7 @@
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
 #   scripts/scenarios.sh --harbor-full-inspection-staff  isolated duty checks on an existing pending filing
+#   scripts/scenarios.sh --harbor-bundle  inspect both retained incomplete filings without new payments
 #   scripts/scenarios.sh --harbor-full-inspection  inspect the original incomplete Harbor case only
 #   scripts/scenarios.sh --harbor-review-staff  isolated signed-in request, review and delivery only
 #   scripts/scenarios.sh --harbor-review  independent demo exam review and delivery only
@@ -39,6 +40,7 @@ FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --harbor-full-inspection-staff) FOCUSED=harbor_full_inspection_staff; shift ;;
+    --harbor-bundle) FOCUSED=harbor_bundle; shift ;;
     --harbor-full-inspection) FOCUSED=harbor_full_inspection; shift ;;
     --harbor-review-staff) FOCUSED=harbor_review_staff; shift ;;
     --harbor-review) FOCUSED=harbor_review; shift ;;
@@ -65,10 +67,15 @@ while [ $# -gt 0 ]; do
 done
 
 set -a; source "${ENV_FILE:-.env.local}"; set +a
-if [[ "$FOCUSED" == harbor_full_inspection ]]; then
+if [[ "$FOCUSED" == harbor_full_inspection || "$FOCUSED" == harbor_bundle ]]; then
   export CONTRACT_SINGLE_SEND=1
   facts=${HARBOR_FACTS:-.cache/harbor-acceptance-api/scored/s4.json}
   [[ -f "$facts" ]] || { echo "Missing Harbor scenario 4 receipt" >&2; exit 2; }
+  if [[ "$FOCUSED" == harbor_bundle ]]; then
+    records=${HARBOR_RECORDS:-.cache/harbor-records-api/green/run.log}
+    [[ -f "$records" ]] || { echo "Missing Harbor G16 receipts" >&2; exit 2; }
+    exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read="$facts,$records" walks/harbor-bundle/check.ts
+  fi
   exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read="$facts" walks/harbor-full-inspection/check.ts
 fi
 if [[ "$FOCUSED" == harbor_records || "$FOCUSED" == harbor_contacts || "$FOCUSED" == harbor_review ]]; then
