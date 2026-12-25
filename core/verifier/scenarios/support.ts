@@ -19,8 +19,10 @@
 //   bank reviewer / bank seat                            -> cu_admin token
 //   bank BSA officer                                     -> cu_admin + bsa_officer
 // The core models the chartered institution as `cu_admin`; for a sponsor-bank
-// deployment that seat is the bank. Bright users can confirm and end
-// their personal application sessions. No payment authority follows.
+// deployment that seat is the bank. Bright's three people sign in personally
+// with MFA (bright_clients.ts). Their session carries no payment authority
+// until the bank opens the account and activates their roles. After that only
+// the administrator prepares and sends a wire and only the approver approves.
 //
 // Run: scripts/scenarios.sh [-f <filter>]   (needs .env.local, like flow.sh)
 

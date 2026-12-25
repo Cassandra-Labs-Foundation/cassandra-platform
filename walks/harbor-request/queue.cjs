@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 
 // Called on the correct member page by both the focused and scored walks.
-module.exports = async function inspectQueue(page, { subject, name, purpose, officer, id, stamp }) {
+module.exports = async function inspectQueue(page, { subject, name, purpose, officer, id, stamp, others = 0 }) {
   const link = page.getByRole("link", { name: /view exam requests/i });
   const origin = new URL(page.url()).origin;
   const rightQueue = (url) => url.origin === origin && url.pathname === "/compliance" &&
@@ -13,7 +13,8 @@ module.exports = async function inspectQueue(page, { subject, name, purpose, off
     const queue = page.getByRole("region", { name: /^exam requests$/i });
     const row = queue.getByRole("article").filter({ hasText: id });
     await row.waitFor();
-    assert.equal(await queue.getByRole("article").count(), 1, "only this new member's request");
+    // `others` counts this business's earlier requests, when a run released one.
+    assert.equal(await queue.getByRole("article").count(), 1 + others, "only this new member's request");
     const text = (await row.innerText()).replace(/\s+/g, " ");
     for (const value of [name, id, purpose, officer]) assert(text.includes(value), "missing original request detail");
     assert.match(text, /\b90[ -]days?\b/i);
