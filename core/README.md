@@ -108,3 +108,5 @@ The [dashboard](supabase/functions/api/dashboard.ts) also retries one statement
 timeout on the read-only all-time event census. Both windows matched the
 database in a concurrent read. The full regression run still needs confirmation
 after the retention sweep fix.
+
+The [retention sweep walk](../walks/retention-sweep/walk.md) and [coverage notes](../walks/retention-sweep/notes.md) describe the checks for [scheduling](supabase/functions/api/retention.ts) and its [legal hold flow](verifier/flows/retention.test.ts). The 2026-12-25 UTC demo run verified both events for the 100 scheduled IDs and preserved their timestamps on replay. Full-load confirmation remains open.
