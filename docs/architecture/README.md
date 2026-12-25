@@ -151,3 +151,10 @@ The [business overview and Compliance queue](../../ui/src/components/ExamRequest
 use the [exam request API](../../core/supabase/functions/api/exam_requests.ts)
 for a private business filing. Its log records intake only. See the
 [provisional scope](../../walks/harbor-request/notes.md) and [verification](discussion-log.md).
+
+At 2230359 the [exam records handler](../../core/supabase/functions/api/exam_requests.ts)
+and its [database query](../../core/supabase/migrations/20261225160000_exam_wire_records.sql)
+read outgoing wires and existing alerts under a pending business request.
+The [source trace](discussion-log.md) follows the link to the creation event.
+No payment, triage or release action is available on these reads.
+See the [provisional walk](../../walks/harbor-records/walk.md) and its limits.
