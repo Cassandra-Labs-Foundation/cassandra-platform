@@ -8287,7 +8287,8 @@ paths:
       description: Returns the exact UTF-8 JSON text when complete. Otherwise records the missing or unverified sections without
         a document. New full inspections preserve a private source inventory at the original cutoff. Presence of a record
         does not establish coverage. The optional manifest_id must match a prior inspection. Opening an earlier summary by
-        ID or replaying its key preserves that summary.
+        ID or replaying its key preserves that summary. New full filings also retain a separate private working copy. Review
+        requires complete evidence and confirmed coverage. Win remains disabled.
       x-handler: exam_requests.inspectExamFile
       x-tier: write
       x-audience: internal
@@ -8333,6 +8334,10 @@ paths:
                     type: string
                   complete:
                     type: boolean
+                  has_working_copy:
+                    type: boolean
+                    description: True on full inspections with a retained private source copy. Earlier versions omit this
+                      field.
                   findings:
                     type: object
                     additionalProperties:
@@ -8368,6 +8373,70 @@ paths:
                   document:
                     type: string
                     nullable: true
+        '409':
+          description: This filing, file or state does not permit the action.
+  /exam-requests/{id}/working-copy:
+    post:
+      operationId: get_exam_working_copy
+      x-operation-id: get_exam_working_copy
+      summary: Open the private working copy of a pending full demo filing
+      description: Only the compliance investigator who inspected this version may read it. Each read is audited, including
+        repeated keys. The digest covers the UTF-8 bytes of the stored JSON text, separate from the inspection summary. The
+        text identifies the original request, client file, account decisions, payments, alerts, referrals, support contacts,
+        unavailable Win history and unresolved coverage. Includes older open and directly linked evidence on supported sources.
+        This copy grants no right to review, release or retrieve an incomplete file.
+      x-handler: exam_requests.getExamWorkingCopy
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      tags:
+      - Compliance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - manifest_id
+              properties:
+                manifest_id:
+                  type: string
+      responses:
+        '200':
+          description: Private immutable working copy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - request_id
+                - manifest_id
+                - sha256
+                - document
+                properties:
+                  request_id:
+                    type: string
+                  manifest_id:
+                    type: string
+                  sha256:
+                    type: string
+                  document:
+                    type: string
         '409':
           description: This filing, file or state does not permit the action.
   /exam-requests/{id}/review:
@@ -18278,9 +18347,28 @@ components:
         document:
           type: string
           nullable: true
+    ExamWorkingCopy:
+      type: object
+      description: One private source snapshot bound to a specific full inspection. Its existence does not establish completeness.
+      properties:
+        manifest_id:
+          type: string
+        request_id:
+          type: string
+        sha256:
+          type: string
+        document:
+          type: string
+        manifest_sha256:
+          type: string
+          x-internal: true
+        created_at:
+          type: string
+          format: date-time
+          x-internal: true
     ExamAccess:
       type: object
-      description: One private inspection, review, release or retrieval. No public event or dispatch.
+      description: One private inspection, source read, review, release or retrieval. No public event or dispatch.
       properties:
         id:
           type: string
@@ -18298,6 +18386,9 @@ components:
           type: string
           format: date-time
         sha256:
+          type: string
+          nullable: true
+        copy_sha256:
           type: string
           nullable: true
         action:

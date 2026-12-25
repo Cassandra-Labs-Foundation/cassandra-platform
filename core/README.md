@@ -159,3 +159,9 @@ keeps the original full case pending. The [source inventory](supabase/migrations
 preserves earlier summaries and records what TFE could check by the
 filing cutoff. See [the limits](../walks/harbor-full-inspection/notes.md)
 and [verification log](verifier/scenarios/discussion-log.md).
+
+The [Harbor source copy walk](../walks/harbor-bundle/walk.md) compares
+two pending requests. Only TFE compliance can open the private text
+after inspecting that version. See [the assumptions](../walks/harbor-bundle/notes.md),
+[private assembly](supabase/migrations/20261225200000_exam_bundle.sql)
+and [verification log](verifier/scenarios/discussion-log.md).

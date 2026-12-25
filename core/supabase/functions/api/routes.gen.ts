@@ -171,6 +171,7 @@ import {
   getExamRequest,
   getExamRequests,
   getExamWireAlerts,
+  getExamWorkingCopy,
   inspectExamFile,
   postExamRequest,
   releaseExamFile,
@@ -1707,6 +1708,14 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await reviewExamFile(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/([^\/]+)\/working-copy\/?$/,
+    endpoint: "POST /exam-requests/{id}/working-copy", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getExamWorkingCopy(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/expulsions\/([^\/]+)\/hearing\/?$/,

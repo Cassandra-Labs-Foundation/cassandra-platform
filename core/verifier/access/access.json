@@ -1700,6 +1700,16 @@
    "partner_kept_out_by": "class_check"
   },
   {
+   "endpoint": "POST /exam-requests/{id}/working-copy",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /expulsions/{id}/close",
    "audience": "internal",
    "actors": [

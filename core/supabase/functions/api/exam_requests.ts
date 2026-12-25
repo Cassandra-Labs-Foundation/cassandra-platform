@@ -162,7 +162,7 @@ function investigator(ctx: PartnerContext) {
   return ctx.actorType === "pynthia_ops" && ctx.roles.includes("bsa_investigator");
 }
 
-type Action = "inspect" | "review" | "release" | "download";
+type Action = "inspect" | "working_copy" | "review" | "release" | "download";
 type FileProof = { manifest_id?: string; sha256?: string };
 
 async function fileAction(
@@ -215,6 +215,16 @@ export async function inspectExamFile(
     return apiError(400, "invalid_inspection", requestId);
   }
   return fileAction("inspect", req, id, db, requestId, ctx, { manifest_id: body.manifest_id });
+}
+
+export async function getExamWorkingCopy(
+  req: Request, id: string, db: SupabaseClient, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  const body = await parseJsonBody(req) as Record<string, unknown> | null;
+  if (!body || !validId(body.manifest_id) || Object.keys(body).length !== 1) {
+    return apiError(400, "invalid_file_reference", requestId);
+  }
+  return fileAction("working_copy", req, id, db, requestId, ctx, { manifest_id: body.manifest_id });
 }
 
 async function decision(
