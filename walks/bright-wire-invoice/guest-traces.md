@@ -1,6 +1,6 @@
 Provisional
 
-# Keep MP-1002 private after filing a decision
+# Keep an invoice review private with or without a citation
 
 Supplement to [the invoice walk](walk.md), written by Codex invoice_review
 on 2026-12-25 UTC after observing the guest trace on the demo. No client
@@ -42,11 +42,36 @@ and RiverBank.
    The script uses the server-side demo key from `ui/.env.local` for
    these two requests. No staff session accompanies them.
 
+## Declining after reading an invoice without citing it
+
+Codex added this provisional case on 2026-12-25 UTC for F1 in the
+independent review of 5ed3c65. The discrepancy and wording are test
+choices. Assume the analyst can decline without citing an exhibit and
+the reviewer still needs the original. Neither person's advice should
+become public because of that choice.
+
+1. On the same fresh account, hold a third Maple request for $90,000.
+   The partner files a separate original for MP-1003 billing $89,000.
+   Keep the $60,000 request without an invoice separate. Its own public
+   advice is the pre-existing B1 question and cannot establish F1.
+2. Read MP-1003 as the analyst. Choose decline, leave “No invoice cited”
+   selected and describe the discrepancy. A different bank reviewer
+   reopens the original in the company file and declines the order.
+   Reopen as both staff members after reload. The owning partner can
+   retrieve the original and both verbatim reasons, with the right
+   writers and no false citation. Verify no payment. Even on failure,
+   close this run's holds and reconcile $500,000 before guest checks.
+3. Repeat the public checks above for the rejected order. Open its
+   page as a demo viewer too. Show the correct public status while
+   withholding the original, its details, both notes and the writers
+   of this review. A passing result requires both MP-1002 and MP-1003.
+
 ## Run
 
 From the repository root with the usual demo UI configuration, installed
 Playwright and its Chromium, retain a private log from the signed-in walk.
-Use the same log for repeated read-only checks of this filing.
+Use a fresh log covering all three orders. The same completed log can
+be reused for read-only checks while the holds remain on the feed.
 
 ```sh
 umask 077

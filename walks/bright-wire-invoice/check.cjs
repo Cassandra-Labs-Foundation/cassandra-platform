@@ -3,10 +3,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require(process.env.PW || path.resolve("ui/node_modules/playwright"));
-const { name, account, wires, invoice } = JSON.parse(process.argv[2]);
+const { name, account, wires, invoice, disputed } = JSON.parse(process.argv[2]);
 const base = new URL(process.env.CONSOLE_URL);
 assert(["localhost", "127.0.0.1", "[::1]"].includes(base.hostname) && base.protocol === "http:");
-assert(name.startsWith("E2E invoice review ") && account && wires.length === 2 && invoice.wire_id === wires[0].id);
+assert(name.startsWith("E2E invoice review ") && account && wires.length === 3 && invoice.wire_id === wires[0].id);
+assert(disputed.wire_id === wires[2].id && disputed.subject_ref === invoice.subject_ref);
+const originals = [invoice, disputed];
+const exhibit = w => originals.find(d => d.wire_id === w.id);
 const logins = {};
 for (const line of fs.readFileSync("ui/.env.e2e", "utf8").split(/\r?\n/)) {
   const match = line.match(/^CONSOLE_E2E_([A-Z_]+)=(.*)$/);
@@ -92,7 +95,7 @@ async function fromQueue(page, w) {
 }
 
 const file = "/members/" + invoice.subject_ref;
-const reads = ["/api/core/documents?subject_ref=" + invoice.subject_ref, "/api/core/documents/" + invoice.id];
+const reads = ["/api/core/documents?subject_ref=" + invoice.subject_ref, ...originals.map(d => "/api/core/documents/" + d.id)];
 
 async function anonymous(browser) {
   const guest = await browser.newContext();
@@ -101,14 +104,14 @@ async function anonymous(browser) {
       const r = await guest.request.get(base.origin + route, { maxRedirects: 0 });
       assert([401, 403, 404].includes(r.status()), "anonymous document read allowed");
       const body = await r.text();
-      for (const bit of [invoice.content_text, invoice.attached, invoice.wire_id]) {
+      for (const bit of originals.flatMap(d => [d.content_text, d.attached, d.wire_id, d.id])) {
         assert(!body.includes(bit), "anonymous response leaked invoice facts");
       }
     }
     const p = await guest.newPage();
     await p.goto(base.origin + file + "?charter=bank", { waitUntil: "networkidle" });
     const text = await p.locator("body").innerText();
-    assert(!text.includes(invoice.attached) && !text.includes(invoice.content_text), "guest sees the order");
+    for (const d of originals) assert(!text.includes(d.attached) && !text.includes(d.content_text), "guest sees the order");
     assert(new URL(p.url()).pathname === "/login" || /Demo viewer/.test(text), "unknown guest access");
   } finally {
     await guest.close();
@@ -116,16 +119,17 @@ async function anonymous(browser) {
 }
 
 async function fromFile(page, w) {
+  const copy = exhibit(w);
   await open(page, file);
   await page.reload();
   await exact(page.locator("main"), name).first().waitFor();
-  const entry = page.getByTestId("documents").locator("details").filter({ hasText: invoice.attached });
+  const entry = page.getByTestId("documents").locator("details").filter({ hasText: copy.attached });
   await entry.waitFor();
   assert.equal(await entry.count(), 1, "one filed copy");
   if (await entry.getAttribute("open") === null) await entry.locator("summary").click();
-  const original = exact(entry, invoice.content_text);
+  const original = exact(entry, copy.content_text);
   await original.waitFor();
-  assert.equal(await original.innerText(), invoice.content_text, "read the full, unchanged original");
+  assert.equal(await original.innerText(), copy.content_text, "read the full, unchanged original");
   const link = entry.locator('a[href*="/wires/' + w.id + '"]');
   await link.click();
   await page.waitForURL((u) => u.origin === base.origin && u.pathname === "/wires/" + w.id);
@@ -141,6 +145,11 @@ async function linked(page, w) {
     for (const value of [invoice.id, invoice.attached, invoice.content_text, wires[0].advice, wires[0].reason]) {
       assert(!text.includes(value), "the separate decline inherited evidence");
     }
+    if (!exhibit(w)) {
+      for (const value of [disputed.id, disputed.attached, disputed.content_text, wires[2].advice, wires[2].reason]) {
+        assert(!text.includes(value), "unsupported decline inherited the disputed order");
+      }
+    }
   }
 }
 
@@ -153,7 +162,7 @@ async function review(w, analyst, bank) {
   assert.equal(await decision(b).count(), 0, "bank waits for TFE");
   assert.equal(await recommend(b).count(), 0, "bank cannot recommend");
   assert.equal(await decision(a).count(), 0, "analyst has no decision");
-  if (w.approve) {
+  if (exhibit(w)) {
     await fromFile(a, w);
     const list = await a.request.get(base.origin + reads[0]);
     assert.equal(list.status(), 200, "signed-in document list");
@@ -168,6 +177,14 @@ async function review(w, analyst, bank) {
     await option.waitFor({ state: "attached" });
     assert.equal(await option.getAttribute("value"), invoice.id, "the displayed choice is the filed original");
     await choice.selectOption({ value: invoice.id });
+  } else if (exhibit(w)) {
+    const choice = a.getByLabel("Invoice", { exact: true });
+    const original = record(a).locator("details").filter({ hasText: disputed.attached });
+    if (await original.getAttribute("open") === null) await original.locator("summary").click();
+    await exact(original, disputed.content_text).waitFor();
+    assert.equal(await choice.getByRole("option", { name: disputed.attached }).getAttribute("value"), disputed.id);
+    assert.equal(await choice.inputValue(), "", "decline without citing the invoice");
+    assert.equal((await choice.locator("option:checked").innerText()).trim(), "No invoice cited");
   }
   await a.locator("textarea").fill(w.advice);
   await recommend(a).click();
@@ -178,7 +195,7 @@ async function review(w, analyst, bank) {
   assert.equal(await decision(a).count(), 0, "analyst cannot decide own advice");
   await linked(a, w);
   await exact(record(a), w.advice).waitFor();
-  if (w.approve) await fromFile(b, w);
+  if (exhibit(w)) await fromFile(b, w);
   else {
     await b.reload();
     await detail(b, w);
@@ -197,7 +214,7 @@ async function review(w, analyst, bank) {
   const outcome = w.approve ? "Exception approved" : "Declined";
   await exact(record(b), outcome).waitFor();
   for (const p of [b, a]) {
-    if (w.approve) await fromFile(p, w);
+    if (exhibit(w)) await fromFile(p, w);
     await p.reload();
     await detail(p, w);
     await linked(p, w);

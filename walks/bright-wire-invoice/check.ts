@@ -72,7 +72,7 @@ flow("Bright invoice: analysts and bank reviewers reopen one filed order and its
     assert(id, "wire identifier");
     wires.push({ id, amount, purpose, ...review });
     console.log({ id, amount, status: r.body.status });
-    assertEq(r.body.status, "in_review", "both instructions held");
+    assertEq(r.body.status, "in_review", "instruction held");
   }
 
   async function noPayment(id: string) {
@@ -95,6 +95,7 @@ flow("Bright invoice: analysts and bank reviewers reopen one filed order and its
     const review = await rowById("event", "evt_" + w.id + "_limit_exception_reviewed");
     assertEq(review?.payload?.reason, w.advice, "exact filed reason on this wire");
     assertEq(review.payload.document_id ?? null, w.approve ? invoice.id : null, "exact exhibit on this wire only");
+    assertEq(ex.document_id ?? null, w.approve ? invoice.id : null, "owner sees only an actual citation");
     const held = await rowById("event", "evt_" + w.id + "_held");
     assertEq(held?.payload.reason, "per_wire_limit", "recorded hold type");
     assertEq(held?.payload.limit_cents, limit, "original threshold");
@@ -146,14 +147,16 @@ flow("Bright invoice: analysts and bank reviewers reopen one filed order and its
     }
   }
 
-  async function reopen(invoice: Invoice) {
-    exactCopy(await rowById("onboarding_document", invoice.id), invoice);
+  async function reopen(...originals: Invoice[]) {
+    for (const invoice of originals) exactCopy(await rowById("onboarding_document", invoice.id), invoice);
     for (const seat of [client, analyst, bank]) {
       const file = await api("GET", "/documents?subject_ref=" + entity_id, undefined, seat);
       assertEq(file.status, 200, "reopen company file");
       const copies = file.body.data.filter((d: Any) => d.type === "invoice");
-      assertEq(copies.length, 1, "one original invoice in the company file");
-      exactCopy(copies[0], invoice);
+      assertEq(copies.length, originals.length, "only the filed originals in the company file");
+      for (const invoice of originals) {
+        exactCopy(copies.find((d: Any) => d.wire_id === invoice.wire_id), invoice);
+      }
     }
   }
 
@@ -205,18 +208,38 @@ flow("Bright invoice: analysts and bank reviewers reopen one filed order and its
     }
     await reopen(invoice);
 
+    await prepare(dollars(90_000), "Production order MP-1003", {
+      advice: "The invoice bills $89,000 against a $90,000 request. Decline the discrepancy. " + run,
+      reason: "Decline until Maple confirms the revised principal. " + run,
+      approve: false,
+    });
+    const third = wires[2];
+    assert(third.id !== order.id && third.id !== other.id, "distinct invoiced decline");
+    const disputedInput = {
+      type: "invoice", subject_ref: entity_id, wire_id: third.id, attached: "disputed-" + run + ".txt",
+      content_text: "Test " + run + ". Maple Parts Co. bills " + name + " $89,000 for production order MP-1003.",
+    };
+    const filed = await api("POST", "/documents", disputedInput, client);
+    assertEq(filed.status, 201, "file the separate MP-1003 against the third hold");
+    assert(filed.body.id && filed.body.id !== invoice.id && Number.isFinite(Date.parse(filed.body.created_at)),
+      "distinct original and receipt time");
+    const disputed = { ...disputedInput, id: filed.body.id, created_at: filed.body.created_at };
+    exactCopy(filed.body, disputed);
+    await reopen(invoice, disputed);
+
     const env: Record<string, string> = { CONSOLE_URL: url.origin };
     for (const key of ["PATH", "HOME", "TMPDIR", "PW", "PLAYWRIGHT_BROWSERS_PATH"]) {
       const value = Deno.env.get(key);
       if (value) env[key] = value;
     }
     const browser = new Deno.Command("node", {
-      args: ["walks/bright-wire-invoice/check.cjs", JSON.stringify({ name, account, wires, invoice })],
+      args: ["walks/bright-wire-invoice/check.cjs", JSON.stringify({ name, account, wires, invoice, disputed })],
       clearEnv: true, env, stdout: "inherit", stderr: "inherit",
     });
     assert((await browser.output()).success, "signed-in staff walk failed");
     for (const w of wires) await verify(w, invoice);
-    await reopen(invoice);
+    await reopen(invoice, disputed);
+    console.log("Verified uncited invoice decline", third.id);
     await balance(funded);
   } catch (error) {
     errors.push(error);

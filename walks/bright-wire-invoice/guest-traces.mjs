@@ -14,7 +14,9 @@ const run = log.match(/run: "(ct_[a-z0-9_]+)"/)?.[1];
 const entity = log.match(/entity_id: "(ent_[a-f0-9-]+)"/)?.[1];
 const account = log.match(/account: "(acct_[a-f0-9-]+)"/)?.[1];
 const wire = log.match(/Reopened with both seats ([a-f0-9-]+) Exception approved/)?.[1];
-assert(run && entity && account && wire && log.includes("Reconciled the funded balance after cleanup") &&
+const declined = log.match(/Verified uncited invoice decline ([a-f0-9-]+)/)?.[1];
+assert(run && entity && account && wire && declined && wire !== declined &&
+  log.includes("Reopened with both seats " + declined + " Declined") && log.includes("Reconciled the funded balance after cleanup") &&
   log.includes("1 passed | 0 failed"), "Supply one completed invoice walk log without ANSI color");
 const demo = "https://jynsipdvrgqdkeqrlzcv.functions.supabase.co/api";
 const ui = parseEnv(readFileSync("ui/.env.local", "utf8"));
@@ -29,6 +31,12 @@ const expected = "Test " + run + ". Maple Parts Co. bills E2E invoice review " +
 const advice = "Order MP-1002 matches the attached invoice. No paid history on this demo file. " + run;
 const decision = "Grant this one order subject to beneficiary checks and customer approval. " + run;
 const filename = "invoice-" + run + ".txt";
+const discrepancy = {
+  filename: "disputed-" + run + ".txt",
+  text: "Test " + run + ". Maple Parts Co. bills E2E invoice review " + run + " $89,000 for production order MP-1003.",
+  advice: "The invoice bills $89,000 against a $90,000 request. Decline the discrepancy. " + run,
+  decision: "Decline until Maple confirms the revised principal. " + run,
+};
 
 async function staff(browser, seat) {
   const page = await browser.newPage();
@@ -72,7 +80,27 @@ async function staff(browser, seat) {
     assert.equal(doc.content_text, expected);
     assert.equal(doc.content_sha256, sha(expected));
     console.log(seat, "reopened the exact invoice and both reasons after cancellation");
-    return { who, ex };
+    const rejected = await get("wire-transfers/" + declined);
+    assert.equal(rejected.status, "rejected");
+    assert.equal(rejected.account_id, account);
+    const review = rejected.limit_exception;
+    assert.equal(review.document_id ?? null, null, "do not invent a citation");
+    assert.equal(review.recommendation, "decline");
+    assert.equal(review.outcome, "decline");
+    assert.equal(review.recommendation_reason, discrepancy.advice);
+    assert.equal(review.decision_reason, discrepancy.decision);
+    assert.equal(review.recommended_by, ex.recommended_by);
+    assert.equal(review.decided_by, ex.decided_by);
+    const copies = await get("documents?subject_ref=" + entity + "&wire_id=" + declined);
+    assert.equal(copies.data.length, 1);
+    const disputed = copies.data[0];
+    assert(disputed.id && disputed.id !== doc.id && disputed.subject_ref === entity && disputed.wire_id === declined);
+    assert.equal(disputed.attached, discrepancy.filename);
+    assert.equal(disputed.content_text, discrepancy.text);
+    assert.equal(disputed.content_sha256, sha(discrepancy.text));
+    assert.deepEqual(await get("documents/" + disputed.id), disputed);
+    console.log(seat, "reopened the disputed original and both uncited reasons after rejection");
+    return { who, ex, review, disputed };
   } finally {
     await page.context().close();
   }
@@ -83,12 +111,42 @@ async function check(browser) {
   const b = await staff(browser, "BANK_REVIEWER");
   assert.notEqual(a.who, b.who);
   assert.deepEqual(a.ex, b.ex);
+  assert.deepEqual(a.review, b.review);
+  assert.deepEqual(a.disputed, b.disputed);
   const guest = await browser.newContext();
   const me = await guest.request.get(origin + "/api/auth/me");
   assert.equal((await me.json()).guest, true);
   const errors = [];
-  const privateValues = {
-    citation: a.ex.document_id, digest: sha(expected), filename, text: expected, advice, decision,
+  await checkOrder(guest, errors, a, b, wire, "canceled", a.ex,
+    { citation: a.ex.document_id, digest: sha(expected), filename, text: expected, advice, decision });
+  await checkOrder(guest, errors, a, b, declined, "rejected", a.review,
+    { document: a.disputed.id, digest: a.disputed.content_sha256, ...discrepancy, discrepancy: "$89,000" });
+  await guest.close();
+  assert.equal(errors.length, 0, errors.join("\n"));
+  console.log("Public histories, event feeds, wire and documents withheld the private filing");
+}
+
+async function checkOrder(guest, errors, a, b, wire, status, ex, privateValues) {
+  const document = privateValues.citation ?? privateValues.document;
+  const writers = { recommended_by: ex.recommended_by, decided_by: ex.decided_by, analyst: a.who, bank: b.who };
+  const inspect = (label, text, values) => {
+    const leaked = Object.entries(values).filter(([, value]) => text.includes(value)).map(([key]) => key);
+    if (leaked.length) errors.push(status + " " + label + " revealed " + leaked.join(", "));
+  };
+  const page = await guest.newPage();
+  await page.goto(origin + "/wires/" + wire + "?charter=bank");
+  await page.getByTestId("signed-in-name").filter({ hasText: "Demo viewer" }).waitFor();
+  await page.getByText(status === "canceled" ? "Canceled" : "Rejected", { exact: true }).first().waitFor();
+  const visible = await page.locator("main").innerText();
+  assert(visible.includes(wire) && visible.includes(account), "guest sees the right public payment");
+  inspect("guest page", visible, { ...privateValues, ...writers });
+  await page.close();
+  const checkPublic = (body, kind, label) => {
+    const row = kind === "list" ? body.data.find(item => item.id === wire) : body;
+    assert(row?.id === wire && row.account_id === account && row.status === status,
+      label + " must still identify this " + status + " order");
+    inspect(label, JSON.stringify(row), { ...privateValues, ...writers });
+    if (row.limit_exception != null) errors.push(status + " " + label + " returned the review");
   };
   // Verify the exact shared credential independently of the console's filtering.
   // Never send the key to the browser or follow redirects with it.
@@ -100,14 +158,7 @@ async function check(browser) {
       headers: { "X-Api-Key": ui.CORE_API_KEY }, redirect: "error", signal: AbortSignal.timeout(30000),
     });
     assert.equal(response.status, 200, "shared demo wire " + kind);
-    const body = await response.json();
-    const row = kind === "list" ? body.data.find(item => item.id === wire) : body;
-    assert(row?.id === wire && row.account_id === account && row.status === "canceled",
-      "shared demo wire " + kind + " must still identify this canceled order");
-    const text = JSON.stringify(row);
-    const values = { ...privateValues, recommended_by: a.ex.recommended_by, decided_by: a.ex.decided_by };
-    const leaked = Object.entries(values).filter(([, value]) => text.includes(value)).map(([key]) => key);
-    if (leaked.length) errors.push("shared demo wire " + kind + " revealed " + leaked.join(", "));
+    checkPublic(await response.json(), kind, "shared demo wire " + kind);
   }
   const proxy = origin + "/api/core";
   const resource = "wire_transfer:" + wire;
@@ -118,40 +169,38 @@ async function check(browser) {
       ["wire history", "/compliance/dashboard/trace/" + resource],
       ["feed", "/compliance/dashboard/events?src=core&limit=200&codes=" + codes],
       ["wire", "/wire-transfers/" + wire],
+      ["list", "/wire-transfers?account_id=" + account],
     ]) {
       const r = await guest.request.get(base + path, { maxRedirects: 0 });
-      if (base === demo && kind === "wire") {
+      if (base === demo && (kind === "wire" || kind === "list")) {
         assert([401, 403, 404].includes(r.status()));
+        inspect(label + " refused " + kind, await r.text(), { ...privateValues, ...writers });
         continue;
       }
       assert.equal(r.status(), 200, label + " " + kind);
       const body = await r.json();
+      if (kind === "wire" || kind === "list") {
+        checkPublic(body, kind, label + " " + kind);
+        continue;
+      }
       if (kind === "wire history" || kind === "feed") {
         assert(body.events.some(e => e.resource_id === resource && e.code === "wire_transfer.held"),
           "Expected this demo hold in public " + kind + ". Use a recent walk log.");
       }
-      const text = JSON.stringify(body);
-      const leaked = Object.entries(privateValues).filter(([, value]) => text.includes(value)).map(([key]) => key);
+      inspect(label + " " + kind, JSON.stringify(body), privateValues);
       for (const event of body.events ?? []) {
         if (event.resource_id !== resource || !event.code.startsWith("wire_transfer.limit_exception.")) continue;
-        const row = JSON.stringify(event);
-        for (const key of ["recommended_by", "decided_by"]) {
-          if (row.includes(a.ex[key])) leaked.push(key);
-        }
+        inspect(label + " " + kind, JSON.stringify(event), writers);
       }
-      if (leaked.length) errors.push(label + " " + kind + " revealed " + [...new Set(leaked)].join(", "));
     }
     const list = "/documents?subject_ref=" + entity;
-    for (const path of [list, list + "&wire_id=" + wire, "/documents/" + a.ex.document_id]) {
+    for (const path of [list, list + "&wire_id=" + wire, "/documents/" + document]) {
       const r = await guest.request.get(base + path, { maxRedirects: 0 });
       assert([401, 403, 404].includes(r.status()), "unauthorized document read");
       const text = await r.text();
-      assert(!Object.values(privateValues).some(value => text.includes(value)), "private document data on refusal");
+      inspect(label + " refused document", text, { ...privateValues, ...writers });
     }
   }
-  await guest.close();
-  assert.equal(errors.length, 0, errors.join("\n"));
-  console.log("Public histories, event feeds, wire and documents withheld the private filing");
 }
 
 // Same isolated build layout as scripts/bright-wire-staff.mjs. The only mode
