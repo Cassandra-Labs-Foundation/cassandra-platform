@@ -40,6 +40,7 @@ export async function audit(id: string, filing: Filing) {
   const saved = await core().from("exam_request").select("*").eq("subject_ref", filing.subject).single();
   assert(!saved.error && saved.data?.id === id, "exactly one saved request on this new business");
   pending(saved.data, filing);
+  assertEq(saved.data!.provenance, "demo", "test receipt only");
   const event = await core().from("event").select("created_at,payload")
     .eq("resource_id", id).eq("code", "exam_request.requested").single();
   assert(!event.error && event.data, "one request audit event");

@@ -733,39 +733,75 @@ async function s3() {
 async function s4() {
   const f = facts.s4 || {};
   const S = "s4";
-  // The exam scenario is read from the bank's seat.
-  await as("bank_reviewer").catch((e) => console.log(`GAP  sign-in failed: ${e.message}`));
-  const rec = await open(`/members/${f.harbor}`).catch(() => "");
-  await check(S, "2", "the bank seat sees Harbor's record and its verification", { needs: [f.harbor] }, async () => {
+  const inspectQueue = require("../../../walks/harbor-request/queue.cjs");
+  const pass = (label) => coreChecks.s4?.some((check) => check.label === label && check.result === "pass" && !check.stand_in);
+  const member = async (seat) => {
+    await as(seat);
+    const text = await open(`/members/${f.harbor}`);
+    must(f.name && text.includes(f.name), "not this run's Harbor file");
+    return text;
+  };
+  await check(S, "2", "the bank seat sees Harbor's record and its verification", {
+    needs: [f.harbor], providerRequired: true, providerVerified: f.companyReceipt,
+  }, async () => {
+    const rec = await member("bank_reviewer");
     must(/Harbor Analytics/.test(rec) && /Verified/.test(rec), "record or verification missing");
   });
   await check(S, "2", "Harbor's account is shown", { needs: [f.account] }, async () => {
+    await as("bank_reviewer");
     const t = await open(`/accounts/${f.account}`);
     must(t.includes(f.account) && /open/i.test(t), "account missing");
   });
   await check(S, "2", "the $12,000 wire is on Harbor's activity", { item: "K1", needs: [f.wire] }, async () => {
+    await as("bank_reviewer");
     const t = await open(`/accounts/${f.account}`);
-    must(t.includes(money(12000)) || t.includes(f.wire), "no wires on the account page");
+    must(t.includes(f.account) && t.includes(money(12000)) && t.includes("Northwind Data LLC"), "Harbor wire missing");
   });
-  await check(S, "2", "the BSA alert on that wire is on Harbor's record", { item: "T14", core: "G16" }, async () => {
-    must(/alert/i.test(rec), "no alerts on the record");
+  await check(S, "2", "the BSA alert on that wire is on Harbor's record", {
+    item: "T14", core: "G16", needs: [f.wire, f.alert],
+  }, async () => {
+    const rec = await member("bank_bsa");
+    must(/alert/i.test(rec) && rec.includes(f.alert), "alert for this wire missing");
   });
-  await check(S, "2", "referrals and support contacts are on Harbor's record", { item: "T14", core: "G16" }, async () => {
-    must(/referral|support/i.test(rec), "no referrals or support contacts");
+  await check(S, "2", "referrals and support contacts are on Harbor's record", {
+    item: "T14", core: "G16", needs: [f.harbor],
+  }, async () => {
+    const rec = await member("bank_bsa");
+    must(/referral/i.test(rec) && /support contacts?/i.test(rec), "missing referrals or support contacts");
   });
-  await check(S, "1", "the exam request is logged in a console queue", { item: "T13", core: "G14" }, async () => {
-    const t = await open("/compliance");
-    must(/exam request|record request/i.test(t), "no exam-request queue");
+  await check(S, "1", "the exam request is logged in a console queue", {
+    item: "T13", core: "G14", needs: [f.harbor, f.receipt?.id],
+  }, async () => {
+    for (const seat of ["bank_bsa", "tfe_compliance"]) {
+      await member(seat);
+      await inspectQueue(page, {
+        name: f.name, subject: f.harbor, id: f.receipt.id, purpose: f.receipt.requested_for,
+        officer: f.receipt.requested_by, stamp: Date.parse(f.receipt.requested_at),
+      });
+    }
   });
-  // The export control was taken out on 2026-12-08 until the core produces a
-  // real export (G14): its endpoint only wrote a "completed" event with no file.
-  await check(S, "3", "staff can run Harbor's record export from the console", { item: "K7", kind: "act", core: "G14", needs: [f.harbor] }, async () => {
-    await as("tfe_analyst");
-    await open(`/members/${f.harbor}`);
-    must(await control(/export/i), "no record-export control (held back until the core produces the export, G14)");
+  // No completion-only endpoint. Enabling a button cannot satisfy the two
+  // actions. Keep the actual export and independent release pending until
+  // the deployed core can supply and verify the corresponding artifacts.
+  const bundle = pass("one bundled export with every section") && f.receipt?.subject_ref === f.harbor &&
+    f.name === `Harbor Analytics Inc. ${f.run}` && f.wire && f.alert;
+  await check(S, "3", "staff can run Harbor's record export from the console", {
+    item: "K7", kind: "act", core: "G14", needs: [f.harbor, bundle, pass("the export log names purpose and requester")],
+  }, async () => {
+    await member("tfe_analyst");
+    must(await control(/export/i), "no record-export control");
+    const file = page.getByRole("article").filter({ hasText: f.receipt.id });
+    must(await file.getByRole("link", { name: /download export/i }).isVisible(), "no retrievable export");
   });
-  await check(S, "4", "TFE releases the complete bundle to the bank seat from the console", { item: "T13", kind: "act", core: "G14" }, async () => {
+  await check(S, "4", "TFE releases the complete bundle to the bank seat from the console", {
+    item: "T13", kind: "act", core: "G14", needs: [bundle, pass("a release step with a completeness check")],
+  }, async () => {
+    await member("tfe_compliance");
     must(await control(/release/i), "no release control");
+    await member("bank_bsa");
+    const file = page.getByRole("article").filter({ hasText: f.receipt.id });
+    must(await file.getByText(/^released$/i).isVisible(), "release not visible to bank");
+    must(await file.getByRole("link", { name: /download export/i }).isVisible(), "bank cannot retrieve the release");
   });
 }
 

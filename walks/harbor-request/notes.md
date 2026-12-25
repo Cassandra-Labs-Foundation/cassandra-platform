@@ -76,3 +76,38 @@ reload. The ordinary bank reviewer and analyst must have no filing action
 or queue link. Labels and routes are provisional. The member receipt shows
 a visible Request ID. The first visible time in the queue article is the
 original filing time. Any future UI change must preserve the evidence.
+
+## Scored replay and pending work
+
+Run the scored scenario with `scripts/scenarios.sh -f "scenario 4"` and
+the isolated console with `node core/verifier/scenarios/console_walk.cjs s4`
+using the same new facts. These scored commands are separate from the
+focused request checks. The scenario receipt is API-originated. Its officer
+is the original run-scoped credential, even after revocation. The separate
+staff filing uses the named logged-in officer. Keep all other scenario
+orders and controls intact.
+
+- Keep Harbor's original $80,000 opening and prepare the $12,000 order
+  only after a real provider receipt, screening reference and successful
+  bank opening. The existing Middesk adapter produces a simulation.
+  Require the genuine business checks before awarding any dependent
+  points. The scored API still requests verification and the bank still
+  reads the history. An independent record request, filing audit and
+  entity-only section reads can proceed without a payment.
+- Capture the fresh wire ID, alert and account before teardown. The
+  submitting partner cancels that reservation after the API checks. If
+  an unexpected limit review replaces it, two staff roles decline. Check
+  the saved status, lack of payment posting and original balance. The UI
+  will later inspect the original instruction and alert as history. Never
+  confirm a transfer. For interrupted runs reconcile ownership, status
+  and outstanding ledger holds before considering any cleanup.
+- The full export, access and completeness journey still needs a separate
+  walk and executable implementation. At intake the scored export checks
+  encounter a pending request and stay blocked. The two UI export positions
+  retain the controls and require corresponding evidence. No export or
+  release is attempted in this phase. Before granting credit, sequence the
+  actual controlled completeness review, staff export, release and bank
+  retrieval before judging the dependent log and artifact positions. Keep
+  the original labels and reconcile contents, window, time and every
+  access on a fresh isolated demo case. Do not infer the finished workflow
+  from links, HTTP success, section names or the intake audit.
