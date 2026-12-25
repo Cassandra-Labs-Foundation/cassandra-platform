@@ -830,3 +830,8 @@ Codex released the demo window at 08:12 UTC. The API remained on version
 145. Next, independently verify both repairs and run the complete release
 checks on the outgoing candidate. See the [evidence index](discussion-log.md).
 No push or production change.
+
+Independent focused review passed both repairs on demo v145 at 08:19 UTC.
+See [the replay record](discussion-log.md). Separate processes can still
+overlap MFA challenges. Simultaneous restatements remain unverified. Next,
+run a fresh release review and all gates with exclusive access to the demo.
