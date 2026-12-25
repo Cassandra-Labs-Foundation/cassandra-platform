@@ -3109,6 +3109,11 @@
       "source": "core/supabase/functions/api/liquidity.ts:857"
     },
     {
+      "code": "wire_transfer.callback.recorded",
+      "source": "core/supabase/functions/api/wire_callback.ts",
+      "note": "PAY-2: a missing contact receipt only. No callback took place."
+    },
+    {
       "code": "wire_transfer.completed",
       "source": "core/supabase/functions/api/wires.ts"
     },

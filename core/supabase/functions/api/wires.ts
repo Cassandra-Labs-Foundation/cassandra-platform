@@ -28,6 +28,7 @@ import {
   type ValidationErrorItem,
   idempotencyInProgressResponse,
 } from "./lib.ts";
+import { callbackRequired, screenBusinessWire } from "./wire_callback.ts";
 import { scopeToPartner } from "./ownership.ts";
 import { DUAL_CONTROL_STATUSES, openApproval, wireDualControl } from "./eps.ts";
 import { provenanceFor } from "./bsa.ts";
@@ -225,9 +226,12 @@ export async function postWirePrepare(
   // The insert reserves volume under the business lock and returns the
   // approved limit and prior volume. Never replace a live row on retry.
   const table = () => db.schema("core").from("wire_transfer");
-  const columns = "id, status, created_by, limit_cents, business_prior_cents, hold_reason";
+  const columns = "id, status, created_by, limit_cents, business_prior_cents, hold_reason, beneficiary_screening";
   const { data: inserted, error: insErr } = await table().upsert({
     id: wireId,
+    // The reservation trigger replaces the default account policy with
+    // the business snapshot, including zero prior volume, when applicable.
+    business_prior_cents: null,
     limit_cents: MONEY_MOVEMENT.limits.daily_outbound_limit,
     amount,
     // records whose money is leaving: needed for audit and for the per-account
@@ -256,10 +260,20 @@ export async function postWirePrepare(
       });
     }
   }
-  const business = snapshot.business_prior_cents != null;
+  const business = snapshot.business_prior_cents !== null;
   if (business && (!Number.isSafeInteger(snapshot.limit_cents) || snapshot.limit_cents <= 0 ||
     !Number.isSafeInteger(snapshot.business_prior_cents) || snapshot.business_prior_cents < 0)) {
     return internalErrorResponse(requestId, "Invalid business wire limit snapshot");
+  }
+
+  if (business && snapshot.beneficiary_screening?.result !== "clear") {
+    const refused = await screenBusinessWire(db, wireId, beneficiary as Record<string, unknown>, requestId);
+    if (refused) {
+      if (refused.status !== 500) {
+        await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, refused.status, await refused.clone().json());
+      }
+      return refused;
+    }
   }
 
   // Compliance gate runs BEFORE any money is held. A wire is a money-movement
@@ -470,7 +484,7 @@ async function resolveInflight(
       // read undefined — an unconfirmable wire, approved or not. The fake
       // returns whole rows regardless of select list, so only live traffic
       // could catch this.
-      .select("id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, blnk_transaction_id, blnk_reference, created_at")
+      .select("id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, blnk_transaction_id, blnk_reference, created_at")
       .eq("id", wireId),
     ctx,
   ).maybeSingle();
@@ -501,6 +515,9 @@ async function resolveInflight(
   // holding a token could prepare and immediately confirm. A wire may only be
   // confirmed once a DIFFERENT actor has approved it.
   if (action === "confirm") {
+    if (callbackRequired(wire)) return apiError(409, "callback_required", requestId, {
+      detail: "Independent beneficiary confirmation is required before sending.",
+    });
     const dcs = (wire as Record<string, unknown>).dual_control_status;
     if (dcs === "rejected") {
       return apiError(409, "dual_control_rejected", requestId, {
@@ -935,7 +952,8 @@ export async function postWireReturnResolve(
  */
 const WIRE_READ_COLS =
   "id, amount, beneficiary, purpose, imad, status, dual_control_status, return_reason, " +
-  "control_results, blnk_transaction_id, blnk_reference, originator, created_at, limit_cents, hold_reason, business_prior_cents";
+  "control_results, blnk_transaction_id, blnk_reference, originator, created_at, limit_cents, hold_reason, business_prior_cents, " +
+  "callback, beneficiary_screening";
 
 const WIRE_STATUSES = [
   "pending_approval",
@@ -949,6 +967,8 @@ const WIRE_STATUSES = [
 ];
 
 type WireReadRow = WireRow & {
+  callback?: Record<string, unknown> | null;
+  beneficiary_screening?: Record<string, unknown> | null;
   dual_control_status: string;
   control_results?: { control_id: string; decision: string }[] | null;
   limit_exception?: Record<string, unknown> | null;
@@ -1002,13 +1022,17 @@ async function attachLimitExceptions(db: SupabaseClient, rows: WireReadRow[]): P
  * or a GET, then adds the two fields only a reader needs. Divergent read and
  * write shapes for the same resource is the drift this avoids.
  */
-function wireReadResponse(row: WireReadRow): Record<string, unknown> {
+function wireReadResponse(row: WireReadRow, ctx: PartnerContext): Record<string, unknown> {
+  const staff = ctx.actorType === "cu_admin" || ctx.actorType === "pynthia_ops";
   return {
     ...wireResponse(row, row.control_results ?? []),
     dual_control_status: row.dual_control_status,
     account_id: (row.originator as { account_id?: string } | null)?.account_id ?? null,
     per_wire_limit_cents: row.business_prior_cents == null ? null : row.limit_cents,
     limit_exception: row.limit_exception ?? null,
+    callback_required: callbackRequired(row),
+    callback: staff ? row.callback : undefined,
+    beneficiary_screening: staff ? row.beneficiary_screening : undefined,
   };
 }
 
@@ -1067,7 +1091,7 @@ export async function getWireTransfers(
     return internalErrorResponse(requestId, err);
   }
   return jsonResponse(
-    pageEnvelope(rows.map(wireReadResponse), {
+    pageEnvelope(rows.map((row) => wireReadResponse(row, ctx)), {
       limit,
       has_more,
       next_after,
@@ -1108,7 +1132,7 @@ export async function getWireTransfer(
   } catch (err) {
     return internalErrorResponse(requestId, err);
   }
-  return jsonResponse(wireReadResponse(row), 200, requestId);
+  return jsonResponse(wireReadResponse(row, ctx), 200, requestId);
 }
 
 // ------------------------------------------------------------- limit exceptions

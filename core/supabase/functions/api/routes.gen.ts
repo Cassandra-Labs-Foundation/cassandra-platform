@@ -384,6 +384,7 @@ import {
   postSodRule,
   postWireRelease,
 } from "./tail.ts";
+import { postWireCallback } from "./wire_callback.ts";
 import { getWireTransfer, getWireTransfers } from "./wires.ts";
 
 export const generatedRoutes: Route[] = [
@@ -2253,6 +2254,14 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await postServiceRequest(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/payments\/wire\/([^\/]+)\/callback\/?$/,
+    endpoint: "POST /payments/wire/{id}/callback", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await postWireCallback(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/primitives\/attestations\/?$/,

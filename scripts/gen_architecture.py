@@ -49,7 +49,7 @@ DOMAINS = [
     ("members", "Members & deposit products", "Who the members are, what they hold, and the protections owed to them",
      ["entities", "entity_roles", "beneficial_owners", "documents", "kyc", "openings", "agreements", "accounts", "numbers", "deposits_member", "cda", "member_protection", "complaints", "privacy"]),
     ("payments", "Payments", "Every rail that moves money, and the gate they share",
-     ["transfers", "ach", "wires", "cards", "cash", "eps", "eps_controls", "ecommerce"]),
+     ["transfers", "ach", "wires", "wire_callback", "cards", "cash", "eps", "eps_controls", "ecommerce"]),
     ("bsa", "BSA / AML", "Monitoring alerts, investigations, SAR decisions and the wider BSA program",
      ["bsa", "bsa_program"]),
     ("treasury", "Treasury & capital", "Liquidity, capital adequacy, investments and the institution's own cash",

@@ -71,7 +71,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
 | G7 | S1 2b, 4 and S2 6 | Cedar has its ownership exhibits and certification. On 2026-12-25 the demo also retained Bright’s formation certificate and board resolution with signer IDs, signed text, partner-supplied signing time and server receipt. | Confirm accepted file types and signature policy. A filed copy grants no authority. |
 | G8 | S1 10 | Separate demo receipts passed on 2026-12-25 with SDN name checks and cumulative comparison. The scored application remains blocked. | Verify after genuine Bright approval and confirm screening scope with the bank. |
-| G9 | S1 11b | No beneficiary callback record (PAY-2) | Callback evidence on a new or changed beneficiary |
+| G9 | S1 11b | The missing-contact case documents no call. A completed callback still lacks independent proof (PAY-2). | Verify the contact on file and the actual call for a new or changed beneficiary |
 | G10 | S1 6 | The 2026-12-25 demo retained the LOW rating, written rationale, round, payroll, vendor geography and per-wire limit. Legacy text descriptions remain readable. | Confirm risk criteria and separately enforce the limit in G1. |
 | G11 | S1 5, 5b, 17b | A permission records the company but not the person who gave it; the client cannot revoke it; views through it are not logged | `granted_by`, a client revoke route, and a view log (SEC-8). Note: v0.6 keeps investor sharing off in the pilot |
 | G12 | S1 1 | **Closed 2026-12-20 (deployed and verified live 2026-12-20).** An entity can carry a `business_type`; `POST /entities` refuses one that is on the bank's list (`core.restricted_business_type`) with a validation error of type `restricted_business_type`, creates nothing and records `entity.eligibility.refused`. The list holds the three types the framework draft names (money services business, third-party payment processor, cannabis-related business); RiverBank has not supplied its own (Q11). Still open: no route for the bank to change the list (rows are added by migration), and the wider eligibility screen (consumers, sole proprietors, non-US entities) is not built | RiverBank's list; a write route for it if the bank is to change it without a migration |
@@ -576,7 +576,7 @@ The bank detail and analyst list matched all six saved instructions after
 cleanup. Staff can read the original limit on ordinary wires too. The
 signed-in screens are a separate check. Independent API review is pending.
 
-The independent [callback supplement](../../../walks/bright-callback/walk.md) by callback_walk and its [limits](../../../walks/bright-callback/notes.md) and [script](bright_callback.test.ts) are provisional. A missing verified contact must prevent release. Demo run pending.
+The independent [callback supplement](../../../walks/bright-callback/walk.md) by callback_walk and its [limits](../../../walks/bright-callback/notes.md) and [script](bright_callback.test.ts) are provisional. A missing verified contact must prevent release. See the callback section below.
 
 The [provisional wire staff walk](../../../walks/bright-wire-staff/walk.md), [assumptions](../../../walks/bright-wire-staff/notes.md) and its [setup](bright_wire_staff.ts) and [UI checks](bright_wire_staff.cjs) reproduced the wrong daily label on a per-wire hold. Use `scripts/scenarios.sh --bright-wire-staff` for the isolated replay against the deployed demo API.
 
@@ -598,3 +598,29 @@ per-wire declines. The exception still needed a second approver. No payment
 was sent. The [run record](discussion-log.md) covers the test-only business,
 unchanged $500,000 and regression results. The actual Bright workflow,
 identity evidence, callback and hosted console remain unverified.
+
+## Bright beneficiary checks, 2026-12-25 UTC
+
+Run `scripts/scenarios.sh --bright-callback` for the [provisional no-contact walk](../../../walks/bright-callback/walk.md)
+from callback_walk. See [the assumptions](../../../walks/bright-callback/notes.md),
+[script](bright_callback.test.ts), [handler](../../supabase/functions/api/wire_callback.ts),
+[migration](../../supabase/migrations/20261225110000_wire_callback.sql) and
+[gate comparison](../gates/wire_beneficiary.ts). It supplements G9 without
+crediting any of the original checks.
+
+Under an approved business wire limit, each instruction requires its own
+Treasury SDN exact normalized name and alias comparison. This limited check
+cannot establish sanctions clearance. Absent a verified contact source,
+every such beneficiary requires independent confirmation. A receipt records
+that no call was made. Neither the receipt nor a bank limit exception permits
+approval or release. The default account policy retains its former controls.
+Confirm the applicable population and workflow with the bank under Q8.
+
+The demo API passed the provisional no-contact and business-limit checks.
+A separate check refused a listed alias and a supplied phone field. Parallel
+requests yielded one receipt per destination. The analyst could not approve
+and the partner could not confirm the payment after filing. Each Maple hold
+was withdrawn and the account balance reconciled. This does not establish
+a call, staff UI support, client authority, a usable payment path or external
+settlement. The original Bright application and step 11b remain blocked.
+See the [run evidence](discussion-log.md).

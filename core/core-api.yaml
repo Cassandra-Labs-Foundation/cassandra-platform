@@ -11565,7 +11565,10 @@ paths:
         business snapshots its staff assessment. A recorded limit applies per wire and to the business's combined UTC daily
         volume, including outstanding reservations. Per-wire excess takes precedence. Without an approved limit the default
         daily account limit applies. A hold reserves no funds. Only a separate bank decision after an analyst recommendation
-        can waive the limit for that instruction. All other checks still apply.
+        can waive the limit for that instruction. All other checks still apply. The approved business profile also requires
+        a fresh Treasury SDN name and alias check per instruction, and independent beneficiary confirmation before approval
+        and release. No verified contact source is available yet. Every such wire remains subject to callback even after a
+        limit exception.
       requestBody:
         x-generated-from: handler
         content:
@@ -11639,6 +11642,7 @@ paths:
   /payments/wire/{id}/approve:
     post:
       description: Partner credentials can act only on their own wires. An over-limit wire needs the bank decision first.
+        A bank-profiled business also needs independent beneficiary confirmation before approval.
       summary: The second pair of eyes. Refused if the approver is the originator — checked
       operationId: post_payment_approval
       requestBody:
@@ -11677,6 +11681,59 @@ paths:
       x-emits:
       - eps.dual_control.decided
       - eps.wire.second_approval
+  /payments/wire/{id}/callback:
+    post:
+      operationId: post_wire_callback
+      summary: Record that no verified beneficiary contact was available
+      description: TFE operations may file only outcome not_attempted on a screened, submitted business wire. A receipt never
+        attests to a call or permits approval. Retry with the same credential, key and wire.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                outcome:
+                  type: string
+                  enum:
+                  - not_attempted
+              required:
+              - outcome
+      responses:
+        '201':
+          description: The original missing contact receipt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {}
+                  wire_id: {}
+                  outcome: {}
+                  reason: {}
+                  recorded_at: {}
+                  recorded_by: {}
+        4XX:
+          description: Unsupported evidence, unauthorized, missing wire, key conflict or inactive instruction.
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      x-handler: wire_callback.postWireCallback
+      x-tier: write
+      x-emits:
+      - wire_transfer.callback.recorded
   /payments/wire/{id}/cancel:
     post:
       summary: void the hold and release the funds
@@ -11718,7 +11775,8 @@ paths:
       - wire_transfer.completed
   /payments/wire/{id}/confirm:
     post:
-      summary: commit the inflight hold. Blnk permits a
+      summary: Commit the inflight hold
+      description: Requires separate approval and, on bank-profiled businesses, independent beneficiary confirmation.
       operationId: post_wire_confirm
       requestBody:
         x-generated-from: handler
@@ -16115,7 +16173,9 @@ paths:
       x-operation-id: list_wire_transfer
       summary: List wire-transfers
       description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
-        policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit.
+        policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required remains
+        true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing contact
+        receipt.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -16133,7 +16193,10 @@ paths:
                         account_id: {}
                         amount_cents: {}
                         beneficiary: {}
+                        beneficiary_screening: {}
                         blnk_transaction_id: {}
+                        callback: {}
+                        callback_required: {}
                         control_results: {}
                         created_at: {}
                         dual_control_status: {}
@@ -16197,7 +16260,9 @@ paths:
       x-operation-id: get_wire_transfer
       summary: Get WireTransfer
       description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
-        policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit.
+        policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required remains
+        true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing contact
+        receipt.
       responses:
         '200':
           description: The requested WireTransfer.
@@ -16210,7 +16275,10 @@ paths:
                   account_id: {}
                   amount_cents: {}
                   beneficiary: {}
+                  beneficiary_screening: {}
                   blnk_transaction_id: {}
+                  callback: {}
+                  callback_required: {}
                   control_results: {}
                   created_at: {}
                   dual_control_status: {}
@@ -17566,6 +17634,19 @@ components:
       - rejected
       - canceled
       properties:
+        beneficiary_screening:
+          type: object
+          nullable: true
+          description: Exact normalized Treasury SDN name and alias comparison per instruction. No legal clearance.
+        callback:
+          type: object
+          nullable: true
+          description: Staff receipt that no verified number was available. Never proof of a call.
+        callback_key_hash:
+          type: string
+          nullable: true
+          x-internal: true
+          description: Analyst-scoped retry key for the missing contact receipt.
         limit_cents:
           type: integer
           nullable: true
@@ -72327,6 +72408,9 @@ x-events:
   wholesale.review_completed:
     subject: wholesale
     type: completed
+  wire_transfer.callback.recorded:
+    subject: wire_transfer
+    type: recorded
   wire_transfer.completed:
     subject: wire_transfer
     type: completed
@@ -80198,4 +80282,47 @@ x-gates:
       statement: Every eligible screened exception waits with an alert.
       given: eligible and screened and (matched or prior + amount > expected)
       then: held and alerted
+      expect: holds
+  wire_beneficiary:
+    title: Business wire beneficiary screening and callback
+    handler: wire_callback.beneficiaryDecision
+    description: Applies to each wire under a bank-approved business limit. No verified callback source is available, so no
+      beneficiary qualifies for a callback exemption or release.
+    limits: {}
+    inputs:
+      profiled:
+        type: bool
+        meaning: A bank-approved business limit governed preparation
+      screened:
+        type: bool
+        meaning: Current Treasury primary and alternate names both checked
+      matched:
+        type: bool
+        meaning: Exact normalized match on a primary name or alias
+      releasing:
+        type: bool
+        meaning: A second approval or ledger commit is requested
+    rules:
+    - id: callback_required
+      name: Refuse second approval and release without a verified callback source
+      when: profiled and releasing
+      effect: refuse
+      records:
+      - PAY-2
+    - id: screening_required
+      name: Refuse preparation without a clear name comparison
+      when: profiled and (not screened or matched)
+      effect: refuse
+      records:
+      - CG-OFAC-01
+    properties:
+    - id: beneficiary_protected
+      statement: A bank-profiled wire may only be prepared with a clear check and cannot be released.
+      given: profiled and accepted
+      then: screened and not matched and not releasing
+      expect: holds
+    - id: legacy_policy
+      statement: Accounts without the bank profile retain their ordinary payment checks.
+      given: not profiled
+      then: accepted
       expect: holds

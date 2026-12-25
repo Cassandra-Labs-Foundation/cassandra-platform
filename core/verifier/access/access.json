@@ -2506,6 +2506,16 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "POST /payments/wire/{id}/callback",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /payments/wire/{id}/cancel",
    "audience": "partner",
    "actors": null,

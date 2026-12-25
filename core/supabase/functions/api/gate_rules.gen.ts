@@ -7,7 +7,7 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:a18791dcbb3c736f93d5938089a176e82e20dc2b8dd04a2162be8d4d3ad9e69c";
+export const GATE_RULE_SET = "sha256:db390affaea987fc4cbbc9d212f2e019bf81f373dee9cd372003649028498001";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
@@ -88,5 +88,26 @@ export const INBOUND_FUNDING = {
     investigate: (i: { matched: boolean; expected: number; prior: number; amount: number }): boolean => (i.matched || ((i.prior + i.amount) > i.expected)),
     /** Withhold funds pending investigation: matched or prior + amount > expected -> hold */
     hold: (i: { matched: boolean; expected: number; prior: number; amount: number }): boolean => (i.matched || ((i.prior + i.amount) > i.expected)),
+  },
+} as const;
+
+/** Business wire beneficiary screening and callback. Rules in the order the gate must evaluate them. */
+export const WIRE_BENEFICIARY = {
+  limits: {
+  },
+  order: ["callback_required", "screening_required"],
+  effect: {
+    callback_required: "refuse",
+    screening_required: "refuse",
+  },
+  records: {
+    callback_required: ["PAY-2"],
+    screening_required: ["CG-OFAC-01"],
+  },
+  when: {
+    /** Refuse second approval and release without a verified callback source: profiled and releasing -> refuse */
+    callback_required: (i: { profiled: boolean; releasing: boolean }): boolean => (i.profiled && i.releasing),
+    /** Refuse preparation without a clear name comparison: profiled and (not screened or matched) -> refuse */
+    screening_required: (i: { profiled: boolean; matched: boolean; screened: boolean }): boolean => (i.profiled && (!(i.screened) || i.matched)),
   },
 } as const;

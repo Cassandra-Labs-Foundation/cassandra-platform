@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 794,
+    "total": 795,
     "inputs": {
       "core_api_resources": 75,
-      "endpoints": 396,
+      "endpoints": 397,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -4585,6 +4585,22 @@
         "method": "POST",
         "path": "/payments/wire/{id}/approve",
         "operation": "post_payment_approval"
+      }
+    },
+    {
+      "target_id": "contract:POST:/payments/wire/{id}/callback",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payments/wire/{id}/callback",
+      "payload": {
+        "method": "POST",
+        "path": "/payments/wire/{id}/callback",
+        "operation": "post_wire_callback"
       }
     },
     {

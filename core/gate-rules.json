@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:a18791dcbb3c736f93d5938089a176e82e20dc2b8dd04a2162be8d4d3ad9e69c",
+ "rule_set": "sha256:db390affaea987fc4cbbc9d212f2e019bf81f373dee9cd372003649028498001",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
@@ -352,6 +352,66 @@
      "statement": "Every eligible screened exception waits with an alert.",
      "given": "eligible and screened and (matched or prior + amount > expected)",
      "then": "held and alerted",
+     "expect": "holds"
+    }
+   ]
+  },
+  "wire_beneficiary": {
+   "title": "Business wire beneficiary screening and callback",
+   "handler": "wire_callback.beneficiaryDecision",
+   "description": "Applies to each wire under a bank-approved business limit. No verified callback source is available, so no beneficiary qualifies for a callback exemption or release.",
+   "limits": {},
+   "inputs": {
+    "profiled": {
+     "type": "bool",
+     "meaning": "A bank-approved business limit governed preparation"
+    },
+    "screened": {
+     "type": "bool",
+     "meaning": "Current Treasury primary and alternate names both checked"
+    },
+    "matched": {
+     "type": "bool",
+     "meaning": "Exact normalized match on a primary name or alias"
+    },
+    "releasing": {
+     "type": "bool",
+     "meaning": "A second approval or ledger commit is requested"
+    }
+   },
+   "rules": [
+    {
+     "id": "callback_required",
+     "name": "Refuse second approval and release without a verified callback source",
+     "when": "profiled and releasing",
+     "effect": "refuse",
+     "records": [
+      "PAY-2"
+     ]
+    },
+    {
+     "id": "screening_required",
+     "name": "Refuse preparation without a clear name comparison",
+     "when": "profiled and (not screened or matched)",
+     "effect": "refuse",
+     "records": [
+      "CG-OFAC-01"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "beneficiary_protected",
+     "statement": "A bank-profiled wire may only be prepared with a clear check and cannot be released.",
+     "given": "profiled and accepted",
+     "then": "screened and not matched and not releasing",
+     "expect": "holds"
+    },
+    {
+     "id": "legacy_policy",
+     "statement": "Accounts without the bank profile retain their ordinary payment checks.",
+     "given": "not profiled",
+     "then": "accepted",
      "expect": "holds"
     }
    ]

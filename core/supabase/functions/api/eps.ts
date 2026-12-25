@@ -31,6 +31,8 @@
 // so no policy value is needed and dual control is enforced outright.
 
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { callbackRequired } from "./wire_callback.ts";
+import { scopeToPartner } from "./ownership.ts";
 import { type PartnerContext } from "./auth.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
 import {
@@ -218,14 +220,19 @@ export async function postPaymentApproval(
     }]);
   }
 
-  if (resourceType === "wire_transfer" && ctx.actorType === "partner") {
-    const wire = await db.schema(scope).from("wire_transfer").select("id, status")
-      .eq("id", resourceId).eq("partner_id", ctx.partnerId).maybeSingle();
+  // Partner ownership applies in either schema. Only the core carries
+  // a bank profile, which must also be checked for internal actors.
+  let needsCallback = false;
+  if (resourceType === "wire_transfer" && (ctx.actorType === "partner" || scope === "core")) {
+    const fields: string = scope === "core" ? "id, status, business_prior_cents" : "id, status";
+    const wire = await scopeToPartner(db.schema(scope).from("wire_transfer")
+      .select(fields).eq("id", resourceId), ctx).maybeSingle<{ status: string; business_prior_cents?: number | null }>();
     if (wire.error) return internalErrorResponse(requestId, wire.error);
     if (!wire.data) return notFoundResponse(requestId, "wire_transfer", resourceId);
     if (wire.data.status === "in_review") {
       return apiError(409, "review_required", requestId, { detail: "The bank must first decide the exception." });
     }
+    needsCallback = scope === "core" && callbackRequired(wire.data);
   }
 
   const apprId = `appr_${resourceType}_${resourceId}`;
@@ -251,6 +258,12 @@ export async function postPaymentApproval(
       detail:
         `token ${ctx.tokenId} originated this ${resourceType} and may not also ` +
         `approve it; EPS-06 requires a second approver`,
+    });
+  }
+
+  if (outcome === "approve" && needsCallback) {
+    return apiError(409, "callback_required", requestId, {
+      detail: "Independent beneficiary confirmation is required before second approval.",
     });
   }
 

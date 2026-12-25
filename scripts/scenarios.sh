@@ -8,6 +8,7 @@
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
 #   scripts/scenarios.sh --bright-wire-staff  isolated signed-in demo wire review only
+#   scripts/scenarios.sh --bright-callback  independent missing-contact walk only
 #   scripts/scenarios.sh --bright-limits  independent demo wire limits only
 #   scripts/scenarios.sh --bright-pending-sharing  independent pending instruction walk only
 #   scripts/scenarios.sh --bright-inbound  independent demo inbound funding walk only
@@ -26,6 +27,7 @@ FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --bright-wire-staff) FOCUSED=bright_wire_staff; shift ;;
+    --bright-callback) FOCUSED=bright_callback; shift ;;
     --bright-limits) FOCUSED=bright_limits; shift ;;
     --bright-pending-sharing) FOCUSED=bright_pending_sharing; shift ;;
     --bright-inbound) FOCUSED=bright_inbound; shift ;;
