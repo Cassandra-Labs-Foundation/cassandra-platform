@@ -119,6 +119,7 @@ import {
   postCdaVendorReview,
   putCdaOverlay,
 } from "./cda.ts";
+import { getClientSession, postClientSession, revokeClientSession } from "./client_sessions.ts";
 import {
   postComplaint,
   postComplaintAcknowledge,
@@ -1194,6 +1195,30 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await postCdaDistributionWindow(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/client-sessions\/?$/,
+    endpoint: "POST /client-sessions", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await postClientSession(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/client-sessions\/current\/?$/,
+    endpoint: "GET /client-sessions/current", tier: "read", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await getClientSession(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/client-sessions\/current\/revoke\/?$/,
+    endpoint: "POST /client-sessions/current/revoke", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await revokeClientSession(req, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/complaints\/?$/,

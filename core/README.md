@@ -48,22 +48,17 @@ Two things did **not** come across:
 ## verifier/ — read this before using it
 
 `generator/enumerate.py` turns `core-api.yaml` + `controls.json` + `properties.yaml` +
-`compliance-floor.yaml` into `targets.json` (782 targets: 384 contract, 333 control,
-41 property, 24 state-machine) and `worklist.md`. Deterministic; the model never decides
-*what* to test, only *how*. The parser was ported to OpenAPI 3.0.3 in August 2026;
-`enumerate.py` now runs as a normal step of `scripts/rebuild_artifacts.sh`, so
-`targets.json` regenerates with the rest of the artifact cascade and tracks the live spec.
+`compliance-floor.yaml` into `targets.json` and `worklist.md`. The current
+breakdown is in [STATE.md](../STATE.md). The parser was ported to OpenAPI
+3.0.3 in August 2026. `scripts/rebuild_artifacts.sh` runs `enumerate.py`
+to keep the generated test targets aligned with the live spec.
 
-One caveat:
-
-**Its control tier is already built, better, as `core/supabase/functions/drill/`.** Drill has
-the hermetic backend (`fake_db.ts`), the live one (`live_db.ts`), the case inventory and
-a grader, and produces 333 results in `control-tests.json` / `control-tests-live.json`.
-Verifier's 333 control targets are the same population.
-
-What drill does *not* cover is verifier's other **449** targets — 384 contract (error
-envelope, pagination, versioning, idempotency), 41 property (cross-cutting invariants),
-24 state-machine. That gap is the real remaining value here.
+The control tier in `core/supabase/functions/drill/` covers the same population.
+Drill has the hermetic backend (`fake_db.ts`), the live one (`live_db.ts`),
+the case inventory and a grader. See `control-tests.json` and
+`control-tests-live.json` for results. The verifier also covers contract
+targets (error envelopes, pagination, versioning and idempotency),
+cross-cutting properties and state machines.
 
 `PRINCIPLES.md` P1 says the core "may be regenerated in any language", which is why the
 suite is black-box over HTTP. That premise no longer holds: the Supabase core is the real
@@ -109,3 +104,8 @@ timeout on the read-only all-time event census. Both windows matched the
 database in a concurrent read. Both windows passed under load in the full 2026-12-25 UTC demo flow run at 3d864e3.
 
 The [retention sweep walk](../walks/retention-sweep/walk.md) and [coverage notes](../walks/retention-sweep/notes.md) describe the checks for [scheduling](supabase/functions/api/retention.ts) and its [legal hold flow](verifier/flows/retention.test.ts). The 2026-12-25 UTC demo run verified both events for the 100 scheduled IDs and preserved their timestamps on replay. The full demo flow run passed all 216 enabled tests and the sweep took one second under load. See [the log](discussion-log.md) for exclusions.
+
+The [Bright Labs sign-in walk](../walks/bright-opening/sessions.md) tests
+[session exchange](supabase/functions/api/client_sessions.ts) and
+[role constraints and revocation](supabase/migrations/20261225035000_client_sessions.sql).
+See [the scenario log](verifier/scenarios/discussion-log.md) for live results.

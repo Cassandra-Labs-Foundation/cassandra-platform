@@ -1,5 +1,6 @@
-// CDD roles describe people, not account access. Only the owning partner can
-// record them. The bank and operations can inspect the resulting evidence.
+// Distinguish verified CDD roles from pending client nominations.
+// Only the owning partner can record them. Neither grants account access.
+import { clientProof } from "./client_sessions.ts";
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type PartnerContext } from "./auth.ts";
 import { scopeToPartner } from "./ownership.ts";
@@ -42,10 +43,20 @@ export async function postEntityRole(
   const invalid = (field: string, message: string) =>
     validationError(requestId, [{ type: "invalid_value", field, message }]);
   if (!isNonEmptyString(personId)) return invalid("person_entity_id", "A person is required.");
-  if (role !== "trustee" && role !== "controlling_person") return invalid("role", "Expected trustee or controlling_person.");
+  const client = role === "administrator" || role === "approver" || role === "viewer";
+  if (!client && role !== "trustee" && role !== "controlling_person") return invalid("role", "Unknown role.");
+  let authUserId: string | null = null;
+  if (client) {
+    const proof = await clientProof(req, db, requestId);
+    if (proof instanceof Response) return proof;
+    if (proof.user !== body.auth_user_id) return apiError(403, "client_authentication_required", requestId);
+    authUserId = proof.user;
+  }
   if (title !== null && (!isNonEmptyString(title) || title.length > 200)) return invalid("title", "Expected a title up to 200 characters.");
-  const extra = Object.keys(body).find((key) => !["role", "person_entity_id", "title"].includes(key));
-  if (extra) return invalid(extra, "This field is not supported on a due diligence role.");
+  const allowed = ["role", "person_entity_id", "title"];
+  if (client) allowed.push("auth_user_id");
+  const extra = Object.keys(body).find((key) => !allowed.includes(key));
+  if (extra) return invalid(extra, "This field is not supported on this role.");
 
   const [target, person] = await Promise.all([entity(db, ctx, entityId), entity(db, ctx, personId)]);
   if (target.error) return internalErrorResponse(requestId, target.error);
@@ -54,7 +65,7 @@ export async function postEntityRole(
   if (!person.data) return notFoundResponse(requestId, "entity", personId);
   if (person.data.type !== "person") return invalid("person_entity_id", "A person must hold the role.");
   if (target.data.type !== (role === "trustee" ? "trust" : "business")) {
-    return invalid("role", "Record a trustee on a trust or a control person on a business.");
+    return invalid("role", "Record a trustee on a trust or other roles on a business.");
   }
 
   // The key and assignment share one insert. A concurrent retry reads the
@@ -64,11 +75,11 @@ export async function postEntityRole(
   const replay = async () => {
     if (!requestKey) return null;
     const saved = await scopeToPartner(db.schema("core").from("entity_role")
-      .select(COLUMNS).eq("request_key", requestKey), ctx).maybeSingle();
+      .select("id,entity_id,person_entity_id,role,title,status,granted_at,auth_user_id").eq("request_key", requestKey), ctx).maybeSingle();
     if (saved.error) return internalErrorResponse(requestId, saved.error);
-    const row = saved.data;
-    if (!row) return null;
-    if (row.entity_id !== entityId || row.person_entity_id !== personId || row.role !== role || row.title !== title) {
+    if (!saved.data) return null;
+    const { auth_user_id, ...row } = saved.data;
+    if (auth_user_id !== authUserId || row.entity_id !== entityId || row.person_entity_id !== personId || row.role !== role || row.title !== title) {
       return apiError(409, "idempotency_key_reused", requestId);
     }
     return jsonResponse(row, 201, requestId, { "Idempotent-Replayed": "true" });
@@ -79,15 +90,20 @@ export async function postEntityRole(
     return apiError(409, "entity_inactive", requestId);
   }
 
-  const check = await db.schema("core").from("verification").select("id,status,ofac_result")
-    .eq("entity_id", personId).eq("type", "kyc").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (check.error) return internalErrorResponse(requestId, check.error);
-  if (check.data?.status !== "approved" || check.data.ofac_result !== "clear") {
-    return apiError(409, "verification_required", requestId, { detail: "Verify and screen the person first." });
+  let verificationId: string | null = null;
+  if (!client) {
+    const check = await db.schema("core").from("verification").select("id,status,ofac_result")
+      .eq("entity_id", personId).eq("type", "kyc").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (check.error) return internalErrorResponse(requestId, check.error);
+    if (check.data?.status !== "approved" || check.data.ofac_result !== "clear") {
+      return apiError(409, "verification_required", requestId, { detail: "Verify and screen the person first." });
+    }
+    verificationId = check.data.id;
   }
   const { data, error } = await db.schema("core").from("entity_role").insert({
     id: `erol_${crypto.randomUUID()}`, entity_id: entityId, person_entity_id: personId, role, title,
-    partner_id: ctx.partnerId, verification_id: check.data.id, recorded_by: ctx.tokenId,
+    partner_id: ctx.partnerId, verification_id: verificationId, recorded_by: ctx.tokenId,
+    auth_user_id: authUserId, status: client ? "pending" : "active",
     request_key: requestKey, provenance: ctx.evidenceProvenance,
     // The trigger uses these for the same-transaction audit event.
     code: "entity.role.added", entity_hash: await sha256Hex(entityId),

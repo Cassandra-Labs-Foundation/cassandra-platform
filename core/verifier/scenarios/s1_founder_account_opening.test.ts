@@ -93,8 +93,9 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     }
     return id;
   };
-  const role = async (who: string, name: string, extra: Any = {}) => {
-    const r = await api("POST", `/entities/${bright}/roles`, { person_entity_id: who, role: name, ...extra }, { key: c.client });
+  const role = async (who: string, name: string, extra: Any = {}, bearer?: string) => {
+    const headers = bearer ? { "X-Client-Authorization": `Bearer ${bearer}` } : undefined;
+    const r = await api("POST", `/entities/${bright}/roles`, { person_entity_id: who, role: name, ...extra }, { key: c.client, headers });
     assertEq(r.status, 201, `record ${name}`);
     const saved = await rowById("entity_role", r.body.id);
     assertEq(saved?.entity_id, bright, "role belongs to Bright");
@@ -184,11 +185,15 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
       kate = await person(c.client, `Kate Hall ${run}`);
       for (const [who, name, label] of [[ana, "administrator", "Ana"], [ben, "approver", "Ben"], [kate, "viewer", "Kate"]]) {
         await x.check(`${label} is given the ${name} role`, { gap: "G4" }, async () => {
+          // The independent sign-in walk covers Kate even without a receipt.
+          // A pending login cannot establish the active viewer's cash-only scope.
           if (who === kate) requireProvider(await verify(c.client, kate));
           login[label] = await brightLogin(label);
           const user = login[label].user;
           assertEq(Object.values(login).filter((l) => l.user === user).length, 1, "unique client identity");
-          await role(who, name, { auth_user_id: user });
+          const assignment = await role(who, name, { auth_user_id: user }, login[label].bearer);
+          assertEq(assignment.auth_user_id, user, "bound login");
+          assertEq(assignment.status, "pending", "no account access yet");
           keys[label] = await login[label].bind(c.client, bright, who);
           assertEq(new Set(Object.values(keys)).size, Object.keys(keys).length, "distinct clients");
         });

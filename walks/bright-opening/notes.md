@@ -1,7 +1,7 @@
 # Assumptions and outstanding evidence
 
 - The bank needs to confirm the low-risk criteria, text exhibit format, signer evidence, access policy and who binds authenticated users to a role. No real board resolution, founder signature or operating bank policy accompanied this case. All records must be labeled test copies.
-- The API uses the existing partner channel to collect the application, then expects real client authentication. The interface names, authentication exchange and new field names in the tests are provisional. The operator must supply labeled enrolled test users in the untracked test environment. Keep credentials and second factors out of facts, logs and Git. Verify the provider receipts independently. The current simulated provider cannot establish success.
+- The API uses the existing partner channel to collect the application, then expects real client authentication. The interface names, authentication exchange and new field names in the tests are provisional. The helper enrolls disposable demo users unless the operator supplies labeled enrolled test users. Keep credentials and second factors out of facts, logs and Git. Verify the provider receipts independently. The current simulated provider cannot establish success.
 - Extra checks beyond the original score include MFA, signed agreement contents, pre-opening denial, recommendation retrieval and persistent client-specific limits. A separate empty savings request lets staff actually recommend and approve in the console.
 - Manual evidence remains necessary for the client-facing bank disclosure on the initial screen, first-time MFA enrollment, legal enforceability and retention period of real signed files, and any follow-up process. A partner API read alone does not establish client-facing presentation. Optional what-ifs about a failed founder check or missing co-founder need separate consented provider cases.
 
@@ -60,12 +60,14 @@ until the relevant identities exist.
 
 ## Prerequisites for the next demo run
 
-Use an untracked demo environment for SUPABASE_URL, SUPABASE_ANON_KEY,
-the existing core test credentials and three separately enrolled labeled
-users. The login helper reads BRIGHT_ANA_EMAIL, BRIGHT_ANA_PASSWORD and
-BRIGHT_ANA_TOTP_SECRET and their BEN and KATE equivalents. Implement the
-verified client-session exchange, revocation and role bindings. Never pass
-an arbitrary partner-provided person ID as proof of the signed-in user.
+See [the sign-in supplement](sessions.md) for the focused check. Use the
+untracked demo environment for SUPABASE_URL, the existing core test credentials
+and SUPABASE_ANON_KEY or the demo CLI access described in the
+[runner instructions](../../core/verifier/scenarios/README.md). To reuse an
+existing labeled test account instead of creating a temporary one, provide
+BRIGHT_ANA_EMAIL, BRIGHT_ANA_PASSWORD and BRIGHT_ANA_TOTP_SECRET or their
+BEN and KATE equivalents. The exchange binds the signed-in login to a pending
+partner nomination. The identity of the named person still needs verification.
 Provider sandbox credentials and independent business, owner and sanctions
 receipts are required. No authentication or screening was inferred from the
 demo simulations. Also provide an actual test callback record for the saved

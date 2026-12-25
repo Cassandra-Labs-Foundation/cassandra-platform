@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 782,
+    "total": 785,
     "inputs": {
-      "core_api_resources": 71,
-      "endpoints": 384,
+      "core_api_resources": 72,
+      "endpoints": 387,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -201,6 +201,22 @@
         "method": "GET",
         "path": "/changelog",
         "operation": "get__changelog"
+      }
+    },
+    {
+      "target_id": "contract:GET:/client-sessions/current",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /client-sessions/current",
+      "payload": {
+        "method": "GET",
+        "path": "/client-sessions/current",
+        "operation": "get_client_session"
       }
     },
     {
@@ -2217,6 +2233,38 @@
         "method": "POST",
         "path": "/cda/{id}/windows",
         "operation": "post_cda_distribution_window"
+      }
+    },
+    {
+      "target_id": "contract:POST:/client-sessions",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /client-sessions",
+      "payload": {
+        "method": "POST",
+        "path": "/client-sessions",
+        "operation": "create_client_session"
+      }
+    },
+    {
+      "target_id": "contract:POST:/client-sessions/current/revoke",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /client-sessions/current/revoke",
+      "payload": {
+        "method": "POST",
+        "path": "/client-sessions/current/revoke",
+        "operation": "revoke_client_session"
       }
     },
     {

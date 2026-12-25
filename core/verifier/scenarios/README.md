@@ -38,7 +38,7 @@ Control IDs are from Steff's framework v0.6 (2026-12-07).
 - The client, acting through the TFE app, is a partner token.
 - The TFE analyst is `pynthia_ops`, and the TFE compliance analyst adds `bsa_investigator`.
 - The bank reviewer is `cu_admin`, and the bank BSA officer adds `bsa_officer`.
-- Client users (Ben, Kate, Lily) are not actors in the core. Steps that need them say so.
+- Ana, Ben and Kate authenticate separately in the Bright walk. A pending session cannot access an account. Lily still has no client flow.
 
 ## Historical run
 
@@ -210,3 +210,29 @@ and staff recommendation, with separate review before any push.
 The 2026-12-25 UTC documentation refresh reconciled the member page in the
 [architecture inventory](../../../docs/architecture/system.json) with the
 Bright opening changes at `0c34924`. Scenario results are unchanged.
+
+Independent review passed G7 and G10 at `887e7d0` on 2026-12-25 UTC. The demo has the API changes, while GitHub’s feature branch remains at `29122e1`. Continue with Bright Labs client sessions and signing, then disclosures and recommendation. Use separate real demo flows for downstream work while provider receipts remain unavailable.
+
+## Bright client sessions, 2026-12-25 UTC
+
+The [provisional sign-in walk](../../../walks/bright-opening/sessions.md)
+covers the sign-in portion of [step 4](../../../walks/bright-opening/walk.md).
+Run `scripts/scenarios.sh --bright-sessions` with the existing demo environment.
+The [script](bright_sessions.test.ts) runs independently of the scenario
+scores. It does not open an account or contact a verification provider.
+
+The [login helper](bright_clients.ts) creates labeled temporary users on
+the demo only. It enrolls TOTP, signs out and signs in again with a fresh
+code, then removes the users on teardown. Set SUPABASE_ANON_KEY in the
+untracked environment or use the Supabase CLI with SUPABASE_ACCESS_TOKEN.
+The operator must enable TOTP enrollment and verification on the demo.
+Credentials stay out of coverage evidence. The demo retains the labeled
+application, pending roles and revoked session records for audit.
+
+The demo verified three separate sign-ins, pending roles, refusal of
+account access, tampering and replay, and independent revocation on
+2026-12-25 UTC. The partner submits a pending nomination and co-presents
+the authenticated user’s token. The bank must still validate each identity,
+confirm the role assignment and approve access. The API has no path to
+activate pending roles yet. A login alone does not establish a legal identity.
+The staff UI still needs explicit pending labels and live verification.

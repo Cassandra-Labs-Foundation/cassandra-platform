@@ -19,8 +19,8 @@
 //   bank reviewer / bank seat                            -> cu_admin token
 //   bank BSA officer                                     -> cu_admin + bsa_officer
 // The core models the chartered institution as `cu_admin`; for a sponsor-bank
-// deployment that seat is the bank. Client users (Ben, Kate, Lily) are not
-// actors in the core today; steps that need them say so.
+// deployment that seat is the bank. Bright users can confirm and end
+// their personal application sessions. No payment authority follows.
 //
 // Run: scripts/scenarios.sh [-f <filter>]   (needs .env.local, like flow.sh)
 

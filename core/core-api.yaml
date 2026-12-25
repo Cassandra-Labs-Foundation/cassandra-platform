@@ -6578,11 +6578,126 @@ paths:
       x-tier: write
       x-emits:
       - entity.owner.added
+  /client-sessions:
+    post:
+      operationId: create_client_session
+      x-operation-id: create_client_session
+      summary: Exchange a partner credential and a current MFA sign-in for a business application session
+      description: Only the authenticated user's own assignment on this business is eligible. Return a personal token once,
+        valid for at most 15 minutes and no longer than the MFA bearer. A new exchange requires a fresh sign-in.
+      x-handler: client_sessions.postClientSession
+      x-audience: partner
+      x-tier: write
+      x-actors:
+      - partner
+      parameters:
+      - name: X-Client-Authorization
+        in: header
+        required: true
+        description: Bearer followed by a Supabase access token at aal2.
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                entity_id:
+                  type: string
+              required:
+              - entity_id
+      responses:
+        '201':
+          description: The personal application session and one-time delivery of the bearer token.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entity_id: {}
+                  expires_at: {}
+                  person_entity_id: {}
+                  role: {}
+                  session_id: {}
+                  status: {}
+                  token: {}
+        '403':
+          description: No matching pending role or missing second factor.
+        '409':
+          description: This sign-in has already been exchanged.
+      tags:
+      - Entities
+  /client-sessions/current:
+    get:
+      operationId: get_client_session
+      x-operation-id: get_client_session
+      summary: Show only the current personal session and pending assignment
+      description: Requires a live personal token from the partner exchange. A partner API key alone is insufficient.
+      x-handler: client_sessions.getClientSession
+      x-audience: partner
+      x-tier: read
+      x-actors:
+      - partner
+      responses:
+        '200':
+          description: Current application identity and expiry.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entity_id: {}
+                  expires_at: {}
+                  person_entity_id: {}
+                  role: {}
+                  session_id: {}
+                  status: {}
+      tags:
+      - Entities
+  /client-sessions/current/revoke:
+    post:
+      operationId: revoke_client_session
+      x-operation-id: revoke_client_session
+      summary: End only the caller's personal application session
+      description: Requires the current personal token. An optional session_id must match this session.
+      x-handler: client_sessions.revokeClientSession
+      x-audience: partner
+      x-tier: write
+      x-actors:
+      - partner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                session_id:
+                  type: string
+      responses:
+        '200':
+          description: Session ended.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  revoked_at: {}
+                  session_id: {}
+      tags:
+      - Entities
   /entities/{id}/roles:
     get:
       operationId: list_entity_role
       x-operation-id: list_entity_role
-      summary: List the recorded due diligence roles on an entity
+      summary: List due diligence and pending application roles on an entity
       x-handler: entity_roles.getEntityRoles
       x-audience: partner
       x-tier: read
@@ -6616,9 +6731,11 @@ paths:
     post:
       operationId: create_entity_role
       x-operation-id: create_entity_role
-      summary: Record a verified trustee or control person without granting account access
+      summary: Record a verified due diligence role or a pending client application role
       description: An owning partner records a trustee on a trust or a controlling person on a business. The latest KYC verification
-        must be approved and screening clear.
+        must be approved and screening clear for those roles. For a pending administrator, approver or viewer, the partner
+        must also present that user's current Supabase MFA bearer token and matching auth_user_id. Each person and login can
+        hold only one client role per business. A pending role grants no account access.
       x-handler: entity_roles.postEntityRole
       x-audience: partner
       x-tier: write
@@ -6628,6 +6745,11 @@ paths:
       - name: id
         in: path
         required: true
+        schema:
+          type: string
+      - name: X-Client-Authorization
+        in: header
+        description: Required for pending client roles. Bearer followed by the user's Supabase access token.
         schema:
           type: string
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -6645,6 +6767,12 @@ paths:
                   enum:
                   - controlling_person
                   - trustee
+                  - administrator
+                  - approver
+                  - viewer
+                auth_user_id:
+                  type: string
+                  format: uuid
                 title:
                   type: string
               required:
@@ -16132,6 +16260,34 @@ components:
         created_at:
           type: string
           format: date-time
+    ClientSession:
+      type: object
+      description: Internal storage for client sessions. Never expose token hashes or Supabase session IDs.
+      properties:
+        id:
+          type: string
+        role_id:
+          type: string
+        token_hash:
+          type: string
+          x-internal: true
+        issuer_token_id:
+          type: string
+          x-internal: true
+        auth_session_id:
+          type: string
+          format: uuid
+          x-internal: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
     EntityRole:
       type: object
       properties:
@@ -16146,6 +16302,15 @@ components:
           enum:
           - trustee
           - controlling_person
+          - administrator
+          - approver
+          - viewer
+        auth_user_id:
+          type: string
+          format: uuid
+          nullable: true
+          x-internal: true
+          description: MFA-confirmed login for a pending application role only. Never returned in a role list.
         title:
           type: string
           nullable: true
@@ -16154,6 +16319,7 @@ components:
           x-internal: true
           description: Internal storage only. Excluded from the role response.
         verification_id:
+          nullable: true
           type: string
           x-internal: true
           description: Internal storage only. Excluded from the role response.
@@ -16182,6 +16348,7 @@ components:
           type: string
           enum:
           - active
+          - pending
         granted_at:
           type: string
           format: date-time

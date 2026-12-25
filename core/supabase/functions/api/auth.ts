@@ -64,7 +64,19 @@ export interface EndpointScope {
   actors?: ActorType[];
 }
 
+// Derived personal credentials are confined to the partner's application.
+// Only the two session endpoints may receive this context.
+export interface ClientSession {
+  session_id: string;
+  entity_id: string;
+  person_entity_id: string;
+  role: "administrator" | "approver" | "viewer";
+  status: "pending";
+  expires_at: string;
+}
+
 export interface PartnerContext {
+  client?: ClientSession;
   tokenId: string;
   tokenPrefix: string;
   actorType: ActorType;
@@ -214,6 +226,33 @@ export async function authenticate(
 ): Promise<AuthOutcome> {
   const token = extractToken(req);
   if (!token) return { ok: false, response: unauthorized(requestId) };
+
+  // Personal tokens never enter the general-purpose API token namespace.
+  // Check all revocation sources on every use. No cached authorization and
+  // no implicit inheritance of the issuing partner's endpoint or duty roles.
+  if (token.startsWith("cass_cs_")) {
+    const { data: session, error } = await db.schema("core").rpc("current_client_session", {
+      p_hash: await sha256Hex(token), p_instance: instanceId,
+    }).maybeSingle();
+    if (error) return { ok: false, response: serviceUnavailableResponse(requestId) };
+    if (!session) return { ok: false, response: unauthorized(requestId) };
+    if (!scope.actors?.includes("partner") ||
+      !(scope.endpoint === "GET /client-sessions/current" && scope.tier === "read" ||
+        scope.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write")) {
+      return { ok: false, response: forbidden(requestId, "Application session only.") };
+    }
+    const { partner_id, provenance, ...client } = session as ClientSession & {
+      partner_id: string; provenance: PartnerContext["evidenceProvenance"];
+    };
+    return {
+      ok: true,
+      ctx: {
+        client, tokenId: client.session_id, tokenPrefix: "cass_cs_", actorType: "partner", roles: [],
+        partnerId: partner_id, ownerPartnerId: partner_id, instanceId,
+        idempotencyScope: `client:${client.session_id}`, evidenceProvenance: provenance,
+      },
+    };
+  }
 
   let row: TokenRow | null = null;
 

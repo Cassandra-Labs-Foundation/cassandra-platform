@@ -48,6 +48,8 @@ async function selfGates(mod: string, fn: string): Promise<boolean> {
 // to expose a surface to partner tokens.
 const PARTNER_SURFACE = new Set([
   "POST /privacy/connections",
+  // Personal exchange requires partner + MFA. Read/revoke require the resulting personal token.
+  "POST /client-sessions", "GET /client-sessions/current", "POST /client-sessions/current/revoke",
   // Applications can be tracked by their partner. Approval remains cu_admin only.
   "GET /account-openings",
   "POST /accounts", "GET /accounts", "GET /accounts/{id}",

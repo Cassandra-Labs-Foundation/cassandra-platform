@@ -1027,6 +1027,36 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "POST /client-sessions",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /client-sessions/current",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /client-sessions/current/revoke",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /complaints",
    "audience": "internal",
    "actors": null,
