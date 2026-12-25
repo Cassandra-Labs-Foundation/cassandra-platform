@@ -424,9 +424,9 @@
     ]
   },
   "snapshot": {
-    "revision": "53b8dc0aa55d47f4372df77af72608f6439232fd",
+    "revision": "b436a9d78507414ff836c505b63a2889b61bfefd",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 of the working tree on 53b8dc0. Compared with a4ec413. Reread the ACH, card authorization and approval handlers. Source account lookups now confine a partner to its own accounts and an entry belongs to the account's partner. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
+    "method": "Manual source trace on 2026-12-25 of the working tree on b436a9d. Compared with a4ec413. Reread the ACH, card authorization and approval handlers and wire confirmation, cancellation and network rejection. Source account lookups now confine a partner to its own accounts and an entry belongs to the account's partner. A protected wire is claimed for release in the database before the ledger call. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "1c6dc5a9c7b047fa17209d3ec1667ad62d662ab71b7930b5e90dd4ff76f2fbfb",
       "core/verifier/flows/transfers.test.ts": "2bae6d33ffe22c907642287e04880ff9b30f7aa327525f98b2dd3328d61bebbd",
@@ -437,7 +437,7 @@
       "core/supabase/functions/api/index.ts": "5f2978eb30f19ee2ff023a2039511e2a997cd7dd58d0a43a97f60f4699f5c688",
       "core/supabase/functions/api/auth.ts": "ff2a164190f6c2203965810f7803d56316fa231bb0dede86510d2ec55477984f",
       "core/supabase/functions/api/ach.ts": "2ccffb00e21845f9ed53a6711f04c8930d5d7c0f09cafe023638797684815bb4",
-      "core/supabase/functions/api/wires.ts": "6c27b0b34805efedea77c023fd7c261a0354b04582b0654ee73ca2a5d6db777e",
+      "core/supabase/functions/api/wires.ts": "4995d8d0a6e36c8ee25318ad2fb8b675db831d2ccbbee0f5f85335d7db84855b",
       "core/supabase/functions/api/cards.ts": "fe5273d2412bee677559fc81b61b5876f3d8597b784c1fd42f981ca0115f11dc",
       "core/supabase/functions/api/cda.ts": "1b9c725c7e39949e409a3204d92fa0f3cc4084a5bd942939d746528d6f7d9e0a",
       "scripts/rebuild_artifacts.sh": "1c931a23095fe3a15e5e9c18e7580bbfc9c6306c8e545737f0d85df35b5f2d07",

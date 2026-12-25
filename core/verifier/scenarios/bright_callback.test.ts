@@ -89,6 +89,15 @@ flow("Bright callback: no number on file for a new payee or changed account", as
       const row = await rowById("wire_transfer", id);
       deepStrictEqual(row.beneficiary, beneficiary);
       screened(row.beneficiary_screening);
+      // The database holds the same line against a direct write by the service.
+      for (const [change, message] of [
+        [{ created_at: new Date(Date.now() + 86_400_000).toISOString() }, "wire_created_at_is_final"],
+        [{ dual_control_status: "rejected" }, "approval_record_required"],
+        [{ release_by: author.data!.id, release_amount_cents: amount, release_at: new Date().toISOString() }, "dual_control_required"],
+      ] as const) {
+        const direct = await core().from("wire_transfer").update(change).eq("id", id);
+        assertEq(direct.error?.message, message, "direct write refused");
+      }
       const initial = await read(id, c.analyst);
       stillBlocked(initial);
       assert(initial.callback == null, "no inherited confirmation or receipt");

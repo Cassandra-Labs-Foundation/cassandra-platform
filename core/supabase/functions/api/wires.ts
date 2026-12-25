@@ -31,6 +31,7 @@ import {
 import {
   administratorRequired, callbackRequired, clientWireRecord, ownsWireAccount, personalPayments, personNames, screenBusinessWire,
 } from "./wire_callback.ts";
+import { claimRelease, releaseInProgress, releaseOutcome, voidRefused } from "./wire_release.ts";
 import { DUAL_CONTROL_STATUSES, openApproval, wireDualControl } from "./eps.ts";
 import { provenanceFor } from "./bsa.ts";
 import { examWirePage } from "./exam_requests.ts";
@@ -307,7 +308,7 @@ export async function postWirePrepare(
     const refused = await screenBusinessWire(db, wireId, beneficiary as Record<string, unknown>, requestId);
     if (refused) {
       if (refused.status !== 500) {
-        await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, refused.status, await refused.clone().json());
+        await storeIdempotencyResponse(db, keyspace, idempotencyKey, refused.status, await refused.clone().json());
       }
       return refused;
     }
@@ -355,11 +356,11 @@ export async function postWirePrepare(
       ...wireResponse(held as WireRow, [{ control_id: "CG-VEL-01", decision: "hold" }]),
       review: { reason: gate.holdReason, detail: gate.body.detail },
     };
-    await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 201, heldBody);
+    await storeIdempotencyResponse(db, keyspace, idempotencyKey, 201, heldBody);
     return jsonResponse(heldBody, 201, requestId);
   }
   if (gate.blocked) {
-    await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, gate.status, gate.body);
+    await storeIdempotencyResponse(db, keyspace, idempotencyKey, gate.status, gate.body);
     return jsonResponse(gate.body, gate.status, requestId);
   }
 
@@ -374,7 +375,7 @@ export async function postWirePrepare(
   }
 
   const responseBody = wireResponse(submitted, gate.controlResults);
-  await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 201, responseBody);
+  await storeIdempotencyResponse(db, keyspace, idempotencyKey, 201, responseBody);
   return jsonResponse(responseBody, 201, requestId);
 }
 
@@ -520,12 +521,14 @@ async function resolveInflight(
     // read undefined — an unconfirmable wire, approved or not. The fake
     // returns whole rows regardless of select list, so only live traffic
     // could catch this.
-    .select("id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, prepared_by_person, payee_check, blnk_transaction_id, blnk_reference, created_at")
+    .select("id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, prepared_by_person, payee_check, blnk_transaction_id, blnk_reference, created_at, release_by, release_person, release_amount_cents, release_hold_id, release_pending")
     .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (selErr) return internalErrorResponse(requestId, selErr);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", wireId);
   // Sending a wire a client prepared takes that business's administrator.
-  // The partner and staff can still cancel it, which only releases the hold.
+  // The partner and staff can still cancel it, which only releases the hold,
+  // and finish the record of a wire the ledger has already sent.
+  let refused: Response | null = null;
   if (ctx.client || action === "confirm" && wire.prepared_by_person) {
     const accountId = String((wire.originator as { account_id?: string } | null)?.account_id ?? "");
     try {
@@ -535,8 +538,8 @@ async function resolveInflight(
     } catch (err) {
       return internalErrorResponse(requestId, err);
     }
-    const refused = await administratorRequired(db, requestId, ctx, accountId, true);
-    if (refused) return refused;
+    refused = await administratorRequired(db, requestId, ctx, accountId, true);
+    if (refused && (ctx.client || !wire.release_by || wire.status !== "submitted")) return refused;
   }
 
   // Only a submitted (held) wire can be resolved. Re-confirming a completed
@@ -559,10 +562,29 @@ async function resolveInflight(
     });
   }
 
+  // An earlier release may have reached the ledger without its record.
+  const hold = String(wire.release_hold_id ?? wire.blnk_transaction_id);
+  let outcome;
+  try {
+    outcome = await releaseOutcome(db, cfg, wire);
+  } catch (err) {
+    if (err instanceof BlnkError) return bankErrorResponse(requestId);
+    return internalErrorResponse(requestId, err);
+  }
+  const paid = action === "confirm" && outcome === "paid";
+  if (!paid) {
+    if (refused) return refused;
+    const wait = voidRefused(outcome, wire, requestId);
+    if (wait) return wait;
+    if (action === "confirm" && outcome === "voided") {
+      return apiError(409, "not_held", requestId, { title: "Not Held", detail: "The hold was released. Cancel this wire." });
+    }
+  }
+
   // EPS-06. The prepare/confirm split was two CALLS, not two PEOPLE — anyone
   // holding a token could prepare and immediately confirm. A wire may only be
   // confirmed once a DIFFERENT actor has approved it.
-  if (action === "confirm") {
+  if (action === "confirm" && !paid) {
     if (callbackRequired(wire)) return apiError(409, "callback_required", requestId, {
       detail: "Independent beneficiary confirmation is required before sending.",
     });
@@ -584,7 +606,8 @@ async function resolveInflight(
   }
 
   let partialCents: number | undefined;
-  if (action === "confirm") {
+  if (paid) partialCents = Number(wire.release_amount_cents);
+  else if (action === "confirm") {
     const body = await parseJsonBody(req).catch(() => null);
     const raw = body && typeof body === "object"
       ? (body as Record<string, unknown>).amount_cents
@@ -601,11 +624,19 @@ async function resolveInflight(
     }
   }
 
+  // On a protected wire the database takes the decision now, before any money moves.
+  if (action === "confirm" && !paid && (wire.business_prior_cents !== null || wire.prepared_by_person)) {
+    const stop = await claimRelease(db, wire.id, partialCents ?? wire.amount, requestId, ctx);
+    if (stop) return stop;
+  }
+
   let blnkTxn;
   try {
-    blnkTxn = action === "confirm"
-      ? await commitInflight(cfg, wire.blnk_transaction_id, { amountCents: partialCents })
-      : await voidInflight(cfg, wire.blnk_transaction_id);
+    if (!paid && outcome !== "voided") {
+      blnkTxn = action === "confirm"
+        ? await commitInflight(cfg, hold, { amountCents: partialCents })
+        : await voidInflight(cfg, hold);
+    }
   } catch (err) {
     if (err instanceof BlnkError) return bankErrorResponse(requestId);
     return internalErrorResponse(requestId, err);
@@ -626,7 +657,7 @@ async function resolveInflight(
     let released = false;
     for (let attempt = 1; attempt <= 3 && !released; attempt++) {
       try {
-        await voidInflight(cfg, wire.blnk_transaction_id);
+        await voidInflight(cfg, hold);
         released = true;
       } catch (voidErr) {
         if (attempt === 3) {
@@ -638,15 +669,16 @@ async function resolveInflight(
     }
   }
 
-  const mirror = transactionMirror(blnkTxn);
+  const syncedAt = blnkTxn ? transactionMirror(blnkTxn).synced_at : new Date().toISOString();
   const { data: updated, error: updErr } = await db.schema("core").from("wire_transfer")
     .update({
       status: action === "confirm" ? "completed" : "canceled",
-      synced_at: mirror.synced_at,
+      synced_at: syncedAt,
     })
     .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId)
     .select("id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
     .single();
+  if (updErr?.message === "release_in_progress") return releaseInProgress(requestId);
   if (updErr) return internalErrorResponse(requestId, updErr);
 
   // Confirm COMMITS the hold — money moved; a cancel voids it — nothing did.
@@ -665,8 +697,10 @@ async function resolveInflight(
         payload: {
           amount_cents: movedCents,
           held_cents: wire.amount,
-          blnk_transaction_id: wire.blnk_transaction_id,
-          ...(ctx.client ? { released_by: ctx.tokenId, released_by_person: ctx.client.person_entity_id } : {}),
+          blnk_transaction_id: hold,
+          ...(paid
+            ? { released_by: wire.release_by, released_by_person: wire.release_person, recorded_by: ctx.tokenId }
+            : ctx.client ? { released_by: ctx.tokenId, released_by_person: ctx.client.person_entity_id } : {}),
         },
       });
     } catch (artErr) {
@@ -711,7 +745,7 @@ export async function postWireReject(
   const cols =
     "id, amount, status, beneficiary, purpose, imad, originator, return_reason, blnk_transaction_id, blnk_reference, created_at";
   const { data: wire, error: selErr } = await db.schema("core").from("wire_transfer")
-    .select(cols)
+    .select(`${cols}, release_by, release_person, release_amount_cents, release_hold_id, release_pending`)
     .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (selErr) return internalErrorResponse(requestId, selErr);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", wireId);
@@ -752,7 +786,10 @@ export async function postWireReject(
   }
 
   try {
-    await voidInflight(cfg, wire.blnk_transaction_id);
+    const outcome = await releaseOutcome(db, cfg, wire);
+    const wait = voidRefused(outcome, wire, requestId);
+    if (wait) return wait;
+    if (outcome !== "voided") await voidInflight(cfg, wire.release_hold_id ?? wire.blnk_transaction_id);
   } catch (err) {
     if (err instanceof BlnkError) return bankErrorResponse(requestId);
     return internalErrorResponse(requestId, err);
@@ -769,6 +806,7 @@ export async function postWireReject(
     .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId)
     .select(cols)
     .single();
+  if (updErr?.message === "release_in_progress") return releaseInProgress(requestId);
   if (updErr) return internalErrorResponse(requestId, updErr);
 
   // No bookkeeping entry — the hold was voided, nothing moved. The event fires
@@ -1013,7 +1051,7 @@ export async function postWireReturnResolve(
 
 // A hold alone is not proof of settlement. A terminal partial confirmation
 // has one APPLIED child and may also have a VOID child for the remainder.
-async function settledWire(
+export async function settledWire(
   cfg: BlnkConfig, id: string, member: string, held: number, amount: number, holdId: string,
 ) {
   const parent = await getTransaction(cfg, holdId);

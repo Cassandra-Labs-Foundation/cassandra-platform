@@ -13864,7 +13864,8 @@ paths:
     post:
       summary: void the hold and release the funds
       description: Only the authenticated owner can cancel or replay cancellation, including when staff act for the owner.
-        An active administrator's personal session can also cancel a wire on its own business's account.
+        An active administrator's personal session can also cancel a wire on its own business's account. A wire being released
+        gets 409 release_in_progress, and one the ledger already paid gets 409 already_released.
       operationId: post_wire_cancel
       requestBody:
         x-generated-from: handler
@@ -13911,7 +13912,10 @@ paths:
       summary: Commit the inflight hold
       description: Confirmation and replay require the authenticated owner's wire, including for staff. Requires separate
         approval and, for a new or changed payee on a protected wire, a completed callback. A personally prepared wire is
-        released only by an active administrator's personal session at that business. Completion evidence uses the canonical
+        released only by an active administrator's personal session at that business. On a protected wire the database records
+        the release, after checking the approval, the payee and that session, before the ledger is asked to pay. A second
+        request meanwhile gets 409 release_in_progress. If the ledger paid but the record was not saved, repeating the request
+        finishes the record without paying again, and staff or the partner may do that too. Completion evidence uses the canonical
         wire UUID regardless of the path spelling.
       operationId: post_wire_confirm
       requestBody:
@@ -20533,6 +20537,33 @@ components:
           nullable: true
           x-internal: true
           description: The preparer's role at that moment.
+        release_by:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The session or token whose release the database allowed before the ledger was asked to pay. Protected
+            wires only.
+        release_person:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The client administrator who released it, read from their live session. Null in the partner flow.
+        release_at:
+          type: string
+          format: date-time
+          nullable: true
+          x-internal: true
+          description: When the release was last allowed.
+        release_amount_cents:
+          type: integer
+          nullable: true
+          x-internal: true
+          description: The amount released. Final once claimed, so a retry can match it to the ledger.
+        release_hold_id:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The ledger hold being paid, kept after the ledger's payment replaces blnk_transaction_id.
         return_settlement_id:
           type: string
           nullable: true
