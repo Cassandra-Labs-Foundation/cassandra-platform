@@ -960,3 +960,26 @@ temporary credentials were revoked. See [the reconciliation](discussion-log.md).
 The post-push failure at 6ead2e8 remains part of the release record.
 Codex still needs a fresh independent release review and full checks
 before another push. No new scenario credit or external settlement.
+
+## Incoming wire register, 2026-12-25 UTC
+
+Run `scripts/scenarios.sh --bright-inbound-staff` in the same demo
+environment as the outgoing staff check. Independent author register_walk
+prepared the [provisional walk](../../../walks/bright-inbound-staff/walk.md),
+[notes](../../../walks/bright-inbound-staff/notes.md), [setup](../../../walks/bright-inbound-staff/check.ts)
+and [screen checks](../../../walks/bright-inbound-staff/check.cjs).
+
+The [account page](../../../ui/src/pages/accounts/%5Bid%5D.jsx) shows an
+[incoming register](../../../ui/src/components/wires/IncomingWires.jsx)
+from the [staff API](../../supabase/functions/api/inbound.ts). Both staff
+seats reopened each receipt with its original sender, amount, screening
+time and activity comparison on the signed-in local production build
+against demo v148 at 8e007e1. The ledger showed $750,000 after Oak and
+Pine. The separate $750,001 hold and return added nothing. A guest saw
+an unavailable register. The account mirror is distinct from available
+funds, which deduct pending ledger debits. Account restrictions still apply.
+
+See [the evidence](discussion-log.md). This check used a separate approved
+demo company. The scored Bright file, hosted UI, full regression, independent
+review and bank confirmation of Q7 remain open. No external settlement
+or broader sanctions clearance is established. No change to 106/52.

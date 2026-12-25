@@ -424,9 +424,9 @@
     ]
   },
   "snapshot": {
-    "revision": "8db5293977e23b2b688fa964ed4d42f646ce3280",
+    "revision": "8e007e16e3491d5c742e443226baaebfd0caa1b3",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 at 8db5293. Compared with 352d278. Rechecked the BSA-06 wire gate, bank exception retry, callback and second approval. The completion identifier and return owner checks fall outside the outbound decision. Source references describe implementation. Test links identify assertions only.",
+    "method": "Manual source trace on 2026-12-25 at 8e007e1. Compared with 8db5293. Rechecked incoming funding, the alert trigger and triage timer. The staff register reads the original decision and ledger without invoking the outbound payment gate or changing a receipt. Source references describe implementation. Test links identify assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "1c6dc5a9c7b047fa17209d3ec1667ad62d662ab71b7930b5e90dd4ff76f2fbfb",
       "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
@@ -446,7 +446,7 @@
       "core/supabase/functions/api/wire_callback.ts": "4a85dce38358b8a28c35d84b6f8946456af4bb0dccba1acf48392c00524ab432",
       "core/supabase/functions/api/eps.ts": "bc213f8f3c49399a148dc691e9eda351e654a03119898651931238056b74506b",
       "core/supabase/functions/api/sdn.ts": "58f0809d231bf9e390320f5f53747e0d3b6f6d980d69b060037e5fabc3fcbc9a",
-      "core/supabase/functions/api/inbound.ts": "f85a264e9f1a82d383292bb06deeaf9ef670e765d749f9a3f367d979394b27b7",
+      "core/supabase/functions/api/inbound.ts": "0be327abe317a8cff9ec93e24ebab2831b4526f0f6c84ae757bf515f06bf29f5",
       "core/supabase/functions/api/gate_rules.gen.ts": "346d049a090540fcbb8b9a0cc61a64a6435e53a644884d7d5a58ac75187a46a3",
       "core/supabase/migrations/20261225100000_wire_limits.sql": "ea0b331ce63a1b70b4e190cc5352fc752a0f20a58f7bfd1b3ccc74ef56c9128a",
       "core/verifier/scenarios/bright_limits.test.ts": "6a4f2118294f11a4976ca7ee32513091d79936f483c3b0609d496cd706d4431b"

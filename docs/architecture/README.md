@@ -113,3 +113,8 @@ On 2026-12-25 the [return handler](../../core/supabase/functions/api/wires.ts)
 bound requests, decisions and replays to the authenticated owner. Historical
 confirmation identifiers remain readable across case differences. See the
 [source review](discussion-log.md) and [demo checks](../../core/verifier/scenarios/discussion-log.md).
+
+The [incoming register](../../core/supabase/functions/api/inbound.ts) reads
+one demo account’s receipts and ledger. Incoming funding follows the separate
+receipt rules. The read creates no alert or decision. See the [review](discussion-log.md)
+and [provisional staff check](../../walks/bright-inbound-staff/walk.md).

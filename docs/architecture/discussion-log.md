@@ -50,3 +50,7 @@
 ## 2026-12-25 UTC | Confirmation and return review at 8db5293
 
 - Compared the traced inputs to 352d278. Only wires.ts changed. Rechecked BSA-06, the large movement flow, runGate, the business reservation trigger, beneficiary screening, limit and callback requirements, separate approval and confirmation. The bank exception retries the outbound gate at line 1416. Callback and separate approval still apply. The canonical completion evidence and the return owner checks fall outside that outbound decision. Updated the manual snapshot, source link and inventory. No topology or navigation change, browser check or Pages deployment.
+
+## 2026-12-25 UTC | Incoming staff register at 8e007e1
+
+- Compared the traced sources with 8db5293. Only inbound.ts changed. Rechecked BSA-06, the book transfer inflow detector and flow, the inbound receipt walk, screening and funding decision, filing trigger, triage deadline and bank return. The incoming hold still writes its own alert and timer under the two-business-day rule. The staff read uses account, partner and demo filters. It reads a separate ledger balance without changing any receipt or alert. No change to the outbound payment gate, manual topology or navigation. Updated the manual snapshot and generated inventory. No Pages deployment.
