@@ -683,3 +683,14 @@ remained pending. Bright had 14/50 API and 9/28 UI passes, with no change
 to the combined reports. Next for Codex are independent review and the
 exclusive release checks. Company verification, Kate's role and bank
 approval remain open alongside the hosted console check.
+
+## Bright work remaining after the savings check, 2026-12-25 UTC
+
+The [Bright implementation handoff](bright-next.md) maps the outstanding
+API and staff checks to the source at `be0884d`. Independent architecture
+review passed. The [log](discussion-log.md) has the evidence location.
+After release checks, Codex can exercise a signed-in incoming wire register
+and invoice linkage on separate demo accounts while awaiting provider access.
+Keep Bright blocked until the actual file clears. The savings check above
+covers a pending sibling. Post-opening savings review, client authority,
+effective consent and verified callbacks still require separate work.
