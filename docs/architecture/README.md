@@ -161,6 +161,7 @@ See the [provisional walk](../../walks/harbor-records/walk.md) and its limits.
 
 The [sweep access walk](../../walks/summit-placements/access-walk.md)
 covers the demo’s separate [existing signer sessions](../../core/supabase/migrations/20261225220000_sweep_access.sql).
-At b3b90b0 the [dispatcher](../../core/supabase/functions/api/auth.ts)
-permits these credentials only to read or end their own session.
+At 81d0892 the [dispatcher](../../core/supabase/functions/api/auth.ts)
+also lets these credentials read, sign and exclude a bank for the
+[demo sweep](../../core/supabase/functions/api/sweep_placements.ts) on their own account.
 The [source trace](discussion-log.md) covers the BSA boundary.
