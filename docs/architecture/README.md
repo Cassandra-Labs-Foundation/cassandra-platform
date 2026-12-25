@@ -60,6 +60,9 @@ For a by-eye review, `npm run shots -- <dir> [base-url]` (in the same folder) sc
 Current repository-wide counts remain in [STATE.md](../../STATE.md). The explorer is a human review surface, not operational monitoring or an automated compliance verdict.
 
 The 2026-12-25 authentication review covers [personal application sessions](../../core/supabase/functions/api/client_sessions.ts).
-Only a personal session read or revocation is in scope for these tokens.
+They can read and revoke their own session. The only other permitted routes
+are the [checking agreement](../../core/supabase/functions/api/agreements.ts)
+read and submission for the pending administrator’s business. The demo
+agreement grants no account or payment rights.
 [The reviewed source notes](discussion-log.md) distinguish their rejection
 at dispatch from the BSA handler’s refusal of a partner API token.

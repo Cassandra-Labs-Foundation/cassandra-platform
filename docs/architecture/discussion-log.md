@@ -20,3 +20,8 @@
 
 - Reviewed the changed authentication path against 72f8359. Read BSA-06, index.ts, auth.ts, bsa.ts, the BSA flow assertions and the session implementation. Personal credentials are checked against the live session and an exact list of two operations. Before dispatch, a valid personal token receives 403 for account, payment, triage and officer decision routes. The BSA handler still returns 404 for a partner API token that reaches it. Existing staff role and segregation checks are unchanged.
 - The [model](model.json) records the distinction and inspected revision. Updated the authentication source link in explorer.mjs and assigned client_sessions to the platform inventory. No new diagram or navigation. The focused demo test attempted a staff diligence read with Ana’s session. No browser run or hosted Pages publication in this item.
+
+## 2026-12-25 UTC | Personal checking agreements
+
+- Rechecked the source at 326149c against BSA-06, the dispatch path, authentication, agreement and BSA handlers, and role assertions in the BSA flow. Personal sessions can now reach two more operations. The agreement handler checks the administrator, business and pending state. No change to payment, investigation or officer authorization. The router still refuses BSA actions from a personal session. An ordinary partner API key that reaches the BSA handler receives 404. Staff with the wrong duty role receive 403.
+- Updated the [model](model.json) snapshot after that trace. The function entry point remains at auth.ts line 219. Added agreements to the members domain and regenerated system.json. Six affected live flow files passed on demo, including bsa.test.ts. No new diagram or navigation, browser review or hosted Pages publication.

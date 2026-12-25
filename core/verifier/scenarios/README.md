@@ -268,3 +268,7 @@ initiation. The focus run is separate. All 28 console checks remain unchanged
 and await a signed-in run. Codex should next address the recommendation
 and the screens while awaiting independent identity evidence. See [the
 evidence index](discussion-log.md).
+
+The demo sources match implementation 326149c. The private walk results
+are in `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-25-walk-check-bright-agreement/326149c/`.
+Six affected live flow files passed. Independent review is pending.
