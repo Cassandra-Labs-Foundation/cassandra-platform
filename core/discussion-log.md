@@ -1193,3 +1193,10 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Checked on a private Postgres: 79 SQL checks, and two-session runs of a view against a removal in both orders, 40 rounds in random order (no view dated after its removal), four removals at once, four grants at once and a sign-out during a view. The real handlers also ran over that database with a local listener answering for the ledger. That proves the handler's logic, not the real ledger.
 - Not verified live. Granting needs an active administrator, and none can exist until an identity provider is configured.
 - Deploy the migrations first, then the function, then the console. The old function keeps working after the migration.
+
+## 2026-12-25: two review fixes on owners (Claude Code)
+
+- `POST /entities/{id}/owners` refused 1,146 of the 10,000 valid two-decimal percentages, 75.01 among them, because of floating-point multiplication. It now accepts all of them and still refuses a third decimal.
+- A company holding 25% or more with a control person and no owners on file was refused by the API and accepted by the database's identity release. [A new migration](supabase/migrations/20261226040100_owning_company_needs_owners.sql) makes the database refuse too. The problem is now called `no_owners_on_file`, and the evidence screen says to record who owns the company. Below 25% nothing changes.
+- Whether the applying business itself may open with no owners on file is still open (Q4) and unchanged.
+- Checked on a private Postgres only. Not deployed.

@@ -526,3 +526,9 @@ The provisional opening, sharing and wire records are in b/walks/bright-*/. The 
 - Summit payments built at 910f52b, not deployed. It is being merged with the release claims in the summit-payments worktree, because its release completes a wire without a claim.
 - Identity release review, second pass at 2f662fa on v162: PASS on all seven findings. The old and new ownership calculations agreed on about 83% of 4,566 generated chains; the differences were intended refusals, loops below 25% and 0.01 rounding, and nothing refused before at 25% or more is now allowed. Live: refusals by name at 25% and at 12.5% plus 12.5%, an opening at 24.99%, ordinary openings and both staff seats. Local only: expiry, provider answers, deletion and edit races. A successful release is still unverified because no provider is configured. Evidence: .cache/claude/review-identity-fixes/.
 - Not blocking, to fix: a company at 25% or more with a control person but no owners is released by the database and refused by the API, and the screen suggests a step that does not unblock it; the owners endpoint rejects percentages such as 75.01; the shared credential reads ordinary recommendation reasons; the approvals page overflows on a phone.
+
+## 2026-12-25: the investor cash view is built, not deployed (Claude Code)
+
+- Steps 5, 5b, 17 and 17b now have code behind them. [What can run today](../../../walks/bright-cash-view/walk.md): only the refusals before opening, once deployed.
+- Finding for the owner: scenario 1 has Ana grant at step 5, before the bank makes her active at step 9, and pending people cannot grant. Those steps stay blocked in that order. The scenario was not edited.
+- Details and checks: [core log](../../discussion-log.md), same date.

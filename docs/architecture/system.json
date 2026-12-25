@@ -738,7 +738,7 @@
    "id": "postgres",
    "title": "Postgres",
    "kind": "Supabase Postgres · core schema",
-   "about": "138 migrations · 25 declared state machines",
+   "about": "139 migrations · 25 declared state machines",
    "href": "#/container/postgres"
   },
   {

@@ -335,7 +335,7 @@ export async function postEntityOwner(
   // whole or two-decimal percents in (0, 100]
   if (
     typeof percent !== "number" || percent <= 0 || percent > 100 ||
-    Math.round(percent * 100) !== percent * 100
+    Number(percent.toFixed(2)) !== percent
   ) {
     errors.push({
       type: "invalid_value",

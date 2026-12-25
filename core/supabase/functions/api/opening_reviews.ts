@@ -13,7 +13,7 @@ const PROBLEMS: Record<string, string> = {
   missing: "no provider check on file",
   no_record_of_subject: "no record of this owner",
   no_trustee: "this trust has no trustee on file",
-  no_owner_or_control_person: "this company has no owner or control person on file",
+  no_owners_on_file: "this company has no owners on file, and a control person does not replace them",
   ownership_loop: "its recorded owners lead round in a loop or past ten layers",
   simulated: "the result is simulated",
   partner_attested: "the partner vouched, no provider checked",

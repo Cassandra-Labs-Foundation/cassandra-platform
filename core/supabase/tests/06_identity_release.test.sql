@@ -6,7 +6,7 @@
 -- is not a provider, nobody was checked and no list was read. Not covered
 -- here: a real provider, the HTTP handlers, sign-in and the ledger.
 begin;
-select plan(76);
+select plan(79);
 
 insert into core.partner(id,name,instance_id) values ('t06_p','identity release test','t06_i');
 insert into core.api_token(id,token_hash,token_prefix,actor_type,partner_id,instance_id) values
@@ -103,11 +103,15 @@ select matches(pg_temp.release('t06_m',pg_temp.checks('t06_m','a')),'^OK idrel_'
 
 select pg_temp.biz('t06_c','[{"entity_id":"t06_shell","percent":30},{"entity_id":"t06_c_ben","percent":70}]');
 select matches(pg_temp.release('t06_c',pg_temp.checks('t06_c','a')),
-  'P4009 identity_evidence_incomplete .*T06 Shell Co.*no_owner_or_control_person','an owning company at 30% with nobody behind it refuses the release');
-select is(pg_temp.said('t06_c','T06 Shell Co'),'no_owner_or_control_person','the evidence screen names the company');
+  'P4009 identity_evidence_incomplete .*T06 Shell Co.*no_owners_on_file','an owning company at 30% with nobody behind it refuses the release');
+select is(pg_temp.said('t06_c','T06 Shell Co'),'no_owners_on_file','the evidence screen names the company');
 select pg_temp.lead('t06_shell','t06_carl','controlling_person');
-select is(pg_temp.said('t06_c','T06 Shell Co'),null,'its control person closes the gap');
+select is(pg_temp.said('t06_c','T06 Shell Co'),'no_owners_on_file','its control person does not close the gap');
 select is(pg_temp.said('t06_c','T06 Carl'),'missing','that person needs a check');
+select matches(pg_temp.release('t06_c',pg_temp.checks('t06_c','c')),'T06 Shell Co.*no_owners_on_file','and the hold stays');
+update core.entity set owners='[{"entity_id":"t06_carl","percent":100}]' where id='t06_shell';
+select is(pg_temp.said('t06_c','T06 Shell Co'),null,'its owners on file do');
+select is(pg_temp.said('t06_c','T06 Carl'),'stale','a check from before the owners were recorded is out of date');
 select matches(pg_temp.release('t06_c',pg_temp.checks('t06_c','b')),'^OK idrel_','then the hold can be released');
 
 select pg_temp.biz('t06_l','[{"entity_id":"t06_loop1","percent":60},{"entity_id":"t06_l_ben","percent":40}]');
@@ -145,9 +149,9 @@ select matches(pg_temp.file('t06_cedar')#>>'{releases,0,ownership_notes}','holds
 
 select pg_temp.biz('t06_s','[{"entity_id":"t06_split","percent":15},{"entity_id":"t06_half","percent":20},{"entity_id":"t06_s_ben","percent":65}]');
 select is(pg_temp.try($$select pg_temp.shares('t06_s')$$),'OK t06_s_ben 65, t06_sam 10, t06_split 25','15 direct and 10 through another company add to 25');
-select matches(pg_temp.release('t06_s',pg_temp.checks('t06_s','a')),'T06 Split Co.*no_owner_or_control_person','two paths that add to 25% refuse');
+select matches(pg_temp.release('t06_s',pg_temp.checks('t06_s','a')),'T06 Split Co.*no_owners_on_file','two paths that add to 25% refuse');
 select pg_temp.biz('t06_e','[{"entity_id":"t06_quart","percent":50},{"entity_id":"t06_e_ben","percent":50}]');
-select matches(pg_temp.release('t06_e',pg_temp.checks('t06_e','a')),'T06 Line Co.*no_owner_or_control_person','exactly 25% refuses');
+select matches(pg_temp.release('t06_e',pg_temp.checks('t06_e','a')),'T06 Line Co.*no_owners_on_file','exactly 25% refuses');
 update core.entity set owners='[{"entity_id":"t06_quart","percent":49.98},{"entity_id":"t06_e_ben","percent":50.02}]' where id='t06_e';
 select matches(pg_temp.release('t06_e',pg_temp.checks('t06_e','b')),'^OK idrel_','24.99% does not');
 select pg_temp.biz('t06_d','[{"entity_id":"t06_dust","percent":10},{"entity_id":"t06_loop1","percent":5},{"entity_id":"t06_d_ben","percent":85}]');
