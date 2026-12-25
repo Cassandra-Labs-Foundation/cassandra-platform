@@ -342,9 +342,10 @@ people in steps 2 and 3, before roles are filed, and step 9 approves without a r
 in its console walk also waits for signed savings terms, which nothing records yet.
 
 After review, [the release](../../supabase/migrations/20261226022000_identity_file_gaps_and_age.sql) also refuses a trust
-with no trustee, an owning company that leads to no person, and old checks. The ownership trace now calls a trust at 25%
+at 25% or more with no trustee, an owning company at 25% or more that leads to no person, and old checks. The ownership trace now calls a trust at 25%
 or more with no trustee incomplete, so no account opens for that business either. Cedar's trust has its trustee on file.
-Cedar has no nominated logins and so no hold. If it had, Lake Fund's 15% would need an owner or control person first.
+Cedar has no nominated logins and so no hold. If it had, Lake Fund's 15% would be noted with the reason the trace stops,
+and would not refuse the release.
 Built 2026-12-25, not yet verified live.
 
 ## Bright staff review, 2026-12-25 UTC

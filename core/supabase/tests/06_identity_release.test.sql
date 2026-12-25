@@ -6,7 +6,7 @@
 -- is not a provider, nobody was checked and no list was read. Not covered
 -- here: a real provider, the HTTP handlers, sign-in and the ledger.
 begin;
-select plan(63);
+select plan(76);
 
 insert into core.partner(id,name,instance_id) values ('t06_p','identity release test','t06_i');
 insert into core.api_token(id,token_hash,token_prefix,actor_type,partner_id,instance_id) values
@@ -101,9 +101,9 @@ select matches(pg_temp.approve('t06_t'),'^OK approved','and the account approved
 select pg_temp.biz('t06_m','[{"entity_id":"t06_mid","percent":100}]');
 select matches(pg_temp.release('t06_m',pg_temp.checks('t06_m','a')),'^OK idrel_','a company owned by a trust with a trustee leads to a person');
 
-select pg_temp.biz('t06_c','[{"entity_id":"t06_shell","percent":5},{"entity_id":"t06_c_ben","percent":95}]');
+select pg_temp.biz('t06_c','[{"entity_id":"t06_shell","percent":30},{"entity_id":"t06_c_ben","percent":70}]');
 select matches(pg_temp.release('t06_c',pg_temp.checks('t06_c','a')),
-  'P4009 identity_evidence_incomplete .*T06 Shell Co.*no_owner_or_control_person','an owning company with nobody behind it refuses the release');
+  'P4009 identity_evidence_incomplete .*T06 Shell Co.*no_owner_or_control_person','an owning company at 30% with nobody behind it refuses the release');
 select is(pg_temp.said('t06_c','T06 Shell Co'),'no_owner_or_control_person','the evidence screen names the company');
 select pg_temp.lead('t06_shell','t06_carl','controlling_person');
 select is(pg_temp.said('t06_c','T06 Shell Co'),null,'its control person closes the gap');
@@ -114,6 +114,47 @@ select pg_temp.biz('t06_l','[{"entity_id":"t06_loop1","percent":60},{"entity_id"
 select matches(pg_temp.release('t06_l',pg_temp.checks('t06_l','a')),'T06 Loop One.*ownership_loop','companies that own each other lead to nobody');
 select pg_temp.biz('t06_u','[{"name":"T06 Nobody Known","percent":60},{"entity_id":"t06_u_ben","percent":40}]');
 select matches(pg_temp.release('t06_u',pg_temp.checks('t06_u','a')),'T06 Nobody Known.*no_record_of_subject','an owner known only by name is not checked');
+
+-- The 25% line, on the same chain as Cedar in scenario 2. The API's trace
+-- reads the same function, so there is no second calculation to compare.
+insert into core.entity(id,partner_id,type,name,status) values
+  ('t06_lake','t06_p','business','T06 Lake Fund','active'),('t06_dust','t06_p','trust','T06 Dust Trust','active'),
+  ('t06_split','t06_p','business','T06 Split Co','active'),('t06_line','t06_p','business','T06 Line Co','active'),
+  ('t06_park','t06_p','trust','T06 Park Trust','active'),('t06_sam','t06_p','person','T06 Sam','active');
+insert into core.entity(id,partner_id,type,name,status,owners) values
+  ('t06_ridge','t06_p','business','T06 Ridge','active','[{"entity_id":"t06_sam","percent":100}]'),
+  ('t06_hill','t06_p','business','T06 Hill','active','[{"entity_id":"t06_park","percent":60},{"entity_id":"t06_ridge","percent":40}]'),
+  ('t06_half','t06_p','business','T06 Half','active','[{"entity_id":"t06_split","percent":50},{"entity_id":"t06_sam","percent":50}]'),
+  ('t06_quart','t06_p','business','T06 Quart','active','[{"entity_id":"t06_line","percent":50},{"entity_id":"t06_sam","percent":50}]');
+create function pg_temp.shares(biz text) returns text language plpgsql as $$ begin
+  return (select string_agg(entity_id||' '||coalesce(trim_scale(effective_percent)::text,'?'),', ' order by entity_id)
+    from core.ownership_trace(biz) where stops); end $$;
+create function pg_temp.notes_on(biz text) returns text language sql as $$
+  select string_agg(n->>'reason','|') from jsonb_array_elements(pg_temp.file(biz)->'ownership_notes') n $$;
+
+select pg_temp.lead('t06_park','t06_tina','trustee');
+select pg_temp.biz('t06_cedar','[{"entity_id":"t06_cedar_ana","percent":30},{"entity_id":"t06_hill","percent":45},
+  {"entity_id":"t06_lake","percent":15},{"entity_id":"t06_sam","percent":10}]');
+select is(pg_temp.try($$select pg_temp.shares('t06_cedar')$$),'OK t06_cedar_ana 30, t06_lake 15, t06_park 27, t06_sam 28','the Cedar chain: 27, 28, 30 and 15');
+select is(pg_temp.notes_on('t06_cedar'),'holds 15% of t06_cedar Inc, below 25%, so no one owning it can reach 25% through it','the screen says why the trace stops at the fund');
+select pg_temp.lead('t06_lake','t06_carl','controlling_person');
+select is(pg_temp.said('t06_cedar','T06 Carl'),null,'a control person below 25% is not required on that ground');
+select matches(pg_temp.release('t06_cedar',pg_temp.checks('t06_cedar','cedar')),'^OK idrel_','a 15% fund with no owners does not refuse');
+select matches(pg_temp.try($$select ownership_notes::text from core.identity_release where opening_id='t06_cedar_acct'$$),'holds 15%.*T06 Lake Fund|T06 Lake Fund.*holds 15%','the release keeps the note');
+select matches(pg_temp.file('t06_cedar')#>>'{releases,0,ownership_notes}','holds 15%','and shows it');
+
+select pg_temp.biz('t06_s','[{"entity_id":"t06_split","percent":15},{"entity_id":"t06_half","percent":20},{"entity_id":"t06_s_ben","percent":65}]');
+select is(pg_temp.try($$select pg_temp.shares('t06_s')$$),'OK t06_s_ben 65, t06_sam 10, t06_split 25','15 direct and 10 through another company add to 25');
+select matches(pg_temp.release('t06_s',pg_temp.checks('t06_s','a')),'T06 Split Co.*no_owner_or_control_person','two paths that add to 25% refuse');
+select pg_temp.biz('t06_e','[{"entity_id":"t06_quart","percent":50},{"entity_id":"t06_e_ben","percent":50}]');
+select matches(pg_temp.release('t06_e',pg_temp.checks('t06_e','a')),'T06 Line Co.*no_owner_or_control_person','exactly 25% refuses');
+update core.entity set owners='[{"entity_id":"t06_quart","percent":49.98},{"entity_id":"t06_e_ben","percent":50.02}]' where id='t06_e';
+select matches(pg_temp.release('t06_e',pg_temp.checks('t06_e','b')),'^OK idrel_','24.99% does not');
+select pg_temp.biz('t06_d','[{"entity_id":"t06_dust","percent":10},{"entity_id":"t06_loop1","percent":5},{"entity_id":"t06_d_ben","percent":85}]');
+select matches(pg_temp.release('t06_d',pg_temp.checks('t06_d','a')),'^OK idrel_','nor do a 10% trust with no trustee and a 5% loop');
+select is(pg_temp.notes_on('t06_d'),'holds 10% of t06_d Inc, below 25%, and no trustee is on file|holds 5% of t06_d Inc, below 25%, and its owners lead round in a loop or past ten layers','both are noted');
+select pg_temp.biz('t06_x','[{"entity_id":"t06_dust"},{"entity_id":"t06_x_ben","percent":40}]');
+select matches(pg_temp.release('t06_x',pg_temp.checks('t06_x','a')),'T06 Dust Trust.*no_trustee','a missing percentage counts as 25% or more');
 
 -- ------------------------------------------------- 2. checks grow old
 create function pg_temp.settled(biz text) returns void language plpgsql as $$ begin

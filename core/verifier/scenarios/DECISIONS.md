@@ -140,4 +140,4 @@ This was "setup only" before because the test asked for one export route that do
 
 **Q16. How old may a check be when an account opens?** The build uses 90 days for identity and business checks and 7 days for reading the sanctions list. Both are provisional, and the bank has to confirm them. No policy gives an age for a check relied on before opening. The nearest rules, for clients already open, are in [the BSA policy](../../../compliance/policies/bsa/bsa.md): refresh every 12 to 36 months by risk (BSA-04), and re-screen within one business day of a new list (BSA-05). The second is stricter than 7 days.
 
-**Q17. Are owning companies and trusts screened?** Today the business and every person behind it are screened by name. A company or trust in between is traced to its people but not screened itself.
+**Q17. Are owning companies and trusts screened?** Today the business and every person behind it are screened by name. A company or trust in between is not screened itself, whatever its share. At 25% or more it must lead to a person, or a trustee for a trust. Below 25% the trace may stop there, with the reason kept on the release.

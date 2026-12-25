@@ -7,7 +7,7 @@ const PROBLEMS = {
   no_record_of_subject: 'No record of this owner',
   no_trustee: 'No trustee on file. Record who controls this trust',
   no_owner_or_control_person: 'No owner or control person on file. Record who controls this company',
-  ownership_loop: 'Its recorded owners never lead to a person',
+  ownership_loop: 'Its recorded owners lead round in a loop or past ten layers',
   simulated: 'Simulated result. No provider was asked',
   partner_attested: 'The partner vouched. No provider was asked',
   no_provider: 'The check names no provider result',
@@ -59,6 +59,16 @@ const Subject = ({ item }) => (
     <span className="font-normal text-slate-600"> · {(item.basis ?? []).map((b) => BASIS[b] ?? b).join(', ')}</span>
   </p>
 );
+
+/** Parties below 25% where the trace stops, with the reason. They hold nothing up. */
+function Notes({ notes }) {
+  if (!notes?.length) return null;
+  return (
+    <ul className="space-y-1 text-slate-700" data-ownership-notes>
+      {notes.map((n) => <li key={n.entity_id} className="[overflow-wrap:anywhere]"><span className="font-medium">{n.name}</span> · trace stops here: {n.reason}</li>)}
+    </ul>
+  );
+}
 
 /**
  * The evidence behind one application, read when a reviewer asks for it. The
@@ -153,6 +163,7 @@ export default function IdentityEvidence({ row, onChanged }) {
               </li>
             ))}
           </ul>
+          <Notes notes={file.ownership_notes} />
           {file.releases.map((r) => (
             <div key={r.id} className="border-l-2 border-blue-200 pl-3">
               <p className="font-medium">{r.stands ? 'Identity hold released' : 'Earlier release, no longer in effect'}</p>
@@ -167,6 +178,7 @@ export default function IdentityEvidence({ row, onChanged }) {
                 <ul className="mt-1 space-y-2">
                   {r.evidence.map((e) => <li key={e.entity_id}><Subject item={e} /><Check check={e.verification} /></li>)}
                 </ul>
+                <Notes notes={r.ownership_notes} />
               </details>
             </div>
           ))}

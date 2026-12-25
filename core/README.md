@@ -126,8 +126,11 @@ Built 2026-12-25, not yet verified live.
 
 [Repairs after review](supabase/migrations/20261226022000_identity_file_gaps_and_age.sql), 2026-12-25, not yet verified live:
 
-- Every trust needs a trustee, and every owning company must lead to a person, at any percentage. The refusal and the
-  staff screen name what is missing. Companies and trusts themselves are still not sanctions-screened.
+- An owning trust at 25% or more needs a trustee, and an owning company at 25% or more must lead to a person. The refusal
+  and the staff screen name what is missing. Below 25% the screen and the release keep the reason the trace stops, and
+  nothing is refused. A missing percentage counts as 25% or more. One SQL function, `core.ownership_trace`, computes every
+  share for [the API's trace](supabase/functions/api/beneficial_owners.ts) and the release.
+  Companies and trusts themselves are still not sanctions-screened.
 - A check counts for 90 days and a sanctions list read for 7, when the hold is released and until the account opens.
   Both limits are provisional. No policy sets them, and the bank has to confirm them.
 - A business with no owners on file shows a warning, and the release records it. It is not refused, because
@@ -136,7 +139,8 @@ Built 2026-12-25, not yet verified live.
 - A provider's pending answer can be [followed once by its final one](supabase/migrations/20261226022100_provider_answers.sql).
   Both are kept, and no role can delete provider evidence.
 - The savings notes [need a named staff credential](supabase/migrations/20261226022200_savings_notes_access.sql). The shared
-  demo credential no longer reads them. Deploy that migration and the API together: the earlier API reads the old field.
+  demo credential no longer reads them. Deploy that migration and the API together: the earlier API reads the old field,
+  and the new one needs `core.ownership_trace` for every account opening.
 
 The [database test](supabase/tests/06_identity_release.test.sql) covers these on synthetic evidence.
 

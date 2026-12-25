@@ -324,12 +324,31 @@ paths:
                     type: boolean
                   ownership_complete:
                     type: boolean
-                    description: False while a company at 25% or more has no owners recorded, or a trust there has no trustee.
+                    description: False while a company at 25% or more has no owners recorded or a loop, or a trust there has
+                      no trustee. A missing percentage counts as 25% or more.
                   ownership_gaps:
                     type: array
                     description: What makes the ownership incomplete, by name.
                     items:
                       type: string
+                  ownership_notes:
+                    type: array
+                    description: Owning companies and trusts below 25% where the trace stops without reaching a person, with
+                      the reason. Shown and never refused.
+                    items:
+                      type: object
+                      properties:
+                        entity_id:
+                          type: string
+                        name:
+                          type: string
+                          nullable: true
+                        type:
+                          type: string
+                        effective_percent:
+                          type: number
+                        reason:
+                          type: string
                   owners_recorded:
                     type: boolean
                     nullable: true
@@ -353,8 +372,8 @@ paths:
                       again.
                   subjects:
                     type: array
-                    description: The business and everyone to be checked, and any trust or owning company that leads to no
-                      person. Those carry a problem and no verification.
+                    description: The business and everyone to be checked, and any trust or owning company at 25% or more that
+                      leads to no person. Those carry a problem and no verification.
                     items:
                       type: object
                       properties:
@@ -458,6 +477,24 @@ paths:
                           nullable: true
                           description: Whether the business had any owners on file at this release. Null on a trust and on
                             releases made before this was recorded.
+                        ownership_notes:
+                          type: array
+                          description: Owning companies and trusts below 25% where the trace stops without reaching a person,
+                            with the reason. Shown and never refused.
+                          items:
+                            type: object
+                            properties:
+                              entity_id:
+                                type: string
+                              name:
+                                type: string
+                                nullable: true
+                              type:
+                                type: string
+                              effective_percent:
+                                type: number
+                              reason:
+                                type: string
                         stands:
                           type: boolean
                           description: False once an owner, role, identity detail, later check or, until the account opens,
@@ -542,10 +579,10 @@ paths:
       summary: Release the identity hold on one application as the bank
       description: Names one provider check for the business and for each required person. Refused when any is missing, simulated,
         partner-attested, undecided, denied, about someone else, older than the latest change to owners, roles or identity
-        details, past its provisional age limit, or has no Treasury screen. Also refused by name when a trust has no trustee,
-        when an owning company leads to no person, and when the reviewer filed or recommended an application for this business.
-        A release opens nothing. The ordinary approval still follows, any later change puts the hold back, and the ages are
-        checked again until the account opens.
+        details, past its provisional age limit, or has no Treasury screen. Also refused by name when a trust at 25% or more
+        has no trustee, when an owning company at 25% or more leads to no person, and when the reviewer filed or recommended
+        an application for this business. A release opens nothing. The ordinary approval still follows, any later change puts
+        the hold back, and the ages are checked again until the account opens.
       x-handler: opening_reviews.releaseIdentityHold
       x-tier: write
       x-audience: internal
@@ -5810,15 +5847,7 @@ paths:
                     type: object
                     properties:
                       capped: {}
-                      due_next:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            id: {}
-                            name: {}
-                            owners: {}
-                            type: {}
+                      due_next: {}
                       listed: {}
                       overdue: {}
                       total: {}
@@ -18653,6 +18682,12 @@ components:
           type: boolean
           nullable: true
           description: Whether the business had any owners on file at the release.
+        ownership_notes:
+          type: array
+          nullable: true
+          description: Owning companies and trusts below 25% where the trace stopped at the release, with the reason.
+          items:
+            type: object
         provenance:
           type: string
           x-internal: true

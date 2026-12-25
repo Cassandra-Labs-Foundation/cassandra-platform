@@ -14,7 +14,7 @@ const PROBLEMS: Record<string, string> = {
   no_record_of_subject: "no record of this owner",
   no_trustee: "this trust has no trustee on file",
   no_owner_or_control_person: "this company has no owner or control person on file",
-  ownership_loop: "its recorded owners never lead to a person",
+  ownership_loop: "its recorded owners lead round in a loop or past ten layers",
   simulated: "the result is simulated",
   partner_attested: "the partner vouched, no provider checked",
   no_provider: "the check names no provider result",
@@ -94,6 +94,8 @@ export async function getIdentityReview(
     control_person_recorded: file.control_person_recorded,
     ownership_complete: chain.complete,
     ownership_gaps: ownershipGaps(chain),
+    // Below 25%: shown with the reason the trace stops, and never refused.
+    ownership_notes: file.ownership_notes,
     // False warns, and never refuses: scenario decision Q4 is open.
     owners_recorded: file.owners_recorded,
     provisional_limits: file.provisional_limits,

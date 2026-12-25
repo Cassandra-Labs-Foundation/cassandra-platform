@@ -10,7 +10,7 @@ import { Field, Panel, Pill, buttonClass } from '../ui/Console';
 import { approveEdd, fetchEddFiles, formatCents, formatWhen } from '../../lib/api';
 import { useSession } from '../../lib/context/SessionContext';
 
-const pct = (n) => `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+const pct = (n) => n == null ? 'Share unknown' : `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
 const TYPE = { business: 'Company', trust: 'Trust', person: 'Person', joint: 'Joint' };
 
 /** The path to a party, through the companies between it and the client. */

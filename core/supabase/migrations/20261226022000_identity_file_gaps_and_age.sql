@@ -11,11 +11,60 @@ create function core.provisional_identity_limits()
 returns table(identity_check_days integer,sanctions_list_days integer)
   language sql immutable set search_path = '' as $$ select 90,7 $$;
 
--- As 20261226012000, and also the control person of any company on the way,
--- so a company with no owners can still lead to who controls it.
+-- The one calculation of who holds what share of a business. The API's trace
+-- (beneficial_owners.ts) and the release below both read it. Shares multiply
+-- through each layer, rounded to two places, and add across paths. A company
+-- with owners is looked through. The trace stops at a person, a trust, a
+-- company with no owners, an unreadable record, a loop or ten layers.
+--
+-- "material" is the CDD rule's 25% line (31 CFR 1010.230), measured where a
+-- party is first reached. A missing or impossible percentage has a null share
+-- and is material. p_partner hides other partners' records.
+create function core.ownership_trace(p_entity text,p_partner text default null)
+returns table(entity_id text,name text,type text,has_owners boolean,effective_percent numeric,
+  material boolean,stops boolean,paths jsonb)
+language sql stable security invoker set search_path = '' as $$
+  with recursive walk(id,name,type,has_owners,share,via,self,seen,place,repeated,onward) as (
+    select p_entity,null::text,null::text,true,100::numeric,'[]'::jsonb,null::jsonb,array[p_entity],
+      array[]::bigint[],false,true
+    union all
+    select x.id,coalesce(e.name,case when x.id is null then x.label end),e.type,x.has_owners,
+      round(w.share * x.given / 100,2),x.via,
+      jsonb_build_object('entity_id',x.id,'name',e.name,'percent',x.given),w.seen || x.id,w.place || x.n,
+      coalesce(x.id = any(w.seen),false),
+      coalesce(e.type = 'business' and x.has_owners and x.id <> all(w.seen),false) and jsonb_array_length(x.via) < 10
+    from walk w join core.entity p on p.id = w.id
+      cross join lateral jsonb_array_elements(
+        case when jsonb_typeof(p.owners) = 'array' then p.owners else '[]'::jsonb end) with ordinality o(item,n)
+      left join core.entity e on e.id = o.item->>'entity_id' and (p_partner is null or e.partner_id = p_partner)
+      cross join lateral (select o.item->>'entity_id' as id,o.n,coalesce(o.item->>'name',o.item #>> '{}') as label,
+        coalesce(jsonb_typeof(e.owners) = 'array' and e.owners <> '[]'::jsonb,false) as has_owners,
+        case when w.self is null then w.via else w.via || w.self end as via,
+        case when jsonb_typeof(o.item->'percent') = 'number' and (o.item->>'percent')::numeric > 0
+          and (o.item->>'percent')::numeric <= 100 then (o.item->>'percent')::numeric end as given) x
+    where w.onward
+  ),
+  party as (select w.id,w.name,w.type,w.has_owners,bool_or(not w.onward) as stops,min(w.place) as place,
+      case when bool_and(w.share is not null) filter (where not w.repeated)
+        then sum(w.share) filter (where not w.repeated) end as reached,
+      bool_or(not w.repeated) as first_reached,
+      case when bool_and(w.share is not null) filter (where not w.onward)
+        then sum(w.share) filter (where not w.onward) end as stopped,
+      jsonb_agg(jsonb_build_object('via',w.via,'percent',w.share) order by w.place)
+        filter (where not w.onward) as paths
+    from walk w where w.place <> array[]::bigint[] group by w.id,w.name,w.type,w.has_owners)
+  select id,name,type,has_owners,case when stops then stopped else reached end,
+    coalesce(case when first_reached then reached else stopped end >= 25,true),stops,coalesce(paths,'[]'::jsonb)
+  from party order by place
+$$;
+
+-- As 20261226012000, and also the control person of a company holding 25% or
+-- more, so a company with no owners can still lead to who controls it.
 create or replace function core.identity_chain(p_entity text) returns table(id text)
   language sql stable security invoker set search_path = '' as $$
-  with recursive chain(id) as (
+  with recursive material as materialized (
+    select t.entity_id from core.ownership_trace(p_entity) t where t.material),
+  chain(id) as (
     select p_entity
     union
     select next.id from chain c cross join lateral (
@@ -25,7 +74,8 @@ create or replace function core.identity_chain(p_entity text) returns table(id t
         where e.id = c.id
       union all
       select r.person_entity_id from core.entity_role r
-        where r.entity_id = c.id and (c.id = p_entity or r.role in ('trustee','controlling_person'))
+        where r.entity_id = c.id and (c.id = p_entity or r.role = 'trustee'
+            or (r.role = 'controlling_person' and c.id in (select m.entity_id from material m)))
           and r.status in ('pending','active')
     ) next where next.id is not null
   )
@@ -44,50 +94,44 @@ language sql stable security invoker set search_path = '' as $$
               and p.owners @> jsonb_build_array(jsonb_build_object('entity_id',c.id)))
         union all select distinct r.role from core.entity_role r join chain p on p.id = r.entity_id
           where r.person_entity_id = c.id and r.status in ('pending','active')
-            and (r.entity_id = p_entity or r.role in ('trustee','controlling_person'))) end,
+            and (r.entity_id = p_entity or r.role = 'trustee' or (r.role = 'controlling_person'
+              and exists (select from core.ownership_trace(p_entity) t where t.entity_id = r.entity_id and t.material)))) end,
     -- Null when an owner on the file has no record to check.
     case when c.identity_changed_at is not null then greatest(c.identity_changed_at,file.at) end
   from chain c cross join file
   where c.id = p_entity or c.type = 'person' or c.type is null
 $$;
 
--- What is missing from the file itself. Every trust needs a trustee, and
--- every owning company must lead to a person, at any percentage. No check on
--- anyone else can stand in for these.
-create function core.identity_gaps(p_entity text)
-returns table(entity_id text,name text,type text,basis text[],problem text)
+-- Where the trace stops without reaching a person: a trust with no trustee, a
+-- company with no owner or control person, a loop, or an owner known only by
+-- name. At 25% or more it refuses the release. Below that nobody through it
+-- can reach 25%, so it is shown and kept on the release with the reason. An
+-- owner with no record always refuses, because it may be a person, and every
+-- person is checked.
+create function core.identity_dead_ends(p_entity text)
+returns table(entity_id text,name text,type text,effective_percent numeric,problem text,refuses boolean,reason text)
 language sql stable security invoker set search_path = '' as $$
-  with recursive chain as materialized (select c.id,e.name,e.type,e.owners
-    from core.identity_chain(p_entity) c left join core.entity e on e.id = c.id),
-  line as (select c.id,o.item->>'entity_id' as owner,coalesce(o.item->>'name',o.item #>> '{}') as name
-    from chain c cross join lateral jsonb_array_elements(
-      case when jsonb_typeof(c.owners) = 'array' then c.owners else '[]'::jsonb end) o(item)),
-  link(above,below) as (
-    select id,owner from line where owner is not null
-    union
-    select r.entity_id,r.person_entity_id from core.entity_role r join chain c on c.id = r.entity_id
-      where r.status = 'active' and r.role = case c.type when 'trust' then 'trustee' else 'controlling_person' end),
-  missing(id,problem) as (
-    select c.id,'no_trustee' from chain c where c.type = 'trust'
-      and not exists (select from core.entity_role r where r.entity_id = c.id and r.role = 'trustee' and r.status = 'active')
-    union all
-    select c.id,'no_owner_or_control_person' from chain c
-      where c.type not in ('person','trust') and c.id <> p_entity
-        and not exists (select from link l where l.above = c.id)),
-  -- Walk back up from every person, and from every gap already named. An
-  -- owner never reached that way only leads round to itself or the business.
-  led(id) as (
-    select id from (select id from chain where type is null or type = 'person'
-      union select id from missing) ends
-    union
-    select l.above from led join link l on l.below = led.id where l.above <> p_entity)
-  select c.id,c.name,c.type,array[case when c.id = p_entity then 'business' else 'owner' end],m.problem
-    from missing m join chain c on c.id = m.id
-  union all
-  select c.id,c.name,c.type,array['owner'],'ownership_loop' from chain c
-    where c.type <> 'person' and c.id <> p_entity and c.id not in (select led.id from led)
-  union all
-  select null,l.name,null,array['owner'],'no_record_of_subject' from line l where l.owner is null
+  select t.entity_id,t.name,t.type,t.effective_percent,x.problem,x.refuses,
+    case when not x.refuses then 'holds ' || trim_scale(t.effective_percent) || '% of ' || b.name || ', below 25%, '
+      || case x.problem when 'no_trustee' then 'and no trustee is on file'
+           when 'ownership_loop' then 'and its owners lead round in a loop or past ten layers'
+           else 'so no one owning it can reach 25% through it' end end
+  from core.ownership_trace(p_entity) t join core.entity b on b.id = p_entity
+    cross join lateral (select t.material or t.entity_id is null as refuses,
+      case when t.entity_id is null then 'no_record_of_subject'
+        when t.type = 'trust' and not exists (select from core.entity_role r where r.entity_id = t.entity_id
+          and r.role = 'trustee' and r.status = 'active') then 'no_trustee'
+        when t.type = 'business' and t.has_owners then 'ownership_loop'
+        when t.type not in ('person','trust') and not (t.material and exists (select from core.entity_role r
+          where r.entity_id = t.entity_id and r.role = 'controlling_person' and r.status = 'active'))
+          then 'no_owner_or_control_person' end as problem) x
+  where t.stops and x.problem is not null
+$$;
+create function core.identity_notes(p_entity text) returns jsonb
+  language sql stable security invoker set search_path = '' as $$
+    select coalesce(jsonb_agg(jsonb_build_object('entity_id',d.entity_id,'name',d.name,'type',d.type,
+      'effective_percent',d.effective_percent,'reason',d.reason) order by d.effective_percent desc,d.name),'[]'::jsonb)
+    from core.identity_dead_ends(p_entity) d where not d.refuses
 $$;
 
 -- Whether a business has any owner on file. Null for anything but a business.
@@ -100,7 +144,9 @@ create function core.identity_owners_recorded(p_entity text) returns boolean
     from core.entity e where e.id = p_entity
 $$;
 -- Null on releases recorded before this was asked, and on trusts.
-alter table "core"."identity_release" add column "owners_recorded" boolean;
+alter table "core"."identity_release" add column "owners_recorded" boolean,
+  -- Where the trace stopped below 25%, as it stood at the release.
+  add column "ownership_notes" jsonb;
 
 -- As 20261226012000, plus the two provisional ages, measured at p_as_of.
 drop function core.identity_problem(core.verification,text,timestamptz,text);
@@ -134,7 +180,7 @@ $$;
 -- open client's file fresh is the periodic review, not this hold.
 create or replace function core.identity_release_stands(r core.identity_release) returns boolean
   language sql stable security invoker set search_path = '' as $$
-    select not exists (select from core.identity_gaps(r.entity_id))
+    select not exists (select from core.identity_dead_ends(r.entity_id) d where d.refuses)
       and not exists (select from core.identity_subjects(r.entity_id) s
         left join core.identity_release_evidence ev on ev.release_id = r.id and ev.subject_id = s.entity_id
         left join core.verification v on v.id = ev.verification_id
@@ -249,7 +295,7 @@ begin
   -- no record about anyone else.
   select jsonb_agg(p) into problems from (
     select jsonb_build_object('entity_id',g.entity_id,'name',g.name,'problem',g.problem) as p
-      from core.identity_gaps(o.entity_id) g
+      from core.identity_dead_ends(o.entity_id) g where g.refuses
     union all
     select jsonb_build_object('entity_id',s.entity_id,'name',s.name,'verification_id',v.id,'problem',
         core.identity_problem(v,s.entity_id,s.changed_at,o.provenance,now()))
@@ -272,8 +318,10 @@ begin
   end if;
 
   at_time := clock_timestamp();
-  insert into core.identity_release(id,opening_id,entity_id,released_by,released_at,reason,provenance,owners_recorded)
-    values(release,o.id,o.entity_id,p_actor,at_time,p_reason,o.provenance,core.identity_owners_recorded(o.entity_id));
+  insert into core.identity_release(id,opening_id,entity_id,released_by,released_at,reason,provenance,
+      owners_recorded,ownership_notes)
+    values(release,o.id,o.entity_id,p_actor,at_time,p_reason,o.provenance,
+      core.identity_owners_recorded(o.entity_id),core.identity_notes(o.entity_id));
   insert into core.identity_release_evidence(release_id,subject_id,name,basis,verification_id)
     select release,s.entity_id,s.name,s.basis,v.id from core.identity_subjects(o.entity_id) s
       join core.verification v on v.id = any(p_verifications) and v.entity_id = s.entity_id;
@@ -309,13 +357,14 @@ create or replace function core.identity_review(p_actor text,p_instance text,p_o
     'control_person_recorded',exists (select from core.entity_role where entity_id = o.entity_id
       and role = 'controlling_person' and status = 'active'),
     'owners_recorded',core.identity_owners_recorded(o.entity_id),
+    'ownership_notes',core.identity_notes(o.entity_id),
     'provisional_limits',(select to_jsonb(l) from core.provisional_identity_limits() l),
     'separate_reviewer',not core.identity_reviewer_conflict(p_actor,o.entity_id),
     -- What is missing comes before who was checked.
     'subjects',(select jsonb_agg(item order by place, item->>'name', item->>'entity_id') from (
-      select 1 as place,jsonb_build_object('entity_id',g.entity_id,'name',g.name,'type',g.type,'basis',g.basis,
+      select 1 as place,jsonb_build_object('entity_id',g.entity_id,'name',g.name,'type',g.type,'basis',array['owner'],
           'facts_changed_at',null,'problem',g.problem,'verification',null) as item
-        from core.identity_gaps(o.entity_id) g
+        from core.identity_dead_ends(o.entity_id) g where g.refuses
       union all
       select case when s.entity_id = o.entity_id then 0 else 2 end,
           jsonb_build_object('entity_id',s.entity_id,'name',s.name,'type',s.type,'basis',s.basis,
@@ -328,6 +377,7 @@ create or replace function core.identity_review(p_actor text,p_instance text,p_o
       ) listed),
     'releases',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'released_by',r.released_by,
         'released_at',r.released_at,'reason',r.reason,'owners_recorded',r.owners_recorded,
+        'ownership_notes',coalesce(r.ownership_notes,'[]'::jsonb),
         'stands',core.identity_release_stands(r),
         'evidence',(select jsonb_agg(jsonb_build_object('entity_id',ev.subject_id,'name',ev.name,'basis',ev.basis,
             'verification',core.identity_evidence_view(v)) order by ev.subject_id <> r.entity_id, ev.name, ev.subject_id)
@@ -340,8 +390,10 @@ create or replace function core.identity_review(p_actor text,p_instance text,p_o
 $$;
 
 -- identity_hold runs as the caller, so the service role needs what it calls.
-revoke all on function core.provisional_identity_limits(),core.identity_gaps(text),core.identity_owners_recorded(text),
+revoke all on function core.provisional_identity_limits(),core.ownership_trace(text,text),
+  core.identity_dead_ends(text),core.identity_notes(text),core.identity_owners_recorded(text),
   core.identity_problem(core.verification,text,timestamptz,text,timestamptz),core.lock_identity_file(text)
   from public,anon,authenticated;
-grant execute on function core.provisional_identity_limits(),core.identity_gaps(text),core.identity_owners_recorded(text),
+grant execute on function core.provisional_identity_limits(),core.ownership_trace(text,text),
+  core.identity_dead_ends(text),core.identity_notes(text),core.identity_owners_recorded(text),
   core.identity_problem(core.verification,text,timestamptz,text,timestamptz),core.lock_identity_file(text) to service_role;

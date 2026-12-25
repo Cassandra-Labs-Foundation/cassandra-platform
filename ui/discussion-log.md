@@ -552,6 +552,6 @@ Records export (K7) stays hidden until G14.
 
 ## 2026-12-25: identity evidence after review (Claude Code)
 
-- [Identity evidence](src/components/IdentityEvidence.jsx) now dates every check and list read and marks old ones. "Current" is gone. It names trusts and companies that lead to nobody, warns when no owners are on file, and states the provisional limits.
+- [Identity evidence](src/components/IdentityEvidence.jsx) now dates every check and list read and marks old ones. "Current" is gone. It names trusts and companies at 25% or more that lead to nobody, notes where the trace stops below 25%, warns when no owners are on file, and states the provisional limits.
 - The [ownership panel](src/components/members/DiligenceParts.jsx) says when a trust at 25% or more has no trustee.
 - Lint and the production build passed. No signed-in screen was opened, so this is not verified live.
