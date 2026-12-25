@@ -786,3 +786,20 @@ open. The capital and agreement failures are separate.
 Independent author walks also documented the [provisional capital walk](../../../walks/capital-position/walk.md)
 and [its limits](../../../walks/capital-position/notes.md). The [timer notes](../../../walks/bsa-timers/notes.md)
 and capital notes list the existing scripts and the evidence outside their scope.
+
+The independent BSA review passed at 0b599f3. See the [run record](discussion-log.md).
+
+## Capital lookup, 2026-12-25 UTC
+
+**Built at 3427392, unverified on demo.** The [position handler](../../supabase/functions/api/capital.ts)
+now reads the earlier deadline only for a restricted position. A lookup
+error still stops that request before any write. Unrestricted positions
+clear the deadline as before. No retries, test or contract changes.
+
+The deployment and live checks await cleared demo access. Automatic approval
+review blocked the source download despite the coordinator releasing the
+window. Codex should compare the deployed sources, deploy only the API to
+the demo, then run [CP-08/CP-09](../flows/internal_controls.test.ts),
+[capital](../flows/capital.test.ts) and both directions of restatement.
+The [verification record](discussion-log.md) lists the evidence. No new
+scenario credit, push or approval claim.
