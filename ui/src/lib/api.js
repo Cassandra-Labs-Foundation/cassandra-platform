@@ -1241,6 +1241,19 @@ async function staffPost(path, payload) {
 export const recommendOpening = (id, reason) => staffPost("opening-recommendation", { id, reason });
 export const approveOpening = (id, reason) => staffPost("opening-approval", { id, reason });
 export const fetchOpenings = (status) => getAll("account-openings", { status });
+export const releaseIdentity = (id, reason, verification_ids) =>
+  staffPost("identity-release", { id, reason, verification_ids });
+export const recommendSavings = (id, reason) => staffPost("savings-recommendation", { id, reason });
+export const followUpSavings = (id, reason) => staffPost("savings-follow-up", { id, reason });
+
+/** One application's identity evidence. Refuses a file for any other application. */
+export async function fetchIdentityReview(id) {
+  const file = await get(`account-openings/${id}/identity-review`);
+  if (file?.opening_id !== id || !Array.isArray(file.subjects) || !Array.isArray(file.releases)) {
+    throw new Error("The identity evidence is incomplete or belongs to another application.");
+  }
+  return file;
+}
 
 export const requestRecords = (subject_ref, requested_for, scope = "full") =>
   staffPost("exam-request", { subject_ref, requested_for, scope, window_days: 90, filing_key: crypto.randomUUID() });

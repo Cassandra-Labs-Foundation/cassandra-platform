@@ -531,3 +531,10 @@ Records export (K7) stays hidden until G14.
 - Only the bank reviewer seat has the new `sweep.approve` permission, for the approval and for reading the resolution through [the proxy](src/pages/api/core/%5B...path%5D.js). The bank BSA officer's core token could also do both, so the console is narrower than the core here. Confirm with Lorenzo.
 - A business with no resolution shows nothing. A failed read says so. Pending claims also appear under Needs attention.
 - Built, not yet verified live. Pending: `scripts/scenarios.sh --summit-access-staff` with SUMMIT_POST_PILOT_DEMO=1 on the demo.
+
+## 2026-12-25 | Identity evidence, release and savings review
+
+- The [opening queue](src/components/OpeningQueue.jsx) now opens the [identity evidence](src/components/IdentityEvidence.jsx) for an application: each required person, the check on file, why it cannot be relied on, and any release with the checks it named. The release form appears only when the core says this reviewer could release now.
+- A later savings request shows its own hold, one TFE recommendation and one bank follow-up. The [business record](src/pages/members/%5Bid%5D.jsx) now says when a check was simulated or vouched for by the partner.
+- Both bank seats can release, matching who can approve an opening today. Confirm with Lorenzo.
+- Built, not yet verified live. The production build passed and guests get 401 on the new routes. No signed-in screen was opened.

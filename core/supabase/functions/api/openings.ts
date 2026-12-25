@@ -26,7 +26,7 @@ export async function getAccountOpenings(
   }
   if (errors.length) return validationError(requestId, errors);
   // A partner can track its applications without seeing the bank's internal notes.
-  const columns = ctx.actorType === "partner" ? APPLICATION : `${DECISION},identity_hold`;
+  const columns = ctx.actorType === "partner" ? APPLICATION : `${DECISION},identity_hold,savings_review:savings_state`;
   let q = scopeToPartner(db.schema("core").from("account_opening").select(columns), ctx)
     .order("created_at", { ascending: false }).limit(limit + 1);
   if (entity) q = q.eq("entity_id", entity);
@@ -116,6 +116,9 @@ export async function approveAccountOpening(
   const { data: approved, error: claimErr } = await claim.select("*").maybeSingle();
   if (claimErr?.message === "independent_identity_required") {
     return conflict("Independent identity checks and bank confirmation are required before opening any account for this business.");
+  }
+  if (claimErr?.message === "savings_terms_required") {
+    return conflict("Savings needs identity evidence and its own signed savings terms before the bank can approve it.");
   }
   if (claimErr?.message === "outstanding_edd") return conflict("Complete enhanced due diligence first.");
   if (claimErr) return internalErrorResponse(requestId, claimErr);

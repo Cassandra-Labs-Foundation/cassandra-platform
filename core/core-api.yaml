@@ -109,6 +109,18 @@ paths:
                             readOnly: true
                             description: Staff only. Independent identity checks currently block opening for this business.
                               False does not establish identity verification or approval.
+                          savings_review:
+                            allOf:
+                            - $ref: '#/components/schemas/SavingsReview'
+                            - type: object
+                              properties:
+                                can_recommend:
+                                  type: boolean
+                                  description: No recommendation yet, and the request was filed after checking opened.
+                            nullable: true
+                            readOnly: true
+                            description: Staff only. Present on a savings request that follows the business's first bank decision,
+                              and null on every other application.
                   pagination:
                     $ref: '#/components/schemas/Pagination'
   /account-openings/disclosures:
@@ -208,9 +220,11 @@ paths:
       summary: Approve a pending application as the bank and provision its account
       description: Requires complete ownership, no outstanding enhanced diligence and a different reviewer from the analyst.
         Opening recommendations, client nominations, formation or signing exhibits and checking consent hold the business
-        for independent identity confirmation. These initial filings cannot start after a bank decision on any sibling. The
-        approval and event persist before ledger provisioning. Every retry by the original reviewer with the same reason rechecks
-        the hold before proceeding. A completed decision can be read again.
+        for independent identity confirmation. A bank release naming a provider check for the business and each person lifts
+        it for that application until the facts change. A later savings request also needs signed savings terms. These initial
+        filings cannot start after a bank decision on any sibling. The approval and event persist before ledger provisioning.
+        Every retry by the original reviewer with the same reason rechecks the hold before proceeding. A completed decision
+        can be read again.
       x-handler: openings.approveAccountOpening
       x-tier: write
       x-audience: internal
@@ -261,6 +275,400 @@ paths:
           description: Review incomplete, application in progress or an incompatible decision already recorded.
       x-emits:
       - account.opening.approved
+  /account-openings/{id}/identity-review:
+    get:
+      operationId: get_identity_review
+      x-operation-id: get_identity_review
+      summary: Read what holds an application and the identity evidence behind it
+      description: Staff only. Lists the business and every person its ownership and roles reach, the newest provider check
+        for each, why any check cannot be relied on, and every release with the exact checks it named. Partners and clients
+        cannot read it.
+      x-handler: opening_reviews.getIdentityReview
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The identity file as it stands now.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: What holds one application, for this caller, now. Computed on every read.
+                properties:
+                  opening_id:
+                    type: string
+                  entity_id:
+                    type: string
+                  status:
+                    type: string
+                  identity_hold:
+                    type: boolean
+                  savings_terms_required:
+                    type: boolean
+                    description: This is a later savings request. It also needs signed savings terms, which nothing records
+                      yet.
+                  control_person_recorded:
+                    type: boolean
+                  ownership_complete:
+                    type: boolean
+                  can_release:
+                    type: boolean
+                    description: This caller could release the hold with the checks listed. The release checks everything
+                      again.
+                  subjects:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        entity_id:
+                          type: string
+                        name:
+                          type: string
+                          nullable: true
+                        type:
+                          type: string
+                          nullable: true
+                        basis:
+                          type: array
+                          items:
+                            type: string
+                        facts_changed_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        problem:
+                          type: string
+                          nullable: true
+                          description: Why this subject's newest check cannot be relied on. Null when it can.
+                        verification:
+                          type: object
+                          nullable: true
+                          description: One verification as a reviewer sees it. The provider's raw answer is never included.
+                          properties:
+                            id:
+                              type: string
+                            evidence_kind:
+                              type: string
+                              description: Only provider can release an identity hold. Simulated, partner-attested and unnamed
+                                results never can.
+                              enum:
+                              - provider
+                              - partner_attested
+                              - simulated
+                              - sanctions_stop
+                              - no_provider
+                            provider:
+                              type: string
+                              nullable: true
+                            environment:
+                              type: string
+                              nullable: true
+                            provider_reference:
+                              type: string
+                              nullable: true
+                            status:
+                              type: string
+                            checked_at:
+                              type: string
+                              format: date-time
+                            recorded_at:
+                              type: string
+                              format: date-time
+                            ofac_result:
+                              type: string
+                              nullable: true
+                            screening_reference:
+                              type: string
+                              nullable: true
+                            list_version:
+                              type: string
+                              nullable: true
+                            list_published_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            screened_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                  releases:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        released_by:
+                          type: string
+                        released_at:
+                          type: string
+                          format: date-time
+                        reason:
+                          type: string
+                        stands:
+                          type: boolean
+                          description: False once an owner, role, identity detail or later check has put the hold back.
+                        evidence:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              entity_id:
+                                type: string
+                              name:
+                                type: string
+                              basis:
+                                type: array
+                                items:
+                                  type: string
+                              verification:
+                                type: object
+                                nullable: true
+                                description: One verification as a reviewer sees it. The provider's raw answer is never included.
+                                properties:
+                                  id:
+                                    type: string
+                                  evidence_kind:
+                                    type: string
+                                    description: Only provider can release an identity hold. Simulated, partner-attested and
+                                      unnamed results never can.
+                                    enum:
+                                    - provider
+                                    - partner_attested
+                                    - simulated
+                                    - sanctions_stop
+                                    - no_provider
+                                  provider:
+                                    type: string
+                                    nullable: true
+                                  environment:
+                                    type: string
+                                    nullable: true
+                                  provider_reference:
+                                    type: string
+                                    nullable: true
+                                  status:
+                                    type: string
+                                  checked_at:
+                                    type: string
+                                    format: date-time
+                                  recorded_at:
+                                    type: string
+                                    format: date-time
+                                  ofac_result:
+                                    type: string
+                                    nullable: true
+                                  screening_reference:
+                                    type: string
+                                    nullable: true
+                                  list_version:
+                                    type: string
+                                    nullable: true
+                                  list_published_at:
+                                    type: string
+                                    format: date-time
+                                    nullable: true
+                                  screened_at:
+                                    type: string
+                                    format: date-time
+                                    nullable: true
+        '404':
+          description: No such application on this instance.
+  /account-openings/{id}/identity-release:
+    post:
+      operationId: release_identity_hold
+      x-operation-id: release_identity_hold
+      summary: Release the identity hold on one application as the bank
+      description: Names one provider check for the business and for each required person. Refused when any is missing, simulated,
+        partner-attested, undecided, denied, about someone else, older than the latest change to owners, roles or identity
+        details, or has no Treasury screen, and when the reviewer filed or recommended an application for this business. A
+        release opens nothing. The ordinary approval still follows, and any later change puts the hold back.
+      x-handler: opening_reviews.releaseIdentityHold
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  description: A written reason, kept permanently.
+                  maxLength: 2000
+                verification_ids:
+                  type: array
+                  description: The checks relied on, one for each subject on the identity file.
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: string
+              required:
+              - reason
+              - verification_ids
+      responses:
+        '201':
+          description: The recorded release.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  opening_id:
+                    type: string
+                  entity_id:
+                    type: string
+                  released_by:
+                    type: string
+                  released_at:
+                    type: string
+                    format: date-time
+                  reason:
+                    type: string
+                  verification_ids:
+                    type: array
+                    items:
+                      type: string
+        '409':
+          description: The evidence is incomplete, the hold is already released or this application cannot be released.
+      x-emits:
+      - account.opening_identity.released
+  /account-openings/{id}/savings-recommendation:
+    post:
+      operationId: recommend_savings_opening
+      x-operation-id: recommend_savings_opening
+      summary: Recommend a later savings request as the TFE analyst
+      description: One permanent note on a savings request filed after the business's checking account opened. It leaves the
+        application pending and on hold.
+      x-handler: opening_reviews.recommendSavings
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  description: A written reason, kept permanently.
+                  maxLength: 2000
+              required:
+              - reason
+      responses:
+        '201':
+          description: The saved recommendation.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  savings_review:
+                    allOf:
+                    - $ref: '#/components/schemas/SavingsReview'
+                    - type: object
+                      properties:
+                        can_recommend:
+                          type: boolean
+        '409':
+          description: The request is not eligible or already has a recommendation.
+      x-emits:
+      - account.opening.reviewed
+  /account-openings/{id}/savings-follow-up:
+    post:
+      operationId: follow_up_savings_opening
+      x-operation-id: follow_up_savings_opening
+      summary: Record what the bank still needs on a recommended savings request
+      description: One permanent internal note after the analyst's recommendation. It contacts nobody, approves nothing and
+        leaves the hold in place.
+      x-handler: opening_reviews.followUpSavings
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  description: A written reason, kept permanently.
+                  maxLength: 2000
+              required:
+              - reason
+      responses:
+        '201':
+          description: The saved follow-up.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  savings_review:
+                    allOf:
+                    - $ref: '#/components/schemas/SavingsReview'
+                    - type: object
+                      properties:
+                        can_recommend:
+                          type: boolean
+        '409':
+          description: There is no recommendation yet, or the follow-up is already recorded.
+      x-emits:
+      - account.opening.held
   /accounts:
     post:
       operationId: create_account
@@ -7457,6 +7865,9 @@ paths:
     post:
       summary: run KYC through the adapter
       operationId: post_verification
+      description: Without `independent`, a provider that is not configured here is simulated and labelled so. With `independent`,
+        the named provider decides after a current Treasury SDN screen, or the request is refused with 503 and nothing is
+        recorded. A provider check needs an Idempotency-Key. Repeating the key returns the same check.
       requestBody:
         x-generated-from: handler
         content:
@@ -7465,6 +7876,7 @@ paths:
               type: object
               properties:
                 attestation: {}
+                independent: {}
                 partner: {}
                 provider: {}
                 simulate: {}
@@ -7480,9 +7892,14 @@ paths:
                 properties:
                   created_at: {}
                   entity_id: {}
+                  environment: {}
+                  evidence_kind: {}
                   id: {}
                   ofac_result: {}
                   provider: {}
+                  provider_checked_at: {}
+                  provider_reference: {}
+                  screening_reference: {}
                   status: {}
                   trust_level: {}
                   type: {}
@@ -7494,10 +7911,12 @@ paths:
       x-emits:
       - bsa_alert.created
       - bsa_alert.triage.timer
+      - ofac.hold.placed
       - record.created
       - record.retention.expires_at
       - record.retention_clock_set
       - verification.approved
+      - verification.created
       - verification.denied
   /eps/ach-control-results:
     post:
@@ -17528,6 +17947,71 @@ components:
         provenance:
           type: string
           x-internal: true
+    SavingsReview:
+      type: object
+      description: Internal advice and one bank follow-up on a later savings request. Neither approves it.
+      properties:
+        opening_id:
+          type: string
+          x-internal: true
+        checking_id:
+          type: string
+        recommendation_reason:
+          type: string
+          nullable: true
+        recommended_by:
+          type: string
+          nullable: true
+        recommended_at:
+          type: string
+          format: date-time
+          nullable: true
+        follow_up_reason:
+          type: string
+          nullable: true
+        follow_up_by:
+          type: string
+          nullable: true
+        follow_up_at:
+          type: string
+          format: date-time
+          nullable: true
+    IdentityRelease:
+      type: object
+      description: The bank's permanent decision to release the identity hold on one application.
+      properties:
+        id:
+          type: string
+        opening_id:
+          type: string
+        entity_id:
+          type: string
+        released_by:
+          type: string
+        released_at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        provenance:
+          type: string
+          x-internal: true
+    IdentityReleaseEvidence:
+      type: object
+      description: One check a release relied on, and why that subject was on the file.
+      properties:
+        release_id:
+          type: string
+        subject_id:
+          type: string
+        name:
+          type: string
+        basis:
+          type: array
+          items:
+            type: string
+        verification_id:
+          type: string
     AccountOpening:
       type: object
       description: Application and staff decision. Partner responses omit all recommendation, bank reason and reviewer fields.
@@ -18377,6 +18861,11 @@ components:
       - disabled
       - archived
       properties:
+        identity_changed_at:
+          type: string
+          format: date-time
+          x-internal: true
+          description: When this record's identity details, ownership or roles last changed. Set by the database.
         address:
           type: string
           x-bound-controls:
@@ -19000,6 +19489,37 @@ components:
           - BSA-03
           - MP-01
           description: Evidences controls BSA-03, MP-01.
+        environment:
+          type: string
+          enum:
+          - test
+          - live
+          nullable: true
+          description: The provider environment that decided. Set only with real provider evidence.
+        provider_reference:
+          type: string
+          nullable: true
+          description: The provider's own reference for its decision.
+        provider_checked_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the provider decided.
+        subject_read_at:
+          type: string
+          format: date-time
+          x-internal: true
+          nullable: true
+          description: When the details sent to the provider were read. An identity change after this makes the check stale.
+        raw_sha256:
+          type: string
+          x-internal: true
+          nullable: true
+          description: Digest of the provider's exact answer. The answer itself is not stored.
+        screening_reference:
+          type: string
+          nullable: true
+          description: The Treasury SDN screen this check rests on.
         biometric_purge_due_at:
           type: string
           format: date-time
@@ -69567,9 +70087,15 @@ x-events:
   account.opening.approved:
     subject: account
     type: approved
+  account.opening.held:
+    subject: account
+    type: held
   account.opening.reviewed:
     subject: account
     type: reviewed
+  account.opening_identity.released:
+    subject: account
+    type: released
   account.opened:
     subject: account
     type: opened

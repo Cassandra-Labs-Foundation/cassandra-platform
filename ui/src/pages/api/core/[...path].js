@@ -38,7 +38,9 @@ export default async function handler(req, res) {
     const exam = filing || examRecords;
     // The bank-held resolution and claims behind a client's sweep access.
     const sweep = /^accounts\/[^/]+\/sweep-access$/.test(path);
-    const staffOnly = inbox || exam || sweep || path === "inbound-wires" || path === "account-openings" ||
+    // Names, owners and provider references behind one application.
+    const identity = /^account-openings\/[^/]+\/identity-review$/.test(path);
+    const staffOnly = inbox || exam || sweep || identity || path === "inbound-wires" || path === "account-openings" ||
       /^entities\/[^/]+\/account-agreement$/.test(path) || /^documents(?:\/|$)/.test(path);
     const wires = /^wire-transfers(?:\/|$)/.test(path);
     if (staffOnly || wires) {
@@ -53,6 +55,9 @@ export default async function handler(req, res) {
         }
         if (sweep && !seatCan(person.seat, "sweep.approve")) {
           return res.status(403).json({ detail: "Your seat cannot view sweep access." });
+        }
+        if (identity && !seatCan(person.seat, "opening.review")) {
+          return res.status(403).json({ detail: "Your seat cannot view identity evidence." });
         }
         // coreGet forwards only the first value of each parameter.
         if (filing && search.getAll("subject_ref").length !== 1) {

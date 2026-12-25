@@ -115,6 +115,27 @@ on their application list. This read-only field mirrors the four markers
 in the [provisioning guard](supabase/migrations/20261225061000_opening_provisioning_guard.sql).
 Absence of the hold does not establish verification. See [the staff walk](../walks/bright-staff/walk.md).
 
+A bank reviewer can [release that hold](supabase/migrations/20261226012000_identity_release.sql) for one application,
+naming a [provider check](supabase/migrations/20261226010000_provider_evidence.sql) for the business and for each
+person its ownership and roles reach. The core refuses a check that is missing, simulated, partner-attested,
+undecided, denied, about someone else, without a Treasury SDN screen, or older than the latest change to owners,
+roles or identity details. The TFE analyst, a partner, and anyone who filed or recommended for the business cannot
+release. A release opens nothing. The bank still approves, and any later change puts the hold back. The staff
+[identity file](supabase/functions/api/opening_reviews.ts) shows each check, its problem and every release.
+Built 2026-12-25, not yet verified live.
+
+No verification provider has been chosen, so no hold can be released yet. The
+[provider boundary](supabase/functions/api/verification_provider.ts) has an empty list and refuses with
+`verification_provider_not_configured`. To add one, write its entry from its own documentation, then set
+`VERIFICATION_<NAME>_ENVIRONMENT` (`test` or `live`), `VERIFICATION_<NAME>_KEY` and, if it signs or needs a pair,
+`VERIFICATION_<NAME>_SECRET`. A test environment supplies demo evidence only and a live one production only.
+The provider must return its own reference, a decision and the time it decided, and accept an idempotency key.
+Its raw answer is not stored. The record keeps a digest and the reference.
+
+A [savings request](supabase/migrations/20261226011000_savings_review.sql) that follows a bank decision with a frozen
+wire limit stays on hold until it also has signed savings terms, which nothing records yet. The analyst can advise
+once and the bank can record one follow-up. Neither approves it.
+
 [Electronic delivery consent](supabase/migrations/20261225072000_electronic_delivery_scope.sql)
 is checked at the receipt write. Privacy notices and member deposit disclosures
 require the recipient’s active general consent. The [provisional consent walk](../walks/bright-privacy/walk.md)

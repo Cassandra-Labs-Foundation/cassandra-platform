@@ -18,7 +18,7 @@ export const SEATS = {
     org: 'TFE',
     actor: 'pynthia_ops',
     roles: [],
-    can: ['opening.recommend', 'wire.recommend', 'support.refer'],
+    can: ['opening.recommend', 'opening.review', 'savings.recommend', 'wire.recommend', 'support.refer'],
   },
   tfe_compliance: {
     label: 'TFE compliance',
@@ -32,7 +32,7 @@ export const SEATS = {
     org: 'Bank',
     actor: 'cu_admin',
     roles: [],
-    can: ['opening.approve', 'wire.decide', 'sweep.approve'],
+    can: ['opening.approve', 'opening.review', 'identity.release', 'savings.follow_up', 'wire.decide', 'sweep.approve'],
   },
   bank_bsa: {
     label: 'Bank BSA officer',
@@ -41,7 +41,7 @@ export const SEATS = {
     roles: ['bsa_officer'],
     // The core reserves sign-off of a senior EDD file (PEP, correspondent,
     // layered ownership) for the bsa_officer role.
-    can: ['opening.approve', 'wire.decide', 'edd.approve', 'exam.read', 'exam.file', 'exam.download'],
+    can: ['opening.approve', 'opening.review', 'identity.release', 'savings.follow_up', 'wire.decide', 'edd.approve', 'exam.read', 'exam.file', 'exam.download'],
   },
 };
 

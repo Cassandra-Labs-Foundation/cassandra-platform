@@ -47,7 +47,7 @@ METHODS = ("get", "post", "put", "patch", "delete")
 # deployment one: every module here ships inside the single `api` edge function.
 DOMAINS = [
     ("members", "Members & deposit products", "Who the members are, what they hold, and the protections owed to them",
-     ["entities", "entity_roles", "beneficial_owners", "documents", "kyc", "openings", "agreements", "accounts", "numbers", "deposits_member", "cda", "member_protection", "complaints", "support", "privacy", "sharing"]),
+     ["entities", "entity_roles", "beneficial_owners", "documents", "kyc", "openings", "opening_reviews", "verification_provider", "agreements", "accounts", "numbers", "deposits_member", "cda", "member_protection", "complaints", "support", "privacy", "sharing"]),
     ("payments", "Payments", "Money movement, shared outbound checks and inbound funding rules",
      ["transfers", "ach", "wires", "wire_callback", "inbound", "cards", "cash", "eps", "eps_controls", "ecommerce"]),
     ("bsa", "BSA / AML", "Sanctions screening, monitoring alerts, investigations, SAR decisions and the wider BSA program",

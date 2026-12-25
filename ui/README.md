@@ -21,6 +21,11 @@ These staff actions use dedicated POST routes through `lib/coreWrite.js`.
 - A signed-in TFE analyst can [recommend approval](src/pages/api/staff/opening-recommendation.js)
   for a pending application. The bank retains the [separate decision](src/pages/api/staff/opening-approval.js).
   The core checks the staff credential for each action.
+- Staff can read the [identity evidence](src/components/IdentityEvidence.jsx) behind an application, and a bank seat
+  can [release its identity hold](src/pages/api/staff/identity-release.js) when the core says every check holds up.
+  Approval stays a separate step. On a later savings request the analyst can
+  [advise once](src/pages/api/staff/savings-recommendation.js) and the bank can
+  [record one follow-up](src/pages/api/staff/savings-follow-up.js). Built 2026-12-25, not yet verified live.
 - A bank reviewer can [approve a signer's sweep access](src/pages/api/staff/sweep-approval.js)
   on the business record, next to the [board resolution on file](src/components/members/SweepAccess.jsx).
   Only that seat can read the resolution. Built 2026-12-25, not yet verified live.
@@ -333,6 +338,7 @@ available under the existing guest setting.
 The analyst's recommendation is final. Filing it puts all pending requests
 for the same business on hold until independent checks and bank confirmation.
 The bank cannot approve through the console while this hold is set or unknown.
+A bank release from the identity evidence lifts it for one application until the facts change.
 A cleared hold alone cannot establish verified identity. The core retains
 the independent decision gate. See the [scenario log](../core/verifier/scenarios/discussion-log.md)
 for test evidence and remaining verification.

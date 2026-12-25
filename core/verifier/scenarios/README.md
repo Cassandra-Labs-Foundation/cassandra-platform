@@ -333,6 +333,14 @@ Bright and Cedar scores stayed unchanged. A fresh review is pending.
 
 Independent recommendation and interrupted-approval review passed at 96d3c63 on 2026-12-25 UTC. A risk profile alone still follows the legacy path. Next, signed-in staff screens and privacy consent scope.
 
+## Bright identity release, 2026-12-25
+
+Built, not yet verified live. [The release](../../supabase/migrations/20261226012000_identity_release.sql) needs a real
+provider check on the business and on every owner and role holder, run after the last ownership or role change.
+No provider is chosen, so scenario 1 still stops at the hold. When one is, scenario 1 must also change: it verifies
+people in steps 2 and 3, before roles are filed, and step 9 approves without a release. The later savings request
+in its console walk also waits for signed savings terms, which nothing records yet.
+
 ## Bright staff review, 2026-12-25 UTC
 
 The independent [provisional staff walk](../../../walks/bright-staff/walk.md)

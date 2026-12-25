@@ -195,6 +195,11 @@ function ApplicationEvidence({ rows }) {
 }
 
 /** Every identity check on file: who ran it, the result, the OFAC screen, when. */
+const EVIDENCE_TEXT = {
+  simulated: 'Simulated result. No provider was asked, and it cannot support an account opening.',
+  partner_attested: 'Vouched for by the partner. No provider was asked.',
+};
+
 function VerificationPanel({ rows }) {
   if (rows === null) {
     return (
@@ -216,6 +221,7 @@ function VerificationPanel({ rows }) {
                   {VERIFY_TEXT[v.status] ?? v.status ?? 'Result not recorded'}
                   <span className="font-normal text-ink-muted">{v.provider ? ` · ${v.provider}` : ''}{v.method ? ` · ${v.method}` : ''}</span>
                 </div>
+                {EVIDENCE_TEXT[v.evidence_kind] && <div className="text-ink-muted">{EVIDENCE_TEXT[v.evidence_kind]}</div>}
                 <div className={v.ofac_result === 'hit' ? 'text-rose-700' : 'text-ink-muted'}>
                   OFAC: {OFAC_TEXT[v.ofac_result] ?? (v.ofac_result ? v.ofac_result : 'not recorded')}
                 </div>

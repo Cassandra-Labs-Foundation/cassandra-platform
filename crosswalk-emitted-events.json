@@ -80,6 +80,14 @@
       "source": "core/supabase/functions/api/openings.ts"
     },
     {
+      "code": "account.opening.held",
+      "source": "core/supabase/functions/api/opening_reviews.ts"
+    },
+    {
+      "code": "account.opening_identity.released",
+      "source": "core/supabase/functions/api/opening_reviews.ts"
+    },
+    {
       "code": "account.created",
       "source": "core/supabase/functions/api/deposits_member.ts:426"
     },

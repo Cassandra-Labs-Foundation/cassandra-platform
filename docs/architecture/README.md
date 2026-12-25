@@ -83,6 +83,11 @@ The staff console can read [checking agreement receipts](../../core/supabase/fun
 and the [business-wide identity hold](../../core/supabase/migrations/20261225065000_opening_identity_hold.sql).
 The queue read leaves the provisioning guard in force. See [the staff walk](../../walks/bright-staff/walk.md).
 
+The bank can [release that hold](../../core/supabase/migrations/20261226012000_identity_release.sql) for one application
+from real provider evidence. The provisioning guard asks again on the approval, on each retry and when the account
+opens. The [provider boundary](../../core/supabase/functions/api/verification_provider.ts) is the only way in for that
+evidence, and it has no provider yet.
+
 The [electronic delivery guard](../../core/supabase/migrations/20261225072000_electronic_delivery_scope.sql)
 checks consent at receipt time for [notices](../../core/supabase/functions/api/privacy.ts)
 and [deposit disclosures](../../core/supabase/functions/api/deposits_member.ts).
