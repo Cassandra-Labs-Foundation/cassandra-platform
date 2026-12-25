@@ -60,10 +60,12 @@ For a by-eye review, `npm run shots -- <dir> [base-url]` (in the same folder) sc
 Current repository-wide counts remain in [STATE.md](../../STATE.md). The explorer is a human review surface, not operational monitoring or an automated compliance verdict.
 
 The 2026-12-25 authentication review covers [personal application sessions](../../core/supabase/functions/api/client_sessions.ts).
-They can read and revoke their own session. The only other permitted routes
-are the [checking agreement](../../core/supabase/functions/api/agreements.ts)
-read and submission for the pending administrator’s business. The demo
-agreement grants no account or payment rights.
+They can read and revoke their own session. A pending administrator can also
+read and submit the [checking agreement](../../core/supabase/functions/api/agreements.ts)
+and propose, read or withdraw a [demo sharing instruction](../../core/supabase/functions/api/sharing.ts).
+These actions grant no account, cash view or payment rights. On an unsupported
+path or method the dispatcher checks the personal credential first. A valid
+session receives 403 and a revoked session receives 401.
 [The reviewed source notes](discussion-log.md) distinguish their rejection
 at dispatch from the BSA handler’s refusal of a partner API token.
 
@@ -85,3 +87,14 @@ The [electronic delivery guard](../../core/supabase/migrations/20261225072000_el
 checks consent at receipt time for [notices](../../core/supabase/functions/api/privacy.ts)
 and [deposit disclosures](../../core/supabase/functions/api/deposits_member.ts).
 See the [provisional walk](../../walks/bright-privacy/walk.md) for scope.
+
+
+The 2026-12-25 [wire reservation](../../core/supabase/migrations/20261225100000_wire_limits.sql)
+uses a business-wide daily total and the approved per-wire amount for
+profiled outbound wires. The [payment gate](../../core/supabase/functions/api/transfers.ts)
+uses the default account total for other movements. A wire limit exception
+restarts the gate. The [beneficiary check](../../core/supabase/functions/api/wire_callback.ts)
+still prevents release of profiled wires because the system lacks a verified
+callback source. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
+follow their own funding rules. Both directions use [SDN name matching](../../core/supabase/functions/api/sdn.ts)
+for these checks. Exact name and alias comparisons cannot establish sanctions clearance.

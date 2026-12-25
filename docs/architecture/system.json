@@ -671,18 +671,20 @@
     "cda",
     "member_protection",
     "complaints",
-    "privacy"
+    "privacy",
+    "sharing"
    ]
   },
   {
    "id": "payments",
    "title": "Payments",
-   "about": "Every rail that moves money, and the gate they share",
+   "about": "Money movement, shared outbound checks and inbound funding rules",
    "modules": [
     "transfers",
     "ach",
     "wires",
     "wire_callback",
+    "inbound",
     "cards",
     "cash",
     "eps",
@@ -693,10 +695,11 @@
   {
    "id": "bsa",
    "title": "BSA / AML",
-   "about": "Monitoring alerts, investigations, SAR decisions and the wider BSA program",
+   "about": "Sanctions screening, monitoring alerts, investigations, SAR decisions and the wider BSA program",
    "modules": [
     "bsa",
-    "bsa_program"
+    "bsa_program",
+    "sdn"
    ]
   },
   {
@@ -763,16 +766,6 @@
     "lending",
     "lending_underwriting",
     "collections"
-   ]
-  },
-  {
-   "id": "unclassified",
-   "title": "Unclassified",
-   "about": "Add these modules to DOMAINS in scripts/gen_architecture.py",
-   "modules": [
-    "inbound",
-    "sdn",
-    "sharing"
    ]
   }
  ],

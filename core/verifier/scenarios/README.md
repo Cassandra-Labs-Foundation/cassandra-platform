@@ -624,3 +624,46 @@ was withdrawn and the account balance reconciled. This does not establish
 a call, staff UI support, client authority, a usable payment path or external
 settlement. The original Bright application and step 11b remain blocked.
 See the [run evidence](discussion-log.md).
+
+## Payment handoff, 2026-12-25 UTC
+
+Codex should continue in /private/tmp/tfe-scenarios-full on
+codex/tfe-scenarios-full. The local head is 2428a70, with 59 deployed
+demo API files matching the builder's download. No new push. GitHub last
+checked at 29122e1. Fresh independent review passed G1 at 4cae5c2,
+[staff limits](../../../walks/bright-wire-staff/walk.md) at 90e07fc and
+[callback prevention](../../../walks/bright-callback/walk.md) at 2428a70.
+The daily cap provisionally equals the per-wire limit at first bank
+approval. Lorenzo and the bank still need to confirm Q1. New callback
+protections apply to bank-profiled accounts. No trusted callback source,
+actual call, enabled Bright account, individual signing authority or
+outgoing payment was demonstrated. G9 remains open.
+
+The signed-in production build ran locally against the deployed demo.
+The separate Bright replay reached 14/50 API and 8/28 UI. Both seats
+retrieved the original savings advice on new sign-ins after the initial
+read failed. Keep the failed score. Cedar retained 22/22 and 12/12 with
+the known provider limitation. No new combined run. The separate payment
+walks add no credit to 106/52. Hosted verification remains blocked by
+Vercel HTTP 402 at last check.
+
+Next for Codex, review the manual architecture gate before release.
+On 4cae5c2 and 90e07fc, scripts/check_architecture.py reported stale
+reviewed hashes for transfers.ts, index.ts, auth.ts and wires.ts and no
+DOMAINS assignments for inbound, sdn and sharing. Recheck all current
+files and additions at 2428a70 after actual architectural review. Address
+intermittent savings advice reads, then run the independent release review
+and full gates on the exact candidate, reserving an exclusive demo window
+for regression with unchanged coverage, workers and timeouts. No production
+deployment or main push. The open Bright verification, authorization,
+effective sharing and payment steps still block final acceptance. Continue
+Harbor and Summit after independent Bright work. See the [log](discussion-log.md).
+
+## Architecture review, 2026-12-25 UTC
+
+Codex retraced the payment gate and personal session rules at 2428a70.
+The [architecture notes](../../../docs/architecture/discussion-log.md)
+explain which business limits apply, why the exception cannot release a
+profiled wire and what a pending sharing proposal permits. These changes
+carry no scenario credit. Next for Codex are the initial savings advice
+read and the release checks described in the payment handoff.
