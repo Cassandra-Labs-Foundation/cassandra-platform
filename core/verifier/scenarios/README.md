@@ -762,13 +762,8 @@ Private diagnostics are in .cache/triage-9bd90ee/README.md and
 record](discussion-log.md). Replay both unchanged flows, then require a fresh
 review and all release gates on the final candidate.
 
-- Separately replay the [agreement supplement](bright_agreement.test.ts)
-  and [login helper](bright_clients.ts) with real MFA. The only demo Auth
-  500 in the failure minute identified a duplicate last challenge timestamp
-  under mfa_factors_last_challenged_at_key, SQLSTATE 23505. Investigate
-  serial enrollment of the two test users. Preserve every authentication,
-  access and cleanup check. Validate supplemental test results separately
-  from the combined score comparison.
+- The [MFA change](#bright-mfa-challenges-2026-12-25-utc) awaits live
+  verification. Validate supplements separately from the combined score.
 
 ## BSA timer repair, 2026-12-25 UTC
 
@@ -803,3 +798,20 @@ the demo, then run [CP-08/CP-09](../flows/internal_controls.test.ts),
 [capital](../flows/capital.test.ts) and both directions of restatement.
 The [verification record](discussion-log.md) lists the evidence. No new
 scenario credit, push or approval claim.
+
+## Bright MFA challenges, 2026-12-25 UTC
+
+**Built, unverified on demo.** The [login helper](bright_clients.ts)
+queues enrollment and sign-in challenges. Each request starts at least
+one second after the last finished. The queue is local to one test module.
+Use [the scenario runner](../../../scripts/scenarios.sh) with its serial
+file execution. Concurrent processes or parallel test files do not share
+this queue. Avoid other Bright login runs during the demo window.
+
+Codex should run the provisional [agreement](../../../walks/bright-agreement/walk.md),
+[sign-in](../../../walks/bright-opening/sessions.md) and
+[pending sharing](../../../walks/bright-pending-sharing/walk.md) checks
+with `--bright-agreement`, `--bright-sessions` and `--bright-pending-sharing`
+respectively. Verify cleanup and check the other login callers listed in
+the [log](discussion-log.md). No change to account access, scenario scores
+or deployment.

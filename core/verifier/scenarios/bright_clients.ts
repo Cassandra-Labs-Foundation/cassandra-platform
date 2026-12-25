@@ -17,6 +17,28 @@ export function brightProject() {
   return url;
 }
 
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const codeRemaining = () => 30_000 - Date.now() % 30_000;
+
+// The demo enforces a unique last_challenged_at across factors. Scenario
+// files run serially, but several seats can enroll or sign in together.
+let nextChallengeAt = Promise.resolve(0);
+function verifyTotp(auth: ReturnType<typeof createClient>["auth"], factorId: string, secret: string) {
+  const attempt = nextChallengeAt.then(async (earliest) => {
+    const wait = Math.ceil(earliest - performance.now());
+    if (wait > 0) await sleep(wait);
+    // Generate only at the front of the queue, away from code expiry.
+    const remaining = codeRemaining();
+    if (remaining < 5_000) await sleep(remaining + 1_000);
+    return auth.mfa.challengeAndVerify({ factorId, code: new TOTP({ secret }).generate() });
+  });
+  // Leave a full second after either outcome, even for coarse timestamps.
+  // Only the queue recovers from rejection. The caller sees the original result.
+  const next = () => performance.now() + 1_000;
+  nextChallengeAt = attempt.then(next, next);
+  return attempt;
+}
+
 export async function brightLogin(seat: string) {
   const url = brightProject();
   const options = { auth: { autoRefreshToken: false, persistSession: false } };
@@ -52,13 +74,11 @@ export async function brightLogin(seat: string) {
       const enrollment = await auth.mfa.enroll({ factorType: "totp", friendlyName: "Bright E2E" });
       if (enrollment.error) throw new Error(`${seat} TOTP enrollment failed (${enrollment.error.status})`);
       secret = enrollment.data.totp.secret;
-      const enrolled = await auth.mfa.challengeAndVerify({
-        factorId: enrollment.data.id, code: new TOTP({ secret }).generate(),
-      });
+      const enrolled = await verifyTotp(auth, enrollment.data.id, secret);
       assert(!enrolled.error, `${seat} could not confirm new factor (${enrolled.error?.status})`);
       assert(!(await auth.signOut({ scope: "local" })).error, `${seat} enrollment logout failed`);
       // Require a fresh challenge and fresh code on an independent password sign-in.
-      await new Promise((resolve) => setTimeout(resolve, 31000 - Date.now() % 30000));
+      await sleep(codeRemaining() + 1_000);
     } else {
       secret = setting(prefix + "TOTP_SECRET");
     }
@@ -69,7 +89,7 @@ export async function brightLogin(seat: string) {
     const { data } = await auth.mfa.listFactors();
     const factor = data?.totp.find((f) => f.status === "verified");
     if (!factor) throw new Error(`${seat} has no enrolled second factor`);
-    const verified = await auth.mfa.challengeAndVerify({ factorId: factor.id, code: new TOTP({ secret }).generate() });
+    const verified = await verifyTotp(auth, factor.id, secret);
     if (verified.error) throw new Error(`${seat} failed MFA (${verified.error.status})`);
     const level = await auth.mfa.getAuthenticatorAssuranceLevel();
     assertEq(level.data?.currentLevel, "aal2", `${seat} assurance`);
