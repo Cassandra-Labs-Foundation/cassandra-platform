@@ -167,10 +167,13 @@ export async function postCardAuthorize(
 
   const authId = claim.kind === "resume" ? claim.transferId : freshId;
 
-  const { data: account, error: acctErr } = await db.schema("core").from("account")
-    .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
-    .eq("id", sourceId)
-    .maybeSingle();
+  // Another partner's account answers exactly like a missing one.
+  const { data: account, error: acctErr } = await scopeToPartner(
+    db.schema("core").from("account")
+      .select("id, partner_id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+      .eq("id", sourceId),
+    ctx,
+  ).maybeSingle();
   if (acctErr) return internalErrorResponse(requestId, acctErr);
   if (!account) return notFoundResponse(requestId, "account", sourceId);
   if (!account.blnk_balance_id) {
@@ -187,7 +190,7 @@ export async function postCardAuthorize(
     merchant: merchantName,
     status: "authorized",
     blnk_committed_amount: 0,
-    partner_id: ctx.ownerPartnerId,
+    partner_id: account.partner_id,
   });
   if (insErr) return internalErrorResponse(requestId, insErr);
 

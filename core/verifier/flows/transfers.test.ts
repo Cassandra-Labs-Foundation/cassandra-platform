@@ -12,7 +12,7 @@
 // aggregates, so every scenario gets fresh accounts; nothing here depends on
 // what an earlier flow (or an earlier run) moved today.
 import { parse as parseYaml } from "jsr:@std/yaml@1";
-import { actor, type Any, api, assert, assertEq, core, flow, personaName } from "./helpers.ts";
+import { actor, type Any, api, assert, assertEq, core, flow, ledger, personaName } from "./helpers.ts";
 import { GATE_RULE_SET, MONEY_MOVEMENT } from "../../supabase/functions/api/gate_rules.gen.ts";
 
 const $ = (dollars: number) => Math.round(dollars * 100);
@@ -51,7 +51,7 @@ async function persisted(eventId: string): Promise<{ control_id: string; decisio
 }
 
 async function transferRow(id: string): Promise<Any> {
-  const r = await core().from("transfer").select("id, status, amount, partner_id, blnk_transaction_id")
+  const r = await core().from("transfer").select("id, status, amount, partner_id, created_by, blnk_transaction_id")
     .eq("id", id).maybeSingle();
   assert(!r.error, `transfer read: ${r.error?.message}`);
   return r.data;
@@ -73,21 +73,6 @@ async function ownerOf(token: string): Promise<string> {
   const r = await core().from("api_token").select("partner_id").eq("token_hash", await sha256Hex(token)).single();
   assert(!r.error, `token lookup: ${r.error?.message}`);
   return String(r.data!.partner_id);
-}
-
-/** The Blnk balance behind a core account — the ledger, not the mirror. */
-async function ledger(account: string): Promise<{ balance: number; inflight_debit: number }> {
-  const url = Deno.env.get("BLNK_API_URL") ?? "";
-  const key = Deno.env.get("BLNK_API_KEY") ?? "";
-  assert(url && key, "conservation reads the ledger: BLNK_API_URL + BLNK_API_KEY must be set");
-  const a = await core().from("account").select("blnk_balance_id").eq("id", account).single();
-  assert(!a.error && a.data.blnk_balance_id, `blnk_balance_id for ${account}: ${a.error?.message}`);
-  const res = await fetch(`${url.replace(/\/$/, "")}/balances/${a.data!.blnk_balance_id}`, {
-    headers: { "X-blnk-key": key }, signal: AbortSignal.timeout(15_000),
-  });
-  const body = await res.json();
-  assertEq(res.status, 200, `blnk balance read (${JSON.stringify(body).slice(0, 200)})`);
-  return { balance: Number(body.balance ?? 0), inflight_debit: Number(body.inflight_debit_balance ?? 0) };
 }
 
 // ===========================================================================
@@ -123,6 +108,7 @@ flow("transfers: book transfer — clean, NSF, exact balance, $10k line, velocit
     const row = await transferRow(okId);
     assertEq(row?.status, "settled", "transfer row settled");
     assert(row?.blnk_transaction_id, "the Blnk mirror is on the row");
+    assert(row?.created_by, "the row says who submitted it");
     assertEq(await balanceOf(partner, m.richA), $(50_000 - 250), "source debited");
     assertEq(await balanceOf(partner, m.richB), $(50_000 + 250), "destination credited");
   });

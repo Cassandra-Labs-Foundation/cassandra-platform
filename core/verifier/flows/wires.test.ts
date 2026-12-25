@@ -620,6 +620,8 @@ flow("wires: cancel releases a hold; partial confirm settles for less; an approv
     const ret = await api("POST", `/payments/wire/${id}/return`, { reason: "changed mind" }, { key: partner });
     assertEq(ret.status, 409, `return on held wire (${body(ret)})`);
     assertEq(ret.body.type, "invalid_state", "typed refusal");
+    const moved = await core().from("wire_transfer").update({ originator: { account_id: `acct_moved_${id}` } }).eq("id", id);
+    assertEq(moved.error?.message, "wire_account_is_final", "even the service role cannot move a wire to another account");
     const c = await api("POST", `/payments/wire/${id}/cancel`, {}, { key: partner });
     assertEq(c.status, 200, `cancel (${body(c)})`);
     assertEq(c.body.status, "canceled", "status");

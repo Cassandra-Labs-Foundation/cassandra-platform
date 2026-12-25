@@ -7,7 +7,7 @@
 -- hold refusing approval, then disables that one trigger to reach the code
 -- behind it. Every callback row below is synthetic: no call was placed.
 begin;
-select plan(62);
+select plan(109);
 
 insert into core.partner(id,name,instance_id) values ('t05_p','client wire test','t05_i');
 insert into core.api_token(id,token_hash,token_prefix,actor_type,partner_id,instance_id) values
@@ -179,7 +179,39 @@ select results_eq($$select prepared_by_person,approved_by_person,decided_by_role
   where resource_id=(select id from made where k='w1')$$,$$values ('t05_ana','t05_ben','approver','t05_cs_2')$$,'both people are recorded');
 select is(pg_temp.d('t05_cs_2','w1','approve')->>'replay','true','a repeat returns the original decision');
 select throws_ok($$select pg_temp.d('t05_cs_2','w1','reject')$$,'P4009','decision_already_recorded','the decision is final');
-update core.wire_transfer set status='completed' where id=(select id::uuid from made where k='w1');
+
+-- --------------------------------------------------------------- release
+-- The API claims the release, then asks the ledger to pay, then completes.
+create function pg_temp.claim(actor text,k text,cents bigint default 3800000) returns text language sql as $$
+  update core.wire_transfer set release_by=$1,release_amount_cents=$3,release_at=clock_timestamp()
+    where id=(select id::uuid from made where made.k=$2) returning release_person $$;
+create function pg_temp.mark(k text,st text) returns void language sql as $$
+  update core.wire_transfer set status=$2 where id=(select id::uuid from made where made.k=$1) $$;
+select throws_ok($$select pg_temp.mark('w1','completed')$$,'P4009','release_required','an approved wire cannot complete without a release');
+select throws_ok($$select pg_temp.claim('t05_cs_1','w1')$$,'P4009','not_held','nothing to release before the ledger holds it');
+update core.wire_transfer set blnk_transaction_id='hold_'||id where status='submitted';
+select throws_ok($$select pg_temp.claim('t05_partner','w1')$$,'P4003','payment_access_refused','a partner token cannot release it');
+select throws_ok($$select pg_temp.claim('t05_ops','w1')$$,'P4003','payment_access_refused','nor can staff');
+select throws_ok($$select pg_temp.claim('t05_cs_2','w1')$$,'P4003','administrator_required','nor can the approver');
+update core.client_session set revoked_at=now() where id='t05_cs_1';
+select throws_ok($$select pg_temp.claim('t05_cs_1','w1')$$,'P4003','payment_access_refused','nor an administrator who has signed out');
+update core.client_session set revoked_at=null where id='t05_cs_1';
+insert into core.account_freeze(id,account_ref,authority,precedence,applied_at,applied_by) values ('t05_fz2','t05_acct','fraud_hold',1,now(),'t05_bank');
+select throws_ok($$select pg_temp.claim('t05_cs_1','w1')$$,'P4003','payment_access_refused','nor anyone on a frozen account');
+delete from core.account_freeze where id='t05_fz2';
+select throws_ok($$select pg_temp.claim('t05_cs_1','w1',3800001)$$,'P4009','release_amount_is_final','nor for more than was approved');
+select is(pg_temp.claim('t05_cs_1','w1'),'t05_ana','Ana releases it and is named by the database');
+select throws_ok($$select pg_temp.claim('t05_cs_1','w1')$$,'P4009','release_in_progress','a second release waits for the first');
+select throws_ok($$select pg_temp.mark('w1','canceled')$$,'P4009','release_in_progress','and so does a cancellation');
+select throws_ok($$update core.wire_transfer set release_person='t05_ben' where release_by is not null$$,'P4009','release_required',
+  'the releaser cannot be rewritten');
+-- The money has moved. The record must be finished whatever happened since.
+update core.client_session set revoked_at=now() where id='t05_cs_1';
+update core.wire_transfer set blnk_transaction_id='child' where id=(select id::uuid from made where k='w1');
+select lives_ok($$select pg_temp.mark('w1','completed')$$,'a claimed wire completes even after Ana signs out');
+update core.client_session set revoked_at=null where id='t05_cs_1';
+select is((select release_hold_id from core.wire_transfer where id=(select id::uuid from made where k='w1')),
+  (select 'hold_'||id from made where k='w1'),'and still names its original hold');
 
 -- ------------------------------------------- partner flow, repeat and change
 insert into made select 'plain',pg_temp.wire('t05_partner','t05_acct_p','44','t05_ana');
@@ -195,17 +227,106 @@ select is((select core.payee_check(w) from core.wire_transfer w where id=(select
   'a changed account number is a changed payee');
 select throws_ok($$select pg_temp.d('t05_cs_2','w3','approve')$$,'P4009','callback_required','and needs its own callback');
 select is(pg_temp.d('t05_cs_2','w3','reject')->>'approver_person','t05_ben','Ben can decline without one');
+
+-- -------------------------------- a protected wire starts at the beginning
+create function pg_temp.raw(actor text,acct text,st text,dual text,at timestamptz,number text default '77') returns uuid language sql as $$
+  insert into core.wire_transfer(id,amount,originator,beneficiary,status,partner_id,dual_control_status,created_by,created_at,beneficiary_screening)
+    values (gen_random_uuid(),3800000,jsonb_build_object('account_id',$2),jsonb_build_object('name','T05  Maple Parts','country','US',
+      'routing_number','021000021','account_number',$6),$3,'t05_p',$4,$1,$5,'{"result":"clear"}') returning id $$;
+select throws_ok(format($$select pg_temp.raw('t05_cs_1','t05_acct',%L,%L,now(),'44')$$,st,dual),'P4009','wire_must_start_unapproved',
+  'a client wire cannot be inserted as '||st||', '||dual) from (values ('pending_approval','approved'),
+  ('pending_approval','rejected'),('submitted','required'),('completed','approved'),('rejected','rejected')) v(st,dual);
+
+insert into made select 'w4',pg_temp.wire('t05_cs_1','t05_acct','44');
+update core.wire_transfer set blnk_transaction_id='hold_'||id where status='submitted';
+select is(pg_temp.d('t05_cs_2','w4','approve')->>'approver_person','t05_ben','Ben approves a repeat payment');
 select lives_ok($$select pg_temp.call((select id from made where k='late'),'r-no','44','not_confirmed')$$,'synthetic refusal');
 select is((select core.payee_check(w) from core.wire_transfer w where id=(select id::uuid from made where k='w2')),'unconfirmed',
   'a contact who later rejects the details stops the known payee');
+select throws_ok($$select pg_temp.claim('t05_cs_1','w4')$$,'P4009','callback_required',
+  'and stops an approved wire before the ledger is asked');
+select throws_ok($$select pg_temp.mark('w4','completed')$$,'P4009','release_required','which then cannot complete either');
+
+-- ------------------------------ times and accounts are the database's own
+insert into made select 'future',pg_temp.raw('t05_cs_1','t05_acct','pending_approval','required',now()+interval '1 day');
+select ok((select created_at<=clock_timestamp() from core.wire_transfer where id=(select id::uuid from made where k='future')),
+  'the database sets the time of a protected wire');
+insert into made select 'after',pg_temp.contact('t05_ops','+14155550122','c3');
+select lives_ok($$select pg_temp.call((select id from made where k='after'),'r-after','77','confirmed')$$,'synthetic call, later contact');
+select pg_temp.mark('future','submitted');
+select throws_ok($$select pg_temp.link('future','r-after')$$,'P4009','contact_verified_after_wire','so a later contact never qualifies');
+select throws_ok($$update core.wire_transfer set originator='{"account_id":"t05_acct"}' where id=(select id::uuid from made where k='plain')$$,
+  'P0001','wire_account_is_final','a partner wire cannot be moved onto a protected account');
+
+-- The same rules on a partner wire under a bank-approved limit.
+alter table core.account_opening disable trigger user;
+update core.account_opening set wire_limit_cents=5000000 where id='t05_acct_p';
+alter table core.account_opening enable trigger user;
+insert into made select 'prof',pg_temp.wire('t05_partner','t05_acct_p','88');
+select throws_ok($$update core.wire_transfer set dual_control_status='rejected' where id=(select id::uuid from made where k='prof')$$,
+  'P0001','approval_record_required','nor decided without its approval row');
+select throws_ok($$update core.wire_transfer set created_at=now()+interval '1 day' where id=(select id::uuid from made where k='prof')$$,
+  'P0001','wire_created_at_is_final','nor have its time moved');
+insert into made select 'c88',pg_temp.contact('t05_ops','+14155550133','c4');
+update core.wire_transfer set blnk_transaction_id='hold_'||id where status='submitted';
+insert into made select 'prof2',pg_temp.wire('t05_partner','t05_acct_p','88');
+update core.wire_transfer set blnk_transaction_id='hold_'||id where status='submitted' and blnk_transaction_id is null;
+select lives_ok($$select pg_temp.call((select id from made where k='c88'),'r-88','88','confirmed')$$,'synthetic call for the profiled wire');
+select is(pg_temp.link('prof2','r-88')->>'replay','false','operations attach it');
+update core.payment_approval set approved_by='t05_partner2',approved_at=now() where resource_id=(select id from made where k='prof2');
+update core.wire_transfer set dual_control_status='approved' where id=(select id::uuid from made where k='prof2');
+select throws_ok($$select pg_temp.mark('prof2','completed')$$,'P4009','release_required','a profiled wire also needs its release');
+select is(pg_temp.claim('t05_partner','prof2',1000000),null,'the partner releases part of it, with no person to name');
+update core.wire_transfer set status='completed' where id=(select id::uuid from made where k='prof2');
+select lives_ok($$select pg_temp.mark('prof2','return_requested')$$,'a completed wire can be returned');
+select lives_ok($$select pg_temp.mark('prof2','completed')$$,'and a refused return completes it again');
+select throws_ok($$select pg_temp.raw('t05_partner','t05_acct_p','pending_approval','approved',now(),'88')$$,'P4009','wire_must_start_unapproved',
+  'a profiled wire cannot be inserted approved, even to a payee already paid');
+
+-- ------------------------------------- an entry belongs to the account's owner
+insert into core.partner(id,name,instance_id,status) values ('t05_p2','other partner test','t05_i','offboarded');
+create function pg_temp.ach(partner text, acct text) returns uuid language sql as $$
+  insert into core.ach_transfer(id,partner_id,originator,amount,status,created_by)
+    values (gen_random_uuid(),partner,jsonb_build_object('account_id',acct),100,'pending_approval','t05_ops') returning id $$;
+select throws_ok($$select pg_temp.ach('t05_p2','t05_acct_p')$$,'P4004','account not found',
+  'a partner cannot record an ACH from an account another partner owns');
+select lives_ok($$select pg_temp.ach('t05_p','t05_acct_p')$$,'the owner''s entry is accepted, also from staff');
+select throws_ok($$update core.ach_transfer set partner_id='t05_p2' where partner_id='t05_p'$$,'P4004','account not found',
+  'and it cannot be handed to another partner');
+select throws_ok($$insert into core.card_authorization(id,partner_id,originator,amount,status)
+  values ('t05_card','t05_p2','{"account_id":"t05_acct_p"}',100,'authorized')$$,'P4004','account not found',
+  'nor can a card authorization');
+
+-- ------------------------- other rails have no personal approval, so are shut
+create function pg_temp.pay(rail text,actor text,source text,dest text default null) returns void language plpgsql as $$ begin
+  if rail='ach' then
+    insert into core.ach_transfer(id,partner_id,originator,amount,status,created_by)
+      values (gen_random_uuid(),'t05_p',jsonb_build_object('account_id',source),100,'pending_approval',actor);
+  else
+    insert into core.transfer(id,partner_id,originator,beneficiary,amount,status,created_by)
+      values ('t05_'||gen_random_uuid(),'t05_p',jsonb_build_object('account_id',source),jsonb_build_object('account_id',dest),100,'pending_approval',actor);
+  end if; end $$;
+insert into core.account(id,partner_id,entity_id,status,account_type,balance) values ('t05_acct_own','t05_p','t05_bright','open','checking',0);
+select throws_ok($$select pg_temp.pay('ach','t05_partner','t05_acct')$$,'P4003','personal_approval_required','a partner cannot send Bright''s money by ACH');
+select throws_ok($$select pg_temp.pay('ach',null,'t05_acct')$$,'P4003','personal_approval_required','nor without saying who it is');
+select throws_ok($$select pg_temp.pay('ach','t05_cs_1','t05_acct')$$,'P4003','personal_approval_required','nor by naming a client session');
+select throws_ok($$select pg_temp.pay('book','t05_partner','t05_acct','t05_acct_p')$$,'P4003','personal_approval_required','nor to another business by transfer');
+select lives_ok($$select pg_temp.pay('book','t05_partner','t05_acct','t05_acct_own')$$,'moving it between Bright''s own accounts is allowed');
+select throws_ok($$update core.transfer set beneficiary='{"account_id":"t05_acct_p"}' where beneficiary->>'account_id'='t05_acct_own'$$,
+  'P4003','personal_approval_required','and cannot be redirected afterwards');
+select lives_ok($$select pg_temp.pay(rail,'t05_ops','t05_acct','t05_acct_p') from (values ('ach'),('book')) v(rail)$$,'staff entries are unchanged');
+select lives_ok($$select pg_temp.pay(rail,'t05_partner','t05_acct_p','t05_acct') from (values ('ach'),('book')) v(rail)$$,
+  'and so is a business without personal roles');
+
 select is((select count(*)::int from pg_class c where relname in ('beneficiary_contact','beneficiary_callback') and relrowsecurity
   and not has_table_privilege('anon',c.oid,'select') and not has_table_privilege('authenticated',c.oid,'select')
   and not has_table_privilege('service_role',c.oid,'insert,update,delete')),2,'new tables have row security and no direct writes');
 select is((select count(*)::int from pg_proc p where p.pronamespace='core'::regnamespace
   and p.proname in ('personal_payments_required','client_payment_access','verify_beneficiary_contact','record_beneficiary_call',
-    'payee_check','link_wire_callback','decide_client_wire','activate_client_roles','guard_wire_preparer','guard_wire_approval')
+    'payee_check','link_wire_callback','decide_client_wire','activate_client_roles','guard_wire_preparer','guard_wire_approval',
+    'guard_wire_release','guard_personal_rails')
   and p.prosecdef and 'search_path=""' = any(p.proconfig)
-  and not has_function_privilege('anon',p.oid,'execute') and not has_function_privilege('authenticated',p.oid,'execute')),10,
+  and not has_function_privilege('anon',p.oid,'execute') and not has_function_privilege('authenticated',p.oid,'execute')),12,
   'definer functions pin the search path and are closed to clients');
 select * from finish();
 rollback;

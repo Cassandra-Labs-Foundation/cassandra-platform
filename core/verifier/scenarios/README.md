@@ -646,6 +646,10 @@ Deployed in v161 on 2026-12-25. No personal wire has run on the demo, because no
 - Once a business has an active administrator or approver, only an administrator's personal session can prepare or
   release its wires and only an approver's can decide them. Partner and staff tokens can still cancel. A business
   with neither role keeps the partner flow.
+- Such a business cannot send ACH or book transfers to anyone else with a partner token (403
+  `personal_approval_required`), because those rails have no personal approval. Its own accounts are unaffected.
+- A release is claimed in the database before the ledger pays, and only a claimed wire can be completed. See the
+  [release migration](../../supabase/migrations/20261226021100_wire_release.sql) and the log for 2026-12-25.
 - A new or changed payee needs a call filed by operations. The contact must have been verified before the wire was
   prepared, and the name, routing number and account number must match. The core keeps the operator's evidence. It
   cannot prove that a call took place.
@@ -653,7 +657,8 @@ Deployed in v161 on 2026-12-25. No personal wire has run on the demo, because no
   call, a call may predate the wire, and neither has an age limit.
 
 Still needed: identity evidence and release of the hold, a real call for `BRIGHT_CALLBACK_REFERENCE` and
-the scored run. Other rails still accept the partner's token.
+the scored run. Card authorizations still accept the partner's token. The release claim and the ACH and transfer
+refusals are built and checked locally, not deployed or verified live.
 
 ## Payment handoff, 2026-12-25 UTC
 

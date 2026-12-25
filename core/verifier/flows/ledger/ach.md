@@ -12,6 +12,7 @@ Flows (filter `ach:`):
 - **F4** `ach: settled entry returned late (R01) → compensating reversal + evidence`
 - **F5** `ach: pre-settlement return voids the hold; every NACHA code accepted, unauthorized ones alerted`
 - **F6** `ach: sandbox simulations run the real writer — gate, return codes, NOC`
+- **F7** `ach: a partner cannot debit, hold or approve on an account another partner owns` (added 2026-12-25 after a security review; no stub test covered ownership)
 
 | Stub test | Disposition | Where |
 |---|---|---|

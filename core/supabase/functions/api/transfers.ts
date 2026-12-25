@@ -29,6 +29,7 @@ import {
   idempotencyInProgressResponse,
 } from "./lib.ts";
 import { scopeToPartner } from "./ownership.ts";
+import { partnerRailRefused } from "./wire_callback.ts";
 import { type PartnerContext } from "./auth.ts";
 import { safeModeGate } from "./member_protection.ts";
 import { GATE_RULE_SET, MONEY_MOVEMENT as G } from "./gate_rules.gen.ts";
@@ -767,7 +768,7 @@ async function validateAccount(
 ): Promise<{ ok: true; account: AccountRow } | { ok: false; body: Record<string, unknown> }> {
   const { data, error } = await scopeToPartner(
     db.schema("core").from("account")
-      .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+      .select("id, entity_id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
       .eq("id", accountId),
     ctx,
   ).maybeSingle();
@@ -966,6 +967,12 @@ export async function postTransfer(
   const sourceAccount = sourceCheck.account;
   const destAccount = destCheck.account;
 
+  const refused = await partnerRailRefused(db, requestId, ctx, sourceAccount.entity_id ?? null, destAccount.entity_id);
+  if (refused) {
+    await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 403, await refused.clone().json());
+    return refused;
+  }
+
   const { data: existingTransfer, error: xferFetchErr } = await scopeToPartner(
     db.schema("core").from("transfer")
       .select("id, amount, status, originator, beneficiary, counterparty, blnk_transaction_id, blnk_reference, synced_at, created_at")
@@ -987,7 +994,9 @@ export async function postTransfer(
       counterparty: null,
       created_at: createdAt,
       partner_id: ctx.ownerPartnerId,
+      created_by: ctx.tokenId,
     });
+    if (insErr?.code === "P4003") return apiError(403, insErr.message, requestId);
     if (insErr) throw new Error(`transfer insert: ${insErr.message}`);
     transferRow = {
       id: transferId,

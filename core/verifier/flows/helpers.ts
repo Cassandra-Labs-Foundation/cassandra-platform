@@ -17,6 +17,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ENABLED as API_ENABLED } from "../contract/helpers.ts";
 
+import { assert, assertEq } from "../contract/helpers.ts";
 export { api, assert, assertEq, type Any, personaName, uid } from "../contract/helpers.ts";
 
 const DB_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -81,6 +82,21 @@ async function revokeMinted(): Promise<void> {
   const ids = minted.splice(0);
   const r = await core().from("api_token").update({ status: "revoked" }).in("id", ids);
   if (r.error) console.error(`revoking test tokens ${ids.join(",")}: ${r.error.message}`);
+}
+
+/** The Blnk balance behind a core account — the ledger, not the mirror. */
+export async function ledger(account: string): Promise<{ balance: number; inflight_debit: number }> {
+  const url = Deno.env.get("BLNK_API_URL") ?? "";
+  const key = Deno.env.get("BLNK_API_KEY") ?? "";
+  assert(url && key, "conservation reads the ledger: BLNK_API_URL + BLNK_API_KEY must be set");
+  const a = await core().from("account").select("blnk_balance_id").eq("id", account).single();
+  assert(!a.error && a.data.blnk_balance_id, `blnk_balance_id for ${account}: ${a.error?.message}`);
+  const res = await fetch(`${url.replace(/\/$/, "")}/balances/${a.data!.blnk_balance_id}`, {
+    headers: { "X-blnk-key": key }, signal: AbortSignal.timeout(15_000),
+  });
+  const body = await res.json();
+  assertEq(res.status, 200, `blnk balance read (${JSON.stringify(body).slice(0, 200)})`);
+  return { balance: Number(body.balance ?? 0), inflight_debit: Number(body.inflight_debit_balance ?? 0) };
 }
 
 /** A whole journey; self-skips without credentials. Steps run in order. */

@@ -83,6 +83,7 @@ export function canonicalAccountType(input: string): string {
 
 export interface AccountRow {
   id: string;
+  entity_id?: string | null;
   account_type: string;
   balance: number;
   blnk_ledger_id: string | null;
