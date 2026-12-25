@@ -1,0 +1,73 @@
+// Run from scripts/scenarios.sh. Never reuse a running console or its build.
+import { strict as assert } from "node:assert";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { resolve } from "node:path";
+import { createRequire } from "node:module";
+import { createInterface } from "node:readline";
+import { parseEnv } from "node:util";
+
+const env = process.env;
+const ref = "jynsipdvrgqdkeqrlzcv";
+const api = `https://${ref}.functions.supabase.co/api`;
+const ui = parseEnv(readFileSync("ui/.env.local", "utf8"));
+assert.equal(env.SUPABASE_URL, `https://${ref}.supabase.co`);
+assert.equal(env.CONTRACT_API_URL || api, api);
+assert.equal(ui.CORE_API_URL, api);
+assert.equal(ui.CONSOLE_SIGN_IN, "required");
+assert(env.DEMO_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY && ui.CONSOLE_SESSION_SECRET && ui.CONSOLE_STAFF);
+const pw = resolve(env.PW || "ui/node_modules/playwright");
+createRequire(import.meta.url).resolve(pw);
+const checkout = createHash("sha256").update(process.cwd()).digest().readUInt16BE();
+const port = Number(env.CONSOLE_PORT || 18000 + checkout % 20000);
+assert(Number.isInteger(port) && port > 1023 && port <= 65535);
+const base = { HOME: env.HOME, PATH: env.PATH, TMPDIR: env.TMPDIR, NEXT_TELEMETRY_DISABLED: "1" };
+mkdirSync(".cache", { recursive: true });
+const cwd = mkdtempSync(resolve(".cache/staff-console-"));
+const next = resolve("ui/node_modules/next/dist/bin/next");
+let server;
+try {
+  for (const file of ["src", "public", "package.json", "package-lock.json", "next.config.js", "postcss.config.js", "eslint.config.js"]) {
+    cpSync(`ui/${file}`, resolve(cwd, file), { recursive: true });
+  }
+  symlinkSync(resolve("ui/node_modules"), resolve(cwd, "node_modules"), "dir");
+  const build = { ...base, NEXT_PUBLIC_CHARTER: "bank" };
+  execFileSync(process.execPath, [next, "build"], { cwd, env: build, stdio: "inherit" });
+  // An explicit port makes Next fail on a busy port. Wait for this child's
+  // readiness before sending credentials, never probe an existing listener.
+  const runtime = { ...build };
+  for (const key of ["CORE_API_URL", "CORE_API_KEY", "CONSOLE_SIGN_IN", "CONSOLE_SESSION_SECRET", "CONSOLE_STAFF"]) {
+    runtime[key] = ui[key];
+  }
+  server = spawn(process.execPath, [next, "start", "-H", "127.0.0.1", "-p", String(port)], {
+    cwd, env: runtime, stdio: ["ignore", "pipe", "inherit"],
+  });
+  const output = createInterface({ input: server.stdout });
+  let ready = false;
+  for await (const line of output) {
+    console.log(line);
+    if (line.includes("Ready in")) { ready = true; break; }
+  }
+  assert(ready && server.exitCode === null, "isolated staff console failed to start");
+  server.stdout.resume();
+  const test = spawn("deno", ["test", "--no-check", "--allow-net", "--allow-env", "--allow-read", "--allow-run=node",
+    "core/verifier/scenarios/bright_wire_staff.ts"], {
+    stdio: "inherit",
+    env: {
+      ...base, PW: pw, CONSOLE_URL: `http://127.0.0.1:${port}`, CONTRACT_API_URL: api, NO_COLOR: "1",
+      DEMO_API_KEY: env.DEMO_API_KEY, SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
+      PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH, DENO_DIR: env.DENO_DIR,
+    },
+  });
+  const [code] = await once(test, "exit");
+  process.exitCode = code ?? 1;
+} finally {
+  if (server && server.exitCode === null && server.signalCode === null) {
+    const stopped = once(server, "exit");
+    server.kill();
+    await stopped;
+  }
+  rmSync(cwd, { force: true, recursive: true });
+}

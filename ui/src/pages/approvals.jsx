@@ -111,7 +111,7 @@ function SubjectCell({ subjectRef }) {
 }
 
 
-/** Wires held over the daily limit, waiting for TFE then the bank. */
+/** Wires awaiting limit review by TFE and the bank. */
 function HeldWires() {
   const { can } = useSession();
   const [rows, setRows] = useState(null);
@@ -168,14 +168,13 @@ function HeldWires() {
       <div className="flex items-center justify-between mb-1">
         <h2 id="held-wires" className="text-lg font-semibold flex items-center">
           <PauseCircle size={18} className="mr-2 text-amber-600" />
-          Wires held over the daily limit
+          Wire limit exceptions
         </h2>
         <span className="text-sm text-slate-500">{rows ? `${partial ? 'At least ' : ''}${rows.length} waiting` : '…'}</span>
       </div>
       <p className="text-sm text-slate-500 mb-4">
-        A TFE analyst recommends release or decline, then the bank decides. An approved wire goes back through the
-        payment checks, which can still stop it, and then to the client&rsquo;s second approver; one the console shows
-        as approved but never sent stays listed here.
+        A TFE analyst recommends release or decline, then the bank decides. An approved exception still requires
+        payment checks and any required client approvals. Wires that remain in preparation after approval stay listed here.
       </p>
       {partial && <div className="mb-3 bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800" role="alert">{partial}</div>}
       {error ? (
@@ -506,7 +505,7 @@ export default function Approvals() {
               {data.pending.length > 0 && (
                 <div className="bg-slate-50 px-4 py-2 border-t border-slate-200 text-xs text-slate-500">
                   These payments wait for their second approver, who records the approval through the core
-                  API, not on this page. Wires held over the daily limit are decided in the section above.
+                  API, not on this page. Staff review wire limit exceptions in the section above.
                 </div>
               )}
             </div>

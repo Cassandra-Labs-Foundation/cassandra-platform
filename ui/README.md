@@ -328,3 +328,9 @@ The bank cannot approve through the console while this hold is set or unknown.
 A cleared hold alone cannot establish verified identity. The core retains
 the independent decision gate. See the [scenario log](../core/verifier/scenarios/discussion-log.md)
 for test evidence and remaining verification.
+
+The [wire queue](src/pages/approvals.jsx) and [exception record](src/components/wires/WireParts.jsx)
+use the original hold reason and threshold. The [wire detail](src/pages/wires/[id].jsx)
+shows the approved per-wire limit on ordinary requests when available.
+The [provisional staff supplement](../walks/bright-wire-staff/walk.md)
+tests these displays and the separate bank decision through signed-in seats.

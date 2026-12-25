@@ -1,4 +1,4 @@
-// The TFE analyst's recommendation on a wire held over the daily limit
+// The TFE analyst's recommendation on a wire held for a limit exception
 // (core: POST /payments/wire/{id}/limit-exception, pynthia_ops only).
 import { coreStaffWrite } from '../../../lib/coreWrite';
 import { staffAction, str } from '../../../lib/staffAction';

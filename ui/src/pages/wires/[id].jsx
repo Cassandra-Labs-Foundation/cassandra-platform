@@ -1,5 +1,5 @@
 // One wire: who sent it, to whom, how much, where it stands, the second
-// approver, and, when it was held over the daily limit, the limit exception
+// approver, and, when it was held for review, the limit exception
 // with the staff decisions on it.
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
@@ -74,13 +74,16 @@ export default function WireDetail({ demoEnabled }) {
               />
               <Field label="From account" value={wire.account_id ? <Link href={`/accounts/${wire.account_id}`} className="font-mono text-accent">{wire.account_id}</Link> : null} />
               <Field label="Prepared" value={formatWhen(wire.created_at)} />
+              {!wire.limit_exception && wire.per_wire_limit_cents != null && (
+                <Field label="Per-wire limit" value={formatCents(wire.per_wire_limit_cents)} />
+              )}
               <Field label="Second approver" value={dualControlText(wire)} />
               <Field label="Fed reference (IMAD)" value={wire.imad} empty={['completed', 'returned', 'return_requested'].includes(wire.status) ? 'Not recorded' : ['rejected', 'canceled'].includes(wire.status) ? 'None: the wire was not sent' : 'Not sent yet'} />
             </dl>
           </Panel>
           <WireReconciliation wire={wire} showSample={demoEnabled && wire.id === id && wire.status === 'completed'} />
           {wire.limit_exception && (
-            <Panel title={wire.status === 'in_review' ? 'Held over the daily limit' : 'Daily-limit exception (record)'} meta={heldReason(wire)}>
+            <Panel title={wire.status === 'in_review' ? 'Wire held for review' : 'Limit exception record'} meta={heldReason(wire)}>
               <div className="space-y-4 px-5 py-4">
                 <LimitException wire={wire} />
                 <WireActions wire={wire} onDone={load} />

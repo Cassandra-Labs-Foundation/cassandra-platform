@@ -1,5 +1,5 @@
 // Wires on staff screens: status in words, the limit-exception record, and the
-// two staff decisions on a wire held over the daily limit.
+// two staff decisions on a wire held for a limit exception.
 //
 // The order is the core's (PAY-3): a TFE analyst recommends release or
 // decline with a reason, then someone at the bank decides. The core enforces
@@ -25,7 +25,7 @@ export const WIRE_STATUS = {
 
 /** What the second-approver rule (EPS-06) says about this wire, in words. */
 export function dualControlText(w) {
-  if (w.status === 'in_review') return 'Held before the second approver: over the daily sending limit';
+  if (w.status === 'in_review') return 'Waiting for limit review before the second approver';
   // Approved over the limit but never handed to the ledger: the client's
   // approval opens only after that, so it is not waiting on the client.
   if (w.status === 'pending_approval' && w.limit_exception?.outcome === 'approve') {
@@ -68,13 +68,20 @@ function Who({ tokenId }) {
     : <span className="font-mono text-xs" title="Not on this console's staff roster">{tokenId}</span>;
 }
 
-/** Why the wire was held, in one line. */
+// Use the original hold even after the decision. An amount alone cannot
+// distinguish a per-wire breach from a cumulative one.
+function limitLabel(exception) {
+  switch (exception?.hold_reason) {
+    case 'per_wire_limit': return 'Per-wire limit';
+    case 'daily_outbound_limit': return 'Daily sending limit';
+    default: return 'Sending limit';
+  }
+}
+
 export function heldReason(w) {
   const ex = w.limit_exception;
-  const limit = ex?.limit_cents;
-  return limit
-    ? `Over the ${formatCents(limit)} daily sending limit, counting the day's earlier wires`
-    : "Over the daily sending limit, counting the day's earlier wires";
+  const amount = ex?.limit_cents == null ? '' : ` of ${formatCents(ex.limit_cents)}`;
+  return `${limitLabel(ex)}${amount} exceeded`;
 }
 
 /** The limit-exception record: the limit, the recommendation, the decision. */
@@ -86,7 +93,7 @@ export function LimitException({ wire }) {
       <div className="font-semibold text-ink">Limit exception</div>
       <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
         <div><dt className="text-xs text-ink-muted">Wire</dt><dd>{formatCents(ex.amount_cents ?? wire.amount_cents)}</dd></div>
-        <div><dt className="text-xs text-ink-muted">Daily sending limit</dt><dd>{formatCents(ex.limit_cents)}</dd></div>
+        <div><dt className="text-xs text-ink-muted">{limitLabel(ex)}</dt><dd>{formatCents(ex.limit_cents)}</dd></div>
         <div className="sm:col-span-2">
           <dt className="text-xs text-ink-muted">TFE recommendation</dt>
           <dd>

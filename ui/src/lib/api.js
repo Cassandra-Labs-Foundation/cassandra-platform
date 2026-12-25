@@ -1173,7 +1173,7 @@ export async function fetchEntityNames(ids) {
 /**
  * Wires, newest first, from GET /wire-transfers. `accountId` narrows to wires
  * sent from one account; `status: "in_review"` is the staff queue of wires
- * held over the daily limit. Each wire carries its account and, when it was
+ * held for a limit exception. Each wire carries its account and, when it was
  * held, its limit exception (who recommended, who decided, the limit, the
  * reasons). Reads every page, so a list never stops quietly at the first 200.
  */

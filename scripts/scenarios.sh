@@ -7,6 +7,7 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   scripts/scenarios.sh --bright-wire-staff  isolated signed-in demo wire review only
 #   scripts/scenarios.sh --bright-limits  independent demo wire limits only
 #   scripts/scenarios.sh --bright-pending-sharing  independent pending instruction walk only
 #   scripts/scenarios.sh --bright-inbound  independent demo inbound funding walk only
@@ -24,6 +25,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --bright-wire-staff) FOCUSED=bright_wire_staff; shift ;;
     --bright-limits) FOCUSED=bright_limits; shift ;;
     --bright-pending-sharing) FOCUSED=bright_pending_sharing; shift ;;
     --bright-inbound) FOCUSED=bright_inbound; shift ;;
@@ -37,6 +39,9 @@ while [ $# -gt 0 ]; do
 done
 
 set -a; source "${ENV_FILE:-.env.local}"; set +a
+if [[ "$FOCUSED" == bright_wire_staff ]]; then
+  exec node scripts/bright-wire-staff.mjs
+fi
 args=(--no-check --allow-net --allow-env --allow-read --allow-write=.cache/scenario-coverage)
 # The temporary users sign in with the project's public key. If the demo
 # operator already has the CLI configured, select only that key in memory.

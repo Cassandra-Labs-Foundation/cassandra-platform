@@ -578,4 +578,23 @@ signed-in screens are a separate check. Independent API review is pending.
 
 The independent [callback supplement](../../../walks/bright-callback/walk.md) by callback_walk and its [limits](../../../walks/bright-callback/notes.md) and [script](bright_callback.test.ts) are provisional. A missing verified contact must prevent release. Demo run pending.
 
-The [provisional wire staff walk](../../../walks/bright-wire-staff/walk.md), [assumptions](../../../walks/bright-wire-staff/notes.md) and its [setup](bright_wire_staff.ts) and [UI checks](bright_wire_staff.cjs) await a signed-in run with the deployed demo API.
+The [provisional wire staff walk](../../../walks/bright-wire-staff/walk.md), [assumptions](../../../walks/bright-wire-staff/notes.md) and its [setup](bright_wire_staff.ts) and [UI checks](bright_wire_staff.cjs) reproduced the wrong daily label on a per-wire hold. Use `scripts/scenarios.sh --bright-wire-staff` for the isolated replay against the deployed demo API.
+
+[The launcher](../../../scripts/bright-wire-staff.mjs) requires Node with
+`util.parseEnv`, installed UI dependencies, Playwright and its Chromium,
+a demo-only `ui/.env.local` with sign-in required, and the labeled analyst
+and bank logins in `ui/.env.e2e`. Set `PW` if Playwright is installed outside
+`ui/node_modules`. Use the usual demo `ENV_FILE`. The launcher builds a
+private copy, picks a loopback port from the checkout path (override with
+`CONSOLE_PORT`), refuses a busy port and removes its build after the walk.
+It sets its own `CONSOLE_URL`. This supplement adds no scenario credit.
+
+Independent G1 review passed at 4cae5c2. The daily cap equals the per-wire limit on first bank approval pending bank confirmation. A wire held for limit review cannot be released by the decision alone. Staff review and genuine Bright authorization are separate.
+
+On 2026-12-25 UTC the [provisional staff check](../../../walks/bright-wire-staff/walk.md)
+passed on a signed-in local production build with the deployed demo API.
+The two seats reopened the $120,000 per-wire exception and the daily and
+per-wire declines. The exception still needed a second approver. No payment
+was sent. The [run record](discussion-log.md) covers the test-only business,
+unchanged $500,000 and regression results. The actual Bright workflow,
+identity evidence, callback and hosted console remain unverified.
