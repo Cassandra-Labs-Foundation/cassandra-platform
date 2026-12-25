@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 828,
+    "total": 829,
     "inputs": {
-      "core_api_resources": 98,
-      "endpoints": 430,
+      "core_api_resources": 102,
+      "endpoints": 431,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -105,6 +105,22 @@
         "method": "GET",
         "path": "/accounts/{id}/numbers",
         "operation": "get_account_numbers"
+      }
+    },
+    {
+      "target_id": "contract:GET:/accounts/{id}/payment-access",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /accounts/{id}/payment-access",
+      "payload": {
+        "method": "GET",
+        "path": "/accounts/{id}/payment-access",
+        "operation": "get_payment_access"
       }
     },
     {
@@ -489,38 +505,6 @@
         "method": "GET",
         "path": "/entities/{id}/account-agreement",
         "operation": "get_opening_agreement"
-      }
-    },
-    {
-      "target_id": "contract:GET:/entities/{id}/cash-permissions",
-      "kind": "contract",
-      "pillars": [
-        "functional",
-        "security"
-      ],
-      "tier": "light_api",
-      "status": "ready",
-      "source": "core-api.yaml endpoints GET /entities/{id}/cash-permissions",
-      "payload": {
-        "method": "GET",
-        "path": "/entities/{id}/cash-permissions",
-        "operation": "list_cash_permissions"
-      }
-    },
-    {
-      "target_id": "contract:GET:/entities/{id}/cash-view",
-      "kind": "contract",
-      "pillars": [
-        "functional",
-        "security"
-      ],
-      "tier": "light_api",
-      "status": "ready",
-      "source": "core-api.yaml endpoints GET /entities/{id}/cash-view",
-      "payload": {
-        "method": "GET",
-        "path": "/entities/{id}/cash-view",
-        "operation": "get_cash_view"
       }
     },
     {
@@ -953,6 +937,22 @@
         "method": "POST",
         "path": "/accounts/{id}/numbers",
         "operation": "post_account_number"
+      }
+    },
+    {
+      "target_id": "contract:POST:/accounts/{id}/payment-mandates",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /accounts/{id}/payment-mandates",
+      "payload": {
+        "method": "POST",
+        "path": "/accounts/{id}/payment-mandates",
+        "operation": "record_payment_mandate"
       }
     },
     {
@@ -4812,6 +4812,38 @@
       }
     },
     {
+      "target_id": "contract:POST:/payment-access/{id}/approve",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payment-access/{id}/approve",
+      "payload": {
+        "method": "POST",
+        "path": "/payment-access/{id}/approve",
+        "operation": "approve_payment_access"
+      }
+    },
+    {
+      "target_id": "contract:POST:/payment-mandates/{id}/claims",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payment-mandates/{id}/claims",
+      "payload": {
+        "method": "POST",
+        "path": "/payment-mandates/{id}/claims",
+        "operation": "claim_payment_access"
+      }
+    },
+    {
       "target_id": "contract:POST:/payments/ach",
       "kind": "contract",
       "pillars": [
@@ -5273,22 +5305,6 @@
         "method": "POST",
         "path": "/privacy/connections",
         "operation": "post_privacy_connection"
-      }
-    },
-    {
-      "target_id": "contract:POST:/privacy/connections/{id}/revoke",
-      "kind": "contract",
-      "pillars": [
-        "functional",
-        "security"
-      ],
-      "tier": "light_api",
-      "status": "ready",
-      "source": "core-api.yaml endpoints POST /privacy/connections/{id}/revoke",
-      "payload": {
-        "method": "POST",
-        "path": "/privacy/connections/{id}/revoke",
-        "operation": "revoke_cash_view"
       }
     },
     {
@@ -16154,7 +16170,8 @@
             "within": "Immediate",
             "subject": "connection",
             "inducer": {
-              "via": "emitted_trigger"
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/privacy.ts"
             }
           }
         ]

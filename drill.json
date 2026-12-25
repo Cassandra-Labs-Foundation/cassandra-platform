@@ -607,10 +607,10 @@
         "electronic-payment-systems:EPS-06"
       ],
       "kind": "positive",
-      "what": "the same wire confirms once a DIFFERENT actor approves it",
+      "what": "dual control stops refusing the same wire once a DIFFERENT actor approves it",
       "status": "drill_passed",
-      "expected": "completed",
-      "actual": "completed"
+      "expected": "approved_not_refused",
+      "actual": "approved_not_refused"
     },
     {
       "id": "RAIL-07",

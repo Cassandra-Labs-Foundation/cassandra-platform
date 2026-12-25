@@ -10,6 +10,8 @@ import { staffFromRequest } from "../../../lib/staff";
 import { seatCan } from "../../../lib/seats";
 import { CoreApiError, coreGet } from "../../../lib/coreApi";
 
+const CLIENT_READS = { sweep: "sweep.run", "sweep-access": "sweep.approve", "payment-access": "payment.approve" };
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -36,11 +38,12 @@ export default async function handler(req, res) {
     const inbox = path === "support/inbox";
     const examRecords = examWires || path === "bsa/alerts" || path === "support/contacts" || path === "referrals";
     const exam = filing || examRecords;
-    // A client's sweep, and the bank-held resolution and claims behind it.
-    const sweep = path.match(/^accounts\/[^/]+\/(sweep|sweep-access)$/)?.[1];
+    // A client's sweep, and the bank-held resolutions and claims behind its
+    // sweep and payment access.
+    const client = path.match(/^accounts\/[^/]+\/(sweep|sweep-access|payment-access)$/)?.[1];
     // Names, owners and provider references behind one application.
     const identity = /^account-openings\/[^/]+\/identity-review$/.test(path);
-    const staffOnly = inbox || exam || sweep || identity || path === "inbound-wires" || path === "account-openings" ||
+    const staffOnly = inbox || exam || client || identity || path === "inbound-wires" || path === "account-openings" ||
       /^entities\/[^/]+\/(account-agreement|cash-permissions)$/.test(path) || /^documents(?:\/|$)/.test(path);
     const wires = /^wire-transfers(?:\/|$)/.test(path);
     if (staffOnly || wires) {
@@ -53,8 +56,8 @@ export default async function handler(req, res) {
         if (inbox && !seatCan(person.seat, "support.refer")) {
           return res.status(403).json({ detail: "Your seat cannot view the support inbox." });
         }
-        if (sweep && !seatCan(person.seat, sweep === "sweep" ? "sweep.run" : "sweep.approve")) {
-          return res.status(403).json({ detail: "Your seat cannot view a client's sweep." });
+        if (client && !seatCan(person.seat, CLIENT_READS[client])) {
+          return res.status(403).json({ detail: "Your seat cannot view a client's sweep or signing access." });
         }
         if (identity && !seatCan(person.seat, "opening.review")) {
           return res.status(403).json({ detail: "Your seat cannot view identity evidence." });
@@ -82,6 +85,13 @@ export default async function handler(req, res) {
         if (row.limit_exception?.document_id) row.limit_exception = null;
       }
       return res.status(200).json(body);
+    }
+    // The core tells only staff whether a freeze stops an account, so a
+    // signed-in person reads accounts with their own credential.
+    if (/^accounts(?:\/[^/]+)?$/.test(path)) {
+      res.setHeader("Cache-Control", "private, no-store");
+      const person = await staffFromRequest(req);
+      return res.status(200).json(await coreGet(path, search, person?.core_token || undefined));
     }
     return res.status(200).json(await coreGet(path, search));
   } catch (e) {

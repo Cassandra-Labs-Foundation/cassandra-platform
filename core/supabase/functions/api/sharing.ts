@@ -12,7 +12,7 @@ const cashScope = "GET /entities/{id}/cash-view";
 function applicant(ctx: PartnerContext, filing = false) {
   return Deno.env.get("SUPABASE_URL") === "https://jynsipdvrgqdkeqrlzcv.supabase.co" &&
     ctx.evidenceProvenance === "demo" && ctx.partnerId && ctx.client?.role === "administrator" &&
-    ctx.client.scope !== "sweep" && (!filing || ctx.client.status === "pending") ? ctx.client : null;
+    !ctx.client.scope && (!filing || ctx.client.status === "pending") ? ctx.client : null;
 }
 
 async function receipt(db: SupabaseClient, requestId: string, ctx: PartnerContext, id: string, status: number, replay = false) {

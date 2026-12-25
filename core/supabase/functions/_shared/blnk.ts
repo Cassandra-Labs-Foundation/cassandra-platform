@@ -239,6 +239,107 @@ export async function getTransactionByReference(
   return hits.find((t) => t.reference === reference) ?? null;
 }
 
+/**
+ * The transaction Blnk holds under one of our references. Asks the ledger
+ * itself first, because the search index can lag a new posting by seconds.
+ * A 404 can also mean an older Blnk without that route, so fall back.
+ */
+export async function lookupReference(cfg: BlnkConfig, reference: string): Promise<BlnkTransaction | null> {
+  let id: string | undefined;
+  try {
+    id = (await request<BlnkTransaction>(cfg, "GET", `/transactions/reference/${encodeURIComponent(reference)}`))
+      ?.transaction_id;
+  } catch (e) {
+    if (!(e instanceof BlnkError) || e.status >= 500) throw e;
+  }
+  id ??= (await getTransactionByReference(cfg, reference))?.transaction_id;
+  if (!id) return null;
+  const actual = await getTransaction(cfg, id);
+  return actual.reference === reference ? actual : null;
+}
+
+/**
+ * Post once under a fixed reference. A repeat, or an attempt whose answer was
+ * lost, returns the original. Throws while Blnk cannot say which it was.
+ */
+export async function recordOnce(cfg: BlnkConfig, p: RecordTransactionParams): Promise<BlnkTransaction> {
+  let id: string;
+  try {
+    id = (await recordTransaction(cfg, p)).transaction.transaction_id;
+  } catch (e) {
+    const known = await lookupReference(cfg, blnkReference(p.coreResource, p.leg)).catch(() => null);
+    if (!known) throw e;
+    return known;
+  }
+  return await getTransaction(cfg, id);
+}
+
+/** Blnk records nothing when it refuses a posting for lack of funds. */
+export function insufficientFunds(e: unknown): boolean {
+  return e instanceof BlnkError && e.status === 400 && /insufficient/i.test(errorText(e.body));
+}
+
+/** How a hold ended: its APPLIED or VOID child, or null while it is open. */
+export async function holdOutcome(cfg: BlnkConfig, holdId: string, reference: string): Promise<BlnkTransaction | null> {
+  for (const action of ["commit", "void"]) {
+    const child = await lookupReference(cfg, `${reference}:${action}`);
+    if (child?.parent_transaction === holdId) return child;
+  }
+  const [child] = (await searchTransactions(cfg, {
+    q: "*", queryBy: "reference", filterBy: `parent_transaction:=${holdId}`, perPage: 5,
+  })).filter((t) => t.status === "APPLIED" || t.status === "VOID");
+  return child ? await getTransaction(cfg, child.transaction_id) : null;
+}
+
+/**
+ * Commit or void a hold and return the child that proves it. `amountCents`
+ * commits only part of it; void the rest with voidRemainder. The child gets a
+ * reference fixed by the hold's, so a repeat returns the same child. Blnk may
+ * queue the action and answer with the parent, so wait for the child itself. If
+ * the hold already ended the other way, that child is returned: callers must
+ * check `status`.
+ */
+export async function settleHold(
+  cfg: BlnkConfig, hold: { id: string; reference: string }, action: "commit" | "void", amountCents?: number,
+): Promise<BlnkTransaction> {
+  if (amountCents !== undefined) validateAmountCents(amountCents);
+  let failure: unknown = new Error(`hold ${hold.id} has no ${action} yet`);
+  try {
+    const answer = await inflightPut(cfg, hold.id, {
+      status: action, skip_queue: true, reference: `${hold.reference}:${action}`,
+      ...(amountCents === undefined ? {} : { precise_amount: amountCents }),
+    });
+    if (answer.parent_transaction === hold.id && (answer.status === "APPLIED" || answer.status === "VOID")) {
+      return await getTransaction(cfg, answer.transaction_id);
+    }
+  } catch (e) {
+    failure = e;
+  }
+  for (const wait of [0, 500, 1000, 2000, 3000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    const child = await holdOutcome(cfg, hold.id, hold.reference);
+    if (child) return child;
+  }
+  throw failure;
+}
+
+/** Give back what a partial commit left on hold. A repeat finds the first void. */
+export async function voidRemainder(cfg: BlnkConfig, hold: { id: string; reference: string }): Promise<void> {
+  const reference = `${hold.reference}:void`;
+  let failure: unknown;
+  for (const wait of [0, 250, 500, 1000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      await inflightPut(cfg, hold.id, { status: "void", skip_queue: true, reference });
+      return;
+    } catch (e) {
+      failure = e;
+      if (await lookupReference(cfg, reference).catch(() => null)) return;
+    }
+  }
+  throw failure;
+}
+
 export function recordTransaction(
   cfg: BlnkConfig,
   p: RecordTransactionParams,

@@ -1,7 +1,8 @@
-// Sweep access on a business record, for the bank reviewer: the board
-// resolution the bank holds, each signer it names, and the bank's decision on
-// each signer's claim (core: GET /accounts/{id}/sweep-access and
-// POST /sweep-access/{id}/approve, cu_admin only).
+// Sweep access and payment access on a business record, for the bank reviewer:
+// the board resolution the bank holds, each signer it names, and the bank's
+// decision on each signer's claim (core: GET /accounts/{id}/sweep-access or
+// payment-access, and POST /sweep-access/{id}/approve or /payment-access/{id}/approve,
+// cu_admin only). The two are separate records and neither grants the other.
 //
 // The page asks for this file only when the signed-in seat may approve, and
 // both server routes check the seat again. A business with no resolution on
@@ -9,13 +10,33 @@
 import React, { useId, useState } from 'react';
 import Link from 'next/link';
 import { Field, Panel, Pill, buttonClass } from '../ui/Console';
-import { approveSweepAccess, fetchSweepAccess } from '../../lib/api';
+import { approvePaymentAccess, approveSweepAccess, fetchAccess } from '../../lib/api';
 import { useSession } from '../../lib/context/SessionContext';
 
 const ROLE = { administrator: 'Administrator', approver: 'Approver' };
 const STATUS = { pending: { tone: 'warn', label: 'Pending' }, active: { tone: 'good', label: 'Active' } };
 const NOTICE_TONE = { good: 'text-emerald-700', warn: 'text-amber-800', bad: 'text-rose-700' };
 const REASON_LIMIT = 1024;
+// What each payment scope allows (core: POST /client-sessions).
+const SCOPE = {
+  wire_prepare: 'Prepare, withdraw and, once approved, send wires',
+  wire_approve: 'Approve or decline wires',
+};
+
+const KINDS = {
+  sweep: {
+    title: 'Sweep access',
+    approve: approveSweepAccess,
+    meta: 'Approval lets a signer use the sweep on this account only. It grants no payment or other account rights.',
+    unread: 'Any sweep on this business is not shown either. ',
+  },
+  payment: {
+    title: 'Payment access',
+    approve: approvePaymentAccess,
+    meta: 'Approval lets a signer do one part of a wire from this account. It grants no sweep or other account rights. After the first approval, only this business’s own people can prepare and approve its wires.',
+    unread: '',
+  },
+};
 
 export function When({ value }) {
   return (
@@ -84,7 +105,7 @@ function Notice({ notice }) {
   );
 }
 
-function ApprovalForm({ describedBy, saving, disabled, onApprove }) {
+function ApprovalForm({ noun, describedBy, saving, disabled, onApprove }) {
   const id = useId();
   const [reason, setReason] = useState('');
   return (
@@ -111,14 +132,14 @@ function ApprovalForm({ describedBy, saving, disabled, onApprove }) {
         Compare the claim with the resolution first. Your name, the time and this reason are kept, and the decision cannot be edited.
       </p>
       <button type="submit" disabled={disabled || !reason.trim()} aria-describedby={describedBy} className={buttonClass.primary}>
-        {saving ? 'Saving…' : 'Approve sweep access'}
+        {saving ? 'Saving…' : `Approve ${noun}`}
       </button>
     </form>
   );
 }
 
 /** One signer the resolution names, with their claim and the bank's decision. */
-function Signer({ signer, suspended, notice, saving, disabled, onApprove }) {
+function Signer({ kind, signer, suspended, notice, saving, disabled, onApprove }) {
   const { whoIs } = useSession();
   const headingId = useId();
   const { claim } = signer;
@@ -136,6 +157,9 @@ function Signer({ signer, suspended, notice, saving, disabled, onApprove }) {
       </header>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
         <Field label="Role in the resolution" value={ROLE[signer.role] ?? signer.role} />
+        {kind === 'payment' && claim && (
+          <Field label="Scope" value={claim.scope && (SCOPE[claim.scope] ?? claim.scope)} hint={claim.scope && <span className="font-mono">{claim.scope}</span>} empty="Not reported" />
+        )}
         {claim && <Field label="Claim ID" value={<span className="break-all font-mono text-xs">{claim.id}</span>} />}
         {claim?.status === 'active' && (
           <>
@@ -150,7 +174,7 @@ function Signer({ signer, suspended, notice, saving, disabled, onApprove }) {
       {!claim && <p className="text-ink-muted">This signer has not claimed the role yet, so there is nothing to approve.</p>}
       <Notice notice={notice} />
       {claim?.status === 'pending' && !suspended && !notice?.locked && (
-        <ApprovalForm describedBy={headingId} saving={saving} disabled={disabled} onApprove={onApprove} />
+        <ApprovalForm noun={KINDS[kind].title.toLowerCase()} describedBy={headingId} saving={saving} disabled={disabled} onApprove={onApprove} />
       )}
     </article>
   );
@@ -159,37 +183,43 @@ function Signer({ signer, suspended, notice, saving, disabled, onApprove }) {
 /**
  * `access` is null when no account of this business has a resolution on file,
  * { file } when one does, { error } when the read failed. `onChange` receives
- * the file as read again after a decision. `suspended` is true when the account's
- * status is not open. `held` is true when the core has just refused a sweep
- * because of a hold, which may or may not suspend access as well.
+ * the file as read again after a decision. `account` gives the status and
+ * whether a freeze is in place (`held`, undefined when the core does not say).
+ * `refused` is true when the core has just refused a sweep because of a hold,
+ * which may or may not suspend access as well.
  */
-export function SweepAccessPanel({ access, suspended, held, onChange }) {
+export function AccessPanel({ kind, access, account, refused, onChange }) {
   const { user, whoIs } = useSession();
   const [savingId, setSavingId] = useState(null);
   const [notices, setNotices] = useState({});
   if (!access) return null;
+  const { title, approve: send, meta, unread } = KINDS[kind];
+  const noun = title.toLowerCase();
+  const frame = { id: `${kind}-access`, title, 'aria-label': title, className: 'scroll-mt-4' };
   const { file, error } = access;
   if (!file) {
     return (
-      <Panel id="sweep-access" title="Sweep access" aria-label="Sweep access" className="scroll-mt-4">
+      <Panel {...frame}>
         <p role="alert" className="px-5 py-4 text-sm text-rose-700">
-          Could not read the sweep access file: {error.replace(/[.\s]*$/, '')}. Any sweep on this business is not shown either. Reload to try again; this does not mean none is on file.
+          Could not read the {noun} file: {error.replace(/[.\s]*$/, '')}. {unread}Reload to try again; this does not mean none is on file.
         </p>
       </Panel>
     );
   }
+  const frozen = account?.held === true;
+  const suspended = frozen || Boolean(account && account.status !== 'open');
 
   async function approve(claimId, reason) {
     setSavingId(claimId);
     setNotices((n) => ({ ...n, [claimId]: null }));
     let err = null;
     try {
-      await approveSweepAccess(claimId, reason);
+      await send(claimId, reason);
     } catch (caught) {
       err = caught;
     }
     // Read again either way, so the screen shows what the core recorded.
-    const fresh = await fetchSweepAccess(file.entity_id, file.account_id).catch(() => null);
+    const fresh = await fetchAccess(kind, file.entity_id, file.account_id).catch(() => null);
     const claim = fresh?.signers.find((s) => s.claim?.id === claimId)?.claim ?? null;
     const isMine = Boolean(claim?.approved_by) && whoIs(claim.approved_by)?.name === user.name;
     if (fresh) onChange(fresh);
@@ -198,14 +228,7 @@ export function SweepAccessPanel({ access, suspended, held, onChange }) {
   }
 
   return (
-    <Panel
-      id="sweep-access"
-      title="Sweep access"
-      aria-label="Sweep access"
-      className="scroll-mt-4"
-      bodyClassName="divide-y divide-line text-sm"
-      meta="Approval lets a signer use the sweep on this account only. It grants no payment or other account rights."
-    >
+    <Panel {...frame} bodyClassName="divide-y divide-line text-sm" meta={meta}>
       <div className="space-y-2 px-5 py-4 [overflow-wrap:anywhere]">
         <h3 className="font-semibold">Board resolution on file</h3>
         <p className="text-xs text-ink-muted">
@@ -215,21 +238,24 @@ export function SweepAccessPanel({ access, suspended, held, onChange }) {
         <p className="whitespace-pre-wrap leading-relaxed">{file.mandate.content_text}</p>
         {suspended ? (
           <p className="font-medium text-amber-800">
-            Sweep access is suspended because this account is not open. The bank&rsquo;s saved decisions stay on file, and no claim can be approved until the account is open again.
+            {title} is suspended because this account is {frozen ? 'frozen' : 'not open'}. The bank&rsquo;s saved decisions stay on file, and no claim can be approved until {frozen ? 'the freeze is released' : 'the account is open again'}.
           </p>
-        ) : held ? (
+        ) : refused ? (
           <p className="font-medium text-amber-800">
-            The core has just refused a sweep because of a hold. An account freeze or restriction also suspends sweep access, whatever each signer&rsquo;s status says below. The core does not say which hold it is.
+            The core has just refused a sweep because of a hold. An account freeze or restriction also suspends {noun}, whatever each signer&rsquo;s status says below. The core does not say which hold it is.
           </p>
         ) : (
           <p className="text-xs text-ink-muted">
-            A fraud or legal hold also suspends access. The core does not report those holds to this page.
+            {account?.held === false
+              ? 'No freeze is on this account. A lock, restriction or identity hold also suspends access, and the core does not report those to this page.'
+              : 'A fraud or legal hold also suspends access. The core does not report those holds to this page.'}
           </p>
         )}
       </div>
       {file.signers.map((signer) => (
         <Signer
           key={signer.person_entity_id}
+          kind={kind}
           signer={signer}
           suspended={suspended}
           notice={signer.claim ? notices[signer.claim.id] : null}

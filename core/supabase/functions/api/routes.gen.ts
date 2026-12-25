@@ -299,6 +299,12 @@ import {
   postVulnRemediate,
   postVulnTriage,
 } from "./ops_security.ts";
+import {
+  approvePaymentAccess,
+  claimPaymentAccess,
+  getPaymentAccess,
+  recordPaymentMandate,
+} from "./payment_access.ts";
 import { getReport5300 } from "./platform.ts";
 import {
   postAttestation,
@@ -508,6 +514,22 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postAccountNumber(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/accounts\/([^\/]+)\/payment-access\/?$/,
+    endpoint: "GET /accounts/{id}/payment-access", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getPaymentAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/accounts\/([^\/]+)\/payment-mandates\/?$/,
+    endpoint: "POST /accounts/{id}/payment-mandates", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await recordPaymentMandate(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "GET", pattern: /^\/accounts\/([^\/]+)\/sweep\/?$/,
@@ -2467,6 +2489,22 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await postServiceRequest(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/payment-access\/([^\/]+)\/approve\/?$/,
+    endpoint: "POST /payment-access/{id}/approve", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await approvePaymentAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/payment-mandates\/([^\/]+)\/claims\/?$/,
+    endpoint: "POST /payment-mandates/{id}/claims", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await claimPaymentAccess(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/payments\/wire\/([^\/]+)\/callback\/?$/,

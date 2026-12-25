@@ -8,7 +8,7 @@
 // Due diligence sits on the Overview: ownership traced through every layer, the
 // risk rating with its reasons, and EDD files. The bank BSA officer can sign
 // off an EDD review or file an exam request. Filing produces no export.
-// The bank reviewer can approve a signer's claim to sweep access, and run and
+// The bank reviewer can approve a signer's claim to sweep or payment access, and run and
 // check the end-of-day sweep.
 //
 // A recorded trustee or control person identifies a party for due diligence.
@@ -28,7 +28,7 @@ import { ExamRequestPanel } from '../../components/ExamRequests';
 import { EddPanel, OwnershipChainPanel, RiskPanel } from '../../components/members/DiligenceParts';
 import { CashPermissionsPanel } from '../../components/members/CashPermissions';
 import { SweepPanel } from '../../components/members/Sweep';
-import { SweepAccessPanel } from '../../components/members/SweepAccess';
+import { AccessPanel } from '../../components/members/SweepAccess';
 import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
 import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase } from '../../lib/attention';
@@ -245,6 +245,7 @@ export default function CustomerRecord() {
   const { user, can } = useSession();
   const staff = Boolean(user.seat);
   const sweep = can('sweep.approve');
+  const payments = can('payment.approve');
   const { t: terms, productLabel } = useCharter();
   const router = useRouter();
   const { id } = router.query;
@@ -283,11 +284,11 @@ export default function CustomerRecord() {
     if (!id) return;
     let cancelled = false;
     setOwnerNames({});
-    fetchMemberProfile(id, { staff, sweep })
+    fetchMemberProfile(id, { staff, sweep, payments })
       .then((result) => { if (!cancelled) setLoaded({ forId: id, profile: result, error: '' }); })
       .catch((err) => { if (!cancelled) setLoaded({ forId: id, profile: null, error: err.message }); });
     return () => { cancelled = true; };
-  }, [id, staff, sweep]);
+  }, [id, staff, sweep, payments]);
 
   // Next changes the address before it re-renders this page with the new id,
   // so hide the record the moment a move to another record starts and show it
@@ -358,10 +359,10 @@ export default function CustomerRecord() {
     for (const x of transfers) c[x.status] = (c[x.status] ?? 0) + 1;
     return c;
   }, [transfers]);
-  // The core's account read gives only the lifecycle status, so a fraud or legal
-  // hold is known here only once the core has refused a sweep because of it.
-  const sweepAccount = profile?.accounts.find((a) => a.id === profile.sweepAccess?.file?.account_id);
-  const sweepSuspended = Boolean(sweepAccount && sweepAccount.status !== 'open');
+  // The core reports a freeze on the account, but not a lock or restriction.
+  // Those are known here only once it has refused a sweep because of one.
+  const accountOf = (access) => profile?.accounts.find((a) => a.id === access?.file?.account_id);
+  const sweepAccount = accountOf(profile?.sweepAccess);
   const sweptCents = profile?.sweep?.record?.sweep_balance_cents ?? 0;
 
   // After a sweep the account's own balance has changed too, so the figures on
@@ -384,9 +385,10 @@ export default function CustomerRecord() {
 
   const attention = useMemo(() => {
     if (!entity) return [];
-    const claims = profile?.sweepAccess?.file?.signers.filter((s) => s.claim?.status === 'pending').length ?? 0;
     const roleSigners = profile?.roles?.some((r) => r.status === 'active' && ['administrator', 'approver'].includes(r.role));
     const sweepSigners = Boolean(profile?.sweepAccess?.file);
+    const paymentSigners = Boolean(profile?.paymentAccess?.file);
+    const show = (anchor) => () => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const items = attentionFor({
       entity,
       kyc: profile?.kyc,
@@ -396,21 +398,29 @@ export default function CustomerRecord() {
         roleSigners && 'the recorded roles',
         profile?.documents?.some((d) => d.type === 'board_resolution' && d.signers.length) && 'the application documents',
         sweepSigners && 'the sweep access resolution',
+        paymentSigners && 'the payment access resolution',
       ].filter(Boolean),
     }).map((it) => {
-      if (it.id === 'authority' && sweepSigners && !roleSigners) return { ...it, linkLabel: 'See sweep signers', onSelect: () => document.getElementById('sweep-access')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
-      if (it.id === 'authority') return { ...it, linkLabel: 'See recorded roles', onSelect: () => document.getElementById('who-can-act')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
+      if (it.id === 'authority' && paymentSigners && !roleSigners) return { ...it, linkLabel: 'See payment signers', onSelect: show('payment-access') };
+      if (it.id === 'authority' && sweepSigners && !roleSigners) return { ...it, linkLabel: 'See sweep signers', onSelect: show('sweep-access') };
+      if (it.id === 'authority') return { ...it, linkLabel: 'See recorded roles', onSelect: show('who-can-act') };
       if (it.id === 'coverage') return { ...it, linkLabel: 'Open coverage review', href: `/coverage?review=${encodeURIComponent(entity.id)}` };
       return it;
     });
-    if (claims) {
-      items.unshift({
-        id: 'sweep',
-        title: 'Sweep access claims',
-        body: `${claims} ${claims === 1 ? 'signer is' : 'signers are'} waiting for the bank's review.`,
-        linkLabel: 'Review claims',
-        onSelect: () => document.getElementById('sweep-access')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-      });
+    for (const [anchor, title, access] of [
+      ['payment-access', 'Payment access claims', profile?.paymentAccess],
+      ['sweep-access', 'Sweep access claims', profile?.sweepAccess],
+    ]) {
+      const claims = access?.file?.signers.filter((s) => s.claim?.status === 'pending').length ?? 0;
+      if (claims) {
+        items.unshift({
+          id: anchor,
+          title,
+          body: `${claims} ${claims === 1 ? 'signer is' : 'signers are'} waiting for the bank's review.`,
+          linkLabel: 'Review claims',
+          onSelect: show(anchor),
+        });
+      }
     }
     const run = profile?.sweep?.record?.run;
     if (run?.status === 'posting') {
@@ -419,8 +429,19 @@ export default function CustomerRecord() {
         title: 'Sweep not finished',
         body: `The sweep for ${run.as_of} has not finished posting.`,
         linkLabel: 'Open the sweep',
-        onSelect: () => document.getElementById('sweep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        onSelect: show('sweep'),
       });
+    }
+    for (const a of profile?.accounts ?? []) {
+      if (a.held === true) {
+        items.unshift({
+          id: `held-${a.id}`,
+          title: 'Account suspended',
+          body: `A freeze stops money leaving account ${shortAcct(a.id)}.`,
+          linkLabel: 'Open the account',
+          href: `/accounts/${a.id}`,
+        });
+      }
     }
     return items;
   }, [entity, profile, coverage, terms]);
@@ -495,18 +516,21 @@ export default function CustomerRecord() {
                 <SweepPanel
                   key={`sweep-run-${entity.id}`}
                   sweep={profile.sweep}
-                  accountStatus={sweepAccount?.status}
+                  accountStatus={sweepAccount?.held ? 'suspended' : sweepAccount?.status}
                   onChange={onSweepChange}
                 />
-                <SweepAccessPanel
-                  key={`sweep-${entity.id}`}
-                  access={profile.sweepAccess}
-                  suspended={sweepSuspended}
-                  held={Boolean(profile.sweepHeld)}
-                  onChange={(file) => setLoaded((prev) => (prev.forId === loaded.forId && prev.profile
-                    ? { ...prev, profile: { ...prev.profile, sweepAccess: { file } } }
-                    : prev))}
-                />
+                {[['sweep', 'sweepAccess'], ['payment', 'paymentAccess']].map(([kind, key]) => (
+                  <AccessPanel
+                    key={`${kind}-${entity.id}`}
+                    kind={kind}
+                    access={profile[key]}
+                    account={accountOf(profile[key])}
+                    refused={Boolean(profile.sweepHeld)}
+                    onChange={(file) => setLoaded((prev) => (prev.forId === loaded.forId && prev.profile
+                      ? { ...prev, profile: { ...prev.profile, [key]: { file } } }
+                      : prev))}
+                  />
+                ))}
                 <ExamRequestPanel key={entity.id} business={entity} />
                 {can('support.refer') && <SupportInbox key={`support-${entity.id}`} subject={entity.id} />}
               </>}
@@ -648,7 +672,7 @@ export default function CustomerRecord() {
                             <Link href={`/accounts/${a.id}`} title={a.id} className="font-mono text-accent hover:text-accent-deep">{shortAcct(a.id)}</Link>
                           </td>
                           <td className="px-4 py-3" title={a.type ?? undefined}>{productLabel(a.type)}</td>
-                          <td className="px-4 py-3"><Pill tone={a.status === 'open' ? 'good' : a.status === 'closed' ? 'muted' : 'warn'}>{statusLabel(a.status)}</Pill></td>
+                          <td className="px-4 py-3"><Pill tone={a.status === 'open' ? 'good' : a.status === 'closed' ? 'muted' : 'warn'}>{statusLabel(a.status)}</Pill>{a.held === true && <> <Pill tone="bad">Suspended</Pill></>}</td>
                           <td className="px-5 py-3 text-right tabular-nums">{a.balance}</td>
                         </tr>
                       ))}

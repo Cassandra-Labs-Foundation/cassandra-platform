@@ -78,6 +78,8 @@ export interface GateOptions {
   /** Server-side reservation snapshot. The default policy has no business cap. */
   wireLimit?: number;
   businessPrior?: number;
+  /** Cents that whole placements can add for a funded wire; see wire_funding.ts */
+  placedFunds?: number;
 }
 
 /**
@@ -575,50 +577,60 @@ export async function runGate(
   // insufficient_funds with CG-NSF-01 evidence (caught by the partner-flow
   // suite: two $900 wires against $1,000).
   const available = typeof blnkBal.balance === "number"
-    ? blnkBal.balance - (blnkBal.inflight_debit_balance ?? 0)
+    ? blnkBal.balance - (blnkBal.inflight_debit_balance ?? 0) + (opts.placedFunds ?? 0)
     : 0;
 
   if (G.when.enough_money({ available, amount: amountCents })) {
-    const crId = `cr_${crypto.randomUUID()}`;
-    const { error: crErr } = await db.schema("core").from("control_result").insert({
-      id: crId,
-      // evidence written under the shared bootstrap credential is
-      // `demo`: real evaluation of manufactured traffic (seed.sh)
-      provenance: provenanceFor("core", ctx),
-      control_id: "CG-NSF-01",
-      rule_set: GATE_RULE_SET,
-      decision: "reject",
-      event: transferId,
-      subject_ref: sourceAccountId,
-    });
-    if (crErr) throw new Error(`control_result insert (CG-NSF-01): ${crErr.message}`);
-    controlResults.push({ control_id: "CG-NSF-01", decision: "reject" });
-
-    const { error: rejErr } = await db.schema("core").from(resource.table)
-      .update({ status: resource.rejectedStatus })
-      .eq("id", transferId);
-    if (rejErr) throw new Error(`${resource.table} reject update (NSF): ${rejErr.message}`);
-
-    const detail =
-      `Insufficient funds: available $${dollarsFromCents(available)}, ` +
-      `requested $${dollarsFromCents(amountCents)}`;
-
-    return {
-      blocked: true,
-      status: 422,
-      body: {
-        status: 422,
-        type: "insufficient_funds",
-        title: "Insufficient Funds",
-        detail,
-        doc_url: "https://api.cassandra.bank/docs/errors/insufficient-funds",
-        resource_id: transferId,
-        resource_type: resource.type,
-      },
-    };
+    return await refuseForFunds(db, resource, sourceAccountId, amountCents, available, ctx);
   }
 
   return { blocked: false, controlResults };
+}
+
+/**
+ * CG-NSF-01: record that the money is not there and reject the movement. Also
+ * used when a wire passes the gate and the ledger then refuses its hold.
+ */
+export async function refuseForFunds(
+  db: SupabaseClient, resource: GateResource, sourceAccountId: string, amountCents: number, available: number, ctx?: PartnerContext,
+): Promise<GateBlocked> {
+  const transferId = resource.id;
+  const crId = `cr_${crypto.randomUUID()}`;
+  const { error: crErr } = await db.schema("core").from("control_result").insert({
+    id: crId,
+    // evidence written under the shared bootstrap credential is
+    // `demo`: real evaluation of manufactured traffic (seed.sh)
+    provenance: provenanceFor("core", ctx),
+    control_id: "CG-NSF-01",
+    rule_set: GATE_RULE_SET,
+    decision: "reject",
+    event: transferId,
+    subject_ref: sourceAccountId,
+  });
+  if (crErr) throw new Error(`control_result insert (CG-NSF-01): ${crErr.message}`);
+
+  const { error: rejErr } = await db.schema("core").from(resource.table)
+    .update({ status: resource.rejectedStatus })
+    .eq("id", transferId);
+  if (rejErr) throw new Error(`${resource.table} reject update (NSF): ${rejErr.message}`);
+
+  const detail =
+    `Insufficient funds: available $${dollarsFromCents(available)}, ` +
+    `requested $${dollarsFromCents(amountCents)}`;
+
+  return {
+    blocked: true,
+    status: 422,
+    body: {
+      status: 422,
+      type: "insufficient_funds",
+      title: "Insufficient Funds",
+      detail,
+      doc_url: "https://api.cassandra.bank/docs/errors/insufficient-funds",
+      resource_id: transferId,
+      resource_type: resource.type,
+    },
+  };
 }
 
 /**

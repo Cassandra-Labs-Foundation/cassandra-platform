@@ -73,7 +73,10 @@ export type ClientSession = {
   expires_at: string;
 } & (
   | { status: "pending" | "active"; scope?: never; account_id?: never }
-  | { status: "active"; scope: "sweep"; account_id: string; role: "administrator" | "approver" }
+  | {
+    status: "active"; scope: "sweep" | "wire_prepare" | "wire_approve"; account_id: string;
+    role: "administrator" | "approver";
+  }
 );
 
 export interface PartnerContext {
@@ -167,9 +170,16 @@ const CLIENT_PAYMENTS = [
   "POST /payments/wire/{id}/cancel", "GET /wire-transfers/{id}",
 ];
 
+// What a bank-approved payment grant may reach, by scope. The administrator
+// cannot decide and the approver cannot prepare, cancel or release.
+const GRANT_PAYMENTS: Record<string, string[]> = {
+  wire_prepare: CLIENT_PAYMENTS.filter((e) => !e.endsWith("/approve")),
+  wire_approve: ["POST /payments/wire/{id}/approve", "GET /wire-transfers/{id}"],
+};
+
 function clientPayment(session: ClientSession, scope: EndpointScope | null): boolean {
-  return session.status === "active" && session.role !== "viewer" && !!scope &&
-    CLIENT_PAYMENTS.includes(scope.endpoint) &&
+  const allowed = session.scope ? GRANT_PAYMENTS[session.scope] : CLIENT_PAYMENTS;
+  return session.status === "active" && session.role !== "viewer" && !!scope && !!allowed?.includes(scope.endpoint) &&
     scope.tier === (scope.endpoint.startsWith("GET ") ? "read" : "write");
 }
 
@@ -256,7 +266,8 @@ export async function authenticate(
   // no implicit inheritance of the issuing partner's endpoint or duty roles.
   if (token.startsWith("cass_cs_")) {
     const sweep = token.startsWith("cass_cs_sw_");
-    const lookup = sweep ? "current_sweep_session" : "current_client_session";
+    const payment = token.startsWith("cass_cs_pay_");
+    const lookup = sweep ? "current_sweep_session" : payment ? "current_payment_session" : "current_client_session";
     const { data: session, error } = await db.schema("core").rpc(lookup, {
       p_hash: await sha256Hex(token), p_instance: instanceId,
     }).maybeSingle();
@@ -264,8 +275,9 @@ export async function authenticate(
     if (!session) return { ok: false, response: unauthorized(requestId) };
     const self = scope?.endpoint === "GET /client-sessions/current" && scope.tier === "read" ||
       scope?.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write";
-    const application = !sweep && (
-      clientPayment(session as ClientSession, scope) || clientSharing(session as ClientSession, scope) ||
+    const payments = !sweep && clientPayment(session as ClientSession, scope);
+    const application = !sweep && !payment && (
+      clientSharing(session as ClientSession, scope) ||
       scope?.endpoint === "GET /entities/{id}/account-agreement" && scope.tier === "read" ||
       scope?.endpoint === "POST /entities/{id}/account-agreement" && scope.tier === "write" ||
       scope?.endpoint === "POST /privacy/sharing-proposals" && scope.tier === "write" ||
@@ -279,8 +291,8 @@ export async function authenticate(
       scope?.endpoint === "POST /sweep/enrollments" && scope.tier === "write" ||
       scope?.endpoint === "POST /sweep/enrollments/{id}/exclusions" && scope.tier === "write"
     );
-    if (!scope?.actors?.includes("partner") || !(self || application || placements)) {
-      return { ok: false, response: forbidden(requestId, sweep ? "Sweep session only." : "Application session only.") };
+    if (!scope?.actors?.includes("partner") || !(self || payments || application || placements)) {
+      return { ok: false, response: forbidden(requestId, sweep ? "Sweep session only." : payment ? "Payment session only." : "Application session only.") };
     }
     const { partner_id, provenance, ...client } = session as ClientSession & {
       partner_id: string; provenance: PartnerContext["evidenceProvenance"];

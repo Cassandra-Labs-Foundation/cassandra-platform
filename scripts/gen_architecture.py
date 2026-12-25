@@ -49,7 +49,7 @@ DOMAINS = [
     ("members", "Members & deposit products", "Who the members are, what they hold, and the protections owed to them",
      ["entities", "entity_roles", "beneficial_owners", "documents", "kyc", "openings", "opening_reviews", "verification_provider", "agreements", "accounts", "numbers", "deposits_member", "cda", "member_protection", "complaints", "support", "privacy", "sharing", "cash_view"]),
     ("payments", "Payments", "Money movement, shared outbound checks and inbound funding rules",
-     ["transfers", "ach", "wires", "wire_callback", "wire_release", "inbound", "sweep_placements", "cards", "cash", "eps", "eps_controls", "ecommerce"]),
+     ["transfers", "ach", "wires", "wire_callback", "wire_release", "wire_funding", "inbound", "sweep_placements", "cards", "cash", "eps", "eps_controls", "ecommerce"]),
     ("bsa", "BSA / AML", "Sanctions screening, monitoring alerts, investigations, SAR decisions and the wider BSA program",
      ["bsa", "bsa_program", "sdn"]),
     ("treasury", "Treasury & capital", "Liquidity, capital adequacy, investments and the institution's own cash",
@@ -59,7 +59,7 @@ DOMAINS = [
     ("governance", "Governance & records", "Board and audit oversight, people, records and the control record itself",
      ["governance", "audit", "hr", "records_admin", "exam_requests", "retention", "controls", "dashboard"]),
     ("platform", "Platform & request path", "Routing, authentication, ownership, the event outbox and shared helpers",
-     ["index", "auth", "client_sessions", "sweep_access", "ownership", "lib", "events", "primitives", "platform", "sandbox", "simulate", "test_helpers"]),
+     ["index", "auth", "client_sessions", "sweep_access", "payment_access", "ownership", "lib", "events", "primitives", "platform", "sandbox", "simulate", "test_helpers"]),
     ("lending", "Lending (deliberately unrouted)", "Credit origination kept out of the router: Pynthia is a narrow bank",
      ["lending", "lending_underwriting", "collections"]),
 ]

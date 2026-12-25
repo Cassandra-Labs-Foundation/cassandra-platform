@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:a0944022ff99759ea47bff967602197d81f7997f2ca2d229963c541bdef010f0",
+ "rule_set": "sha256:3be941905889932add13876a3563e54dd0b52b9a333ac28a8cc0d4d1e2edea66",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
@@ -52,7 +52,7 @@
     "available": {
      "type": "int",
      "unit": "cents",
-     "meaning": "ledger balance minus funds already held"
+     "meaning": "ledger balance minus funds already held, plus whole placements a personally prepared wire may use"
     },
     "has_dest": {
      "type": "bool",
@@ -450,6 +450,120 @@
      "statement": "No operating debit starts when it would leave less than the signed target.",
      "given": "accepted and not debited",
      "then": "operating_after >= target",
+     "expect": "holds"
+    }
+   ]
+  },
+  "wire_funding": {
+   "title": "Demo wire paid from program bank placements",
+   "handler": "wire_funding.fundingDecision",
+   "description": "Checked while money is set aside for a wire and again before it is released. The core picks whole placements, newest first. The caller supplies no source. The ledger holds are what stop two requests using one dollar.",
+   "limits": {},
+   "inputs": {
+    "eligible": {
+     "type": "bool",
+     "meaning": "The account has a signed sweep and no freeze, lock, owner hold or safe mode"
+    },
+    "releasing": {
+     "type": "bool",
+     "meaning": "The money is about to move, not only be set aside"
+    },
+    "approved": {
+     "type": "bool",
+     "meaning": "A second person approved and a new payee is confirmed"
+    },
+    "all_held": {
+     "type": "bool",
+     "meaning": "The ledger holds the money from every source"
+    },
+    "amount": {
+     "type": "int",
+     "assume": "amount > 0",
+     "meaning": "Wire amount in cents"
+    },
+    "operating_part": {
+     "type": "int",
+     "assume": "operating_part >= 0",
+     "meaning": "Cents taken from operating"
+    },
+    "placed_part": {
+     "type": "int",
+     "assume": "placed_part >= 0",
+     "meaning": "Cents taken from whole placements"
+    },
+    "operating_left": {
+     "type": "int",
+     "meaning": "Available operating balance with this wire's part already held in cents"
+    },
+    "target": {
+     "type": "int",
+     "assume": "target >= 0",
+     "meaning": "Signed operating target in cents"
+    },
+    "unreserved": {
+     "type": "int",
+     "assume": "unreserved >= 0",
+     "meaning": "Placement money no wire holds in cents"
+    }
+   },
+   "rules": [
+    {
+     "id": "unavailable",
+     "name": "Stop while the account cannot move money",
+     "when": "not eligible",
+     "effect": "refuse",
+     "records": [
+      "REC-2"
+     ]
+    },
+    {
+     "id": "not_ready",
+     "name": "Move nothing before the second approval and every hold",
+     "when": "releasing and (not approved or not all_held)",
+     "effect": "refuse",
+     "records": [
+      "PAY-2"
+     ]
+    },
+    {
+     "id": "short_of_money",
+     "name": "Never send a wire its sources do not cover",
+     "when": "operating_part + placed_part < amount",
+     "effect": "refuse",
+     "records": [
+      "CG-NSF-01"
+     ]
+    },
+    {
+     "id": "below_target",
+     "name": "Use placements before going below the signed target",
+     "when": "not releasing and operating_part > 0 and unreserved > 0 and operating_left < target",
+     "effect": "refuse",
+     "records": [
+      "REC-2"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "release_after_approval",
+     "statement": "No reserved money moves before a second person approves and the ledger holds every source.",
+     "given": "accepted and releasing",
+     "then": "eligible and approved and all_held",
+     "expect": "holds"
+    },
+    {
+     "id": "wire_covered",
+     "statement": "The reserved sources always cover the whole wire.",
+     "given": "accepted",
+     "then": "operating_part + placed_part >= amount",
+     "expect": "holds"
+    },
+    {
+     "id": "target_before_placements",
+     "statement": "A reservation takes operating below the target only when no placement is left to use.",
+     "given": "accepted and not releasing and operating_part > 0 and unreserved > 0",
+     "then": "operating_left >= target",
      "expect": "holds"
     }
    ]

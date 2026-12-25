@@ -107,7 +107,9 @@ restarts the gate. The [beneficiary check](../../core/supabase/functions/api/wir
 prevents release of a profiled or personally prepared wire to a new or changed
 payee until operations attach [a filed call](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql)
 to a contact verified before the wire. The record is the operator's attestation
-with its evidence, not proof of the call. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
+with its evidence, not proof of the call. Every wire is
+[claimed for release or closing](../../core/supabase/migrations/20261226029000_wire_release_every_wire.sql)
+in the database before the ledger call. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
 follow their own funding rules. Both directions use [SDN name matching](../../core/supabase/functions/api/sdn.ts)
 for these checks. Exact name and alias comparisons cannot establish sanctions clearance.
 
@@ -177,3 +179,8 @@ At 81d0892 the [dispatcher](../../core/supabase/functions/api/auth.ts)
 also lets these credentials read, sign and exclude a bank for the
 [demo sweep](../../core/supabase/functions/api/sweep_placements.ts) on their own account.
 The [source trace](discussion-log.md) covers the BSA boundary.
+
+The [payments walk](../../walks/summit-payments/walk.md) adds separate
+[payment sessions](../../core/supabase/migrations/20261226031000_payment_access.sql) and
+[wires paid from placements](../../core/supabase/functions/api/wire_funding.ts).
+These sessions reach five wire operations and no sweep or BSA operation.

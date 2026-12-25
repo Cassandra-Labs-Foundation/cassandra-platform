@@ -58,6 +58,7 @@ const PARTNER_SURFACE = new Set([
   // Personal exchange requires partner + MFA. Read/revoke require the resulting personal token.
   // The owning partner submits a pending claim with the bank-bound owner’s MFA proof.
   "POST /sweep-mandates/{id}/claims",
+  "POST /payment-mandates/{id}/claims",
   // Sweep sessions only. A partner credential gets 404 and staff cannot sign or exclude.
   "GET /accounts/{id}/sweep", "POST /sweep/enrollments", "POST /sweep/enrollments/{id}/exclusions",
   "POST /client-sessions", "GET /client-sessions/current", "POST /client-sessions/current/revoke",

@@ -8,7 +8,7 @@
 // Until the record can be read, it offers nothing but another read.
 import React, { useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Panel, Pill, buttonClass } from '../ui/Console';
+import { Fact, Panel, Pill, buttonClass } from '../ui/Console';
 import { fetchSweep, formatCents, runSweep } from '../../lib/api';
 import { When } from './SweepAccess';
 
@@ -97,20 +97,18 @@ function runNotice({ err, result, date, record }) {
   };
 }
 
-/** A labelled value whose accessible name is its label. */
-function Fact({ label, hint, strong = false, children }) {
-  const id = useId();
-  return (
-    <div className="min-w-0">
-      <dt id={id} className="text-xs font-medium text-ink-muted">{label}</dt>
-      <dd aria-labelledby={id} className={`mt-0.5 break-words tabular-nums ${strong ? 'text-xl font-semibold' : 'text-sm'}`}>{children}</dd>
-      {hint && <dd className="mt-0.5 text-xs text-ink-muted">{hint}</dd>}
-    </div>
-  );
-}
-
 const Id = ({ children }) => <span className="break-all font-mono text-xs">{children}</span>;
 const Day = ({ value }) => <><time dateTime={value}>{value}</time> (UTC)</>;
+
+/** What the core said, or that it did not say. Never a zero for an unknown. */
+export const reported = (cents) => (cents === undefined ? 'Not reported' : formatCents(cents));
+
+/** Where the money held for wires sits, when there is any. */
+export function reservedSplit(sweep) {
+  if (!sweep.reserved_cents || sweep.placements.some((p) => p.reserved_cents === undefined)) return null;
+  const placed = sweep.placements.reduce((sum, p) => sum + p.reserved_cents, 0);
+  return `${formatCents(placed)} at program banks, ${formatCents(sweep.reserved_cents - placed)} in the operating account`;
+}
 
 function Balances({ sweep }) {
   const transit = sweep.in_transit_cents;
@@ -121,6 +119,8 @@ function Balances({ sweep }) {
         <Fact label="Total" strong hint="Operating plus sweep">{formatCents(sweep.total_balance_cents)}</Fact>
         <Fact label="Operating balance" strong>{formatCents(sweep.operating_balance_cents)}</Fact>
         <Fact label="Sweep balance" strong>{formatCents(sweep.sweep_balance_cents)}</Fact>
+        <Fact label="Reserved for wires" strong hint={reservedSplit(sweep)}>{reported(sweep.reserved_cents)}</Fact>
+        <Fact label="Available" strong hint="What a new wire could use now">{reported(sweep.available_cents)}</Fact>
         {transit !== 0 && (
           <Fact label="In transit" strong hint="Left the operating account, not yet recorded at a program bank. Counted in the sweep balance.">
             {formatCents(transit)}
@@ -186,6 +186,7 @@ function Placements({ sweep }) {
   const headingId = useId();
   const { placements, in_transit_cents: transit, sweep_balance_cents: swept } = sweep;
   const placed = placements.reduce((sum, p) => sum + p.amount_cents, 0);
+  const anyReserved = placements.some((p) => p.reserved_cents > 0);
   const matches = placed + transit === swept && swept + sweep.operating_balance_cents === sweep.total_balance_cents;
   return (
     <div className="py-4">
@@ -197,6 +198,7 @@ function Placements({ sweep }) {
               <tr className="border-b border-line">
                 <th scope="col" className="px-5 py-2.5 font-medium">Example program bank</th>
                 <th scope="col" className="px-5 py-2.5 text-right font-medium">Amount</th>
+                {anyReserved && <th scope="col" className="px-5 py-2.5 font-medium">Held for a wire</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line border-b border-line">
@@ -204,6 +206,20 @@ function Placements({ sweep }) {
                 <tr key={p.program_bank}>
                   <th scope="row" className="px-5 py-2.5 text-left font-normal">{p.name}</th>
                   <td className="px-5 py-2.5 text-right tabular-nums">{formatCents(p.amount_cents)}</td>
+                  {anyReserved && (
+                    <td className="px-5 py-2.5">
+                      {p.reserved_cents > 0 ? (
+                        <>
+                          <span className="font-medium tabular-nums">{formatCents(p.reserved_cents)} reserved</span>{' '}
+                          {p.wires.map((id) => (
+                            <Link key={id} href={`/wires/${id}`} title={id} className="whitespace-nowrap text-accent hover:text-accent-deep">
+                              Wire <span className="font-mono text-xs">{id.slice(0, 8)}</span>{' '}
+                            </Link>
+                          ))}
+                        </>
+                      ) : <span className="text-ink-soft">None</span>}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
