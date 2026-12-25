@@ -2096,6 +2096,8 @@ export async function postWireLimitExceptionDecision(
   try {
     earlier = await limitDecision(db, wireId);
     const withdrawn = earlier.declined && earlier.all.length > 1;
+    // Once the bank decided to cancel it, only that can be finished.
+    if (wire.closer && !earlier.declined) return wireClosing(requestId, wireId);
     if (parsed.value === "decline" && (earlier.approved || withdrawn)) {
       const closed = await closeUnsubmitted(db, cfg, wire, "rejected", undefined, requestId, ctx,
         () => record("withdrawn")); // Its reason stays in the decision, which only staff see.
@@ -2103,7 +2105,6 @@ export async function postWireLimitExceptionDecision(
       return jsonResponse({ ...await closed.json(), limit_exception: decision }, 200, requestId);
     }
     if (earlier.declined && parsed.value === "approve") return alreadyDeclined();
-    if (wire.closer) return wireClosing(requestId, wireId);
     // The first decision is written before anything else. A further approval is
     // written once this request holds the wire, below.
     const same = earlier.all.find((e) => e.payload.decided_by === ctx.tokenId && e.payload.reason === parsed.reason &&
