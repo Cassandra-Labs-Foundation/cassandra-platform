@@ -260,3 +260,6 @@ export async function review(staff?: Staff) {
   }
   console.log("Both pending cases reconciled with source histories. No export or release.");
 }
+
+// Share the record-level checks with the original scenario, never the demo fixtures.
+export { ask, type Contact, pages, refer, type Referral };

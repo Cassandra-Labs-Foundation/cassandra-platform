@@ -5,24 +5,36 @@
 // scenario. Controls: TST-6, ONB-9, AI-5. Window: the last 90 days.
 //
 // Intake has its own receipt. Keep all original positions, including the
-// separate bank reads. The export and G16 placeholders still require proof.
+// separate bank reads. These case-bound reads do not constitute a full export.
 // Never call the legacy completion-only endpoint to simulate a file.
 //
 // Open question kept from the page: the flagged transaction is nine months old
 // but the window is 90 days. The fixture's alert is today's, so the question is
 // recorded as a decision, not measured.
 import {
-  type Any, api, assert, assertEq, Blocked, business, cast, core, dollars, eventCodes, prepareWire, rowById, scenario,
+  type Any, api, assert, assertEq, Blocked, business, cast, core, dollars, eventCodes, prepareWire, rowById, scenario, type Scenario,
   settledBalance, show, uid,
 } from "./support.ts";
 import {
   audit, demoOnly, type Filing, officerId, pending, reopen, requestPath,
 } from "../../../walks/harbor-request/evidence.ts";
+import { handoffs, history, movement, questions, singleRecord } from "../../../walks/harbor-acceptance/history.ts";
 
 const PAYEE = { name: "Northwind Data LLC", country: "US", routing_number: "021000021", account_number: "5512340000" };
 
 scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day record, logged and released by TFE", async (s) => {
   demoOnly();
+  const previous = Deno.env.get("CONTRACT_SINGLE_SEND");
+  Deno.env.set("CONTRACT_SINGLE_SEND", "1");
+  try {
+    await examineHarbor(s);
+  } finally {
+    if (previous === undefined) Deno.env.delete("CONTRACT_SINGLE_SEND");
+    else Deno.env.set("CONTRACT_SINGLE_SEND", previous);
+  }
+});
+
+async function examineHarbor(s: Scenario) {
   const c = await cast();
   const run = uid();
   const name = `Harbor Analytics Inc. ${run}`;
@@ -30,7 +42,64 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
   const reason = "Business verification complete, operating account approved";
   let harbor = "", account = "", wire = "", alert = "", verification = "";
   let receipt: Any, filing: Filing;
+  let contacts: Awaited<ReturnType<typeof questions>> = [];
+  let referrals: Awaited<ReturnType<typeof handoffs>> = [];
+  let sourceError: unknown;
+  let win: string[] = [];
+  let order: Awaited<ReturnType<typeof movement>> | undefined;
   const bank = { key: c.bankBsa };
+
+  async function readWin() {
+    const query = new URLSearchParams({ subject_ref: harbor, request_ref: receipt.id });
+    const r = await api("GET", "/ai/conversations?" + query, undefined, bank);
+    assertEq(r.status, 200, `AI conversations (${show(r)})`);
+    assert(Array.isArray(r.body.data) && r.body.data.length &&
+      r.body.data.every((row: Any) => row.id && row.subject_ref === harbor &&
+        Date.parse(row.created_at) >= Date.parse(receipt.window_start) &&
+        Date.parse(row.created_at) <= Date.parse(receipt.window_end)), "Harbor conversation evidence");
+    win = r.body.data.map((row: Any) => row.id);
+  }
+
+  // Reject a narrower filing, empty section or unrelated case before any
+  // release attempt, and repeat these checks on the bank's retrieved copy.
+  function requireFullRecord(record: Any) {
+    assertEq(record.id, receipt.id, "same request");
+    assertEq(record.subject_ref, harbor, "same business");
+    assertEq(record.scope, "full", "full-file scope");
+    assertEq(record.requested_by, filing.officer, "original requesting officer");
+    assertEq(record.requested_for, purpose, "original purpose");
+    for (const field of ["requested_at", "window_start", "window_end"]) {
+      assertEq(Date.parse(record[field]), Date.parse(receipt[field]), "fixed " + field);
+    }
+    const file = record.export;
+    assert(verification && account && wire && alert && contacts.length === 3 && referrals.length === 2,
+      "complete Harbor sources required");
+    for (const section of ["client_file", "account_decisions", "payments", "alerts", "referrals", "support_contacts", "ai_conversations"]) {
+      assert(file[section] && typeof file[section] === "object" && Object.keys(file[section]).length,
+        "missing export section " + section);
+    }
+    assert(file.client_file.entity_id === harbor &&
+      file.client_file.verifications?.some((row: Any) => row.id === verification), "actual Harbor file and verification");
+    assert(file.account_decisions.some((row: Any) => row.account_id === account &&
+      row.approved_by === officerId(c.bank) && row.reason === reason), "original opening decision");
+    assert(file.payments.length === 1 && file.payments[0].id === wire && file.payments[0].account_id === account &&
+      file.payments[0].amount_cents === dollars(12_000), "requested payment");
+    assert(file.alerts.length === 1 && file.alerts[0].id === alert && file.alerts[0].wire_id === wire, "related alert");
+    assert(win.length && file.ai_conversations.length === win.length &&
+      win.every((id) => file.ai_conversations.some((row: Any) => row.id === id && row.subject_ref === harbor)),
+      "original Win history");
+    for (const [section, sources] of [["support_contacts", contacts], ["referrals", referrals]] as const) {
+      const rows = file[section];
+      assert(Array.isArray(rows) && rows.length === sources.length, "all requested " + section);
+      for (const source of sources) {
+        const row = rows.find((entry: Any) => entry.id === source.id);
+        for (const [key, value] of Object.entries(source)) {
+          if (key === "created_at") assertEq(Date.parse(row?.[key]), Date.parse(value), "original receipt time");
+          else assertEq(row?.[key], value, "original " + section + " " + key);
+        }
+      }
+    }
+  }
 
   // The pending receipt is never an export. Keep the two original log
   // checks separate and never emit a completion event to satisfy either.
@@ -41,9 +110,9 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
     assertEq(r.body.subject_ref, harbor, "same business");
     if (r.body.status === "pending") throw new Blocked("requires reviewed, released, retrievable export");
     assert(r.body.fulfilled_at && r.body.released_at && r.body.export, "no released artifact");
-    for (const section of ["client_file", "account_decisions", "payments", "alerts", "referrals", "support_contacts", "ai_conversations"]) {
-      assert(r.body.export[section] != null, "missing export section " + section);
-    }
+    assertEq(r.body.status, "released", "released to bank");
+    if (!win.length) await readWin();
+    requireFullRecord(r.body);
     return r.body;
   }
 
@@ -73,6 +142,7 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
         assertEq(decision.status, 200, `bank approval (${show(decision)})`);
         assertEq(decision.body.status, "open", "operating account available");
         assertEq(decision.body.id, application, "approved Harbor application");
+        assertEq((await rowById("account", application))?.entity_id, harbor, "opened account belongs to Harbor");
         account = application;
       });
       await x.check("a $12,000 wire is prepared and raises the large-movement alert", {}, async () => {
@@ -82,11 +152,21 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
         assertEq(w.status, 201, `wire (${show(w)})`);
         assert(typeof w.body.id === "string" && w.body.id, "prepared instruction ID");
         console.log({ run, harbor, account, wire });
-        const al = await core().from("bsa_alert").select("id").ilike("details", `%${wire}%`);
-        assert(!al.error && al.data?.length, "no alert for the wire");
-        alert = al.data![0].id;
+        order = await movement(account, wire);
+        alert = order.alert;
       });
     });
+
+    // Source activity must predate the filing. Surface failures against the
+    // corresponding original obligations, without inventing another check.
+    if (harbor) {
+      try {
+        contacts = await questions(c, harbor, run);
+        referrals = await handoffs(c, { name, subject: harbor }, run, contacts);
+      } catch (error) {
+        sourceError = error;
+      }
+    }
 
     await s.step("1", "the bank's BSA officer requests Harbor's full record for the last 90 days", ["TST-6"], async (x) => {
       await x.check("the request is recorded with who asked, for what and the window", { gap: "G14" }, async () => {
@@ -98,9 +178,10 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
         assertEq(r.status, 201, "BSA record request");
         filing = { subject: harbor, purpose, officer: officerId(c.bankBsa), started, ended: Date.now() };
         pending(r.body, filing);
+        if ("scope" in r.body) assertEq(r.body.scope, "full", "never narrow the original request");
+        await reopen(c.bankBsa, filing, r.body);
+        await reopen(c.compliance, filing, r.body);
         receipt = r.body;
-        await reopen(c.bankBsa, filing, receipt);
-        await reopen(c.compliance, filing, receipt);
       });
       await x.check("a record export can be logged with purpose and requester (today's nearest route)", { gap: "G14" }, async () => {
         x.require(receipt, "scoped exam request");
@@ -147,41 +228,49 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
         assertEq(r.body.id, wire, "specific instruction");
         assertEq(r.body.account_id, account, "Harbor checking");
         assertEq(r.body.amount_cents, dollars(12_000), "instruction amount");
+        assertEq(r.body.beneficiary?.name, PAYEE.name, "Northwind beneficiary");
       });
       await x.check("payments: every payment of this client listed", { gap: "G16" }, async () => {
         x.require(wire, "Harbor wire");
-        const r = await api("GET", `/wire-transfers?account_id=${account}`, undefined, { key: c.bankBsa });
-        assertEq(r.status, 200, `list (${show(r)})`);
-        const rows = (r.body.data ?? []) as { id: string; account_id?: string }[];
-        assert(rows.some((w) => w.id === wire), "the client's wire is not in the list");
-        assert(rows.every((w) => w.account_id === account), "the list is not filtered to this client");
+        x.require(receipt, "scoped exam request");
+        const accounts = await core().from("account").select("id").eq("entity_id", harbor).single();
+        assert(!accounts.error && accounts.data?.id === account, "all accounts covered by this single-account case");
+        const saved = await rowById("wire_transfer", wire);
+        await singleRecord(c.bankBsa, `/wire-transfers?account_id=${encodeURIComponent(account)}`, receipt, {
+          id: wire, account_id: account, amount_cents: dollars(12_000), status: "submitted", created_at: saved.created_at,
+        });
       });
       await x.check("alerts: the client's alerts read by the bank seat", { gap: "G16" }, async () => {
         x.require(alert, "Harbor alert");
-        const r = await api("GET", `/bsa/alerts?subject_ref=${account}`, undefined, { key: c.bankBsa });
-        assertEq(r.status, 200, `alerts (${show(r)})`);
-        assert(r.body.data?.some((row: Any) => row.id === alert), "alert raised on the Harbor payment");
+        x.require(receipt, "scoped exam request");
+        for (const date of [order!.ordered, order!.eventAt]) {
+          assert(Date.parse(date) >= Date.parse(receipt.window_start) && Date.parse(date) <= Date.parse(receipt.window_end),
+            "causing wire and alert event in the filed period");
+        }
+        await singleRecord(c.bankBsa, `/bsa/alerts?subject_ref=${encodeURIComponent(account)}`, receipt, {
+          id: alert, wire_id: wire, alert_type: "ctr_threshold", status: "open", created_at: order!.raised,
+        });
       });
       await x.check("referrals: the client's referrals read by the bank seat", { gap: "G16" }, async () => {
         x.require(harbor, "Harbor entity");
-        const r = await api("GET", `/referrals?subject_ref=${harbor}`, undefined, { key: c.bankBsa });
-        assertEq(r.status, 200, `referrals (${show(r)})`);
+        if (sourceError) throw sourceError;
+        x.require(receipt, "scoped exam request");
+        await history(c.bankBsa, harbor, receipt, "referral", referrals);
       });
       await x.check("support contacts: the client's support history read by the bank seat", { gap: "G16" }, async () => {
         x.require(harbor, "Harbor entity");
-        const r = await api("GET", `/support/contacts?subject_ref=${harbor}`, undefined, { key: c.bankBsa });
-        assertEq(r.status, 200, `support contacts (${show(r)})`);
+        if (!contacts.length && sourceError) throw sourceError;
+        x.require(receipt, "scoped exam request");
+        await history(c.bankBsa, harbor, receipt, "support_contact", contacts);
       });
       await x.check("Win logs: the client's AI conversations", { gap: "G14", controls: ["AI-5"] }, async () => {
         x.require(harbor, "Harbor entity");
-        const r = await api("GET", `/ai/conversations?subject_ref=${harbor}`, undefined, { key: c.bankBsa });
-        assertEq(r.status, 200, `AI conversations (${show(r)})`);
+        x.require(receipt, "scoped exam request");
+        await readWin();
       });
       await x.check("one bundled export with every section", { gap: "G14" }, async () => {
         x.require(receipt && account && wire && alert, "request and complete Harbor fixture");
-        const bundle = await releasedBundle();
-        assert(bundle.export.payments.some((p: Any) => p.id === wire), "requested payment");
-        assert(bundle.export.alerts.some((a: Any) => a.id === alert), "related alert");
+        await releasedBundle();
       });
     });
 
@@ -204,11 +293,15 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
     await s.step("4", "TFE's compliance analyst checks completeness and releases it, without removing anything", ["TST-6"], async (x) => {
       await x.check("a release step with a completeness check", { gap: "G14" }, async () => {
         x.require(receipt && account && wire && alert, "request and complete Harbor fixture");
+        x.require(win.length && contacts.length === 3 && referrals.length === 2, "complete Win and support sources");
         const review = await api("GET", requestPath(harbor, receipt.id), undefined, { key: c.compliance });
         assertEq(review.status, 200, "TFE reopens the request");
         x.require(review.body.completeness_checked && review.body.export, "TFE's reviewed complete artifact");
+        requireFullRecord(review.body);
         const r = await api("POST", `/exam-requests/${receipt.id}/release`, { completeness_checked: true }, { key: c.compliance });
         assertEq(r.status, 200, `release (${show(r)})`);
+        const copy = await releasedBundle();
+        assertEq(JSON.stringify(copy.export), JSON.stringify(review.body.export), "original reviewed export");
       });
     });
 
@@ -221,7 +314,8 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
       });
     });
   } finally {
-    for (const [k, v] of Object.entries({ run, name, harbor, account, wire, alert, receipt })) s.fact(k, v);
+    const facts = { run, name, harbor, account, wire, alert, order, receipt, contacts, referrals };
+    for (const [k, v] of Object.entries(facts)) s.fact(k, v);
     if (wire) {
       const row = await rowById("wire_transfer", wire);
       assertEq(row?.originator?.account_id, account, "cleanup limited to this run's checking account");
@@ -241,4 +335,4 @@ scenario("s4", "scenario 4: the bank seat gets Harbor Analytics' complete 90-day
       await settledBalance(c.client, account, dollars(80_000), "original balance");
     }
   }
-});
+}

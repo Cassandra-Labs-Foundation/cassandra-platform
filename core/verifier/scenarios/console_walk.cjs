@@ -733,13 +733,23 @@ async function s3() {
 async function s4() {
   const f = facts.s4 || {};
   const S = "s4";
-  const inspectQueue = require("../../../walks/harbor-request/queue.cjs");
+  const exam = require("../../../walks/harbor-acceptance/staff.cjs");
   const pass = (label) => coreChecks.s4?.some((check) => check.label === label && check.result === "pass" && !check.stand_in);
   const member = async (seat) => {
     await as(seat);
     const text = await open(`/members/${f.harbor}`);
-    must(f.name && text.includes(f.name), "not this run's Harbor file");
+    must(f.run && f.name === `Harbor Analytics Inc. ${f.run}` && text.includes(f.name), "not this run's Harbor file");
+    must(new URL(page.url()).pathname === `/members/${f.harbor}`, "wrong Harbor entity");
+    await page.locator("main").getByText(f.name, { exact: true }).first().waitFor();
     return text;
+  };
+  const filings = async (section) => {
+    const readers = new Set();
+    for (const [seat, role] of [["bank_bsa", "Bank BSA officer"], ["tfe_compliance", "TFE compliance"]]) {
+      await member(seat);
+      readers.add(await exam.inspect(page, f, role, section));
+    }
+    must(readers.size === 2, "independent exam readers");
   };
   await check(S, "2", "the bank seat sees Harbor's record and its verification", {
     needs: [f.harbor], providerRequired: true, providerVerified: f.companyReceipt,
@@ -752,33 +762,32 @@ async function s4() {
     const t = await open(`/accounts/${f.account}`);
     must(t.includes(f.account) && /open/i.test(t), "account missing");
   });
-  await check(S, "2", "the $12,000 wire is on Harbor's activity", { item: "K1", needs: [f.wire] }, async () => {
+  await check(S, "2", "the $12,000 wire is on Harbor's activity", { item: "K1", needs: [f.companyReceipt, f.account, f.wire] }, async () => {
     await as("bank_reviewer");
     const t = await open(`/accounts/${f.account}`);
     must(t.includes(f.account) && t.includes(money(12000)) && t.includes("Northwind Data LLC"), "Harbor wire missing");
+    const link = page.getByRole("link", { name: "Northwind Data LLC", exact: true });
+    const target = `/wires/${f.wire}`;
+    must(new URL(await link.getAttribute("href"), BASE).pathname === target, "wrong instruction");
+    must((await link.locator("xpath=ancestor::tr").innerText()).includes(money(12000)), "wrong wire amount");
+    await Promise.all([page.waitForURL((u) => u.pathname === target), link.click()]);
+    await page.getByText(f.wire, { exact: true }).first().waitFor();
+    await page.getByRole("link", { name: f.account, exact: true }).first().waitFor();
   });
   await check(S, "2", "the BSA alert on that wire is on Harbor's record", {
-    item: "T14", core: "G16", needs: [f.wire, f.alert],
+    item: "T14", core: "G16", needs: [f.companyReceipt, f.harbor, f.account, f.wire, f.alert, f.order, f.receipt?.id],
   }, async () => {
-    const rec = await member("bank_bsa");
-    must(/alert/i.test(rec) && rec.includes(f.alert), "alert for this wire missing");
+    await filings(exam.alert);
   });
   await check(S, "2", "referrals and support contacts are on Harbor's record", {
-    item: "T14", core: "G16", needs: [f.harbor],
+    item: "T14", core: "G16", needs: [f.harbor, f.receipt?.id, f.contacts?.length, f.referrals?.length],
   }, async () => {
-    const rec = await member("bank_bsa");
-    must(/referral/i.test(rec) && /support contacts?/i.test(rec), "missing referrals or support contacts");
+    await filings(exam.support);
   });
   await check(S, "1", "the exam request is logged in a console queue", {
     item: "T13", core: "G14", needs: [f.harbor, f.receipt?.id],
   }, async () => {
-    for (const seat of ["bank_bsa", "tfe_compliance"]) {
-      await member(seat);
-      await inspectQueue(page, {
-        name: f.name, subject: f.harbor, id: f.receipt.id, purpose: f.receipt.requested_for,
-        officer: f.receipt.requested_by, stamp: Date.parse(f.receipt.requested_at),
-      });
-    }
+    await filings();
   });
   // No completion-only endpoint. Enabling a button cannot satisfy the two
   // actions. Keep the actual export and independent release pending until
