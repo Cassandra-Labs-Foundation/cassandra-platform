@@ -6287,10 +6287,12 @@ paths:
       - partner
       tags:
       - Documents
-      summary: Record ownership evidence or the control person's attestation
-      description: An owning partner submits a plain text exhibit up to 32768 bytes. Each exhibit identifies a direct relationship
-        in the business's chart. A certification identifies the recorded control person and binds the chart's supporting documents
-        at submission time. No personal electronic signature is inferred.
+      summary: Record formation, signing or ownership evidence
+      description: An owning partner submits a plain text exhibit up to 32768 bytes. A formation document identifies the business.
+        A board resolution supplies a signed text copy, the signing controller, the stated signing time and the list of authorized
+        direct owners including that controller. This preserves partner evidence without granting access or authenticating
+        the signature. Ownership exhibits identify direct relationships. A certification binds the recorded controller to
+        the supporting exhibits at submission time.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -6305,6 +6307,9 @@ paths:
                 content_text: {}
                 owner_entity_id: {}
                 parent_entity_id: {}
+                signed_at: {}
+                signed_by: {}
+                signer_ids: {}
                 subject_ref: {}
                 type: {}
       responses:
@@ -6327,6 +6332,9 @@ paths:
                   owner_entity_id: {}
                   parent_entity_id: {}
                   percent: {}
+                  signed_at: {}
+                  signed_by: {}
+                  signer_ids: {}
                   subject_ref: {}
                   type: {}
         '409':
@@ -12656,6 +12664,7 @@ paths:
                         expected_activity: {}
                         id: {}
                         last_refreshed_at: {}
+                        per_wire_limit_cents: {}
                         reasons: {}
                         refresh_due_at: {}
                         refreshed_by: {}
@@ -12672,7 +12681,9 @@ paths:
       - cu_admin
       - pynthia_ops
     post:
-      summary: POST /records/cdd-profiles
+      summary: Record a risk rating and expected activity
+      description: Supports legacy text activity or the structured activity in CddProfile, with a client, rating reasons and
+        a positive per-wire limit in cents. Recording the limit does not authorize payments.
       operationId: post_cdd_profile
       requestBody:
         x-generated-from: handler
@@ -12685,6 +12696,7 @@ paths:
                 expected_activity: {}
                 id: {}
                 last_refreshed_at: {}
+                per_wire_limit_cents: {}
                 reasons: {}
                 risk_tier: {}
                 source_of_funds: {}
@@ -16056,7 +16068,31 @@ components:
         control_person:
           type: string
         expected_activity:
-          type: string
+          oneOf:
+          - type: string
+          - type: object
+            additionalProperties: false
+            required:
+            - funding_round_cents
+            - monthly_payroll_cents
+            - vendors
+            properties:
+              funding_round_cents:
+                type: integer
+                minimum: 0
+              monthly_payroll_cents:
+                type: integer
+                minimum: 0
+              vendors:
+                type: string
+                enum:
+                - domestic
+                - international
+                - both
+        per_wire_limit_cents:
+          type: integer
+          minimum: 1
+          description: Staff-recorded limit per wire. Required with a structured activity profile and a written rating rationale.
         industry_code:
           type: string
         risk_tier:
@@ -16781,6 +16817,24 @@ components:
           - ownership_evidence
           - trust_certification
           - bo_certification
+          - formation_document
+          - board_resolution
+        signed_by:
+          type: string
+          nullable: true
+          description: The active controller who signed the filed resolution, as reported by the partner.
+        signed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: UTC signing time on the resolution, to millisecond precision. The server records receipt separately
+            in created_at.
+        signer_ids:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+          description: Direct owners named as account signers. Empty for other exhibits.
         attached:
           type: string
         content_text:

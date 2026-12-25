@@ -9,7 +9,7 @@ import {
   pageEnvelope, paginate, parseJsonBody, parsePageParams, sha256Hex, validationError,
 } from "./lib.ts";
 
-const COLUMNS = "id, subject_ref, type, attached, content_text, content_sha256, parent_entity_id, owner_entity_id, percent, certified_by, certified_at, evidence_ids, created_at";
+const COLUMNS = "id, subject_ref, type, attached, content_text, content_sha256, parent_entity_id, owner_entity_id, percent, certified_by, certified_at, signed_by, signed_at, signer_ids, evidence_ids, created_at";
 
 function business(db: SupabaseClient, ctx: PartnerContext, id: string) {
   return scopeToPartner(db.schema("core").from("entity").select("id,status")
@@ -61,6 +61,9 @@ export async function postDocument(
   const parent = body.parent_entity_id ?? null;
   const owner = body.owner_entity_id ?? null;
   const certifier = body.certified_by ?? null;
+  const signedBy = body.signed_by ?? null;
+  const signedAt = body.signed_at ?? null;
+  const signers = body.signer_ids ?? [];
   const invalid = (field: string, message: string) =>
     validationError(requestId, [{ type: "invalid_value", field, message }]);
   if (!isNonEmptyString(subject)) return invalid("subject_ref", "A business is required.");
@@ -78,7 +81,19 @@ export async function postDocument(
     fields.push("parent_entity_id", "owner_entity_id");
     if (!isNonEmptyString(parent)) return invalid("parent_entity_id", "Identify the company.");
     if (!isNonEmptyString(owner)) return invalid("owner_entity_id", "Identify the holder.");
-  } else return invalid("type", "Expected ownership evidence, trust certification or ownership certification.");
+  } else if (type === "board_resolution") {
+    fields.push("signed_by", "signed_at", "signer_ids");
+    if (!isNonEmptyString(signedBy)) return invalid("signed_by", "Identify the controller who signed the copy.");
+    if (typeof signedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(signedAt)
+      || !Number.isFinite(Date.parse(signedAt)) || Date.parse(signedAt) > Date.now()
+      || new Date(signedAt).toISOString().slice(0, 19) !== signedAt.slice(0, 19)) {
+      return invalid("signed_at", "Supply the signing time in UTC, no later than receipt.");
+    }
+    if (!Array.isArray(signers) || !signers.every(isNonEmptyString)
+      || new Set(signers).size !== signers.length || !signers.includes(signedBy)) {
+      return invalid("signer_ids", "List each authorized owner once, including the signing controller.");
+    }
+  } else if (type !== "formation_document") return invalid("type", "Unsupported onboarding document type.");
   const extra = Object.keys(body).find((field) => !fields.includes(field));
   if (extra) return invalid(extra, "This field is not accepted for this submission.");
 
@@ -92,7 +107,12 @@ export async function postDocument(
     const { data, error } = await documents(db, ctx).eq("request_key", requestKey).maybeSingle();
     if (error) return internalErrorResponse(requestId, error);
     if (!data) return null;
-    if (fields.some((field) => (data as Record<string, unknown>)[field] !== body[field])) {
+    if (fields.some((field) => {
+      const previous = (data as Record<string, unknown>)[field];
+      if (field === "signed_at") return Date.parse(String(previous)) !== Date.parse(String(body[field]));
+      if (field === "signer_ids") return JSON.stringify(previous) !== JSON.stringify(body[field]);
+      return previous !== body[field];
+    })) {
       return apiError(409, "idempotency_key_reused", requestId);
     }
     return jsonResponse(data, 201, requestId, { "Idempotent-Replayed": "true" });
@@ -111,11 +131,12 @@ export async function postDocument(
     id: `odoc_${crypto.randomUUID()}`, subject_ref: subject, type, attached: name,
     content_text: content, content_sha256: await sha256Hex(content),
     parent_entity_id: parent, owner_entity_id: owner, certified_by: certifier,
+    signed_by: signedBy, signed_at: signedAt, signer_ids: signers,
     partner_id: ctx.partnerId, recorded_by: ctx.tokenId, request_key: requestKey,
     code: "document.onboarding.recorded", entity_hash: await sha256Hex(subject), provenance: ctx.evidenceProvenance,
   }).select(COLUMNS).single();
   if (error?.code === "23505") return await replay() ?? apiError(409, "document_conflict", requestId);
-  if (error && ["P4001", "P4002", "P4003"].includes(error.code)) return apiError(409, error.message, requestId);
+  if (error && ["P4001", "P4002", "P4003", "P4004", "P4005"].includes(error.code)) return apiError(409, error.message, requestId);
   if (error) return internalErrorResponse(requestId, error);
   return jsonResponse(data, 201, requestId);
 }

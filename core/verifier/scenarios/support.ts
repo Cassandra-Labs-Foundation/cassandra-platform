@@ -107,7 +107,7 @@ export interface Step {
   check(label: string, opts: { gap?: string; controls?: string[]; standIn?: string; assume?: string }, fn: () => Promise<void>): Promise<boolean>;
 }
 
-class Blocked extends Error {}
+export class Blocked extends Error {}
 
 export interface Scenario {
   step(id: string, title: string, controls: string[], fn: (x: Step) => Promise<void>): Promise<void>;
@@ -150,7 +150,7 @@ export function scenario(slug: string, name: string, fn: (s: Scenario) => Promis
               message = e instanceof Error ? e.message : String(e);
               const broke = e instanceof TypeError || e instanceof ReferenceError || e instanceof SyntaxError;
               const fiveXX = calls.some((c) => c.status >= 500 && c.status !== 501);
-              result = broke || fiveXX || !opts.gap ? "error" : "gap";
+              result = broke || fiveXX ? "error" : e instanceof Blocked ? "blocked" : opts.gap ? "gap" : "error";
               if (fiveXX && !broke) message = `core answered 5xx: ${message}`;
             }
             const rec: CheckRec = {

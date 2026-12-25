@@ -8,7 +8,7 @@ They are **evals, not regression tests**. Each step is one numbered step of a wr
 - [GAPS.md](GAPS.md): every failure, core and console, in one list tagged **core gap**, **console gap** or **both**, each with the build that would close it and a rough size. Generated; do not edit by hand.
 - [CHECKLIST.md](CHECKLIST.md): the same checks as a checklist, core and console side by side, ticked where they pass, each open box naming its gap (T1, K1...), and the assumption written at every step where a decision is still open. Generated; do not edit by hand. A snapshot is in the Claude Doc "TFE scenarios: what works today" (rebuilt 2026-12-08 with the console walk).
 - [DECISIONS.md](DECISIONS.md): the step-by-step analysis and the open decisions (Q1–Q15).
-- `console_walk.cjs`: the console walk. A real headless Chromium opens the console (`CONSOLE_URL`, default cassandra-platform.vercel.app, bank charter) on the records the API run just created (each scenario keeps their ids as `facts`), and checks what staff can see and do. Since 2026-12-08 the console has staff sign-in, so the walk signs in as labelled test logins, one per seat (`node ui/scripts/staff.mjs add --test`, passwords in the untracked `ui/.env.e2e`). It takes the staff actions through the UI: it holds one fresh $30,000 wire over the daily limit on Bright Labs' account through the core API (test setup), then the TFE analyst recommends declining it and the bank reviewer declines it from the console, so no money moves. (The records export control was held back on 2026-12-08 until the core produces a real export, G14.)
+- `console_walk.cjs`: the console walk. A real headless Chromium opens the console (`CONSOLE_URL`, default cassandra-platform.vercel.app, bank charter) on the records the API run just created (each scenario keeps their ids as `facts`), and checks what staff can see and do. Since 2026-12-08 the console has staff sign-in, so the walk signs in as labelled test logins, one per seat (`node ui/scripts/staff.mjs add --test`, passwords in the untracked `ui/.env.e2e`). It takes the staff actions through the UI: it requires a fresh $60,000 wire over Bright Labs' recorded limit, submitted from Ana’s authenticated session, then the TFE analyst recommends declining it and the bank reviewer declines it from the console, so no money moves. (The records export control was held back on 2026-12-08 until the core produces a real export, G14.)
 
 **Open decisions do not stop the tests.** Where the TFE team has not decided (Q1–Q13), each gap check tests what the scenario and framework v0.6 expect; `ASSUMPTIONS` in `support.ts` says what that is, and the checklist prints it at the step. If the team decides otherwise, change the assumption and the check together.
 
@@ -69,10 +69,10 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G4 | S1 3b, 4 and S2 3, end | The owning partner can record a verified trustee or control person. Cedar role checks passed on 2026-12-24. | Add administrator, approver and viewer roles and enforce wire authority (PAY-1, ONB-8). |
 | G5 | S2 2, 4, 5, end | The live 2026-12-24 run traced indirect holdings, aggregated Sam’s shares and named John on the trust’s 27% line. | Confirm the Q4 assumptions with the bank. |
 | G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
-| G7 | S1 2b, 4 and S2 6 | Cedar has seven plain-text ownership exhibits and a timestamped certification bound to those exhibits. Verified on the demo 2026-12-24. | Add Bright Labs formation documents and board resolutions with actual contents. |
-| G8 | S1 10 | No inbound wire (`/sandbox/simulate/wire/receive` is only proposed, answers 501). The test pre-funds the account at opening as a labelled stand-in. | Inbound wire receive, with sender screening and comparison against expected activity |
+| G7 | S1 2b, 4 and S2 6 | Cedar has its ownership exhibits and certification. On 2026-12-25 the demo also retained Bright’s formation certificate and board resolution with signer IDs, signed text, partner-supplied signing time and server receipt. | Confirm accepted file types and signature policy. A filed copy grants no authority. |
+| G8 | S1 10 | No inbound wire (`/sandbox/simulate/wire/receive` is only proposed, answers 501). The provisional Bright walk requires a zero-balance opening and actual incoming credits. | Inbound wire receive, with sender screening and comparison against expected activity |
 | G9 | S1 11b | No beneficiary callback record (PAY-2) | Callback evidence on a new or changed beneficiary |
-| G10 | S1 6 | The CDD profile stores the risk tier but not the expected activity or the reasons | Store expected activity and rating reasons (CDD-1, ONB-5) |
+| G10 | S1 6 | The 2026-12-25 demo retained the LOW rating, written rationale, round, payroll, vendor geography and per-wire limit. Legacy text descriptions remain readable. | Confirm risk criteria and separately enforce the limit in G1. |
 | G11 | S1 5, 5b, 17b | A permission records the company but not the person who gave it; the client cannot revoke it; views through it are not logged | `granted_by`, a client revoke route, and a view log (SEC-8). Note: v0.6 keeps investor sharing off in the pilot |
 | G12 | S1 1 | **Closed 2026-12-20 (deployed and verified live 2026-12-20).** An entity can carry a `business_type`; `POST /entities` refuses one that is on the bank's list (`core.restricted_business_type`) with a validation error of type `restricted_business_type`, creates nothing and records `entity.eligibility.refused`. The list holds the three types the framework draft names (money services business, third-party payment processor, cannabis-related business); RiverBank has not supplied its own (Q11). Still open: no route for the bank to change the list (rows are added by migration), and the wider eligibility screen (consumers, sole proprietors, non-US entities) is not built | RiverBank's list; a write route for it if the bank is to change it without a migration |
 | G13 | S3 all | No sweep product. The `/sweep/...` routes in the test are placeholder names, not in the spec | Post-pilot. Declare the operations in the spec first |
@@ -113,7 +113,7 @@ alongside provider checks. The account opening itself does not prove KYB.
 archive linked by [the log](discussion-log.md). Demo API 73/106 including six
 substitutes, signed-in local UI 38/52. Cedar 22/22 and 12/12, Bright 36/50
 and 20/28, Harbor 10/19 and 4/8, Summit 5/15 and 2/4. The independent review
-passed. The release remains local pending a fresh review.
+passed. That review preceded the reporting and retention changes below.
 
 The [reporting regressions](../../../walks/reporting-completeness/walk.md) passed
 on the demo on 2026-12-25 UTC. The [dashboard and disposal walk](../../../walks/heartbeat-and-disposal/walk.md)
@@ -121,4 +121,88 @@ also passed against the deployed demo. The release history follows.
 
 The 2026-12-25 full suite identified a separate retention sweep timeout
 and a repeat cold heartbeat failure. The deployed [dashboard](../../supabase/functions/api/dashboard.ts)
-has since passed focused verification with a bounded retry. The [retention sweep](../../../walks/retention-sweep/walk.md) now writes audit events in a batch and passed the focused demo checks. The 2026-12-25 UTC demo flow suite passed all 216 enabled tests at 3d864e3. The next step is independent release review before a push, then Bright Labs. Continue from /private/tmp/tfe-scenarios-full on codex/tfe-scenarios-full. See [the log](discussion-log.md).
+has since passed focused verification with a bounded retry. The [retention sweep](../../../walks/retention-sweep/walk.md) now writes audit events in a batch and passed the focused demo checks. The 2026-12-25 UTC demo flow suite passed all 216 enabled tests at 3d864e3. See [the log](discussion-log.md).
+
+## Release on 2026-12-25 UTC
+
+The independent reviewer returned READY for 29122e1. GitHub now has this
+commit on codex/tfe-scenarios-full. Main remained at d31cb42. The deployed
+demo API matched the candidate before and after the push. Full regression
+passed on the candidate. The combined pre-push run reached 73/106 API
+including six substitutes and 38/52 console checks. Cedar passed 22/22 and
+12/12. The hosted console still returned HTTP 402. Both signed-in consoles
+used isolated local builds with the deployed demo API. The provider and KYB
+limits above remain open. All affected post-push walks passed against the deployed demo API
+and the signed-in local UI, including Cedar, Bright restricted business refusal
+and eight focused flows. Other Bright gaps remain open.
+
+Continue with Bright Labs from /private/tmp/tfe-scenarios-full. The private
+review directory is
+`~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-25-review-29122e1/`.
+The sibling `2026-12-25-walk-check-29122e1/` contains the scenario records.
+See [the release history](discussion-log.md).
+
+## Acceptance backlog
+
+Open on 2026-12-25 UTC. Lorenzo owns the accept-or-fix decisions below. No due
+dates assigned. The source is the independent 29122e1 review. Its private report
+and evidence are in the directory above, under `report.md` and `evidence/`.
+The earlier 424455c review also flagged the “Payment Approvals” title, which
+now covers account decisions. See [the release history](discussion-log.md).
+The lists below are distinct from the generated scenario gaps.
+
+### Candidate findings
+
+| Severity and reach | Job | Follow-up |
+|---|---|---|
+| Major, uncommon | [Correct a controller](../../../walks/cedar-roles/walk.md) | A mistaken appointment cannot be revoked or replaced. Decide how to correct it, preserve the original audit trail and handle prior certifications. |
+| Minor, normal | [Find Hill’s exhibits](../../../walks/cedar-documents/walk.md) | Hill reports no evidence even when its documents are filed under Cedar. Identify the application holding the exhibits. |
+| Minor, normal | [Find held wires](../../../ui/src/pages/approvals.jsx) | Completed openings push waiting wires far below the initial view. Give staff a way to jump to pending decisions and name both kinds of approval. |
+| Minor, normal | [Record a decision](../../../ui/src/components/OpeningQueue.jsx) | A two-paragraph reason overflows the default editor. Expand the field and clarify submission shortcuts. |
+
+### Findings also present on the base
+
+| Severity and reach | Job | Follow-up |
+|---|---|---|
+| Major, normal | [Check the two-day lookback](../../../walks/reporting-completeness/walk.md) | An entity match can predate a flag or cover multiple flags. Show a qualifying candidate within two days of each flag before claiming deadline compliance. |
+| Major, normal | [Correct a Board pack](../../supabase/functions/api/complaints.ts) | A repeat delivery or trend can return fresh totals while its event retains the first payload. Reconcile revisions with saved evidence. |
+| Major, normal | [Schedule a retention backlog](../../../walks/retention-sweep/walk.md) | The same first 100 records can occupy every sweep. Confirm that remaining eligible records can progress without premature disposal. |
+| Minor, normal | [Complete company verification](../../../walks/cedar-approval/walk.md) | Cedar remains pending after account approval. Verify the company itself, signing authority and coverage status. Separately require real provider sandbox evidence for final acceptance. |
+| Minor, uncommon | [Resolve a storage discrepancy](../../../walks/heartbeat-and-disposal/walk.md) | A spaces-only explanation can close a discrepancy. Require meaningful text and confirm the finding remains open on rejection. |
+
+## Bright Labs opening, 2026-12-25 UTC
+
+Codex integrated the provisional [opening](../../../walks/bright-opening/walk.md),
+[sharing](../../../walks/bright-sharing/walk.md) and [wire](../../../walks/bright-wires/walk.md)
+walks by independent author bright_walk. See [the assumptions](../../../walks/bright-opening/notes.md)
+and [discussion log](discussion-log.md). The first change covers formation
+and signer evidence and the expected activity file. Sign-in, authenticated
+agreement, real provider receipts, funding, limits enforcement and consent
+remain separate acceptance work. The previous combined scores predate these
+stronger checks. Staff sign-in uses a local console backed by the demo.
+
+
+The demo API retains all opening evidence in this first change. The 2026-12-25
+Bright run preserved all 50 core obligations. Nine passed, two failed and 39
+were blocked. The two missing routes cover the disclosure before application
+and the written staff recommendation. The restricted business request still
+returned 400. Source verification, authenticated client signing and sharing,
+and all money movement remain open. No seed funds or substitute approver.
+The original 22 Cedar API checks and the five affected live regression
+flows passed. See [discussion log](discussion-log.md) for private evidence.
+Run the console only for Bright with `node core/verifier/scenarios/console_walk.cjs s1`
+after setting PW and CONSOLE_URL. The focused result is saved separately as
+`.cache/scenario-coverage/console-focused.json` and never replaces the combined report.
+
+Both the analyst and bank reviewer reopened the original certificate,
+board resolution, named signers, signature and receipt times, funding and
+payroll amounts, vendor geography, rating rationale and per-wire limit on
+the signed-in local UI against the demo on 2026-12-25 UTC. The Bright
+console recorded 7 passes, 4 gaps and 17 blocked checks. The four gaps
+were pending company verification, three missing client roles, a missing
+recommendation field and a missing signed agreement. The [mapping](../../../walks/bright-opening/notes.md)
+compares all changed obligations with the earlier 73/106 baseline. The
+private archive referenced in the log retains all 106 core and 52 UI
+checks. Hosted verification remains blocked by Vercel. Next, Codex should
+connect identity receipts and client sessions and complete disclosure
+and staff recommendation, with separate review before any push.

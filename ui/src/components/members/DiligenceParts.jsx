@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Field, Panel, Pill, buttonClass } from '../ui/Console';
-import { approveEdd, fetchEddFiles, formatWhen } from '../../lib/api';
+import { approveEdd, fetchEddFiles, formatCents, formatWhen } from '../../lib/api';
 import { useSession } from '../../lib/context/SessionContext';
 
 const pct = (n) => `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
@@ -118,6 +118,7 @@ export function RiskPanel({ cdd }) {
       </Panel>
     );
   }
+  const activity = p.expected_activity;
   const tier = TIER[p.risk_tier] ?? { tone: 'muted', label: p.risk_tier };
   return (
     <Panel title="Risk rating" action={<Pill tone={tier.tone}>{tier.label} risk</Pill>} meta={`Rated ${formatWhen(p.last_refreshed_at)}`}>
@@ -125,7 +126,14 @@ export function RiskPanel({ cdd }) {
         <Field label="Risk rating" value={tier.label} />
         <Field label="Next review due" value={formatWhen(p.refresh_due_at)} />
         <Field label="Reasons for the rating" value={p.reasons} empty="No reasons recorded" />
-        <Field label="Expected activity" value={p.expected_activity} empty="Not recorded" />
+        {activity && typeof activity === 'object' ? (
+          <>
+            <Field label="Expected funding round" value={formatCents(activity.funding_round_cents)} />
+            <Field label="Monthly payroll" value={formatCents(activity.monthly_payroll_cents)} />
+            <Field label="Vendor payments" value={activity.vendors === 'both' ? 'Domestic and international' : activity.vendors} />
+            <Field label="Recorded per-wire limit" value={formatCents(p.per_wire_limit_cents)} />
+          </>
+        ) : <Field label="Expected activity" value={activity} empty="Not recorded" />}
         <Field label="Source of funds" value={p.source_of_funds} empty="Not recorded" />
       </dl>
     </Panel>

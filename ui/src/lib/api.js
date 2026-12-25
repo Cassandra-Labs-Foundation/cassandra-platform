@@ -270,12 +270,16 @@ export async function fetchMemberProfile(memberId) {
     }).catch(() => null),
     entity.type !== "business" ? [] : getAll("documents", { subject_ref: memberId }, { pageSize: 25, fresh: true }).then(async (rows) => {
       if (rows.hitCap) return null;
-      const names = await fetchEntityNames(rows.flatMap((row) => [row.parent_entity_id, row.owner_entity_id, row.certified_by]));
+      const names = await fetchEntityNames(rows.flatMap((row) => [
+        row.parent_entity_id, row.owner_entity_id, row.certified_by, row.signed_by, ...(row.signer_ids || []),
+      ].filter(Boolean)));
       return rows.map((row) => ({
         ...row,
         parent: names[row.parent_entity_id]?.name || row.parent_entity_id,
         holder: names[row.owner_entity_id]?.name || row.owner_entity_id,
         certifier: names[row.certified_by]?.name || row.certified_by,
+        signedBy: names[row.signed_by]?.name || row.signed_by,
+        signers: (row.signer_ids || []).map((id) => names[id]?.name || id),
       }));
     }).catch(() => null),
   ]);

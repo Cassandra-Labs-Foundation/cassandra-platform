@@ -551,7 +551,7 @@ export async function postDestructionLogResolve(
 
 // --------------------------------------------------------------- RR-08 CDD
 
-/** POST /records/cdd-profiles {id?, entity_id, risk_tier, last_refreshed_at?} */
+/** Existing free-text activity and structured assessments share the refresh cycle. */
 export async function postCddProfile(
   req: Request, db: SupabaseClient, requestId: string,
   ctx: PartnerContext, scope: EvidenceScope = "core",
@@ -579,9 +579,27 @@ export async function postCddProfile(
   // What the client expects to do, where its money comes from, and why it got
   // this rating (CDD-1, ONB-5): the rating alone does not say why.
   const text = (v: unknown) => isNonEmptyString(v) ? v : null;
+  const activity = body.expected_activity;
+  const limit = body.per_wire_limit_cents;
+  const cents = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+  const structured = activity != null && typeof activity !== "string";
+  if (structured || limit != null) {
+    const invalid = (field: string, message: string) =>
+      validationError(requestId, [{ type: "invalid_value", field, message }]);
+    if (!isNonEmptyString(body.entity_id) || !body.entity_id.trim()) return invalid("entity_id", "Identify the client.");
+    if (!isNonEmptyString(body.reasons) || !body.reasons.trim()) return invalid("reasons", "Explain the rating.");
+    if (!cents(limit) || !limit) return invalid("per_wire_limit_cents", "Supply a positive per-wire limit in cents.");
+    const a = activity as Record<string, unknown>;
+    if (!a || typeof a !== "object" || Object.keys(a).length !== 3 ||
+      !cents(a.funding_round_cents) || !cents(a.monthly_payroll_cents) ||
+      typeof a.vendors !== "string" || !["domestic", "international", "both"].includes(a.vendors)) {
+      return invalid("expected_activity", "Provide a funding round and monthly payroll in cents and the vendor geography.");
+    }
+  }
   const { error } = await db.schema(scope).from("cdd_profile").upsert({
     id, entity_id: isNonEmptyString(body.entity_id) ? body.entity_id : null,
-    expected_activity: text(body.expected_activity), source_of_funds: text(body.source_of_funds),
+    expected_activity: structured ? activity : text(activity), per_wire_limit_cents: limit ?? null,
+    source_of_funds: text(body.source_of_funds),
     reasons: text(body.reasons),
     risk_tier: risk, last_refreshed_at: last.toISOString(),
     refresh_due_at: due.toISOString(), provenance: provenanceFor(scope, ctx),
@@ -610,7 +628,7 @@ export async function getCddProfiles(
     }]);
   }
   const { data, error } = await db.schema(scope).from("cdd_profile")
-    .select("id, entity_id, risk_tier, reasons, expected_activity, source_of_funds, last_refreshed_at, refresh_due_at, refreshed_by, updated_at")
+    .select("id, entity_id, risk_tier, reasons, expected_activity, per_wire_limit_cents, source_of_funds, last_refreshed_at, refresh_due_at, refreshed_by, updated_at")
     .eq("entity_id", entityId).order("updated_at", { ascending: false }).limit(10);
   if (error) return internalErrorResponse(requestId, error.message);
   return jsonResponse({ data: data ?? [] }, 200, requestId);

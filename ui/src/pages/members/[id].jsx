@@ -67,20 +67,22 @@ const TRANSFER_TONE = { completed: 'good', rejected: 'bad', pending: 'warn', ret
 const OFAC_TEXT = { clear: 'No sanctions match', hit: 'Possible sanctions match' };
 const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied' };
 
-function OwnershipEvidence({ rows }) {
+const EXHIBIT = { formation_document: 'Formation document', board_resolution: 'Board resolution' };
+
+function ApplicationEvidence({ rows }) {
   // Link to exact submissions, even if a newer exhibit covers the same line.
   const byId = new Map((rows || []).map((row) => [row.id, row]));
   return (
-    <Panel title="Ownership evidence" meta={rows?.length ? String(rows.length) : null}>
-      <section data-testid="documents" aria-label="Ownership evidence" className="divide-y divide-line">
+    <Panel title="Application documents" meta={rows?.length ? String(rows.length) : null}>
+      <section data-testid="documents" aria-label="Application documents" className="divide-y divide-line">
         {rows === null ? (
-          <p role="alert" className="px-5 py-4 text-sm text-rose-700">Could not read the ownership evidence. Reload to try again.</p>
+          <p role="alert" className="px-5 py-4 text-sm text-rose-700">Could not read the application documents. Reload to try again.</p>
         ) : rows.length === 0 ? (
           <p className="px-5 py-4 text-sm text-ink-muted">No supporting evidence on file.</p>
         ) : rows.map((row) => (
           <details key={row.id} id={row.id} className="scroll-mt-24 px-5 py-3 text-sm [overflow-wrap:anywhere]">
             <summary className="cursor-pointer font-semibold">
-              {row.certifier ? `Ownership chart certified by ${row.certifier}` : `${row.holder} owns ${row.percent}% of ${row.parent}`}
+              {EXHIBIT[row.type] || (row.certifier ? `Ownership chart certified by ${row.certifier}` : `${row.holder} owns ${row.percent}% of ${row.parent}`)}
               <span className="mt-1 block text-xs font-normal text-ink-muted">
                 {row.type === 'trust_certification' && 'Trust certification · '}{row.attached}
               </span>
@@ -91,6 +93,20 @@ function OwnershipEvidence({ rows }) {
                 {new Date(row.certified_at || row.created_at).toLocaleString('en-US', { timeZoneName: 'short' })}
               </time>
             </p>
+            {row.type === 'board_resolution' && (
+              <div className="mt-3 rounded border border-line p-3">
+                <p className="font-semibold">Account signers</p>
+                <ul aria-label="Account signers" className="mb-2 list-inside list-disc">
+                  {row.signers.map((name, index) => <li key={row.signer_ids[index]}>{name}</li>)}
+                </ul>
+                <p>Signed by {row.signedBy} on{' '}
+                  <time dateTime={row.signed_at}>
+                    {new Date(row.signed_at).toLocaleString('en-US', { timeZoneName: 'short' })}
+                  </time>
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">The partner supplied these details. The signature has not been independently verified.</p>
+              </div>
+            )}
             <p className="mt-2 whitespace-pre-wrap leading-relaxed">{row.content_text}</p>
             {row.evidence_ids.length > 0 && (
               <div className="mt-3 text-xs">
@@ -400,7 +416,7 @@ export default function CustomerRecord() {
                     </Panel>
                   )}
 
-                  {entity.type === 'business' && <OwnershipEvidence rows={profile.documents} />}
+                  {entity.type === 'business' && <ApplicationEvidence rows={profile.documents} />}
 
                   {!isPerson && (
                     <Panel id="who-can-act" title="Recorded roles" className="scroll-mt-4">
