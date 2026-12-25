@@ -18,6 +18,7 @@ import { ArrowLeft, CreditCard, User, ArrowRightLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { useCharter } from '../../lib/context/CharterContext';
 import { fetchAccountProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
+import IncomingWires from '../../components/wires/IncomingWires';
 import { WireTable } from '../../components/wires/WireParts';
 
 const STATUS_STYLE = {
@@ -112,7 +113,7 @@ export default function AccountDetail() {
         </div>
       )}
 
-      {profile && !isLoading && (
+      {profile && raw.id === id && !isLoading && !error && (
         <div className="space-y-6">
           {/* Standing */}
           <div className="bg-white rounded-lg p-6 border border-slate-200">
@@ -170,12 +171,14 @@ export default function AccountDetail() {
             )}
           </div>
 
-          {/* Wires */}
+          <IncomingWires key={id} accountId={id} />
+
+          {/* Outgoing wires */}
           <div className="bg-white rounded-lg border border-slate-200">
             <div className="p-6 pb-3">
               <h2 className="text-lg font-semibold flex items-center">
                 <ArrowRightLeft size={18} className="mr-2 text-slate-400" />
-                Wires
+                Outgoing wires
                 <span className="ml-2 text-sm font-normal text-slate-500">{wires ? `${wires.hitCap ? 'at least ' : ''}${wires.length}` : '…'}</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">Newest first. Open a wire for its approvals and any limit exception.</p>

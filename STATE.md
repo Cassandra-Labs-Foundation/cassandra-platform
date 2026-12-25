@@ -8,11 +8,11 @@
 
 | | |
 |---|---|
-| endpoints | 397 |
-| routed operations (`routes.gen.ts`) | 356 |
+| endpoints | 398 |
+| routed operations (`routes.gen.ts`) | 357 |
 | registered event codes | 1489 |
 | canonical event types (`x-event-types`) | 119 |
-| UI-surface paths (proxy allowlist) | 25 |
+| UI-surface paths (proxy allowlist) | 26 |
 | operations with stub response contracts | 4 |
 
 ## Core
@@ -45,6 +45,6 @@
 
 | | |
 |---|---|
-| targets | 795 (615 ready) |
-| by kind | 397 contract, 333 control, 41 property, 24 state-machine |
-| non-control (drill does not cover) | 462 |
+| targets | 796 (616 ready) |
+| by kind | 398 contract, 333 control, 41 property, 24 state-machine |
+| non-control (drill does not cover) | 463 |

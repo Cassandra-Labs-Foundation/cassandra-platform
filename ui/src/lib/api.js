@@ -1181,6 +1181,15 @@ export async function fetchWires({ accountId, status } = {}) {
   return getAll("wire-transfers", { account_id: accountId, status }, { pageSize: 200, cap: 2000 });
 }
 
+export async function fetchIncomingWires(accountId, after) {
+  const result = await get("inbound-wires", { account_id: accountId, after });
+  if (!Array.isArray(result?.data) || typeof result.pagination?.has_more !== "boolean" ||
+    (result.pagination.has_more && (!result.pagination.next_after || result.pagination.next_after === after))) {
+    throw new Error("Incomplete incoming wire history");
+  }
+  return result;
+}
+
 export function fetchWire(wireId) {
   return get(`wire-transfers/${wireId}`);
 }

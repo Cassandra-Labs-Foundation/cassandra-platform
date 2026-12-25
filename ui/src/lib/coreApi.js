@@ -68,6 +68,7 @@ export async function coreGet(path, searchParams, apiKey = API_KEY) {
   }
 
   const res = await fetch(url, {
+    cache: "no-store",
     headers: { "X-Api-Key": apiKey, accept: "application/json" },
   });
   const body = await res.json().catch(() => null);

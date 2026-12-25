@@ -1122,3 +1122,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Demo returns on negative clearing
 
 - The [scenario record](verifier/scenarios/discussion-log.md) covers the provisional wire return walk, two original pending claims, the APPLIED settlement check and verified fresh demo acceptance, partial concurrent acceptance and rejection at 352d278. The [architecture log](../docs/architecture/discussion-log.md) explains the unchanged BSA-06 review boundary.
+
+## 2026-12-25 UTC | Incoming wire register
+
+- The [scenario record](verifier/scenarios/discussion-log.md) covers the provisional incoming wire check for analysts and reviewers. The account-scoped cursor resolves one receipt's original review time inside the authenticated owner's register. Updated the repository citation count after documenting this pagination decision. No schema change.

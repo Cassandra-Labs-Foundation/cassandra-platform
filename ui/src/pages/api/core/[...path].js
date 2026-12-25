@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   try {
     // Even in guest demo mode, never borrow the shared key for staff notes
     // or agreement receipts. The signed exhibit also appears in /documents.
-    const staffOnly = path === "account-openings" || /^entities\/[^/]+\/account-agreement$/.test(path);
+    const staffOnly = path === "inbound-wires" || path === "account-openings" || /^entities\/[^/]+\/account-agreement$/.test(path);
     if (staffOnly || path === "documents") {
       res.setHeader("Cache-Control", "private, no-store");
       const person = await staffFromRequest(req);
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
         if (!person.core_token) return res.status(403).json({ detail: "Staff credential unavailable" });
         return res.status(200).json(await coreGet(path, search, person.core_token));
       }
-      if (staffOnly) return res.status(401).json({ detail: "Sign in to review applications" });
+      if (staffOnly) return res.status(401).json({ detail: "Sign in to review staff records" });
       const exhibits = await coreGet(path, search);
       return res.status(200).json({ ...exhibits, data: exhibits.data.filter(row => row.type !== "signed_agreement") });
     }

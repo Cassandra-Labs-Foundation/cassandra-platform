@@ -9,6 +9,12 @@ import { createRequire } from "node:module";
 import { createInterface } from "node:readline";
 import { parseEnv } from "node:util";
 
+const targets = new Map([
+  ["bright_wire_staff", "core/verifier/scenarios/bright_wire_staff.ts"],
+  ["bright_inbound_staff", "walks/bright-inbound-staff/check.ts"],
+]);
+const target = targets.get(process.argv[2] ?? "bright_wire_staff");
+assert(target, "unknown staff walk");
 const env = process.env;
 const ref = "jynsipdvrgqdkeqrlzcv";
 const api = `https://${ref}.functions.supabase.co/api`;
@@ -53,7 +59,7 @@ try {
   assert(ready && server.exitCode === null, "isolated staff console failed to start");
   server.stdout.resume();
   const test = spawn("deno", ["test", "--no-check", "--allow-net", "--allow-env", "--allow-read", "--allow-run=node",
-    "core/verifier/scenarios/bright_wire_staff.ts"], {
+    target], {
     stdio: "inherit",
     env: {
       ...base, PW: pw, CONSOLE_URL: `http://127.0.0.1:${port}`, CONTRACT_API_URL: api, NO_COLOR: "1",

@@ -8336,6 +8336,76 @@ paths:
       - training.assignment.created
       - training.capital
   /inbound-wires:
+    get:
+      operationId: list_inbound_wires
+      x-operation-id: list_inbound_wires
+      summary: Reconcile incoming demo wires on one account
+      description: Returns the owning instance's demo receipts, newest review first. Use the last receipt ID as the cursor.
+        Clear means no exact normalized SDN name or alias match. Available cents are the current ledger balance less pending
+        debits, independent of receipt totals and subject to account restrictions. Null if unavailable.
+      x-handler: inbound.getInboundWires
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Payments
+      parameters:
+      - name: account_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      responses:
+        '200':
+          description: A page of staff receipts for this account.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available_cents:
+                    type: integer
+                    nullable: true
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        sender:
+                          type: string
+                        amount_cents:
+                          type: integer
+                        status:
+                          type: string
+                          enum:
+                          - posting
+                          - credited
+                          - in_review
+                          - returned
+                        reviewed_at:
+                          type: string
+                          format: date-time
+                        ofac_result:
+                          type: string
+                          enum:
+                          - clear
+                          - potential_match
+                        activity_result:
+                          type: string
+                          enum:
+                          - within_expectation
+                          - above_expectation
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        4XX:
+          description: Invalid query, unauthorized access or account not found.
     post:
       operationId: receive_inbound_wire
       x-operation-id: receive_inbound_wire

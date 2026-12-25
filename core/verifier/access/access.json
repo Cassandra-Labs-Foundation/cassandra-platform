@@ -1762,6 +1762,17 @@
    "partner_kept_out_by": "class_check"
   },
   {
+   "endpoint": "GET /inbound-wires",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /inbound-wires",
    "audience": "internal",
    "actors": [

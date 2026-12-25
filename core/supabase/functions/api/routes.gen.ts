@@ -179,7 +179,7 @@ import {
   postEmployeeTraining,
   postTrainingAssignment,
 } from "./hr.ts";
-import { receiveInboundWire, returnInboundWire } from "./inbound.ts";
+import { getInboundWires, receiveInboundWire, returnInboundWire } from "./inbound.ts";
 import {
   postCloseIncident,
   postContainIncident,
@@ -1727,6 +1727,14 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await postTrainingAssignment(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/inbound-wires\/?$/,
+    endpoint: "GET /inbound-wires", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getInboundWires(req, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/inbound-wires\/?$/,

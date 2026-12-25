@@ -7,7 +7,8 @@ import { triageDueAt } from "./bsa.ts";
 import { GATE_RULE_SET, INBOUND_FUNDING as G } from "./gate_rules.gen.ts";
 import {
   apiError, claimIdempotency, idempotencyInProgressResponse, internalErrorResponse, jsonResponse,
-  notFoundResponse, parseJsonBody, serviceUnavailableResponse, sha256Hex, storeIdempotencyResponse, validationError,
+  notFoundResponse, pageEnvelope, paginate, parseJsonBody, parsePageParams, serviceUnavailableResponse,
+  sha256Hex, storeIdempotencyResponse, validationError,
 } from "./lib.ts";
 import { screenSender } from "./sdn.ts";
 
@@ -33,7 +34,11 @@ export function fundingDecision(input: Inputs) {
 }
 
 function demoBank(ctx: PartnerContext) {
-  return ctx.actorType === "cu_admin" && ctx.evidenceProvenance === "demo" &&
+  return ctx.actorType === "cu_admin" && demoStaff(ctx);
+}
+
+function demoStaff(ctx: PartnerContext) {
+  return (ctx.actorType === "cu_admin" || ctx.actorType === "pynthia_ops") && ctx.evidenceProvenance === "demo" &&
     Deno.env.get("SUPABASE_URL") === "https://jynsipdvrgqdkeqrlzcv.supabase.co";
 }
 
@@ -43,6 +48,66 @@ const FIELDS = "id,account_id,amount_cents,reference,originator,ofac_result,scre
 
 function invalid(requestId: string, field: string, message: string) {
   return validationError(requestId, [{ field, type: "invalid_value", message }]);
+}
+
+// The ledger balance can include funds reserved for outgoing payments.
+// Never substitute the account mirror or a receipt subtotal on a failed read.
+async function availableCents(balanceId: string | null): Promise<number | null> {
+  if (!balanceId) return null;
+  try {
+    const ledger = await getBalance(blnkConfigFromEnv(), balanceId);
+    const held = ledger.inflight_debit_balance;
+    if (ledger.balance_id !== balanceId || ledger.currency !== "USD" ||
+      typeof ledger.balance !== "number" || !Number.isSafeInteger(ledger.balance) ||
+      typeof held !== "number" || !Number.isSafeInteger(held) || held < 0) return null;
+    const available = ledger.balance - held;
+    return Number.isSafeInteger(available) ? available : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getInboundWires(
+  req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
+): Promise<Response> {
+  if (!demoStaff(ctx)) return notFoundResponse(requestId, "route", "GET /inbound-wires");
+  const params = new URL(req.url).searchParams;
+  const account = params.get("account_id");
+  if (params.getAll("account_id").length !== 1 || !account || !/^[\w-]{1,128}$/.test(account)) {
+    return invalid(requestId, "account_id", "Supply exactly one account ID.");
+  }
+  // D16 uses the last receipt ID. Resolve its timestamp inside the same
+  // account so a tied review time cannot drop a receipt between pages.
+  const after = params.get("after");
+  params.delete("after");
+  const { limit, errors } = parsePageParams(params);
+  if (errors.length) return validationError(requestId, errors);
+  const core = db.schema("core");
+  const owner = await core.from("account").select("blnk_balance_id")
+    .eq("partner_id", ctx.ownerPartnerId).eq("id", account).maybeSingle();
+  if (owner.error) return internalErrorResponse(requestId);
+  if (!owner.data) return notFoundResponse(requestId, "account", account);
+
+  const scope = { partner_id: ctx.ownerPartnerId, account_id: account, provenance: "demo" };
+  let query = core.from("inbound_wire")
+    .select("id,sender:originator->>name,amount_cents,status,ofac_result,reviewed_at,activity_result")
+    .match(scope).order("reviewed_at", { ascending: false }).order("id", { ascending: false }).limit(limit + 1);
+  if (after !== null) {
+    const badCursor = () => invalid(requestId, "after", "Supply the last receipt ID for this account.");
+    if (!/^iw_[a-f0-9-]{36}$/.test(after)) return badCursor();
+    const cursor = await core.from("inbound_wire").select("reviewed_at").match(scope).eq("id", after).maybeSingle();
+    if (cursor.error) return internalErrorResponse(requestId);
+    if (!cursor.data) return badCursor();
+    const stamp = cursor.data.reviewed_at;
+    query = query.or(`reviewed_at.lt.${stamp},and(reviewed_at.eq.${stamp},id.lt.${after})`);
+  }
+  const { data, error } = await query;
+  if (error) return internalErrorResponse(requestId);
+  const { page, has_more, next_after } = paginate(data ?? [], limit, "id");
+  const available_cents = await availableCents(owner.data.blnk_balance_id);
+  return jsonResponse({
+    ...pageEnvelope(page, { limit, has_more, next_after }), available_cents,
+  }, 200, requestId, { "Cache-Control": "private, no-store" });
 }
 
 // Save only final business refusals after this request owns the claim.

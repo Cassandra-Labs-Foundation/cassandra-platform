@@ -19,7 +19,7 @@ Imported from `Cassandra-Labs-Foundation/cassandra-core` @ `af1c062` on 2026-07-
 
 ## architecture-decisions.md is the reason this directory exists
 
-The tree cites these decisions **667 times across 74 files** (`python3
+The tree cites these decisions **668 times across 75 files** (`python3
 scripts/check_decision_refs.py` is the count of record) — `-- per D4`, `(D23)`, `D25` —
 and until this import none of those citations resolved, because the log lived in
 another repo. Code compensated by re-narrating decisions inline, which is how a decision
@@ -128,3 +128,7 @@ The demo does not establish legal clearance or external settlement.
 [Demo wire returns](verifier/scenarios/README.md#demo-return-repair-at-352d278-2026-12-25-utc)
 reserve the settled debit before crediting the member. See the [API](supabase/functions/api/wires.ts)
 and [reservation](supabase/migrations/20261225130000_wire_return_settlement.sql).
+
+The [staff register](verifier/scenarios/README.md#incoming-wire-register-2026-12-25-utc)
+separates credited, held and returned receipts on a single demo account.
+The [provisional walk](../walks/bright-inbound-staff/walk.md) checks both staff roles.

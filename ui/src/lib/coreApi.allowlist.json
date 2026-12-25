@@ -78,6 +78,10 @@
       "pattern": "^governance/obligations$"
     },
     {
+      "path": "/inbound-wires",
+      "pattern": "^inbound\\-wires$"
+    },
+    {
       "path": "/records/cdd-profiles",
       "pattern": "^records/cdd\\-profiles$"
     },

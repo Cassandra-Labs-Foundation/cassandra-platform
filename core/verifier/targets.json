@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 795,
+    "total": 796,
     "inputs": {
       "core_api_resources": 75,
-      "endpoints": 397,
+      "endpoints": 398,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -473,6 +473,22 @@
         "method": "GET",
         "path": "/governance/obligations",
         "operation": "get_obligations"
+      }
+    },
+    {
+      "target_id": "contract:GET:/inbound-wires",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /inbound-wires",
+      "payload": {
+        "method": "GET",
+        "path": "/inbound-wires",
+        "operation": "list_inbound_wires"
       }
     },
     {
