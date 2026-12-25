@@ -14,6 +14,12 @@
 // framework v0.6 keeps Win and investor sharing off in the pilot. Step 17
 // still checks what the core owns under them: the viewer's data boundary.
 //
+// Aligned on 2026-12-25 with the identity release, client role activation and
+// payee callback (walks/scenario-alignment.md). The changed checks have never
+// run. Two things must come from outside this file, and it never supplies
+// either: a real provider result for each person and the business, and a real
+// telephone call to the payee, filed by a person before the run and named in
+// BRIGHT_CALLBACK_REFERENCE.
 
 import { brightLogin } from "./bright_clients.ts";
 import {
@@ -30,6 +36,9 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
   let account = "";
   let connection: Any = null;
   let wire38 = "", wire120 = "";
+  let release: Any = null;
+  /** The first check on each subject, made before the last role was filed. */
+  const earlier: Record<string, string> = {};
 
   const company = `Bright Labs Inc. ${run}`;
   const ratingReason = "Delaware operating company, two founders hold 90%, domestic vendor payments";
@@ -44,6 +53,10 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     return keys[who];
   };
   const denied = (r: Any, label: string) => assert([403, 404].includes(r.status), `${label}: HTTP ${r.status}`);
+  const refused = (r: Any, status: number, type: string, label: string) => {
+    assertEq(r.status, status, label);
+    assertEq(r.body?.type, type, `${label}, stated reason`);
+  };
   const verify = async (key: string, subject: string, provider = "alloy") => {
     const r = await api("POST", `/entities/${subject}/verifications`, { provider }, { key });
     assertEq(r.status, 201, "provider verification");
@@ -52,6 +65,7 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     assertEq(row.status, "approved", "verified identity");
     assertEq(row.ofac_result, "clear", "clear screening");
     assert(validTime(row.created_at), "missing verification time");
+    earlier[subject] ??= row.id;
     return row;
   };
   const requireProvider = (row: Any) => {
@@ -120,6 +134,72 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     assertEq(row?.recommendation_reason, openingReason, "written reason");
     assert(validTime(row.recommended_at) && row.recommended_by, "analyst and time");
     assertEq(row.status, "pending", "still waiting for the bank");
+  };
+  // The bank releases the identity hold on this application. It names one
+  // current provider result and sanctions screen for the business and for
+  // each person who owns it or can act on it. Filing an owner or a role after
+  // a check makes that check out of date, so everyone is checked again here,
+  // once the last role is on file.
+  const releaseIdentity = async (stillClosed: (label: string) => Promise<void>) => {
+    if (Object.keys(keys).length !== 3) {
+      throw new Blocked("needs all three client roles on file with their own logins. Kate's waits for a real provider result on her");
+    }
+    const subjects = [bright, ana, ben, kate];
+    // Stop before asking the provider again when it has never given a real result.
+    for (const id of subjects) {
+      if (!earlier[id]) throw new Blocked(`needs a first provider result for ${id}`);
+      requireProvider(await rowById("verification", earlier[id]));
+    }
+    const path = `/account-openings/${account}/identity-release`;
+    const reason = `Provider results and sanctions screens reviewed for Bright Labs, Ana Cruz, Ben Lee and Kate Hall, ${run}`;
+    const attempt = (key: string, ids: string[]) => api("POST", path, { reason, verification_ids: ids }, { key });
+
+    const stale = await attempt(c.bank, subjects.map((id) => earlier[id]));
+    refused(stale, 409, "identity_evidence_incomplete", "checks made before the last role was filed");
+    assert(/changed after the check/i.test(stale.body.detail), `the refusal does not say the checks are out of date (${show(stale)})`);
+
+    const current: Record<string, string> = {};
+    for (const id of subjects) {
+      const row = await verify(c.client, id, id === bright ? "middesk" : "alloy");
+      requireProvider(row);
+      assert(row.id !== earlier[id], "a new check, not the earlier one");
+      current[id] = row.id;
+    }
+    const ids = subjects.map((id) => current[id]);
+    for (const [who, key] of [["analyst", c.analyst], ["compliance", c.compliance], ["partner", c.client], ["Ana", requireClient("Ana")]]) {
+      denied(await attempt(key, ids), `${who} cannot release the identity hold`);
+    }
+    refused(await attempt(c.bank, ids.slice(0, 3)), 409, "identity_evidence_incomplete", "Kate's result left out");
+    const before = await core().from("identity_release").select("id").eq("opening_id", account);
+    assert(!before.error && before.data?.length === 0, "no refused attempt released the hold");
+
+    const made = await attempt(c.bank, ids);
+    assertEq(made.status, 201, `bank releases the identity hold (${show(made)})`);
+    const row = await rowById("identity_release", made.body.id);
+    assertEq(row?.opening_id, account, "release for this application only");
+    assertEq(row.entity_id, bright, "release for Bright");
+    assertEq(row.reason, reason, "written reason");
+    assert(validTime(row.released_at), "release time");
+    assertEq((await rowById("api_token", row.released_by))?.actor_type, "cu_admin", "released by the bank");
+    assert(row.released_by !== (await rowById("account_opening", account))?.recommended_by, "not by the analyst who recommended");
+    const relied = await core().from("identity_release_evidence").select("subject_id,verification_id").eq("release_id", row.id);
+    assert(!relied.error && relied.data?.length === subjects.length, "one result per person and the business");
+    for (const id of subjects) {
+      assertEq(relied.data?.find((e: Any) => e.subject_id === id)?.verification_id, current[id], "the exact current result");
+    }
+    const event = await rowById("event", `evt_${row.id}`);
+    assertEq(event?.code, "account.opening_identity.released", "release event");
+    assertEq(event.resource_id, account, "release event on this application");
+    const review = await api("GET", `/account-openings/${account}/identity-review`, undefined, { key: c.bank });
+    assertEq(review.status, 200, "bank reopens the identity file");
+    assertEq(review.body.identity_hold, false, "hold released");
+    assertEq(review.body.releases?.find((r: Any) => r.id === row.id)?.stands, true, "release in effect");
+    // Releasing the hold is not the decision to open.
+    await stillClosed("identity release");
+    const waiting = await core().from("entity_role").select("role").eq("entity_id", bright).eq("status", "pending");
+    assert(!waiting.error && waiting.data?.length === 3, "client roles wait for the opening");
+    s.fact("identityRelease", { id: row.id, released_at: row.released_at });
+    return row;
   };
   try {
     await s.step("1", "eligibility: a restricted business type is refused before the application starts", ["ONB-1"], async (x) => {
@@ -372,19 +452,30 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
       await x.check("the bank's approval is on the record", { gap: "G3" }, async () => {
         x.require(account, "application");
         x.require((await rowById("account_opening", account))?.recommended_by, "written recommendation");
-        const approved = await api("POST", `/account-openings/${account}/approve`,
+        const approveOpening = () => api("POST", `/account-openings/${account}/approve`,
           { reason: "Low risk business reviewed by bank" }, { key: c.bank });
+        const stillClosed = async (label: string) => {
+          assertEq((await rowById("account_opening", account))?.status, "pending", `${label}: still pending`);
+          assertEq(await rowById("account", account), null, `${label}: no account`);
+        };
+        refused(await approveOpening(), 409, "opening_conflict", "no approval before the bank releases the identity hold");
+        await stillClosed("approval without a release");
+        release = await releaseIdentity(stillClosed);
+        const approved = await approveOpening();
         assertEq(approved.status, 200, `bank approval (${show(approved)})`);
         const saved = await rowById("account_opening", account);
         assert(saved?.approved_by && saved.recommended_by && saved.approved_by !== saved.recommended_by && validTime(saved.approved_at), "distinct reviewer and time");
         assertEq((await rowById("api_token", saved.approved_by))?.actor_type, "cu_admin", "bank approval");
         assertEq((await rowById("api_token", saved.recommended_by))?.actor_type, "pynthia_ops", "analyst recommended");
         assertEq(saved.reason, "Low risk business reviewed by bank", "saved decision");
+        assert(Date.parse(saved.approved_at) >= Date.parse(release.released_at), "released before approval");
         const codes = await eventCodes(account);
         assert(codes.includes("account.opening.approved"), `no bank approval (events: ${codes.join(", ")})`);
       });
       await x.check("the account is open", {}, async () => {
-        x.require((await rowById("account_opening", account))?.approved_by, "bank approval");
+        const opening = await rowById("account_opening", account);
+        x.require(opening?.approved_by, "bank approval");
+        x.require(release, "identity release by the bank");
         const a = await rowById("account", account);
         assertEq(a?.status, "open", "account open");
         assertEq(a.entity_id, bright, "Bright is legal owner");
@@ -394,7 +485,16 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
         const active = roles.body.data.filter((r: Any) => r.status === "active");
         assertEq(active.length, 4, "control and three roles");
         for (const [who, role] of [[ana, "controlling_person"], [ana, "administrator"], [ben, "approver"], [kate, "viewer"]]) {
-          assert(active.some((r: Any) => r.person_entity_id === who && r.role === role), `missing active ${role}`);
+          const held = active.find((r: Any) => r.person_entity_id === who && r.role === role);
+          assert(held, `missing active ${role}`);
+          if (role === "controlling_person") continue;
+          // Only this approval turned the nomination on, for the same login.
+          const row = await rowById("entity_role", held.id);
+          assertEq(row?.activated_by, opening.approved_by, `${role} activated by the bank's approval`);
+          assertEq(row.activation_opening_id, account, `${role} activated for this account`);
+          assert(validTime(row.activated_at), `${role} activation time`);
+          const seat = Object.keys(login).find((k) => login[k].user === row.auth_user_id);
+          assertEq(seat, who === ana ? "Ana" : who === ben ? "Ben" : "Kate", `${role} keeps its own login`);
         }
       });
     });
@@ -451,19 +551,40 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
       });
     });
     const approve = (id: string, key: string) => api("POST", `/payments/wire/${id}/approve`, {}, { key });
-    const confirm = (id: string) => api("POST", `/payments/wire/${id}/confirm`, {}, { key: requireClient("Ana") });
+    const confirmAs = (id: string, key: string) => api("POST", `/payments/wire/${id}/confirm`, {}, { key });
+    const confirm = (id: string) => confirmAs(id, requireClient("Ana"));
+    // Only Ana sends. The partner's token and the other two people cannot.
+    const onlyAna = async (id: string) => {
+      refused(await confirmAs(id, c.client), 403, "personal_session_required", "partner cannot send");
+      refused(await confirmAs(id, requireClient("Ben")), 403, "administrator_required", "the approver cannot send");
+      assertEq((await confirmAs(id, requireClient("Kate"))).status, 403, "the viewer cannot send");
+    };
     const send = async (id: string, amount: number, expected: number) => {
       if (!id) throw new Blocked("wire was not prepared");
+      // The second wire goes to the payee the first one confirmed and paid.
+      if (id === wire38) {
+        const call = await core().from("beneficiary_callback").select("id").eq("wire_id", id);
+        assert(!call.error, "callback read");
+        if (!call.data?.length) throw new Blocked("needs step 11b: no real call to Maple Parts is attached to this wire");
+      } else if ((await rowById("wire_transfer", wire38))?.status !== "completed") {
+        throw new Blocked("needs step 12: Maple Parts has not been confirmed and paid yet");
+      }
+      refused(await confirm(id), 409, "dual_control_required", "Ana cannot send before Ben approves");
       const ap = await approve(id, requireClient("Ben"));
       assertEq(ap.status, 200, "Ben approves");
+      assertEq(ap.body.originator_person, ana, "Ana named as preparer");
+      assertEq(ap.body.approver_person, ben, "Ben named as approver");
       const saved = await rowById("payment_approval", `appr_wire_transfer_${id}`);
       assertEq(saved?.prepared_by_person, ana, "Ana prepared");
       assertEq(saved.approved_by_person, ben, "Ben approved");
+      assertEq(saved.decided_by_role, "approver", "as the business's approver");
       assert(validTime(saved.approved_at), "approval time");
       if (id === wire38) {
         const callback = await core().from("beneficiary_callback").select("performed_at").eq("wire_id", id).single();
         assert(!callback.error && Date.parse(callback.data?.performed_at) <= Date.parse(saved.approved_at), "confirmation precedes release");
       }
+      await onlyAna(id);
+      assertEq((await rowById("wire_transfer", id))?.status, "submitted", "no refused attempt sent it");
       const cf = await confirm(id);
       assertEq(cf.status, 200, "Ana confirms");
       assertEq(cf.body.status, "completed", "wire sent");
@@ -476,13 +597,20 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
 
     await s.step("11", "$38,000 to Maple Parts, under the $50,000 per-wire limit, waits for a second approver", ["PAY-2", "PAY-3"], async (x) => {
       await x.check("it goes straight to the second approver (Bright Labs' own limit covers it)", { gap: "G1" }, async () => {
-        const r = await prepareWire(requireClient("Ana"), account, dollars(38_000), MAPLE, "Prototype parts, invoice MP-1001");
+        x.require((await rowById("account", account))?.status === "open", "open account");
+        const prepare = (key: string) => prepareWire(key, account, dollars(38_000), MAPLE, "Prototype parts, invoice MP-1001");
+        refused(await prepare(c.client), 403, "personal_session_required", "partner cannot prepare");
+        refused(await prepare(requireClient("Ben")), 403, "administrator_required", "the approver cannot prepare");
+        assertEq((await prepare(requireClient("Kate"))).status, 403, "the viewer cannot prepare");
+        const r = await prepare(requireClient("Ana"));
         assertEq(r.status, 201, "prepare under-limit wire");
         wire38 = r.body.id;
         assertEq(r.body.status, "submitted", "no daily limit hold");
         x.require(wire38, "prepared wire");
         const w = await rowById("wire_transfer", wire38);
-        assertEq(w?.limit_cents, limit, "Bright limit");
+        assertEq(w?.prepared_by_person, ana, "prepared by Ana herself");
+        assertEq(w.prepared_by_role, "administrator", "as the business's administrator");
+        assertEq(w.limit_cents, limit, "Bright limit");
         assertEq(w.beneficiary_screening?.result, "clear", "Maple screened");
         assert(w.beneficiary_screening?.reference, "screening evidence");
       });
@@ -505,13 +633,30 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     await s.step("11b", "a callback to the number on file confirms the new payee before release", ["PAY-2"], async (x) => {
       await x.check("a beneficiary callback is recorded", { gap: "G9" }, async () => {
         x.require(wire38, "need $38,000 wire");
+        const attach = (reference: string, key: string) =>
+          api("POST", `/payments/wire/${wire38}/callback`, { reference }, { key });
         const early = await approve(wire38, requireClient("Ben"));
         assertEq(early.status, 409, "callback must precede second approval");
         assertEq(early.body.type, "callback_required", "callback gate");
+        refused(await attach(`never-filed-${run}`, c.analyst), 409, "callback_evidence_not_found", "a reference to no filed call");
+        // This test never files a contact or a call. A person verifies Maple's
+        // number, rings it and files both before the run. A contact filed here
+        // would also replace theirs, since the newest one for a payee counts.
         const evidence = Deno.env.get("BRIGHT_CALLBACK_REFERENCE");
-        x.require(evidence, "need a verified callback reference for the test contact");
-        const r = await api("POST", `/payments/wire/${wire38}/callback`, { reference: evidence }, { key: c.analyst });
-        assertEq(r.status, 201, "record callback");
+        if (!evidence) {
+          throw new Blocked("no real call to Maple Parts: a person must verify its number, call it, file both with operations before the run, then set BRIGHT_CALLBACK_REFERENCE. Each run needs a new call");
+        }
+        const filed = await core().from("beneficiary_callback").select("*").eq("reference", evidence);
+        assert(!filed.error && filed.data?.length === 1, "one filed call under this reference");
+        if (/simulat|synthetic|stand-?in|not a real/i.test(`${filed.data![0].evidence_text} ${filed.data![0].performed_by}`)) {
+          throw new Blocked("the filed evidence says this was not a real call");
+        }
+        for (const [who, key] of [["partner", c.client], ["bank", c.bank], ["Ben", requireClient("Ben")]]) {
+          denied(await attach(evidence, key), `${who} cannot attach the call`);
+        }
+        const r = await attach(evidence, c.analyst);
+        assertEq(r.status, 201, `record callback (${show(r)})`);
+        assertEq(r.body.id, filed.data![0].id, "the call a person filed");
         const call = await rowById("beneficiary_callback", r.body.id);
         assertEq(call?.wire_id, wire38, "callback linkage");
         assertEq(call.reference, evidence, "verified call");
@@ -519,6 +664,7 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
         assert(call.performed_by && validTime(call.performed_at), "callback operator and time");
         const contact = await rowById("beneficiary_contact", call.contact_id);
         assertEq(contact?.name, MAPLE.name, "contact on file");
+        assert(Date.parse(contact.verified_at) <= Date.parse(call.performed_at), "the number was verified before the call");
         assert(contact.phone && Date.parse(contact.verified_at) < Date.parse((await rowById("wire_transfer", wire38)).created_at), "contact verified before preparation");
         s.fact("callback", { performed_at: call.performed_at, phone_tail: contact.phone.slice(-4) });
       });
@@ -530,9 +676,9 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
         const r = await approve(wire38, requireClient("Ana"));
         assertEq(r.status, 409, "self-approval");
         assertEq(r.body.type, "dual_control_violation", "typed refusal");
-        denied(await approve(wire38, requireClient("Kate")), "viewer approval");
-        denied(await approve(wire38, c.analyst), "analyst cannot play Ben");
-        denied(await approve(wire38, c.client), "partner cannot play Ben");
+        assertEq((await approve(wire38, requireClient("Kate"))).status, 403, "viewer approval");
+        refused(await approve(wire38, c.analyst), 403, "personal_approval_required", "analyst cannot play Ben");
+        refused(await approve(wire38, c.client), 403, "personal_approval_required", "partner cannot play Ben");
         assertEq((await rowById("wire_transfer", wire38))?.dual_control_status, "required", "still needs Ben");
       });
     });
@@ -547,6 +693,7 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
         wire120 = String(r.body.id ?? "");
         assertEq(r.status, 201, `prepare (${show(r)})`);
         assertEq(r.body.status, "in_review", "held");
+        assertEq((await rowById("wire_transfer", wire120))?.prepared_by_person, ana, "prepared by Ana herself");
       });
       await x.check("the hold is recorded for Ana's notice", {}, async () => {
         x.require(wire120, "prepared wire");
@@ -562,8 +709,7 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     await s.step("13b", "two client approvals alone cannot send the over-limit wire", ["PAY-3"], async (x) => {
       await x.check("approve-and-send is refused while it is held", {}, async () => {
         x.require(wire120, "need $120,000 wire");
-        const attempt = await approve(wire120, requireClient("Ben"));
-        assert([200, 409].includes(attempt.status), "Ben must be recognized as approver");
+        refused(await approve(wire120, requireClient("Ben")), 409, "review_required", "Ben waits for the bank's decision");
         const cf = await confirm(wire120);
         assert(cf.status === 409 && (await rowById("wire_transfer", wire120))?.status === "in_review", `an over-limit wire went out on client approvals alone (${show(cf)})`);
       });

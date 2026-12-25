@@ -61,7 +61,7 @@ async function inspect(page, f, role, section) {
   assert.equal(request.requested_for, "sponsor bank BSA review");
   await inspectQueue(page, {
     name: f.name, subject: f.harbor, id: request.id, purpose: request.requested_for,
-    officer: request.requested_by, stamp: Date.parse(request.requested_at),
+    officer: request.requested_by, stamp: Date.parse(request.requested_at), others: f.others,
   });
   const queue = page.getByRole("region", { name: /^exam requests$/i });
   const receipt = queue.getByRole("article").filter({ has: page.getByText(request.id, { exact: true }) });

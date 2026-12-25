@@ -26,6 +26,7 @@
 //   PW=<path to playwright> node core/verifier/scenarios/console_walk.cjs
 // Writes .cache/scenario-coverage/console.json.
 
+const { createHash } = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require(process.env.PW || "playwright");
@@ -338,6 +339,23 @@ async function s1() {
       !await row.getByRole("textbox", { name: /^approval reason$/i }).count(), `bank action available on held ${product}`);
   };
   const checking = () => page.locator(`[data-opening-id="${f.account}"]`);
+  // Once the bank has decided on checking, a savings request waits for its own
+  // signed terms. The checking release and approval do not cover it.
+  const savingsHold = async (row) => {
+    const t = await row.innerText();
+    must(t.includes(company) && /savings/i.test(t) && /pending/i.test(t), "wrong pending savings request");
+    const hold = row.locator("[data-savings-hold]");
+    must(await hold.count() === 1 && await hold.isVisible() && /on hold/i.test(await hold.innerText()) &&
+      /signed savings terms/i.test(await hold.innerText()), "missing savings hold and its reason");
+    must(!await row.getByRole("button", { name: /approve account|retry opening/i }).count() &&
+      !await row.getByRole("textbox", { name: /^approval reason$/i }).count(), "savings approval offered on a held request");
+  };
+  const checkingOpen = async (row) => {
+    must(await row.getByText(/^Open$/).isVisible(), "checking is not shown open");
+    const t = await row.innerText();
+    must(t.includes(company) && !/pending bank approval|missing or out of date|identity checks and bank confirmation are required/i.test(t),
+      "checking still shows an identity hold after the bank's release");
+  };
   await check(S, "8", "the pending application is in a bank approval queue", { item: "T2", kind: "act", core: "G3", needs: [f.opening] }, async () => {
     await as("tfe_analyst");
     await open("/approvals");
@@ -364,6 +382,8 @@ async function s1() {
       must(/account opening|application/i.test(await page.locator("main").innerText()), "missing applications queue");
       for (const [item, product, note, other] of [[request(), "savings", reason, f.openingReason], [checking(), "checking", f.openingReason, reason]]) {
         if (!released) await identityHold(item, product);
+        else if (product === "savings") await savingsHold(item);
+        else await checkingOpen(item);
         const t = await item.innerText();
         must(t.includes(company) && t.toLowerCase().includes(product) && !t.includes(other), "wrong company, product or recommendation");
         const saved = item.getByText(note, { exact: true });
@@ -394,6 +414,15 @@ async function s1() {
         await identityHold(checking(), "checking");
         throw new Error("Independent identity checks outstanding. Bank approval remains unverified.");
       }
+      // Opening checking does not make savings approvable. It needs signed
+      // savings terms of its own, and nothing in the product records them.
+      await checkingOpen(checking());
+      if (await row.locator("[data-savings-hold]").count()) {
+        await savingsHold(row);
+        throw new Error("Savings stays on hold: it needs its own signed savings terms and the product cannot record them yet. Bank approval remains unverified.");
+      }
+      must(f.documents?.some((d) => d.type === "signed_agreement" && d.subject_ref === f.bright &&
+        /savings/i.test(d.content_text) && d.signed_by === f.ana && d.signed_at), "savings approval is offered without signed savings terms");
       const decision = `Reviewed Bright documents ${f.run}`;
       must((await row.innerText()).includes(reason), "missing prior recommendation");
       await row.getByRole("textbox", { name: /^approval reason$/i }).fill(decision);
@@ -412,11 +441,12 @@ async function s1() {
     // viewer. Either way, no staff action may go through without a session.
     const ctx = await browser.newContext();
     try {
-      for (const route of ["wire-decision", "wire-review", "edd-approval", "opening-approval", "opening-recommendation"]) {
+      for (const route of ["wire-decision", "wire-review", "edd-approval", "opening-approval", "opening-recommendation",
+        "identity-release", "savings-recommendation", "savings-follow-up"]) {
         const r = await ctx.request.post(`${BASE}/api/staff/${route}`, { data: { wire_id: "x", edd_id: "x" } });
         must(r.status() === 401, `an anonymous POST to /api/staff/${route} answered ${r.status()}`);
       }
-      for (const read of ["account-openings", `entities/${f.bright}/account-agreement`]) {
+      for (const read of ["account-openings", `account-openings/${f.account}/identity-review`, `entities/${f.bright}/account-agreement`]) {
         const response = await ctx.request.get(`${BASE}/api/core/${read}`);
         must(response.status() === 401, `anonymous GET /api/core/${read} answered ${response.status()}`);
       }
@@ -459,10 +489,19 @@ async function s1() {
     const t = await row.innerText();
     must(t.includes("Maple Parts") && t.includes(money(38000)) && /\b(sent|completed)\b/i.test(t), "wrong vendor, status or amount");
   });
+  /** On the open wire page: Ana prepared as administrator, Ben approved as approver. */
+  const clientApproval = async () => {
+    const panel = page.getByRole("region", { name: /^client approval$/i });
+    for (const [label, who, role] of [["Prepared by", "Ana Cruz", "administrator"], ["Approved by", "Ben Lee", "approver"]]) {
+      const t = (await panel.locator("dt", { hasText: label }).locator("..").innerText()).replace(/\s+/g, " ");
+      must(t.includes(`${who} ${f.run}`) && t.includes(`(${role})`) && /\d+:\d\d/.test(t), `${label.toLowerCase()} is not ${who} as ${role}, with a time`);
+    }
+  };
   await check(S, "11", "the wire shows it waited for a second approver", { item: "K1", needs: [f.wire38] }, async () => {
     const t = await open(`/wires/${f.wire38}`);
     must(/second approver approved/i.test(t) && t.includes("Ana Cruz") && t.includes("Ben Lee"), "missing dual-control identities");
     must(!/exception approved/i.test(t) && /\$50,000/.test(t), "incorrect hold or missing per-wire limit");
+    await clientApproval();
   });
   await check(S, "11b", "the callback to Maple Parts' number on file is shown before release", { item: "T8", core: "G9", needs: [f.wire38, f.callback] }, async () => {
     await open(`/wires/${f.wire38}`);
@@ -516,6 +555,7 @@ async function s1() {
       && ex.includes("Invoice MP-1002 matches the production order and payment history")
       && ex.includes("Exception approved by the bank"), "missing staff identities or written reasons");
     must(t.includes("Ben Lee") && t.includes("Ana Cruz") && /\b(sent|completed)\b/i.test(t), "missing client approvals");
+    await clientApproval();
     await open(`/members/${f.bright}`);
     await doc("invoice");
   });
@@ -741,11 +781,64 @@ async function s4() {
     await page.locator("main").getByText(f.name, { exact: true }).first().waitFor();
     return text;
   };
+  // Only the officer who asked can download, and only a pending request shows
+  // its history. So once the API run has released its own request, the bank's
+  // BSA officer files a second full one here and the rest of the walk uses it.
+  let own;
+  const ownRequest = () => own ??= (async () => {
+    await member("bank_bsa");
+    const form = page.getByRole("region", { name: /^exam request$/i });
+    must(/full/i.test(await form.getByRole("combobox", { name: /scope/i }).locator("option:checked").innerText()), "the form no longer starts on the full record");
+    await form.getByRole("textbox", { name: /purpose/i }).fill(f.receipt.requested_for);
+    const [answer] = await Promise.all([
+      page.waitForResponse((r) => new URL(r.url()).pathname === "/api/staff/exam-request" && r.request().method() === "POST"),
+      form.getByRole("button", { name: /^request records$/i }).click(),
+    ]);
+    const receipt = await answer.json();
+    must(answer.status() === 201 && receipt.id !== f.receipt.id && receipt.subject_ref === f.harbor && receipt.scope === "full" &&
+      receipt.status === "pending", "the bank's request was not filed");
+    must((await form.getByLabel("Request ID", { exact: true }).innerText()).trim() === receipt.id, "no receipt for the bank's request");
+    return { ...f, receipt, others: 1 };
+  })();
+  /** The request's own entry, reached through Harbor's record as `seat`. */
+  const examRow = async (seat, id) => {
+    await member(seat);
+    await Promise.all([
+      page.waitForURL((u) => u.pathname === "/compliance" && u.searchParams.get("subject_ref") === f.harbor),
+      page.getByRole("link", { name: /view exam requests/i }).click(),
+    ]);
+    const entry = page.getByRole("region", { name: /^exam requests$/i }).getByRole("article")
+      .filter({ has: page.getByText(id, { exact: true }) });
+    await entry.waitFor();
+    return entry;
+  };
+  const refusedSeat = async (seat, id) => {
+    await member(seat);
+    must(!await page.getByRole("link", { name: /view exam requests/i }).count(), `${seat} is offered the exam requests`);
+    const t = await open(`/compliance?subject_ref=${encodeURIComponent(f.harbor)}`);
+    must(/your seat cannot view exam requests/i.test(t) && !t.includes(id), `${seat} can see the exam requests`);
+  };
+  const offered = (entry, re) => entry.getByRole("button", { name: re }).or(entry.getByRole("link", { name: re })).count();
+  /** The exact file: its digest, then every section of Harbor's record. */
+  const fullFile = (bytes, sha256, id) => {
+    must(createHash("sha256").update(bytes).digest("hex") === sha256, "the file does not match its digest");
+    const file = JSON.parse(bytes.toString("utf8"));
+    must(file.request.id === id && file.request.scope === "full" && file.complete === true && !file.missing.length, "not this complete file");
+    must(file.client_file.entity_id === f.harbor && file.client_file.verifications.length, "client file missing");
+    must(file.account_decisions.some((d) => d.account_id === f.account && d.approved_by && d.reason), "opening decision missing");
+    must(file.payments.some((p) => p.id === f.wire) && file.alerts.some((a) => a.id === f.alert && a.wire_id === f.wire), "payment or alert missing");
+    for (const [section, sources] of [["support_contacts", f.contacts], ["referrals", f.referrals]]) {
+      must(sources.length && file[section].length === sources.length &&
+        sources.every((source) => file[section].some((row) => row.id === source.id)), `${section} missing`);
+    }
+    must(file.ai_conversations?.length && file.ai_conversations.every((row) => row.subject_ref === f.harbor), "Win history missing");
+  };
   const filings = async (section) => {
+    const filed = f.released ? await ownRequest() : f;
     const readers = new Set();
     for (const [seat, role] of [["bank_bsa", "Bank BSA officer"], ["tfe_compliance", "TFE compliance"]]) {
       await member(seat);
-      readers.add(await exam.inspect(page, f, role, section));
+      readers.add(await exam.inspect(page, filed, role, section));
     }
     must(readers.size === 2, "independent exam readers");
   };
@@ -788,27 +881,55 @@ async function s4() {
     await filings();
   });
   // No completion-only endpoint. Enabling a button cannot satisfy the two
-  // actions. Keep the actual export and independent release pending until
-  // the deployed core can supply and verify the corresponding artifacts.
+  // actions. Both wait until the API run has really delivered a full file,
+  // which the core cannot do while Win history is unavailable and older
+  // activity is unchecked on every full request.
   const bundle = pass("one bundled export with every section") && f.receipt?.subject_ref === f.harbor &&
     f.name === `Harbor Analytics Inc. ${f.run}` && f.wire && f.alert;
+  let exported;
   await check(S, "3", "staff can run Harbor's record export from the console", {
     item: "K7", kind: "act", core: "G14", needs: [f.harbor, bundle, pass("the export log names purpose and requester")],
   }, async () => {
-    await member("tfe_analyst");
-    must(await control(/export/i), "no record-export control");
-    const file = page.getByRole("article").filter({ hasText: f.receipt.id });
-    must(await file.getByRole("link", { name: /download export/i }).isVisible(), "no retrievable export");
+    const { receipt } = await ownRequest();
+    // The duty is TFE compliance's. The product refuses the ordinary analyst.
+    await refusedSeat("tfe_analyst", receipt.id);
+    const entry = await examRow("tfe_compliance", receipt.id);
+    must(!await offered(entry, /mark complete|release|download/i), "a decision is offered before inspection");
+    await entry.getByRole("button", { name: /^inspect file$/i }).click();
+    await entry.getByRole("button", { name: /^view source copy$/i }).click();
+    must(!await entry.getByText("Incomplete file", { exact: true }).count(), "the full file is incomplete");
+    const copy = entry.getByRole("region", { name: /^source copy$/i });
+    await copy.waitFor();
+    const sha256 = (await copy.getByLabel("SHA-256", { exact: true }).innerText()).trim();
+    fullFile(Buffer.from(await copy.getByLabel("Original JSON", { exact: true }).innerText(), "utf8"), sha256, receipt.id);
+    must(!await offered(entry, /release|download/i), "release is offered before the completeness review");
+    await entry.getByRole("button", { name: /^mark complete$/i }).click();
+    await entry.getByText(/^reviewed$/i).waitFor({ timeout: 30000 });
+    must((await entry.getByLabel("SHA-256", { exact: true }).innerText()).trim() === sha256, "a different file was marked complete");
+    exported = { id: receipt.id, sha256 };
   });
   await check(S, "4", "TFE releases the complete bundle to the bank seat from the console", {
     item: "T13", kind: "act", core: "G14", needs: [bundle, pass("a release step with a completeness check")],
   }, async () => {
-    await member("tfe_compliance");
-    must(await control(/release/i), "no release control");
-    await member("bank_bsa");
-    const file = page.getByRole("article").filter({ hasText: f.receipt.id });
-    must(await file.getByText(/^released$/i).isVisible(), "release not visible to bank");
-    must(await file.getByRole("link", { name: /download export/i }).isVisible(), "bank cannot retrieve the release");
+    must(exported, "no complete file was reviewed in the console");
+    let entry = await examRow("bank_bsa", exported.id);
+    must(!await offered(entry, /inspect|mark complete|release|download/i), "the bank is offered the file before TFE releases it");
+    entry = await examRow("tfe_compliance", exported.id);
+    await entry.getByRole("button", { name: /^release to bank$/i }).click();
+    await entry.getByText(/^released$/i).waitFor({ timeout: 30000 });
+    entry = await examRow("bank_bsa", exported.id);
+    must(await entry.getByText(/^released$/i).isVisible(), "release not visible to bank");
+    must(/\d+:\d\d/.test(await entry.getByLabel("Fulfilled at", { exact: true }).innerText()) &&
+      /^\d+ ms$/.test((await entry.getByLabel("Time to fulfill", { exact: true }).innerText()).trim()), "fulfilment time missing");
+    const link = entry.getByRole("link", { name: /download export/i });
+    must(await link.isVisible(), "bank cannot retrieve the release");
+    const [saved] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), link.click()]);
+    try {
+      fullFile(fs.readFileSync(await saved.path()), exported.sha256, exported.id);
+    } finally {
+      await saved.delete();
+    }
+    await refusedSeat("bank_reviewer", exported.id);
   });
 }
 

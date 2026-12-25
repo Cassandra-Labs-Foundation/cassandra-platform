@@ -66,19 +66,19 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G1 | S1 11, S3 6 | On 2026-12-25 the [provisional API walk](../../../walks/bright-limits/walk.md) passed for separately approved demo companies. Wires use a bank snapshot per business, with a default $25,000 account cap when absent. | Confirm Q1, exercise the actual client flow and verify staff reads. |
 | G2 | S1 13–15 | **Closed 2026-12-08 (deployed and verified live 2026-12-08).** `POST /payments/wire/{id}/limit-exception` (TFE analyst, `pynthia_ops`) and `/limit-exception/decision` (bank, `cu_admin`, someone other than the recommender). Approval re-runs the gate with the exception, then the normal two-approver path | — |
 | G3 | S1 8–9, S2 8 | Business applications stay off the ledger until a bank reviewer approves. Incomplete ownership and outstanding EDD block release. | Verify each scenario with its own facts. |
-| G4 | S1 3b, 4 and S2 3, end | The owning partner can record a verified trustee or control person. The focused sign-in walk also verified three pending client roles on 2026-12-25 UTC. | Verify each identity independently, then activate roles on approval and enforce wire authority (PAY-1, ONB-8). |
+| G4 | S1 3b, 4 and S2 3, end | The owning partner can record a verified trustee or control person. The focused sign-in walk also verified three pending client roles on 2026-12-25 UTC. | Verify each identity independently, then prove live that opening activates the roles and that wires follow them (PAY-1, ONB-8). Both are built and deployed in v161. |
 | G5 | S2 2, 4, 5, end | The live 2026-12-24 run traced indirect holdings, aggregated Sam’s shares and named John on the trust’s 27% line. | Confirm the Q4 assumptions with the bank. |
 | G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
 | G7 | S1 2b, 4 and S2 6 | Cedar has its ownership exhibits and certification. On 2026-12-25 the demo also retained Bright’s formation certificate and board resolution with signer IDs, signed text, partner-supplied signing time and server receipt. | Confirm accepted file types and signature policy. A filed copy grants no authority. |
 | G8 | S1 10 | Separate demo receipts passed on 2026-12-25 with SDN name checks and cumulative comparison. The scored application remains blocked. | Verify after genuine Bright approval and confirm screening scope with the bank. |
-| G9 | S1 11b | Built 2026-12-25, not deployed: operations file a verified contact, then a call with its evidence, and attach it to the wire. The missing-contact receipt still documents no call (PAY-2). | Verify the contact on file and the actual call for a new or changed beneficiary |
+| G9 | S1 11b | Built and deployed 2026-12-25: operations file a verified contact, then a call with its evidence, and attach it to the wire. The missing-contact receipt still documents no call (PAY-2). | Verify the contact on file and the actual call for a new or changed beneficiary |
 | G10 | S1 6 | The 2026-12-25 demo retained the LOW rating, written rationale, round, payroll, vendor geography and per-wire limit. Legacy text descriptions remain readable. | Confirm risk criteria and separately enforce the limit in G1. |
 | G11 | S1 5, 5b, 17b | A permission records the company but not the person who gave it; the client cannot revoke it; views through it are not logged | `granted_by`, a client revoke route, and a view log (SEC-8). Note: v0.6 keeps investor sharing off in the pilot |
 | G12 | S1 1 | **Closed 2026-12-20 (deployed and verified live 2026-12-20).** An entity can carry a `business_type`; `POST /entities` refuses one that is on the bank's list (`core.restricted_business_type`) with a validation error of type `restricted_business_type`, creates nothing and records `entity.eligibility.refused`. The list holds the three types the framework draft names (money services business, third-party payment processor, cannabis-related business); RiverBank has not supplied its own (Q11). Still open: no route for the bank to change the list (rows are added by migration), and the wider eligibility screen (consumers, sole proprietors, non-US entities) is not built | RiverBank's list; a write route for it if the bank is to change it without a migration |
 | G13 | S3 all | No sweep product. The `/sweep/...` routes in the test are placeholder names, not in the spec | Post-pilot. Declare the operations in the spec first |
-| G14 | S4 1–5 | No client-record request or export (the cash examiner package is cash-only; `POST /members/{id}/records/export` logs purpose and requester but exports nothing). `/exam-requests` in the test is a placeholder name | Exam request, export, log, release and fulfilment time (TST-6). Shape waits on Q13 |
+| G14 | S4 1–5 | Built for the demo: request, inspection, review, release, download and access log. Every full request reports Win history and older activity as missing, so none can be released. `POST /members/{id}/records/export` still logs an export and produces nothing | Win history and a check of older activity (TST-6). Win stays off on Lorenzo's instruction. Q13 is still open |
 | G15 | S1 7 | The 2026-12-25 demo verified the pending administrator’s consent, electronic delivery, exact version, signed copy and separate timestamps. | The signed-in local staff screen reopened the signed checking copy. Confirm bank terms and signature policy, applicant screens and the hosted console. |
-| G16 | S4 2 | The bank seat can read an entity, its checks, an account and a payment by id, but cannot list a client's payments, alerts, referrals or support contacts. The routes in the test are placeholder names | Client-level reads for the bank seat, or none if the bank reads only through TFE's released export (Q13) |
+| G16 | S4 2 | The bank's BSA officer lists a client's wires, alerts, referrals and support contacts while a full exam request is pending (demo) | Client-level reads for the bank seat, or none if the bank reads only through TFE's released export (Q13) |
 
 Not covered by the core on purpose: Win's answers (S1 16–17). Win is the app's AI layer, and v0.6 keeps it off in the pilot. Step 17 still checks the data boundary under it.
 
@@ -335,11 +335,11 @@ Independent recommendation and interrupted-approval review passed at 96d3c63 on 
 
 ## Bright identity release, 2026-12-25
 
-Built, not yet verified live. [The release](../../supabase/migrations/20261226012000_identity_release.sql) needs a real
+Deployed in v161 on 2026-12-25. No release has been made. [The release](../../supabase/migrations/20261226012000_identity_release.sql) needs a real
 provider check on the business and on every owner and role holder, run after the last ownership or role change.
-No provider is chosen, so scenario 1 still stops at the hold. When one is, scenario 1 must also change: it verifies
-people in steps 2 and 3, before roles are filed, and step 9 approves without a release. The later savings request
-in its console walk also waits for signed savings terms, which nothing records yet.
+No provider is chosen, so scenario 1 still stops at the hold. Its step 9 now checks everyone again after the roles are
+filed and makes the release before approving ([alignment](../../../walks/scenario-alignment.md), never run). The later
+savings request in its console walk also waits for signed savings terms, which nothing records yet, so that check stays open.
 
 ## Bright staff review, 2026-12-25 UTC
 
@@ -635,7 +635,7 @@ See the [run evidence](discussion-log.md).
 
 ## Bright client wire authority, 2026-12-25
 
-Built in a separate checkout. Not deployed, migrated or verified live.
+Deployed in v161 on 2026-12-25. No personal wire has run on the demo, because no such business can open yet.
 [Activation](../../supabase/migrations/20261226020000_client_role_activation.sql),
 [wire authority](../../supabase/migrations/20261226020100_client_wire_authority.sql) and the
 [callback record](../../supabase/migrations/20261226020200_beneficiary_callback.sql) have a
@@ -652,7 +652,7 @@ Built in a separate checkout. Not deployed, migrated or verified live.
 - Provisional, for Lorenzo and the bank (Q8): a payee already confirmed and paid by the same business needs no new
   call, a call may predate the wire, and neither has an age limit.
 
-Still needed: identity evidence and release of the hold, a real call for `BRIGHT_CALLBACK_REFERENCE`, a deploy and
+Still needed: identity evidence and release of the hold, a real call for `BRIGHT_CALLBACK_REFERENCE` and
 the scored run. Other rails still accept the partner's token.
 
 ## Payment handoff, 2026-12-25 UTC

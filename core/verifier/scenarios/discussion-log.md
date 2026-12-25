@@ -478,3 +478,11 @@ The provisional opening, sharing and wire records are in b/walks/bright-*/. The 
 - Provisional until Lorenzo decides: either bank seat may release an identity hold; a payee the same business already confirmed and paid needs no new call. Scenario 1 still has to add the release step and check people after their roles are filed.
 - Nine existing live walks passed on v161 (.cache/claude/runs/r161-*): callback refusal, limits, pending sharing, sessions, agreement, privacy, recommendation, inbound and Summit access. They cover the existing behavior only. The two reviews are still running.
 - The [Summit payment walk](../../../walks/summit-payments/walk.md) was written by an independent author at a43d61c and has never run. Claude decided, provisionally, that the $1.2M comes from five whole placements, newest first, leaving operating at its $240,000 target; the original scenario gives five returns but leaves their order open. A separate builder has started in the summit-payments worktree.
+
+## 2026-12-25 UTC. Scenario tests aligned with the new API
+
+- An author who built none of the product changed the Bright Labs and Harbor scenario tests, their console checks and two small walk helpers to follow the identity release, role activation, payee callback and exam release as built. Every changed check is in [scenario-alignment.md](../../../walks/scenario-alignment.md). Positions stay 50 and 28 for Bright, 19 and 8 for Harbor, with the same labels and order.
+- **The changed checks have never run.** Only type checks, lint, `node --check` and an offline registration were done. No demo call, sign-in, deploy or push was made.
+- Found while aligning: no full exam request can be released, because the core marks older activity as unchecked on every full file as well as Win history as unavailable. Turning Win on would not be enough.
+- Stale statements corrected in bright-next.md, DECISIONS.md, GAPS.md (at its source, `scripts/scenario_coverage.py`, and copied over) and README.md. The decisions themselves are unchanged and still open.
+- Next: Lorenzo chooses an identity provider and supplies a test key, and a person files a real call to Maple Parts. Then run the scored scenarios.
