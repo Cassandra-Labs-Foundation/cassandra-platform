@@ -10,6 +10,7 @@ import { createInterface } from "node:readline";
 import { parseEnv } from "node:util";
 
 const targets = new Map([
+  ["harbor_review_staff", "walks/harbor-review/staff.ts"],
   ["harbor_contacts_staff", "walks/harbor-contacts/staff.ts"],
   ["harbor_records_staff", "walks/harbor-records/staff.ts"],
   ["harbor_request_staff", "walks/harbor-request/staff.ts"],
@@ -29,16 +30,22 @@ assert.equal(ui.CORE_API_URL, api);
 assert.equal(ui.CONSOLE_SIGN_IN, "required");
 assert(env.DEMO_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY && ui.CONSOLE_SESSION_SECRET && ui.CONSOLE_STAFF);
 const staff = {};
-if (["harbor_contacts_staff", "harbor_records_staff"].includes(process.argv[2])) staff.CONTRACT_SINGLE_SEND = "1";
-if (["harbor_request_staff", "harbor_records_staff", "harbor_contacts_staff"].includes(process.argv[2])) {
+const review = process.argv[2] === "harbor_review_staff";
+if (review || ["harbor_contacts_staff", "harbor_records_staff"].includes(process.argv[2])) staff.CONTRACT_SINGLE_SEND = "1";
+if (review || ["harbor_request_staff", "harbor_records_staff", "harbor_contacts_staff"].includes(process.argv[2])) {
   const login = parseEnv(readFileSync("ui/.env.e2e", "utf8"));
   const roster = JSON.parse(ui.CONSOLE_STAFF);
   for (const seat of ["bank_bsa", "tfe_compliance", "bank_reviewer", "tfe_analyst"]) {
     const email = login["CONSOLE_E2E_" + seat.toUpperCase() + "_EMAIL"];
     const person = roster.find((p) => p.email === email && p.seat === seat);
     assert(email && person?.core_token?.startsWith("cass_test_"), "need labeled demo login for " + seat);
+    if (review) {
+      assert(login["CONSOLE_E2E_" + seat.toUpperCase() + "_PASSWORD"], "missing staff login for " + seat);
+      assert(person.core_token_id?.startsWith("tok_staff_" + seat + "_"), "unexpected credential for " + seat);
+    }
     if (seat === "tfe_analyst" && process.argv[2] === "harbor_contacts_staff") staff.HARBOR_ANALYST_ID = person.core_token_id;
-    if (seat === "bank_bsa" && process.argv[2] === "harbor_request_staff") staff.HARBOR_OFFICER_ID = person.core_token_id;
+    if (review && seat === "tfe_compliance") staff.HARBOR_INVESTIGATOR_ID = person.core_token_id;
+    if (seat === "bank_bsa" && (review || process.argv[2] === "harbor_request_staff")) staff.HARBOR_OFFICER_ID = person.core_token_id;
   }
 }
 const pw = resolve(env.PW || "ui/node_modules/playwright");
