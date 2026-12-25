@@ -1307,6 +1307,34 @@ function sameFiling(record, request) {
       .every(field => Date.parse(record[field]) === Date.parse(request[field]));
 }
 
+// Keep the evidence in filing order. A source we cannot check has no
+// count. Reporting zero there would assert that the record is absent.
+const examSources = {
+  entity: "Business record",
+  identity: "Company verification",
+  screening: "Screening",
+  account_decisions: "Account opening",
+  payments: "Outgoing wires",
+  alerts: "Linked alerts",
+  support_contacts: "Support contacts",
+  referrals: "Referrals",
+  ai_conversations: "Win history",
+  older_activity: "Older open or connected activity",
+};
+
+function inspectionRows({ sources, missing }) {
+  return Object.entries(examSources).map(([key, label]) => {
+    const { status, count, detail } = sources[key] ?? {};
+    const valid = status === "available" ? Number.isSafeInteger(count) && count > 0
+      : status === "missing" ? count === 0
+      : (status === "unavailable" || status === "unchecked") && count === null;
+    if (!valid || typeof detail !== "string" || !detail.trim() || missing.includes(key) !== (status !== "available")) {
+      throw new Error("Unconfirmed evidence for " + label);
+    }
+    return { key, label, status, count, detail };
+  });
+}
+
 // Parse the actual attachment only after checking its digest. An open inbox
 // or a fresh history request would not prove what the officer will receive.
 export async function inspectExamFile(request) {
@@ -1317,6 +1345,11 @@ export async function inspectExamFile(request) {
     throw new Error("Unconfirmed inspection");
   }
   if (complete === false && !document && missing.length && missing.every(key => typeof findings[key] === "string")) {
+    if (request.scope === "full" && result.sources) {
+      const sources = inspectionRows(result);
+      const remaining = missing.filter(key => !Object.hasOwn(examSources, key));
+      return { complete, missing: remaining, findings, sources };
+    }
     return { complete, missing, findings };
   }
   if (request.scope !== "written_support" || complete !== true || missing.length || typeof document !== "string") {

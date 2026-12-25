@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { confirmExamFile, inspectExamFile } from '../lib/api';
 import { useSession } from '../lib/context/SessionContext';
 import { SupportHistory } from './Support';
-import { Banner, Field, buttonClass } from './ui/Console';
+import { Banner, Field, Pill, buttonClass } from './ui/Console';
 
 function FileReference({ file }) {
   return (
@@ -13,14 +13,41 @@ function FileReference({ file }) {
   );
 }
 
+const tones = { available: 'good', missing: 'warn', unavailable: 'muted', unchecked: 'info' };
+
+function InspectionFindings({ sources }) {
+  return (
+    <section aria-label="Inspection findings" className="space-y-2">
+      <h4 className="font-semibold">Inspection findings</h4>
+      <p className="text-ink-muted">Counts cover the records listed below as of the filing date.</p>
+      <ul className="divide-y divide-line rounded-lg border border-line">
+        {sources.map(({ key, label, status, count, detail }) => (
+          <li key={key} className="space-y-1 px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="font-medium">{label}</strong>
+              <Pill tone={tones[status]} className="tabular-nums">
+                {status[0].toUpperCase() + status.slice(1)}{count !== null && ` · ${count}`}
+              </Pill>
+            </div>
+            <p className="text-ink-muted">{detail}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Inspection({ file, disabled, onReview }) {
   if (!file.complete) return (
-    <Banner title="Incomplete file" role="status">
-      <p>This request stays pending. Compliance cannot release it.</p>
-      <ul className="mt-2 list-disc space-y-1 pl-4">
-        {file.missing.map(key => <li key={key}>{file.findings[key]}</li>)}
-      </ul>
-    </Banner>
+    <>
+      <Banner title="Incomplete file" role="status">
+        <p>This request stays pending. Compliance cannot release it.</p>
+        {file.missing.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-4">
+          {file.missing.map(key => <li key={key}>{file.findings[key]}</li>)}
+        </ul>}
+      </Banner>
+      {file.sources && <InspectionFindings sources={file.sources} />}
+    </>
   );
   return (
     <section aria-label="File preview" className="space-y-3">
