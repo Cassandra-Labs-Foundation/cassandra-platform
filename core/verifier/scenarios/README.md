@@ -667,3 +667,19 @@ explain which business limits apply, why the exception cannot release a
 profiled wire and what a pending sharing proposal permits. These changes
 carry no scenario credit. Next for Codex are the initial savings advice
 read and the release checks described in the payment handoff.
+
+## Bright savings advice, 2026-12-25 UTC
+
+The [provisional staff walk](../../../walks/bright-staff/walk.md) requires
+a saved recommendation. The [console check](console_walk.cjs) previously
+matched the draft in the editor while the request was still saving. It now
+waits for the analyst byline and checks the exact submitted text before
+reloading. Both seats must still read the original checking and savings
+reasons, author and time after reload. See the [run record](discussion-log.md).
+
+Fresh Bright verification passed the recommendation step on a signed-in
+local production build against the deployed demo API. Both applications
+remained pending. Bright had 14/50 API and 9/28 UI passes, with no change
+to the combined reports. Next for Codex are independent review and the
+exclusive release checks. Company verification, Kate's role and bank
+approval remain open alongside the hosted console check.

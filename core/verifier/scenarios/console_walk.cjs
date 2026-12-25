@@ -341,7 +341,12 @@ async function s1() {
     must(await field.isVisible(), "missing savings recommendation editor");
     await field.fill(reason);
     await row.getByRole("button", { name: /recommend approval/i }).click();
-    await row.getByText(reason, { exact: true }).waitFor({ state: "visible", timeout: 30000 });
+    // The textarea itself matches the draft while the POST is in flight.
+    // Wait for the saved attribution before reloading either seat's queue.
+    await row.getByText(/Recommended by .+\(TFE analyst\)/i).waitFor({ state: "visible", timeout: 30000 });
+    const recorded = row.getByText(reason, { exact: true });
+    await recorded.waitFor({ state: "visible", timeout: 30000 });
+    must(await recorded.innerText() === reason, "saved savings advice differs from the submitted text");
     const dates = {};
     for (const seat of ["tfe_analyst", "bank_reviewer"]) {
       await as(seat);
