@@ -665,7 +665,7 @@ Deployed in v161 on 2026-12-25. No personal wire has run on the demo, because no
 
 Still needed: identity evidence and release of the hold, a real call for `BRIGHT_CALLBACK_REFERENCE` and
 the scored run. Card authorizations still accept the partner's token. The release claim and the ACH and transfer
-refusals are built and checked locally, not deployed or verified live.
+refusals are on the demo. A client-prepared wire has not run live.
 
 ## Payment handoff, 2026-12-25 UTC
 
@@ -1935,11 +1935,13 @@ bank screen on a local build. Funding and placements are live at df42f55
 (v160, migration 20261225230000). Summit scores 5/15 API and 2/4 staff with
 no substitutes. The API placements passed independent review with four minor
 findings in the log; the sweep screen has not had an independent review.
-The demo now runs bad2748 (v161, migration 20261226020200), which adds the
-identity release, savings review and personal wire authority. Regression walks
-and two independent reviews are in progress, so treat those as unverified. No
-Bright account can open yet, because no identity provider is configured. The
-Summit payment walk is being written in the summit-payments worktree.
+The demo now runs 2f662fa (v162, migration 20261226022200), with the identity
+release, savings review, personal wire authority and the repairs from their
+first reviews. Payment, opening and Cedar regressions passed live. Two
+confirm-only reviews are in progress. No Bright account can open yet, because
+no identity provider is configured, so client-prepared wires and a real
+release are unverified. The Summit payment build is in the summit-payments
+worktree, against [its walk](../../../walks/summit-payments/walk.md).
 
 The signed-in [access check](../../../walks/summit-placements/access.ts)
 at 22e6a82 failed on v157 because no mandate route existed. The staff
