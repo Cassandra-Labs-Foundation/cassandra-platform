@@ -144,13 +144,25 @@ Built 2026-12-25, not yet verified live.
 
 The [database test](supabase/tests/06_identity_release.test.sql) covers these on synthetic evidence.
 
-No verification provider has been chosen, so no hold can be released yet. The
-[provider boundary](supabase/functions/api/verification_provider.ts) has an empty list and refuses with
-`verification_provider_not_configured`. To add one, write its entry from its own documentation, then set
-`VERIFICATION_<NAME>_ENVIRONMENT` (`test` or `live`), `VERIFICATION_<NAME>_KEY` and, if it signs or needs a pair,
-`VERIFICATION_<NAME>_SECRET`. A test environment supplies demo evidence only and a live one production only.
-The provider must return its own reference, a decision and the time it decided, and accept an idempotency key.
-Its raw answer is not stored. The record keeps a digest and the reference.
+The [provider boundary](supabase/functions/api/verification_provider.ts) has one entry, Persona, for people only.
+Built 2026-12-25 from Persona's published API and never run against it. It is off: with no settings every request
+gets `verification_provider_not_configured`. Nothing checks a business yet, so no hold can be released.
+
+- **Switch it on** with three secrets: `VERIFICATION_PERSONA_ENVIRONMENT` (`test` or `live`), `VERIFICATION_PERSONA_KEY`
+  (starts `persona_sandbox_` for test, `persona_production_` for live) and `VERIFICATION_PERSONA_PERSON_TEMPLATE`
+  (starts `itmpl_`). Anything missing or mismatched keeps it off. Test supplies demo evidence only, live production only.
+- **One open inquiry per person.** [The database](supabase/migrations/20261226060000_person_inquiries.sql) decides which
+  inquiry a request is about, so two at once share it. Asking again with a new key reads it and files the final answer
+  beside the pending one. There is no webhook: it would need a second secret and a public endpoint, and asking again is enough.
+- **Starting over** after a decline, an expiry or an old check takes `new_inquiry: true`, refused while one is open.
+- **The person's form** is on Persona. `POST /entities/{id}/verifications/persona/link` returns a one-time link, which is
+  never stored or logged.
+- **Whose details.** The person can edit their name and birth date in the form, so `details_match` compares Persona's with
+  ours. In live an approval on other details is recorded as denied, and the database refuses it as approved. Sandbox always
+  replaces the name, so there the approval is kept with its test label and `details_match` false.
+- Only the name and birth date are sent. The raw answer is not stored. The record keeps a digest and the reference.
+
+See [the walk](../walks/persona-person/walk.md) and [what is unverified](../walks/persona-person/notes.md).
 
 A [savings request](supabase/migrations/20261226011000_savings_review.sql) that follows a bank decision with a frozen
 wire limit stays on hold until it also has signed savings terms, which nothing records yet. The analyst can advise

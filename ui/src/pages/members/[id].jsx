@@ -71,7 +71,7 @@ const shortAcct = (id) => (id ?? '').replace(/^acct_/, '').slice(0, 8);
 
 const TRANSFER_TONE = { completed: 'good', rejected: 'bad', pending: 'warn', returned: 'muted', canceled: 'muted' };
 const OFAC_TEXT = { clear: 'No sanctions match', hit: 'Possible sanctions match' };
-const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied' };
+const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied', pending: 'Waiting for the provider', expired: 'Expired before a decision' };
 
 const EXHIBIT = {
   formation_document: 'Formation document', board_resolution: 'Board resolution',
@@ -225,6 +225,8 @@ function VerificationPanel({ rows }) {
                   <span className="font-normal text-ink-muted">{v.provider ? ` · ${v.provider}` : ''}{v.method ? ` · ${v.method}` : ''}</span>
                 </div>
                 {EVIDENCE_TEXT[v.evidence_kind] && <div className="text-ink-muted">{EVIDENCE_TEXT[v.evidence_kind]}</div>}
+                {v.environment === 'test' && <div className="text-ink-muted">Provider test environment. No real person was checked.</div>}
+                {v.details_match === false && <div className="text-rose-700">The name or birth date the provider decided on is not the one on file.</div>}
                 <div className={v.ofac_result === 'hit' ? 'text-rose-700' : 'text-ink-muted'}>
                   OFAC: {OFAC_TEXT[v.ofac_result] ?? (v.ofac_result ? v.ofac_result : 'not recorded')}
                 </div>

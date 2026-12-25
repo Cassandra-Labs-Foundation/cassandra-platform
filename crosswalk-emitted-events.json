@@ -3102,6 +3102,11 @@
       "source": "core/supabase/functions/api/member_protection.ts:110"
     },
     {
+      "code": "verification.expired",
+      "source": "core/supabase/functions/api/kyc.ts",
+      "note": "saved by core.record_provider_verification when a provider's inquiry ran out of time"
+    },
+    {
       "code": "vuln.finding.confirmed",
       "source": "core/supabase/functions/api/ops_security.ts:396"
     },

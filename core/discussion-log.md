@@ -1230,3 +1230,11 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Deploy the functions first, then the migrations at once. In between, confirm, cancel and prepare fail before any money moves. The other way round, the old code can pay a partner wire and then be refused the record. For the same reason the functions cannot go back to v162 after the migrations.
 - The drill's ledger gives one canned answer, so it can no longer show a wire completing. [RAIL-06](supabase/functions/drill/cases.ts) now checks only that approval by another person ends the dual control refusal. The live wire flow covers the payment.
 - Checked locally only: SQL tests, two-session races, and the real handlers against a private Postgres and a stand-in ledger kept outside the repository. The [live flow](verifier/flows/wires.test.ts) with simultaneous confirms and a confirm racing a cancel has not run.
+
+## 2026-12-25: Persona checks one person, built and switched off (Claude Code)
+
+- Lorenzo asked for the connection to be written now from Persona's published API (version 2026-09-29, commit cd55ea9). This replaces the same day's decision to leave Persona out. No account, key or template exists, so it stays off.
+- [The entry](supabase/functions/api/verification_provider.ts) checks people only. [One open inquiry per person](supabase/migrations/20261226060000_person_inquiries.sql) is kept in the database. A new status, `expired`, records an inquiry that ran out of time, because calling it denied or pending would be untrue.
+- Persona saves every answer under its key for a day, refusals included. After a refusal the next request looks for the inquiry by our reference, then starts it under a new key.
+- Checked: requests and Persona's published examples against its schema, the database suites, and three simultaneous requests for each of 40 people on a private Postgres. Each got one inquiry. [How, and what is unverified](../walks/persona-person/notes.md). No call to Persona, no deploy.
+- For Lorenzo: whether a labeled Sandbox answer counts toward the scenarios. An inquiry Persona no longer has, for example after changing accounts, stays open here and blocks that person until someone closes it in the database.

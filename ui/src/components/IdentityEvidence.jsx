@@ -38,6 +38,9 @@ function Time({ at }) {
 
 const Old = () => <strong className="font-medium text-amber-900"> (old)</strong>;
 
+// A test environment may put its own sample person in the answer.
+const Mismatch = () => <strong className="block font-medium text-amber-900">The name or birth date the provider decided on is not the one on file</strong>;
+
 /** One check: when, who decided, their reference, and the Treasury list behind it. */
 function Check({ check }) {
   if (!check) return null;
@@ -47,7 +50,7 @@ function Check({ check }) {
   return (
     <p className="text-xs text-slate-600 [overflow-wrap:anywhere]">
       {check.provider}{check.environment === 'test' ? ' test environment' : ''} · {check.status} · reference {check.provider_reference} · checked <Time at={check.checked_at} />{check.check_is_old && <Old />}
-      <br />
+      {check.details_match === false ? <Mismatch /> : <br />}
       Treasury SDN list read <Time at={check.screened_at} />{check.list_read_is_old && <Old />}, published <Time at={check.list_published_at} />, no name match · {check.screening_reference}
     </p>
   );
