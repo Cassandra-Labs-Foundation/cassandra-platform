@@ -413,9 +413,19 @@ async function rpcAll(
   fn: string,
   args: Record<string, unknown>,
 ): Promise<Row[]> {
-  const { data, error } = await db.schema("core").rpc(`${fn}_json`, args);
-  if (error) throw new Error(`${fn}_json: ${error.message}`);
-  return (Array.isArray(data) ? data : []) as Row[];
+  const read = () => db.schema("core").rpc(`${fn}_json`, args);
+  let result = await read();
+  // A cold all-time census can exhaust the statement budget after a burst
+  // of writes. Only retry this complete, read-only aggregate, once. Never
+  // turn a cancelled query into an empty or truncated evidence history.
+  if (fn === "event_last_seen" && result.error?.code === "57014" &&
+    result.error.message.includes("statement timeout")) {
+    console.warn("event_last_seen_json statement timed out, retrying once");
+    result = await read();
+  }
+  if (result.error) throw new Error(`${fn}_json: ${result.error.message}`);
+  if (!Array.isArray(result.data)) throw new Error(`${fn}_json: missing heartbeat rows`);
+  return result.data as Row[];
 }
 
 export async function getDashboardHeartbeat(

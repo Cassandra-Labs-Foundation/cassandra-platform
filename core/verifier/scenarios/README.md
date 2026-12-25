@@ -118,3 +118,8 @@ passed. The release remains local until live regression failures are resolved.
 The [reporting regressions](../../../walks/reporting-completeness/walk.md) passed
 on the demo on 2026-12-25 UTC. The [dashboard and disposal walk](../../../walks/heartbeat-and-disposal/walk.md)
 also passed against the deployed demo. Full regression confirmation remains open.
+
+The 2026-12-25 full suite identified a separate retention sweep timeout
+and a repeat cold heartbeat failure. The deployed [dashboard](../../supabase/functions/api/dashboard.ts)
+has since passed focused verification with a bounded retry. The full release
+suite remains open pending retention repair. See [the log](discussion-log.md).

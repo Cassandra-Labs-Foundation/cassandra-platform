@@ -104,3 +104,7 @@ two timeout regressions verified on the live demo on 2026-12-25 UTC.
 [Event table maintenance](supabase/migrations/20261225001500_event_visibility.sql)
 keeps the existing exact census index useful. [Reconciliation](supabase/functions/api/records_admin.ts)
 pages disposed IDs and batches findings and their audit records.
+The [dashboard](supabase/functions/api/dashboard.ts) also retries one statement
+timeout on the read-only all-time event census. Both windows matched the
+database in a concurrent read. The full regression run still needs confirmation
+after the retention sweep fix.
