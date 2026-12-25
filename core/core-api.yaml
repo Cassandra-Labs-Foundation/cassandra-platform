@@ -6768,15 +6768,257 @@ paths:
       x-tier: write
       x-emits:
       - entity.owner.added
+  /accounts/{id}/sweep-mandates:
+    post:
+      operationId: record_sweep_mandate
+      x-operation-id: record_sweep_mandate
+      summary: Record existing sweep authority on a demo checking account
+      description: Bank only, after approval with no identity hold or sibling application in progress. One signed mandate
+        per demo business binds two distinct owner logins to administrator and approver. No account or payment rights. Recording
+        is not verification or activation.
+      x-handler: sweep_access.recordSweepMandate
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                signed_at:
+                  type: string
+                  format: date-time
+                content_text:
+                  type: string
+                signers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      person_entity_id:
+                        type: string
+                      role:
+                        type: string
+                        enum:
+                        - administrator
+                        - approver
+                      auth_user_id:
+                        type: string
+                        format: uuid
+                        x-internal: true
+                    additionalProperties: false
+                    required:
+                    - person_entity_id
+                    - role
+                    - auth_user_id
+                  minItems: 2
+                  maxItems: 2
+              required:
+              - signed_at
+              - content_text
+              - signers
+      responses:
+        '201':
+          description: Record existing sweep authority on a demo checking account.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+  /sweep-mandates/{id}/claims:
+    post:
+      operationId: claim_sweep_access
+      x-operation-id: claim_sweep_access
+      summary: Claim a preassigned sweep role
+      description: Owning demo partner and live aal2 proof for the bank-bound owner. No access before an individual bank decision.
+      x-handler: sweep_access.claimSweepAccess
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: X-Client-Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                person_entity_id:
+                  type: string
+                role:
+                  type: string
+              required:
+              - person_entity_id
+              - role
+      responses:
+        '201':
+          description: Claim a preassigned sweep role.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+  /sweep-access/{id}/approve:
+    post:
+      operationId: approve_sweep_access
+      x-operation-id: approve_sweep_access
+      summary: Approve an individual pending sweep claim
+      description: Demo bank only. A recorded reason and reviewer are final. No role changes or onboarding rights.
+      x-handler: sweep_access.approveSweepAccess
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+              required:
+              - reason
+      responses:
+        '200':
+          description: Approve an individual pending sweep claim.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+  /accounts/{id}/sweep-access:
+    get:
+      operationId: get_sweep_access
+      x-operation-id: get_sweep_access
+      summary: Read the private sweep mandate and decisions
+      description: Bank only, for one demo checking account on this instance. Excludes authentication identifiers and credentials.
+      x-handler: sweep_access.getSweepAccess
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      x-ui-surface: true
+      responses:
+        '200':
+          description: Read the private sweep mandate and decisions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_id:
+                    type: string
+                  entity_id:
+                    type: string
+                  mandate:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      content_text:
+                        type: string
+                      signed_at:
+                        type: string
+                        format: date-time
+                      signers:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            person_entity_id:
+                              type: string
+                            name:
+                              type: string
+                            role:
+                              type: string
+                  claims:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        mandate_id:
+                          type: string
+                        person_entity_id:
+                          type: string
+                        role:
+                          type: string
+                        status:
+                          type: string
+                        approved_by:
+                          type: string
+                        approved_at:
+                          type: string
+                          format: date-time
+                        reason:
+                          type: string
   /client-sessions:
     post:
       operationId: create_client_session
       x-operation-id: create_client_session
-      summary: Exchange a partner credential and a current MFA sign-in for a business application session
+      summary: Exchange a partner credential and a current MFA sign-in for a personal application or limited sweep session
       description: Only the authenticated user's own assignment on this business is eligible. Return a personal token once,
         valid for at most 15 minutes and no longer than the MFA bearer. A new exchange requires a fresh sign-in. Pending sessions
         can manage their own session and use only their authorized application operations. A valid session gets 403 outside
-        this allowlist, including unsupported cash reads. A revoked session gets 401.
+        this allowlist, including unsupported cash reads. A revoked session gets 401. On a bank-approved demo business without
+        a pending application role, an individually approved mandate can instead issue an active session with scope sweep
+        and account_id. This session may only read or revoke itself.
       x-handler: client_sessions.postClientSession
       x-audience: partner
       x-tier: write
@@ -6803,22 +7045,24 @@ paths:
               - entity_id
       responses:
         '201':
-          description: The personal application session and one-time delivery of the bearer token.
+          description: The personal session and one-time delivery of the bearer token.
           x-generated-from: handler
           content:
             application/json:
               schema:
                 type: object
                 properties:
+                  account_id: {}
                   entity_id: {}
                   expires_at: {}
                   person_entity_id: {}
                   role: {}
+                  scope: {}
                   session_id: {}
                   status: {}
                   token: {}
         '403':
-          description: No matching pending role or missing second factor.
+          description: No matching assignment or missing second factor.
         '409':
           description: This sign-in has already been exchanged.
       tags:
@@ -6827,7 +7071,7 @@ paths:
     get:
       operationId: get_client_session
       x-operation-id: get_client_session
-      summary: Show only the current personal session and pending assignment
+      summary: Show only the current personal session and assignment
       description: Requires a live personal token from the partner exchange. A partner API key alone is insufficient.
       x-handler: client_sessions.getClientSession
       x-audience: partner
@@ -6836,17 +7080,19 @@ paths:
       - partner
       responses:
         '200':
-          description: Current application identity and expiry.
+          description: Current assignment and expiry with scope and account_id on active sweep sessions.
           x-generated-from: handler
           content:
             application/json:
               schema:
                 type: object
                 properties:
+                  account_id: {}
                   entity_id: {}
                   expires_at: {}
                   person_entity_id: {}
                   role: {}
+                  scope: {}
                   session_id: {}
                   status: {}
       tags:
@@ -6855,7 +7101,7 @@ paths:
     post:
       operationId: revoke_client_session
       x-operation-id: revoke_client_session
-      summary: End only the caller's personal application session
+      summary: End only the caller's personal session
       description: Requires the current personal token. An optional session_id must match this session.
       x-handler: client_sessions.revokeClientSession
       x-audience: partner
@@ -17931,6 +18177,98 @@ components:
         provenance:
           type: string
           x-internal: true
+    SweepMandate:
+      type: object
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        entity_id:
+          type: string
+        partner_id:
+          type: string
+        instance_id:
+          type: string
+        signed_at:
+          type: string
+          format: date-time
+        content_text:
+          type: string
+        recorded_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    SweepSigner:
+      type: object
+      properties:
+        mandate_id:
+          type: string
+        person_entity_id:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - administrator
+          - approver
+        auth_user_id:
+          type: string
+          format: uuid
+          x-internal: true
+        claim_id:
+          type: string
+          nullable: true
+        claimed_at:
+          type: string
+          format: date-time
+          nullable: true
+        claimed_by:
+          type: string
+          nullable: true
+        auth_session_id:
+          type: string
+          format: uuid
+          x-internal: true
+          nullable: true
+        approved_by:
+          type: string
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+    SweepSession:
+      type: object
+      properties:
+        id:
+          type: string
+        claim_id:
+          type: string
+        issuer_token_id:
+          type: string
+        auth_session_id:
+          type: string
+          format: uuid
+          x-internal: true
+        token_hash:
+          type: string
+          x-internal: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
     ClientSession:
       type: object
       description: Internal storage for client sessions. Never expose token hashes or Supabase session IDs.

@@ -384,6 +384,12 @@ import {
   postSupportContact,
 } from "./support.ts";
 import {
+  approveSweepAccess,
+  claimSweepAccess,
+  getSweepAccess,
+  recordSweepMandate,
+} from "./sweep_access.ts";
+import {
   postAchControlResults,
   postAffiliate,
   postAffiliateTransaction,
@@ -457,6 +463,22 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postAccountNumber(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/accounts\/([^\/]+)\/sweep-access\/?$/,
+    endpoint: "GET /accounts/{id}/sweep-access", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getSweepAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/accounts\/([^\/]+)\/sweep-mandates\/?$/,
+    endpoint: "POST /accounts/{id}/sweep-mandates", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await recordSweepMandate(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/accounts\/([^\/]+)\/transition\/?$/,
@@ -3127,6 +3149,22 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await getSupportInbox(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep-access\/([^\/]+)\/approve\/?$/,
+    endpoint: "POST /sweep-access/{id}/approve", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await approveSweepAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep-mandates\/([^\/]+)\/claims\/?$/,
+    endpoint: "POST /sweep-mandates/{id}/claims", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await claimSweepAccess(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "GET", pattern: /^\/wire-transfers\/?$/,

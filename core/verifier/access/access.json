@@ -108,6 +108,26 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /accounts/{id}/sweep-access",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /accounts/{id}/sweep-mandates",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /accounts/{id}/transition",
    "audience": "partner",
    "actors": null,
@@ -3675,6 +3695,26 @@
    "tier": "read",
    "wiring": "generated",
    "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /sweep-access/{id}/approve",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /sweep-mandates/{id}/claims",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
   },
   {
    "endpoint": "GET /transfers",

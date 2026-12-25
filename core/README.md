@@ -171,3 +171,10 @@ recognizes partially captured holds and flags payment states obscured
 by later updates. See the [wire cutoff](../walks/harbor-bundle/older-wire.sql)
 and [card attribution check](../walks/harbor-bundle/older-card.sql).
 These checks use real demo records without altering their dates.
+
+The [provisional Summit access walk](../walks/summit-placements/access-walk.md)
+checks two existing owners on an approved demo account. The bank retains
+a [mandate](supabase/migrations/20261225220000_sweep_access.sql) and
+[reviews each MFA claim](supabase/functions/api/sweep_access.ts).
+No onboarding, payment or general account rights follow. See the
+[scenario log](verifier/scenarios/discussion-log.md) for live status.

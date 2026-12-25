@@ -1,14 +1,14 @@
 {
   "meta": {
     "generator": "scripts/extract_controls.py",
-    "generated_at": "2026-12-25T16:26:06+00:00",
-    "repo_root": "build3",
+    "generated_at": "2026-12-25T17:27:43+00:00",
+    "repo_root": "build4",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
       "spec_version": "3.2.0",
       "events": 1492,
-      "fields": 2813,
-      "entities": 287
+      "fields": 2842,
+      "entities": 290
     }
   },
   "id_collisions": {},

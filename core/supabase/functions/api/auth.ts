@@ -64,16 +64,17 @@ export interface EndpointScope {
   actors?: ActorType[];
 }
 
-// Derived personal credentials are confined to the partner's application.
-// Only the application allowlist below may receive this context.
-export interface ClientSession {
+// The scope determines which closed list of operations is available.
+export type ClientSession = {
   session_id: string;
   entity_id: string;
   person_entity_id: string;
   role: "administrator" | "approver" | "viewer";
-  status: "pending";
   expires_at: string;
-}
+} & (
+  | { status: "pending"; scope?: never; account_id?: never }
+  | { status: "active"; scope: "sweep"; account_id: string; role: "administrator" | "approver" }
+);
 
 export interface PartnerContext {
   client?: ClientSession;
@@ -231,20 +232,24 @@ export async function authenticate(
   // Check all revocation sources on every use. No cached authorization and
   // no implicit inheritance of the issuing partner's endpoint or duty roles.
   if (token.startsWith("cass_cs_")) {
-    const { data: session, error } = await db.schema("core").rpc("current_client_session", {
+    const sweep = token.startsWith("cass_cs_sw_");
+    const lookup = sweep ? "current_sweep_session" : "current_client_session";
+    const { data: session, error } = await db.schema("core").rpc(lookup, {
       p_hash: await sha256Hex(token), p_instance: instanceId,
     }).maybeSingle();
     if (error) return { ok: false, response: serviceUnavailableResponse(requestId) };
     if (!session) return { ok: false, response: unauthorized(requestId) };
-    if (!scope?.actors?.includes("partner") ||
-      !(scope.endpoint === "GET /client-sessions/current" && scope.tier === "read" ||
-        scope.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write" ||
-        scope.endpoint === "GET /entities/{id}/account-agreement" && scope.tier === "read" ||
-        scope.endpoint === "POST /entities/{id}/account-agreement" && scope.tier === "write" ||
-        scope.endpoint === "POST /privacy/sharing-proposals" && scope.tier === "write" ||
-        scope.endpoint === "GET /privacy/sharing-proposals/{id}" && scope.tier === "read" ||
-        scope.endpoint === "POST /privacy/sharing-proposals/{id}/revoke" && scope.tier === "write")) {
-      return { ok: false, response: forbidden(requestId, "Application session only.") };
+    const self = scope?.endpoint === "GET /client-sessions/current" && scope.tier === "read" ||
+      scope?.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write";
+    const application = !sweep && (
+      scope?.endpoint === "GET /entities/{id}/account-agreement" && scope.tier === "read" ||
+      scope?.endpoint === "POST /entities/{id}/account-agreement" && scope.tier === "write" ||
+      scope?.endpoint === "POST /privacy/sharing-proposals" && scope.tier === "write" ||
+      scope?.endpoint === "GET /privacy/sharing-proposals/{id}" && scope.tier === "read" ||
+      scope?.endpoint === "POST /privacy/sharing-proposals/{id}/revoke" && scope.tier === "write"
+    );
+    if (!scope?.actors?.includes("partner") || !(self || application)) {
+      return { ok: false, response: forbidden(requestId, sweep ? "Sweep session only." : "Application session only.") };
     }
     const { partner_id, provenance, ...client } = session as ClientSession & {
       partner_id: string; provenance: PartnerContext["evidenceProvenance"];

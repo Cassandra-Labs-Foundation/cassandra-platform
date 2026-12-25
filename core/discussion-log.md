@@ -1150,3 +1150,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Older payment evidence
 
 - The [provisional source copy walk](../walks/harbor-bundle/walk.md) by bundle_walk retains the same roles and job above. Its extension at ee3eed5 found a labeled wire absent at the review cutoff on demo v157. Assume an older payment with dated demo ownership and unclear filing status should stay in the private copy for investigation. Keep later states out and withhold the full file until uncertainty is resolved. A retained partially captured business card lacks dated demo attribution. Its stored status can test the open-hold rule only. See [the scenario log](verifier/scenarios/discussion-log.md) for deployment and live status.
+
+## 2026-12-25 UTC | Summit Bio existing signers
+
+- In scenario 3 of Nichol and Steff’s Built-out scenarios 3, 2026-11-29, “CFO: Dan Wu. Controller: Lily Shah.” The job begins when “Dan turns on the sweep and sets $240,000 as the amount to keep in the operating account.” Success includes “Record his signature.” The provisional prerequisite by summit_walk assumes bank-held test authority, two prebound logins, separate MFA and individual bank decisions. The initial demo check reached HTTP 404 after approval of the empty checking account. Preserve the existing identity hold and keep all authority separate from onboarding and general account rights. No original identity evidence, money movement or signature claim. See the [scenario log](verifier/scenarios/discussion-log.md).

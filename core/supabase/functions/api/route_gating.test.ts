@@ -54,6 +54,8 @@ const PARTNER_SURFACE = new Set([
   "POST /privacy/sharing-proposals", "GET /privacy/sharing-proposals/{id}",
   "POST /privacy/sharing-proposals/{id}/revoke",
   // Personal exchange requires partner + MFA. Read/revoke require the resulting personal token.
+  // The owning partner submits a pending claim with the bank-bound owner’s MFA proof.
+  "POST /sweep-mandates/{id}/claims",
   "POST /client-sessions", "GET /client-sessions/current", "POST /client-sessions/current/revoke",
   // Applications can be tracked by their partner. Approval remains cu_admin only.
   "GET /account-openings", "GET /account-openings/disclosures",
@@ -93,7 +95,7 @@ const PARTNER_SURFACE = new Set([
   "POST /compliance/dashboard/flag",
 ]);
 
-const entries = indexText.match(/\{\s*(?:\/\/[^\n]*\n\s*)*method:[\s\S]*?\n  \},/g) ?? [];
+const entries = indexText.match(/\{\s*(?:\/\/[^\n]*\n\s*)*method:[\s\S]*?\n {2}\},/g) ?? [];
 
 Deno.test("every route is authorization-accounted-for (actors, self-gate, or declared partner surface)", async () => {
   assert(entries.length > 300, `route parser found only ${entries.length} entries`);
