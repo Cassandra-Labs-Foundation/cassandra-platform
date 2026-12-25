@@ -10,6 +10,7 @@ import { createInterface } from "node:readline";
 import { parseEnv } from "node:util";
 
 const targets = new Map([
+  ["harbor_request_staff", "walks/harbor-request/staff.ts"],
   ["bright_wire_invoice", "walks/bright-wire-invoice/check.ts"],
   ["bright_wire_staff", "core/verifier/scenarios/bright_wire_staff.ts"],
   ["bright_inbound_staff", "walks/bright-inbound-staff/check.ts"],
@@ -25,6 +26,17 @@ assert.equal(env.CONTRACT_API_URL || api, api);
 assert.equal(ui.CORE_API_URL, api);
 assert.equal(ui.CONSOLE_SIGN_IN, "required");
 assert(env.DEMO_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY && ui.CONSOLE_SESSION_SECRET && ui.CONSOLE_STAFF);
+const staff = {};
+if (process.argv[2] === "harbor_request_staff") {
+  const login = parseEnv(readFileSync("ui/.env.e2e", "utf8"));
+  const roster = JSON.parse(ui.CONSOLE_STAFF);
+  for (const seat of ["bank_bsa", "tfe_compliance", "bank_reviewer", "tfe_analyst"]) {
+    const email = login["CONSOLE_E2E_" + seat.toUpperCase() + "_EMAIL"];
+    const person = roster.find((p) => p.email === email && p.seat === seat);
+    assert(email && person?.core_token?.startsWith("cass_test_"), "need labeled demo login for " + seat);
+    if (seat === "bank_bsa") staff.HARBOR_OFFICER_ID = person.core_token_id;
+  }
+}
 const pw = resolve(env.PW || "ui/node_modules/playwright");
 createRequire(import.meta.url).resolve(pw);
 const checkout = createHash("sha256").update(process.cwd()).digest().readUInt16BE();
@@ -66,7 +78,7 @@ try {
     target], {
     stdio: "inherit",
     env: {
-      ...base, PW: pw, CONSOLE_URL: `http://${host}:${port}`, CONTRACT_API_URL: api, NO_COLOR: "1",
+      ...base, ...staff, PW: pw, CONSOLE_URL: `http://${host}:${port}`, CONTRACT_API_URL: api, NO_COLOR: "1",
       DEMO_API_KEY: env.DEMO_API_KEY, SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
       PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH, DENO_DIR: env.DENO_DIR,
     },

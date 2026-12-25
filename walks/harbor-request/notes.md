@@ -62,3 +62,17 @@ and 19 and console 7 and 8 await real export work. The separate G16
 reads stay in scope. The older case, date boundaries, cross-instance
 isolation and access audit require their own evidence. The two-business
 refusal check in [check.ts](check.ts) is within one instance.
+
+## Signed-in workflow
+
+The [isolated launcher](../../scripts/bright-wire-staff.mjs) validates the
+four labeled logins. [Staff setup](staff.ts) creates one business, sends
+only the name, purpose and entity reference to [the browser](staff.cjs)
+and reconciles the receipt with the independently read server event and
+request via [the evidence checks](evidence.ts). Only the officer submits.
+[The queue check](queue.cjs) requires both seats to follow the member
+link, reopen the exact pending request and see the same saved details after
+reload. The ordinary bank reviewer and analyst must have no filing action
+or queue link. Labels and routes are provisional. The member receipt shows
+a visible Request ID. The first visible time in the queue article is the
+original filing time. Any future UI change must preserve the evidence.

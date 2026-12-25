@@ -41,3 +41,8 @@ was supplied.
    bank reads for each section under [Q13](../../core/verifier/scenarios/DECISIONS.md).
    Never award an unavailable section for an empty placeholder. See
    [notes](notes.md) for all original obligations and unresolved decisions.
+
+For the API receipt, confirm D6 on a known successful filing with the same
+officer and request key. Reopening that receipt must retain its reference
+and dates without another filing event. Changing the purpose or business
+under the same key must be refused. Do not retry an uncertain filing.

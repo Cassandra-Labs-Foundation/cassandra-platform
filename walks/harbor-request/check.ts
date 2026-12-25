@@ -12,12 +12,22 @@ flow("Harbor: bank BSA files a scoped request, TFE reopens it without fulfillmen
   const bank = { key: c.bankBsa };
   console.log({ run, subject });
   const started = Date.now();
-  const accepted = await api("POST", "/exam-requests", body, bank);
+  const once = { ...bank, idem: uid() };
+  const accepted = await api("POST", "/exam-requests", body, once);
   const filing = { subject, purpose, officer: officerId(c.bankBsa), started, ended: Date.now() };
   assertEq(accepted.status, 201, "officer files a record request");
   pending(accepted.body, filing);
   const { id } = accepted.body;
   console.log({ id, requested_at: accepted.body.requested_at, status: accepted.body.status });
+  const replay = await api("POST", "/exam-requests", body, once);
+  assertEq(replay.status, 201, "reopen successful receipt by its original key");
+  assertEq(replay.headers.get("Idempotent-Replayed"), "true", "receipt is a replay");
+  pending(replay.body, filing, accepted.body);
+  const other = await business(c.client, "E2E unrelated business " + run);
+  for (const fields of [{ requested_for: purpose + " amended" }, { subject_ref: other }]) {
+    const changed = await api("POST", "/exam-requests", { ...body, ...fields }, once);
+    assertEq(changed.status, 409, "a receipt cannot be reassigned to a new purpose or client");
+  }
   for (const key of [c.bankBsa, c.compliance]) await reopen(key, filing, accepted.body);
 
   for (const key of [c.bank, c.analyst, c.compliance, c.client]) {
@@ -34,7 +44,6 @@ flow("Harbor: bank BSA files a scoped request, TFE reopens it without fulfillmen
       assert([403, 404].includes(r.status) && !JSON.stringify(r.body).includes(purpose), "restricted case");
     }
   }
-  const other = await business(c.client, "E2E unrelated business " + run);
   for (const key of [c.bankBsa, c.compliance]) {
     const list = await api("GET", requestPath(other), undefined, { key });
     assertEq(list.status, 200, "open other business queue");
