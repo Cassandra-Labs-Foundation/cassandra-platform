@@ -1935,13 +1935,14 @@ bank screen on a local build. Funding and placements are live at df42f55
 (v160, migration 20261225230000). Summit scores 5/15 API and 2/4 staff with
 no substitutes. The API placements passed independent review with four minor
 findings in the log; the sweep screen has not had an independent review.
-The demo now runs 2f662fa (v162, migration 20261226022200), with the identity
-release, savings review, personal wire authority and the repairs from their
-first reviews. Payment, opening and Cedar regressions passed live. Two
-confirm-only reviews are in progress. No Bright account can open yet, because
-no identity provider is configured, so client-prepared wires and a real
-release are unverified. The Summit payment build is in the summit-payments
-worktree, against [its walk](../../../walks/summit-payments/walk.md).
+The demo now runs 8c0b3ff (v163, migration 20261226032000). Every wire takes
+one saved decision, to send or to close, before the ledger is asked. Summit can
+reserve a wire from its placements and withdraw it; [that walk](../../../walks/summit-payments/walk.md)
+and its bank officer part passed live. Summit scored 7 of 15 core and 2 of 4
+staff. Two independent reviews of v163 are in progress. No Bright account can
+open yet, because no identity provider is configured, so client-prepared Bright
+wires and a real identity release are unverified. Sending Summit's wire needs a
+real recorded call to Delta. The investor cash view is built, not deployed.
 
 The signed-in [access check](../../../walks/summit-placements/access.ts)
 at 22e6a82 failed on v157 because no mandate route existed. The staff
