@@ -34,6 +34,12 @@ These staff actions use dedicated POST routes through `lib/coreWrite.js`.
   [Sweep panel](src/components/members/Sweep.jsx) on the business record. The core
   chooses the banks and amounts. Demo money and example banks only. Built
   2026-12-25, not yet verified live.
+- A bank reviewer can [approve a signer's payment access](src/pages/api/staff/payment-approval.js),
+  a separate resolution and claim from sweep access, in the same place on the
+  business record. Staff also read [where a wire's money comes from](src/components/wires/FundingSources.jsx),
+  what is held for wires on the sweep and the account, and whether a freeze
+  suspends the account. Built 2026-12-25, not yet verified live: the core that
+  returns these fields was not deployed.
 - The compliance event flag form (`pages/api/compliance/flag.js`) routes an
   escalation. Source describes its evidence scope as demo/sim; the November 2026
   UI review did not live-verify escalation persistence or authorization.

@@ -21,6 +21,25 @@ function Person({ name, role, at, session }) {
   );
 }
 
+const SCREENED = {
+  clear: ['Clear', 'No exact name match on the Treasury SDN list'],
+  potential_match: ['Potential match', 'Exact name match on the Treasury SDN list'],
+};
+
+/** The sanctions check of this wire's payee. Only staff receive it, and only for our own clients' wires. */
+export function PayeeScreening({ wire }) {
+  const s = wire.beneficiary_screening;
+  const [result, meaning] = SCREENED[s?.result] ?? [s?.result ?? null, null];
+  return (
+    <Field
+      label="Payee sanctions screening"
+      value={result && <span className={s.result === 'clear' ? '' : 'font-medium text-rose-700'}>{result}</span>}
+      empty={s === undefined ? 'Not reported here' : 'No result on file'}
+      hint={result && <>{meaning}{s.checked_at && <>{meaning && ' · '}<When at={s.checked_at} /></>}</>}
+    />
+  );
+}
+
 const STOPPED = ['rejected', 'canceled'];
 
 export function ClientApproval({ wire }) {

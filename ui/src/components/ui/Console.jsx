@@ -8,7 +8,7 @@
 // Two rules these parts carry so pages don't have to remember them:
 //   - state is always a word, never colour alone;
 //   - a figure that is not known is shown as not known, never as zero.
-import React from 'react';
+import React, { useId } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ChevronRight, Info, OctagonAlert } from 'lucide-react';
 
@@ -142,6 +142,18 @@ export function Field({ label, value, empty = 'Not on file', hint }) {
       <dt className="text-xs font-medium text-ink-muted">{label}</dt>
       <dd className={`mt-0.5 break-words text-sm ${has ? 'text-ink' : 'text-ink-soft'}`}>{has ? value : empty}</dd>
       {hint && <dd className="mt-0.5 text-xs text-ink-soft">{hint}</dd>}
+    </div>
+  );
+}
+
+/** A labelled value whose accessible name is its label. */
+export function Fact({ label, hint, strong = false, children }) {
+  const id = useId();
+  return (
+    <div className="min-w-0">
+      <dt id={id} className="text-xs font-medium text-ink-muted">{label}</dt>
+      <dd aria-labelledby={id} className={`mt-0.5 break-words tabular-nums ${strong ? 'text-xl font-semibold' : 'text-sm'}`}>{children}</dd>
+      {hint && <dd className="mt-0.5 text-xs text-ink-muted">{hint}</dd>}
     </div>
   );
 }

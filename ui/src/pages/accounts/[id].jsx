@@ -17,15 +17,48 @@ import Link from 'next/link';
 import { ArrowLeft, CreditCard, User, ArrowRightLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { useCharter } from '../../lib/context/CharterContext';
-import { fetchAccountProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
+import { useSession } from '../../lib/context/SessionContext';
+import { fetchAccountProfile, fetchSweep, fetchWires, formatCents, formatWhen } from '../../lib/api';
 import IncomingWires from '../../components/wires/IncomingWires';
 import { WireTable } from '../../components/wires/WireParts';
+import { reported, reservedSplit } from '../../components/members/Sweep';
+import { Banner, Pill } from '../../components/ui/Console';
 
 const STATUS_STYLE = {
   open: 'bg-green-100 text-green-800',
   frozen: 'bg-blue-100 text-blue-800',
   closed: 'bg-slate-200 text-slate-700',
 };
+
+// The core tells only signed-in staff whether a freeze is in place.
+const freezeText = (held) => (held === true ? 'In place' : held === false ? 'None' : 'Not reported here');
+
+/** What wires hold of this account and its swept money, for a seat that may see the sweep. */
+function SweepFunds({ sweep, holderId, suspended }) {
+  if (!sweep) return null;
+  if (sweep.loading) return <p role="status" className="mt-5 border-t border-slate-200 pt-5 text-sm text-slate-500">Reading what is held for wires…</p>;
+  if (sweep.error) {
+    return (
+      <p role="alert" className="mt-5 border-t border-slate-200 pt-5 text-sm text-rose-700">
+        Could not read what is held for wires: {sweep.error.replace(/[.\s]*$/, '')}. This does not mean nothing is held.
+      </p>
+    );
+  }
+  const { record } = sweep;
+  return (
+    <div className="mt-5 grid grid-cols-1 gap-5 border-t border-slate-200 pt-5 md:grid-cols-3">
+      <Field label="Reserved for wires" value={reported(record.reserved_cents)} hint={reservedSplit(record)} />
+      <Field
+        label="Available"
+        value={reported(record.available_cents)}
+        hint={suspended ? 'Includes swept money. The freeze stops it leaving now.' : 'What a new wire could use now, including swept money.'}
+      />
+      <div className="text-sm">
+        <Link href={`/members/${holderId}`} className="text-blue-600 hover:text-blue-800">See the sweep and its program banks</Link>
+      </div>
+    </div>
+  );
+}
 
 /** A labelled value that renders absence as absence rather than as blank. */
 function Field({ label, value, hint }) {
@@ -45,7 +78,12 @@ export default function AccountDetail() {
   const { productLabel, t: terms } = useCharter();
   const { id } = router.query;
 
+  const { can } = useSession();
+  const seesSweep = can('sweep.run');
+
   const [profile, setProfile] = useState(null);
+  // null when there is none, or for a seat that may not see it.
+  const [sweep, setSweep] = useState(null);
   // Wires live in their own core table, not in /transfers; read apart so a
   // failure here does not hide the account.
   const [wires, setWires] = useState(null);
@@ -86,6 +124,19 @@ export default function AccountDetail() {
   }, [id]);
 
   const raw = profile?.raw;
+  // The account status alone stays open during a fraud or legal freeze.
+  const suspended = raw?.held === true || raw?.status === 'frozen';
+  const holderId = raw?.id === id && raw?.account_type === 'checking' && profile.holder?.type === 'business' ? profile.holder.id : null;
+
+  useEffect(() => {
+    setSweep(seesSweep && holderId ? { loading: true } : null);
+    if (!seesSweep || !holderId) return undefined;
+    let cancelled = false;
+    fetchSweep(holderId, id, { optional: true })
+      .then((record) => { if (!cancelled) setSweep(record && { record }); })
+      .catch((err) => { if (!cancelled) setSweep({ error: err.message }); });
+    return () => { cancelled = true; };
+  }, [id, holderId, seesSweep]);
 
   return (
     <MainLayout
@@ -115,6 +166,11 @@ export default function AccountDetail() {
 
       {profile && raw.id === id && !isLoading && !error && (
         <div className="space-y-6">
+          {suspended && (
+            <Banner tone="bad" title="Suspended">
+              A freeze stops money leaving this account now. The core does not give the reason here.
+            </Banner>
+          )}
           {/* Standing */}
           <div className="bg-white rounded-lg p-6 border border-slate-200">
             <div className="flex items-start justify-between mb-5">
@@ -122,12 +178,15 @@ export default function AccountDetail() {
                 <CreditCard size={18} className="mr-2 text-slate-400" />
                 Standing
               </h2>
-              <span
-                className={`px-2 py-1 rounded-full text-xs font-medium ${
-                  STATUS_STYLE[raw.status] ?? 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                {raw.status}
+              <span className="flex items-center gap-2">
+                <span
+                  className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    STATUS_STYLE[raw.status] ?? 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {raw.status}
+                </span>
+                {suspended && <Pill tone="bad">Suspended</Pill>}
               </span>
             </div>
 
@@ -141,7 +200,9 @@ export default function AccountDetail() {
               />
               <Field label="Opened" value={formatWhen(raw.created_at)} />
               <Field label="Account ID" value={raw.id} />
+              <Field label="Freeze" value={freezeText(raw.held)} />
             </div>
+            <SweepFunds sweep={sweep} holderId={holderId} suspended={suspended} />
           </div>
 
           {/* Holder */}

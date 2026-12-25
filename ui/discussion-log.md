@@ -549,3 +549,14 @@ Records export (K7) stays hidden until G14.
 - A later savings request shows its own hold, one TFE recommendation and one bank follow-up. The [business record](src/pages/members/%5Bid%5D.jsx) now says when a check was simulated or vouched for by the partner.
 - Both bank seats can release, matching who can approve an opening today. Confirm with Lorenzo.
 - Built, not yet verified live. The production build passed and guests get 401 on the new routes. No signed-in screen was opened.
+
+## 2026-12-25 | Staff screens for a wire paid from swept money
+
+- For step 7 of the [payments walk](../walks/summit-payments/walk.md), where the bank officer looks at DR-77. The walk is provisional and by another author. It was not run here.
+- The [wire page](src/pages/wires/%5Bid%5D.jsx) has a [Funding sources](src/components/wires/FundingSources.jsx) panel: the operating part, each program bank, anything going back to operating, the total against the wire amount, and when the money was reserved, expires or was released. It says so when the amounts do not add up or the core has not confirmed the hold. The payee's sanctions result is now shown too.
+- The [Sweep panel](src/components/members/Sweep.jsx) shows Reserved for wires and Available, and links each held placement to its wire. The [account page](src/pages/accounts/%5Bid%5D.jsx) shows the same two figures to the bank reviewer, and Suspended while a freeze is in place.
+- `held` on an account is a yes or no from the core, not an amount. For an account with no sweep the page has no held figure, only the existing Available funds.
+- The core reports a freeze only to a staff credential, so [the proxy](src/pages/api/core/%5B...path%5D.js) now reads accounts with the signed-in person's own token. This closes the gap noted in the end-of-day sweep entry above. Locks, restrictions and identity holds are still not reported.
+- [Payment access](src/components/members/SweepAccess.jsx) shares one panel with sweep access and shows each claim's scope. Only the bank reviewer seat has the new `payment.approve` permission, as for sweep access, although the core would also let the bank BSA officer approve. Confirm with Lorenzo. Recording a payment resolution stays an API call, because it needs each signer's sign-in ID, which the console never sees.
+- Checked on a local production build against demo v160, signed in as the bank reviewer and the TFE analyst, reads only: existing member, account and wire pages load, and the figures the demo does not return yet say Not reported. The payment access panel says its file could not be read, because that route does not exist there, so deploy the core before the console.
+- The layout with a reservation was looked at only with handwritten values in a scratch copy. That is not evidence that it works. Pending: `scripts/scenarios.sh --summit-payments-staff` after the core is deployed.
