@@ -25,7 +25,7 @@ export const SEATS = {
     org: 'TFE',
     actor: 'pynthia_ops',
     roles: ['bsa_investigator'],
-    can: ['wire.recommend'],
+    can: ['wire.recommend', 'exam.read'],
   },
   bank_reviewer: {
     label: 'Bank reviewer',
@@ -41,7 +41,7 @@ export const SEATS = {
     roles: ['bsa_officer'],
     // The core reserves sign-off of a senior EDD file (PEP, correspondent,
     // layered ownership) for the bsa_officer role.
-    can: ['opening.approve', 'wire.decide', 'edd.approve'],
+    can: ['opening.approve', 'wire.decide', 'edd.approve', 'exam.read', 'exam.file'],
   },
 };
 

@@ -1236,6 +1236,22 @@ export const recommendOpening = (id, reason) => staffPost("opening-recommendatio
 export const approveOpening = (id, reason) => staffPost("opening-approval", { id, reason });
 export const fetchOpenings = (status) => getAll("account-openings", { status });
 
+export const requestRecords = (subject_ref, requested_for) =>
+  staffPost("exam-request", { subject_ref, requested_for, window_days: 90, filing_key: crypto.randomUUID() });
+
+export async function fetchExamRequests(subject_ref) {
+  if (!/^[A-Za-z0-9_:-]{1,200}$/.test(subject_ref)) throw new Error("Choose a business.");
+  const [business, requests] = await Promise.all([
+    get(`entities/${encodeURIComponent(subject_ref)}`),
+    getAll("exam-requests", { subject_ref }),
+  ]);
+  if (business?.id !== subject_ref || business.type !== "business" ||
+      requests.some((row) => row.subject_ref !== subject_ref)) {
+    throw new Error("Could not confirm the business for these requests.");
+  }
+  return { business, requests };
+}
+
 export const recommendWire = (wireId, recommendation, reason, document_id) =>
   staffPost("wire-review", { wire_id: wireId, recommendation, reason, document_id });
 export const decideWire = (wireId, outcome, reason) =>

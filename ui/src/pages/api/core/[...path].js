@@ -7,6 +7,7 @@
 // envelope intact, rather than as a 500 that hides which field was wrong.
 
 import { staffFromRequest } from "../../../lib/staff";
+import { seatCan } from "../../../lib/seats";
 import { CoreApiError, coreGet } from "../../../lib/coreApi";
 
 export default async function handler(req, res) {
@@ -25,13 +26,21 @@ export default async function handler(req, res) {
   try {
     // A company file can include signed agreements and invoices. Both
     // individual copies and lists require the signed-in staff credential.
-    const staffOnly = path === "inbound-wires" || path === "account-openings" ||
+    const exam = /^exam-requests(?:\/|$)/.test(path);
+    const staffOnly = exam || path === "inbound-wires" || path === "account-openings" ||
       /^entities\/[^/]+\/account-agreement$/.test(path) || /^documents(?:\/|$)/.test(path);
     const wires = /^wire-transfers(?:\/|$)/.test(path);
     if (staffOnly || wires) {
       res.setHeader("Cache-Control", "private, no-store");
       const person = await staffFromRequest(req);
       if (person) {
+        if (exam && !seatCan(person.seat, "exam.read")) {
+          return res.status(403).json({ detail: "Your seat cannot view exam requests." });
+        }
+        // coreGet forwards only the first value of each parameter.
+        if (exam && search.getAll("subject_ref").length !== 1) {
+          return res.status(400).json({ detail: "Choose one business." });
+        }
         if (!person.core_token) return res.status(403).json({ detail: "Staff credential unavailable" });
         return res.status(200).json(await coreGet(path, search, person.core_token));
       }

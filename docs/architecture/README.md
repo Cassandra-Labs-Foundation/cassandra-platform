@@ -146,3 +146,8 @@ require the active owner's wire even when staff can see a historical order.
 The [source review](discussion-log.md) covers the payment gate and the
 limits of this review. The [provisional D23 walk](../../walks/d23-operations/walk.md)
 still needs a live run on the revised API.
+
+The [business overview and Compliance queue](../../ui/src/components/ExamRequests.jsx)
+use the [exam request API](../../core/supabase/functions/api/exam_requests.ts)
+for a private business filing. Its log records intake only. See the
+[provisional scope](../../walks/harbor-request/notes.md) and [verification](discussion-log.md).

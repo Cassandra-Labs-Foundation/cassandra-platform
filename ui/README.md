@@ -10,9 +10,11 @@ services, accounting, compliance, approvals, the call report. It reads
 remains only where the core itself has nothing to serve (see
 `src/lib/mock.js`, which documents why each mock survives).
 
-There are six deliberate exceptions to banking read-only access, each a
+There are seven deliberate exceptions to banking read-only access, each a
 dedicated POST route through `lib/coreWrite.js`, not a general write proxy:
 
+- A bank BSA officer can [file an exam request](src/pages/api/staff/exam-request.js)
+  for one business. The core identifies the officer and fixes the 90-day period.
 - A signed-in TFE analyst can [recommend approval](src/pages/api/staff/opening-recommendation.js)
   for a pending application. The bank retains the [separate decision](src/pages/api/staff/opening-approval.js).
   The core checks the staff credential for each action.
@@ -334,3 +336,16 @@ use the original hold reason and threshold. The [wire detail](src/pages/wires/[i
 shows the approved per-wire limit on ordinary requests when available.
 The [provisional staff supplement](../walks/bright-wire-staff/walk.md)
 tests these displays and the separate bank decision through signed-in seats.
+
+## Harbor record requests
+
+The [business overview](src/pages/members/%5Bid%5D.jsx) links to the
+[Compliance queue](src/pages/compliance.jsx) for that business. Only bank BSA
+officers and TFE compliance staff can read the [private receipts](src/components/ExamRequests.jsx).
+The bank officer files the purpose from the overview. Check the queue before
+filing again if no receipt arrives. Filing creates no export.
+
+On 2026-12-25 UTC the [provisional staff walk](../walks/harbor-request/walk.md)
+passed on an isolated local production build using the deployed demo API.
+Hosted verification, a complete record and its release remain open.
+See [discussion-log.md](discussion-log.md).

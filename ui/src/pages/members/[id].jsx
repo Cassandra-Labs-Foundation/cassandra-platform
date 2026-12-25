@@ -6,9 +6,8 @@
 //
 // Reads go through the proxy in pages/api/core/ (GETs against an allowlist).
 // Due diligence sits on the Overview: ownership traced through every layer, the
-// risk rating with its reasons, and EDD files. The one write is the bank BSA
-// officer's EDD sign-off (pages/api/staff/edd-approval.js). A records export control waits for the core to produce a real
-// export (scenario gap G14): its endpoint today only writes a "completed" event.
+// risk rating with its reasons, and EDD files. The bank BSA officer can sign
+// off an EDD review or file an exam request. Filing produces no export.
 //
 // A recorded trustee or control person identifies a party for due diligence.
 // Keep both roles and beneficial ownership separate from signing authority.
@@ -22,6 +21,7 @@ import { CoverageCard, TabRow } from '../../components/coverage/CoverageParts';
 import { AttentionList, Banner, Field, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../../components/ui/Console';
 import { fetchEntityNames, fetchMemberProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
 import { WireTable } from '../../components/wires/WireParts';
+import { ExamRequestPanel } from '../../components/ExamRequests';
 import { EddPanel, OwnershipChainPanel, RiskPanel } from '../../components/members/DiligenceParts';
 import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
@@ -426,6 +426,8 @@ export default function CustomerRecord() {
               >
                 <AttentionList items={attention} emptyText="Nothing on this record needs attention." />
               </Panel>
+
+              {entity.type === 'business' && <ExamRequestPanel key={entity.id} business={entity} />}
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                 <Panel title={isPerson ? 'Personal details' : `${typeLabel} details`}>
