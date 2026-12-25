@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 800,
+    "total": 805,
     "inputs": {
-      "core_api_resources": 76,
-      "endpoints": 402,
+      "core_api_resources": 78,
+      "endpoints": 407,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -572,6 +572,22 @@
       }
     },
     {
+      "target_id": "contract:GET:/referrals",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /referrals",
+      "payload": {
+        "method": "GET",
+        "path": "/referrals",
+        "operation": "list_exam_referrals"
+      }
+    },
+    {
       "target_id": "contract:GET:/reports/5300",
       "kind": "contract",
       "pillars": [
@@ -585,6 +601,38 @@
         "method": "GET",
         "path": "/reports/5300",
         "operation": "get_report_5_3_0_0"
+      }
+    },
+    {
+      "target_id": "contract:GET:/support/contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /support/contacts",
+      "payload": {
+        "method": "GET",
+        "path": "/support/contacts",
+        "operation": "list_exam_contacts"
+      }
+    },
+    {
+      "target_id": "contract:GET:/support/inbox",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /support/inbox",
+      "payload": {
+        "method": "GET",
+        "path": "/support/inbox",
+        "operation": "list_support_inbox"
       }
     },
     {
@@ -5436,6 +5484,22 @@
       }
     },
     {
+      "target_id": "contract:POST:/referrals",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /referrals",
+      "payload": {
+        "method": "POST",
+        "path": "/referrals",
+        "operation": "create_support_referral"
+      }
+    },
+    {
       "target_id": "contract:POST:/resolution/accounts/{accountRef}/credit",
       "kind": "contract",
       "pillars": [
@@ -6281,6 +6345,22 @@
         "method": "POST",
         "path": "/security/vulns/{id}/triage",
         "operation": "post_vuln_triage"
+      }
+    },
+    {
+      "target_id": "contract:POST:/support/contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /support/contacts",
+      "payload": {
+        "method": "POST",
+        "path": "/support/contacts",
+        "operation": "create_support_contact"
       }
     },
     {

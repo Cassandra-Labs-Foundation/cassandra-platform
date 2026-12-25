@@ -140,3 +140,10 @@ business and the [migration](supabase/migrations/20261225150000_exam_requests.sq
 records an immutable pending receipt and audit event together. No export or
 release is implemented here. See [the scenario log](verifier/scenarios/discussion-log.md)
 for demo verification and outstanding decisions.
+
+The [Harbor support walk](../walks/harbor-contacts/walk.md) covers a partner’s
+written questions and separate analyst referrals to TFE compliance.
+The [support API](supabase/functions/api/support.ts) and
+[receipt storage](supabase/migrations/20261225170000_support_history.sql)
+separate the operating inbox from case-bound reads. See [the limits](../walks/harbor-contacts/notes.md)
+and [verification log](verifier/scenarios/discussion-log.md).

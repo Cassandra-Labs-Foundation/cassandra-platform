@@ -12,11 +12,11 @@ function officer(ctx: PartnerContext) {
   return ctx.actorType === "cu_admin" && ctx.roles.includes("bsa_officer");
 }
 
-function reader(ctx: PartnerContext) {
+export function examReader(ctx: PartnerContext) {
   return officer(ctx) || (ctx.actorType === "pynthia_ops" && ctx.roles.includes("bsa_investigator"));
 }
 
-function validId(value: unknown): value is string {
+export function validId(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_:-]{1,200}$/.test(value);
 }
 
@@ -75,7 +75,7 @@ export async function postExamRequest(
 export async function getExamRequests(
   req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
-  if (!reader(ctx)) return apiError(403, "insufficient_role", requestId);
+  if (!examReader(ctx)) return apiError(403, "insufficient_role", requestId);
   const subject = subjectOf(req);
   if (!subject) return apiError(400, "business_required", requestId);
   const { limit, after, errors } = parsePageParams(new URL(req.url).searchParams);
@@ -91,7 +91,7 @@ export async function getExamRequests(
 export async function getExamRequest(
   req: Request, id: string, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
-  if (!reader(ctx)) return apiError(403, "insufficient_role", requestId);
+  if (!examReader(ctx)) return apiError(403, "insufficient_role", requestId);
   const subject = subjectOf(req);
   if (!subject) return apiError(400, "business_required", requestId);
   const { data, error } = await filings(db, ctx, subject).eq("id", id).maybeSingle();
@@ -109,7 +109,7 @@ export function getExamWireAlerts(
 export async function examWirePage(
   section: "wire" | "alert", q: URLSearchParams, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
-  if (!reader(ctx)) return apiError(403, "insufficient_role", requestId);
+  if (!examReader(ctx)) return apiError(403, "insufficient_role", requestId);
   const subject = section === "wire" ? "account_id" : "subject_ref";
   const request = q.get("request_ref");
   const account = q.get(subject);

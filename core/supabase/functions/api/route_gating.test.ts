@@ -47,6 +47,8 @@ async function selfGates(mod: string, fn: string): Promise<boolean> {
 // actors gate nor an in-handler gate. Additions here are a conscious decision
 // to expose a surface to partner tokens.
 const PARTNER_SURFACE = new Set([
+  // Only the owning partner can submit. Intake, referral and exam reads remain internal.
+  "POST /support/contacts",
   "POST /privacy/connections",
   // Personal application session only. A partner credential alone cannot propose or withdraw.
   "POST /privacy/sharing-proposals", "GET /privacy/sharing-proposals/{id}",

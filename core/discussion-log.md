@@ -1130,3 +1130,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Harbor intake
 
 - The [independent provisional walk](../walks/harbor-request/walk.md) reproduced a 404 for filing on demo v152. The first implementation binds the request to the active partner, business and authenticated officer. It measures 90 elapsed days ending at server receipt and records no completion. Both staff duties need to reopen the same private filing. Public dashboard traces exclude these events. Outbox deliveries use the independent event reference and omit the audit payload. See [the scenario log](verifier/scenarios/discussion-log.md) for deployment status and unresolved policy.
+
+## 2026-12-25 UTC | Written support and compliance referrals
+
+- Demo API v154 returned 404 for the first question in the [provisional walk](../walks/harbor-contacts/walk.md). The partner submits a question in the app. A separate analyst can refer it once. Both receipts keep the writer, text and time. Exam reads require a pending case, the same business and records within its fixed bounds. Public dashboard traces exclude these events. Outbox projections use independent event IDs. No external message, reply, acceptance or release. See the [scenario log](verifier/scenarios/discussion-log.md) for deployment and live verification.

@@ -7889,6 +7889,249 @@ paths:
       x-tier: write
       x-actors:
       - pynthia_ops
+  /support/contacts:
+    post:
+      operationId: create_support_contact
+      x-operation-id: create_support_contact
+      summary: Record an in-app question from the partner
+      description: The owning partner records a written question for one business. No external delivery.
+      x-handler: support.postSupportContact
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Compliance
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                subject_ref:
+                  type: string
+                message:
+                  type: string
+                  maxLength: 4000
+              required:
+              - subject_ref
+              - message
+      responses:
+        '201':
+          description: Original receipt. The same key and input return this receipt again.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: Key already used for a different submission.
+      x-emits:
+      - support_contact.received
+    get:
+      operationId: list_exam_contacts
+      x-operation-id: list_exam_contacts
+      summary: Inspect support contacts in a pending exam request
+      description: Bank BSA officers and TFE compliance investigators only. The pending case fixes the business and filing
+        window. Both the question and any returned referral must fall within that window.
+      x-handler: support.getExamContacts
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Compliance
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: request_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Page in ascending ID order. Use the last ID as the next cursor.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SupportContact'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+  /support/inbox:
+    get:
+      operationId: list_support_inbox
+      x-operation-id: list_support_inbox
+      summary: Read support intake for a business
+      description: For an operations analyst without a separate duty role. Shows receipt references for questions already
+        referred.
+      x-handler: support.getSupportInbox
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Compliance
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Page in ascending ID order. Use the last ID as the next cursor.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        subject_ref:
+                          type: string
+                        created_by:
+                          type: string
+                        created_at:
+                          type: string
+                          format: date-time
+                        message:
+                          type: string
+                        channel:
+                          type: string
+                          enum:
+                          - in_app
+                        referral_id:
+                          type: string
+                          nullable: true
+                        destination:
+                          type: string
+                          nullable: true
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+  /referrals:
+    post:
+      operationId: create_support_referral
+      x-operation-id: create_support_referral
+      summary: Refer one support question to TFE compliance
+      description: An operations analyst records a single internal referral with a written reason. No external delivery or
+        decision.
+      x-handler: support.postReferral
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      tags:
+      - Compliance
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                subject_ref:
+                  type: string
+                contact_id:
+                  type: string
+                reason:
+                  type: string
+                  maxLength: 4000
+              required:
+              - subject_ref
+              - contact_id
+              - reason
+      responses:
+        '201':
+          description: Original receipt. The same key and input return this receipt again.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: Key already used for a different submission or contact already referred.
+      x-emits:
+      - referral.created
+    get:
+      operationId: list_exam_referrals
+      x-operation-id: list_exam_referrals
+      summary: Inspect referrals in a pending exam request
+      description: Bank BSA officers and TFE compliance investigators only. The pending case fixes the business and filing
+        window. Both the question and any returned referral must fall within that window.
+      x-handler: support.getExamReferrals
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Compliance
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: request_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Page in ascending ID order. Use the last ID as the next cursor.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Referral'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
   /exam-requests:
     post:
       operationId: create_exam_request
@@ -17568,6 +17811,74 @@ components:
       - action: requested
         properties:
         - update
+    SupportContact:
+      type: object
+      properties:
+        id:
+          type: string
+        subject_ref:
+          type: string
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        message:
+          type: string
+        channel:
+          type: string
+          enum:
+          - in_app
+        partner_id:
+          type: string
+          x-internal: true
+        instance_id:
+          type: string
+          x-internal: true
+        code:
+          type: string
+          x-internal: true
+        provenance:
+          type: string
+          x-internal: true
+        request_key:
+          type: string
+          x-internal: true
+    Referral:
+      type: object
+      properties:
+        id:
+          type: string
+        subject_ref:
+          type: string
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        contact_id:
+          type: string
+        reason:
+          type: string
+        destination:
+          type: string
+          enum:
+          - tfe_compliance
+        partner_id:
+          type: string
+          x-internal: true
+        instance_id:
+          type: string
+          x-internal: true
+        code:
+          type: string
+          x-internal: true
+        provenance:
+          type: string
+          x-internal: true
+        request_key:
+          type: string
+          x-internal: true
     ExamRequest:
       type: object
       description: The private intake record. The filing time fixes both bounds in UTC. No export exists at this stage.
@@ -70341,6 +70652,12 @@ x-events:
   exam.export.delivered:
     subject: exam
     type: delivered
+  support_contact.received:
+    subject: support_contact
+    type: received
+  referral.created:
+    subject: referral
+    type: created
   exam_request.requested:
     subject: exam_request
     type: requested

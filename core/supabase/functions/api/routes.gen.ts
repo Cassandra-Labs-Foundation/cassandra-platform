@@ -372,6 +372,13 @@ import {
   withdrawCashSharingProposal,
 } from "./sharing.ts";
 import {
+  getExamContacts,
+  getExamReferrals,
+  getSupportInbox,
+  postReferral,
+  postSupportContact,
+} from "./support.ts";
+import {
   postAchControlResults,
   postAffiliate,
   postAffiliateTransaction,
@@ -2631,6 +2638,22 @@ export const generatedRoutes: Route[] = [
       await postRecordDisposition(req, params.id, createDb(), requestId, ctx),
   },
   {
+    method: "GET", pattern: /^\/referrals\/?$/,
+    endpoint: "GET /referrals", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getExamReferrals(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/referrals\/?$/,
+    endpoint: "POST /referrals", tier: "write", paramNames: [],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await postReferral(req, createDb(), requestId, ctx),
+  },
+  {
     method: "GET", pattern: /^\/reports\/5300\/?$/,
     endpoint: "GET /reports/5300", tier: "read", paramNames: [],
     audience: "partner",
@@ -3035,6 +3058,30 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await postVulnTriage(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/support\/contacts\/?$/,
+    endpoint: "GET /support/contacts", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getExamContacts(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/support\/contacts\/?$/,
+    endpoint: "POST /support/contacts", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await postSupportContact(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/support\/inbox\/?$/,
+    endpoint: "GET /support/inbox", tier: "read", paramNames: [],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getSupportInbox(req, createDb(), requestId, ctx),
   },
   {
     method: "GET", pattern: /^\/wire-transfers\/?$/,

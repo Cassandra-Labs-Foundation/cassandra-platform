@@ -3018,6 +3018,27 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "GET /referrals",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /referrals",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "GET /reports/5300",
    "audience": "partner",
    "actors": null,
@@ -3571,6 +3592,37 @@
     "pynthia_ops"
    ],
    "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "GET /support/contacts",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /support/contacts",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /support/inbox",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "read",
    "wiring": "generated",
    "partner_kept_out_by": "class_check"
   },

@@ -2551,6 +2551,10 @@
       "source": "core/supabase/functions/api/deposits_member.ts:491"
     },
     {
+      "code": "referral.created",
+      "source": "core/supabase/functions/api/support.ts:46"
+    },
+    {
       "code": "regulator.contacts.verified",
       "source": "core/supabase/functions/api/liquidity.ts:813"
     },
@@ -2893,6 +2897,10 @@
     {
       "code": "supervisory.count_results.delivered",
       "source": "core/supabase/functions/api/cash_ops.ts:1515"
+    },
+    {
+      "code": "support_contact.received",
+      "source": "core/supabase/functions/api/support.ts:32"
     },
     {
       "code": "survival.adhoc_computed",

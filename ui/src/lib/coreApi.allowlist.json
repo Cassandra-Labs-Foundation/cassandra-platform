@@ -102,8 +102,20 @@
       "pattern": "^records/cdd\\-profiles$"
     },
     {
+      "path": "/referrals",
+      "pattern": "^referrals$"
+    },
+    {
       "path": "/reports/5300",
       "pattern": "^reports/5300$"
+    },
+    {
+      "path": "/support/contacts",
+      "pattern": "^support/contacts$"
+    },
+    {
+      "path": "/support/inbox",
+      "pattern": "^support/inbox$"
     },
     {
       "path": "/transfers",

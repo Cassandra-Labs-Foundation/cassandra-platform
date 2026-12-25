@@ -28,7 +28,7 @@ import {
 } from "./lib.ts";
 import { type PartnerContext } from "./auth.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
-import { publicEventFields } from "./events.ts";
+import { privateRecordCodes, publicEventFields } from "./events.ts";
 
 const WINDOW_HOURS = 168; // 7 days
 const ROW_CAP = 1000;
@@ -482,7 +482,7 @@ const EVENT_COLS =
 
 function redactRows(rows: Row[], src: string): Promise<Row[]> {
   // Even a masked event would confirm a filing in the public resource trace.
-  return Promise.all(rows.filter(row => row.code !== "exam_request.requested").map(async (row) => ({
+  return Promise.all(rows.filter(row => !privateRecordCodes.includes(String(row.code))).map(async (row) => ({
     ...row, ...await publicEventFields(row, "dashboard"), src,
   })));
 }
@@ -510,7 +510,7 @@ export async function getDashboardEvents(
       let q = db.schema(schema).from("event")
         .select(EVENT_COLS)
         .in("code", codes)
-        .neq("code", "exam_request.requested")
+        .not("code", "in", `(${privateRecordCodes.join(",")})`)
         .order("created_at", { ascending: false })
         .limit(limit);
       if (before) q = q.lt("created_at", before);

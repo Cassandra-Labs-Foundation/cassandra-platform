@@ -60,10 +60,12 @@ interface OutboxRow {
   created_at: string;
 }
 
-// Only the internal audit trail may link a request to a case. Outbound
-// consumers get an independent event reference and no staff information.
+// Only internal audit records link to a filing or written communication.
+// Outbound consumers get an independent event ID and no staff information.
+export const privateRecordCodes = ["exam_request.requested", "support_contact.received", "referral.created"];
+
 function publicResource(row: OutboxRow) {
-  return row.code === "exam_request.requested" ? row.id : row.resource_id;
+  return privateRecordCodes.includes(row.code) ? row.id : row.resource_id;
 }
 
 export async function deliverEvents(
@@ -161,7 +163,7 @@ export async function publicEventFields(
     const { wire_id, amount_cents, limit_cents, hold_reason, outcome } = data ?? {};
     return { id, payload: { wire_id, amount_cents, limit_cents, hold_reason, outcome } };
   }
-  if (code === "exam_request.requested") return { id, payload: {} };
+  if (privateRecordCodes.includes(String(code))) return { id, payload: {} };
   if (code === "connection.sharing.proposed" || code === "connection.sharing.revoked") {
     return { id, payload: {} };
   }
