@@ -77,7 +77,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G12 | S1 1 | **Closed 2026-12-20 (deployed and verified live 2026-12-20).** An entity can carry a `business_type`; `POST /entities` refuses one that is on the bank's list (`core.restricted_business_type`) with a validation error of type `restricted_business_type`, creates nothing and records `entity.eligibility.refused`. The list holds the three types the framework draft names (money services business, third-party payment processor, cannabis-related business); RiverBank has not supplied its own (Q11). Still open: no route for the bank to change the list (rows are added by migration), and the wider eligibility screen (consumers, sole proprietors, non-US entities) is not built | RiverBank's list; a write route for it if the bank is to change it without a migration |
 | G13 | S3 all | No sweep product. The `/sweep/...` routes in the test are placeholder names, not in the spec | Post-pilot. Declare the operations in the spec first |
 | G14 | S4 1–5 | No client-record request or export (the cash examiner package is cash-only; `POST /members/{id}/records/export` logs purpose and requester but exports nothing). `/exam-requests` in the test is a placeholder name | Exam request, export, log, release and fulfilment time (TST-6). Shape waits on Q13 |
-| G15 | S1 7 | The 2026-12-25 demo verified the pending administrator’s consent, electronic delivery, exact version, signed copy and separate timestamps. | Confirm bank terms and signature policy. Verify applicant and staff screens separately. |
+| G15 | S1 7 | The 2026-12-25 demo verified the pending administrator’s consent, electronic delivery, exact version, signed copy and separate timestamps. | The signed-in local staff screen reopened the signed checking copy. Confirm bank terms and signature policy, applicant screens and the hosted console. |
 | G16 | S4 2 | The bank seat can read an entity, its checks, an account and a payment by id, but cannot list a client's payments, alerts, referrals or support contacts. The routes in the test are placeholder names | Client-level reads for the bank seat, or none if the bank reads only through TFE's released export (Q13) |
 
 Not covered by the core on purpose: Win's answers (S1 16–17). Win is the app's AI layer, and v0.6 keeps it off in the pilot. Step 17 still checks the data boundary under it.
@@ -330,3 +330,42 @@ from checking consent. See the [provisional companion](../../../walks/bright-ope
 and [evidence index](discussion-log.md). Demo verification on 2026-12-25 UTC
 included a real interruption and retry on an unfunded legacy application.
 Bright and Cedar scores stayed unchanged. A fresh review is pending.
+
+Independent recommendation and interrupted-approval review passed at 96d3c63 on 2026-12-25 UTC. A risk profile alone still follows the legacy path. Next, signed-in staff screens and privacy consent scope.
+
+## Bright staff review, 2026-12-25 UTC
+
+The independent [provisional staff walk](../../../walks/bright-staff/walk.md)
+and [limits](../../../walks/bright-staff/notes.md) cover the signed-in local
+console and deployed demo API. The [queue](../../../ui/src/components/OpeningQueue.jsx)
+shows the [business-wide identity hold](../../supabase/migrations/20261225065000_opening_identity_hold.sql)
+on all affected applications. An absent hold alone cannot establish
+verification. The bank cannot approve through the screen while the hold
+is active or unknown.
+
+The analyst and reviewer reopened the active controller and both pending
+nominations, the checking agreement with three separate times, and the saved
+signed copy. The analyst filed conditional advice on a separate pending
+savings request through the [staff route](../../../ui/src/pages/api/staff/opening-recommendation.js).
+Both seats reloaded the dates, authors and original reasons on checking and
+savings. Neither became an account. Kate’s viewer nomination, independent
+identity evidence, approval, applicant screens and the hosted console
+remain open. The [evidence index](discussion-log.md) distinguishes this
+focused replay from the combined report.
+
+For a fresh run, create new scenario applications before each signed-in
+write. Use `scripts/scenarios.sh -f "scenario 1"` with the demo environment,
+then run `node core/verifier/scenarios/console_walk.cjs s1` with PW and
+CONSOLE_URL set as above. The corresponding Cedar suffix is `s2`.
+Save each focused result separately before running another scenario.
+
+Bright retained every original obligation. On 2026-12-25 UTC the fresh demo
+API replay had 14 passes, 34 blocked and two gaps among 50. The signed-in
+local UI had nine passes, 16 blocked and three gaps among 28. Company
+verification, all three nominated users and bank approval remain open.
+The separate Cedar API regression passed all 22 under the existing provider
+limitation. Independent review is pending.
+
+Cedar also passed its 12 signed-in local UI checks, including EDD sign-off,
+analyst denial, bank approval and a persisted decision after reload.
+The next steps for Codex are independent review and consent scoping.

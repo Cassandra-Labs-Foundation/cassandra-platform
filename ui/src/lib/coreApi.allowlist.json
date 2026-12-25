@@ -58,6 +58,10 @@
       "pattern": "^entities/[A-Za-z0-9_:-]+$"
     },
     {
+      "path": "/entities/{id}/account-agreement",
+      "pattern": "^entities/[A-Za-z0-9_:-]+/account\\-agreement$"
+    },
+    {
       "path": "/entities/{id}/roles",
       "pattern": "^entities/[A-Za-z0-9_:-]+/roles$"
     },

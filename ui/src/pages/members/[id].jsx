@@ -67,7 +67,55 @@ const TRANSFER_TONE = { completed: 'good', rejected: 'bad', pending: 'warn', ret
 const OFAC_TEXT = { clear: 'No sanctions match', hit: 'Possible sanctions match' };
 const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied' };
 
-const EXHIBIT = { formation_document: 'Formation document', board_resolution: 'Board resolution' };
+const EXHIBIT = {
+  formation_document: 'Formation document', board_resolution: 'Board resolution',
+  signed_agreement: 'Signed checking agreement',
+};
+const ROLE = {
+  trustee: 'Trustee', controlling_person: 'Control person',
+  administrator: 'Administrator', approver: 'Approver', viewer: 'Viewer',
+};
+
+function ReceiptTime({ value }) {
+  if (!value) return 'Pending';
+  return <time dateTime={value}>{new Date(value).toLocaleString('en-US', {
+    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    second: '2-digit', fractionalSecondDigits: 3, timeZoneName: 'short',
+  })}</time>;
+}
+
+function CheckingAgreement({ receipt, roles, documents }) {
+  if (!receipt) return null;
+  if (receipt.unavailable) return (
+    <p role="alert" className="text-sm text-rose-700">Could not read the checking agreement. Reload to try again.</p>
+  );
+  const applicant = roles?.find(role => role.person_entity_id === receipt.person_entity_id);
+  const copy = documents?.find(doc => doc.id === receipt.document_id);
+  const matches = copy && copy.type === 'signed_agreement' && copy.subject_ref === receipt.entity_id &&
+    copy.signed_by === receipt.signed_by && receipt.signed_by === receipt.person_entity_id &&
+    copy.agreement_version === receipt.version && copy.content_text === receipt.content_text &&
+    copy.content_sha256 === receipt.content_sha256 && Date.parse(copy.signed_at) === Date.parse(receipt.signed_at);
+  return (
+    <Panel title="Checking account agreement">
+      <section aria-label="Checking account agreement" className="px-5 py-4 text-sm space-y-3 [overflow-wrap:anywhere]">
+        <p className="font-semibold">{applicant?.name || receipt.person_entity_id} · Checking · {receipt.version}</p>
+        <p className="text-ink-muted">{receipt.consent_text}</p>
+        <div className="space-y-1">
+          <p>E-sign consent · <ReceiptTime value={receipt.consented_at} /></p>
+          <p>Electronic delivery · <ReceiptTime value={receipt.delivered_at} /></p>
+          <p>Signature · <ReceiptTime value={receipt.signed_at} /></p>
+        </div>
+        {receipt.signed_at && (matches ? (
+          <a className="inline-block text-accent underline" href={`#${copy.id}`} onClick={() => {
+            const exhibit = document.getElementById(copy.id);
+            if (exhibit) exhibit.open = true;
+          }}>Read signed checking terms</a>
+        ) : <p role="alert" className="text-rose-700">The signed copy could not be matched to the delivery. Review the file before proceeding.</p>)}
+        <p className="text-xs text-ink-muted">These receipts do not verify identity or authorize account access.</p>
+      </section>
+    </Panel>
+  );
+}
 
 function ApplicationEvidence({ rows }) {
   // Link to exact submissions, even if a newer exhibit covers the same line.
@@ -93,6 +141,12 @@ function ApplicationEvidence({ rows }) {
                 {new Date(row.certified_at || row.created_at).toLocaleString('en-US', { timeZoneName: 'short' })}
               </time>
             </p>
+            {row.type === 'signed_agreement' && (
+              <div className="mt-3">
+                <p className="font-semibold">Version {row.agreement_version}</p>
+                <p>Signed by {row.signedBy} · <ReceiptTime value={row.signed_at} /></p>
+              </div>
+            )}
             {row.type === 'board_resolution' && (
               <div className="mt-3 rounded border border-line p-3">
                 <p className="font-semibold">Account signers</p>
@@ -171,6 +225,8 @@ function VerificationPanel({ rows }) {
 const VIEWS = ['overview', 'accounts', 'activity'];
 
 export default function CustomerRecord() {
+  const { user } = useSession();
+  const staff = Boolean(user.seat);
   const { t: terms, productLabel } = useCharter();
   const router = useRouter();
   const { id } = router.query;
@@ -209,11 +265,11 @@ export default function CustomerRecord() {
     if (!id) return;
     let cancelled = false;
     setOwnerNames({});
-    fetchMemberProfile(id)
+    fetchMemberProfile(id, { staff })
       .then((result) => { if (!cancelled) setLoaded({ forId: id, profile: result, error: '' }); })
       .catch((err) => { if (!cancelled) setLoaded({ forId: id, profile: null, error: err.message }); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, staff]);
 
   // Next changes the address before it re-renders this page with the new id,
   // so hide the record the moment a move to another record starts and show it
@@ -416,7 +472,10 @@ export default function CustomerRecord() {
                     </Panel>
                   )}
 
-                  {entity.type === 'business' && <ApplicationEvidence rows={profile.documents} />}
+                  {entity.type === 'business' && <>
+                    <CheckingAgreement receipt={profile.agreement} roles={profile.roles} documents={profile.documents} />
+                    <ApplicationEvidence rows={profile.documents} />
+                  </>}
 
                   {!isPerson && (
                     <Panel id="who-can-act" title="Recorded roles" className="scroll-mt-4">
@@ -424,7 +483,7 @@ export default function CustomerRecord() {
                         {profile.roles === null ? (
                           <p role="alert" className="px-5 py-4 text-sm text-rose-700">Could not read the recorded roles.</p>
                         ) : profile.roles.length === 0 ? (
-                          <p className="px-5 py-4 text-sm text-ink-muted">No due diligence roles are recorded.</p>
+                          <p className="px-5 py-4 text-sm text-ink-muted">No roles are recorded.</p>
                         ) : (
                           <ul className="divide-y divide-line">
                             {profile.roles.map((assignment) => (
@@ -433,8 +492,12 @@ export default function CustomerRecord() {
                                   {assignment.name || shortRef(assignment.person_entity_id)}
                                 </Link>
                                 <div className="text-xs text-ink-muted">
-                                  {{ trustee: 'Trustee', controlling_person: 'Control person' }[assignment.role] || assignment.role}
+                                  {ROLE[assignment.role] || assignment.role}
                                   {assignment.title && ` · ${assignment.title}`}
+                                  {' · '}<span className={assignment.status === 'pending' ? 'font-semibold text-amber-800' : ''}>
+                                    {assignment.status === 'pending' ? 'Pending · No account access' :
+                                      assignment.status === 'active' ? 'Active' : assignment.status}
+                                  </span>
                                   {' · Recorded '}{formatWhen(assignment.granted_at)}
                                 </div>
                               </li>
@@ -442,7 +505,7 @@ export default function CustomerRecord() {
                           </ul>
                         )}
                         <p className="border-t border-line px-5 py-3 text-xs text-ink-muted">
-                          These roles identify people for due diligence. Check signing authority separately before granting access.
+                          Trustee and control person records identify people for due diligence. Check signing authority separately.
                         </p>
                       </section>
                     </Panel>

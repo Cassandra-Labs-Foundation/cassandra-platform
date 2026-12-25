@@ -10,9 +10,12 @@ services, accounting, compliance, approvals, the call report. It reads
 remains only where the core itself has nothing to serve (see
 `src/lib/mock.js`, which documents why each mock survives).
 
-There are four deliberate exceptions to banking read-only access, each a
+There are six deliberate exceptions to banking read-only access, each a
 dedicated POST route through `lib/coreWrite.js`, not a general write proxy:
 
+- A signed-in TFE analyst can [recommend approval](src/pages/api/staff/opening-recommendation.js)
+  for a pending application. The bank retains the [separate decision](src/pages/api/staff/opening-approval.js).
+  The core checks the staff credential for each action.
 - The compliance event flag form (`pages/api/compliance/flag.js`) routes an
   escalation. Source describes its evidence scope as demo/sim; the November 2026
   UI review did not live-verify escalation persistence or authorization.
@@ -89,7 +92,7 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
 - `/members/[id]` (customer record) has three tiles (held balance, held
   accounts, status), then Overview / Accounts / Activity tabs. Overview lists
   what needs attention, the details (Tax ID shows its last four only), the
-  beneficial owners, a "Recorded roles" panel for trustees and control people, and the coverage card.
+  beneficial owners, a "Recorded roles" panel and the coverage card.
 - `/coverage` is insurance per depositor for the whole book, every figure
   labelled a prototype estimate. It follows the "Recommended" layout of
   Winnie's Deposit_Coverage reference (2026-12-08): totals tiles, data
@@ -180,10 +183,9 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
 - A business record shows the ownership evidence from `GET /documents`.
   Each exhibit expands to show its original text. A certification links
   to the precise exhibits on file when the partner submitted it.
-- The record reads due diligence roles from `GET /entities/{id}/roles`.
-  Roles are recorded by the owning partner after person verification.
-  Trustee and control person records do not grant signing authority.
-  Signer and authorized-user records remain unavailable.
+- The record reads due diligence roles and pending client nominations from
+  `GET /entities/{id}/roles`. Trustee and control person records do not grant
+  signing authority. Pending nominations confer no account access.
 
 ## The contract comes from the spec
 
@@ -307,3 +309,22 @@ To enable the example, set `CONSOLE_RECONCILIATION_DEMO_WIRE_ID` on the server
 to the ID of a sent synthetic demo wire. The December 10 Bright Labs example
 uses `5311de75-b3b0-43d1-b6ea-a917ada3cc43`. With the setting absent, the
 queue and wire panel report that bank data is unavailable.
+
+## Bright Labs staff review
+
+The 2026-12-25 UTC [provisional staff walk](../walks/bright-staff/walk.md)
+covers the [business record](src/pages/members/[id].jsx) and
+[opening queue](src/components/OpeningQueue.jsx). Both staff seats can reopen
+the original checking copy, consent text, delivery and signature times.
+The link to the signed exhibit requires matching content, signer, application,
+version, signature time and digest. The read proxy uses the staff credential
+for the queue, agreement and exhibits. Demo guests cannot read the queue,
+receipts or signed checking exhibit. The rest of the demo exhibits remain
+available under the existing guest setting.
+
+The analyst's recommendation is final. Filing it puts all pending requests
+for the same business on hold until independent checks and bank confirmation.
+The bank cannot approve through the console while this hold is set or unknown.
+A cleared hold alone cannot establish verified identity. The core retains
+the independent decision gate. See the [scenario log](../core/verifier/scenarios/discussion-log.md)
+for test evidence and remaining verification.

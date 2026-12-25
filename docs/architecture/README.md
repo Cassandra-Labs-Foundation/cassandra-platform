@@ -76,3 +76,7 @@ has been verified separately from the BSA-06 trace.
 [The provisioning guard](../../core/supabase/migrations/20261225061000_opening_provisioning_guard.sql)
 reserves the business across a bank decision and its ledger retry. The
 [demo run](../../core/verifier/scenarios/discussion-log.md) tested an interruption.
+
+The staff console can read [checking agreement receipts](../../core/supabase/functions/api/agreements.ts)
+and the [business-wide identity hold](../../core/supabase/migrations/20261225065000_opening_identity_hold.sql).
+The queue read leaves the provisioning guard in force. See [the staff walk](../../walks/bright-staff/walk.md).

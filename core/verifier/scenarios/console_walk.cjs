@@ -47,9 +47,11 @@ const OUT = ".cache/scenario-coverage";
 const Q = "charter=bank";
 
 const facts = {};
+const coreChecks = {};
 for (const f of fs.readdirSync(OUT).filter((f) => /^s\d+\.json$/.test(f))) {
   const d = JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"));
   facts[d.slug] = d.facts || {};
+  coreChecks[d.slug] = d.checks || [];
 }
 
 const checks = [];
@@ -151,6 +153,10 @@ async function s1() {
   let rec = "";
 
   const company = `Bright Labs Inc. ${f.run}`;
+  const passed = (label) => coreChecks.s1?.some((c) => c.label === label && c.result === "pass" && !c.stand_in);
+  const kateNominated = passed("Kate is given the viewer role");
+  const released = f.companyReceipt && f.ownerReceipts && kateNominated &&
+    passed("the bank's approval is on the record") && passed("the account is open");
   const grant = () => page.locator(`[data-connection-id="${f.connection}"]`);
   const request = () => page.locator(`[data-opening-id="${f.opening}"]`);
   const approve = () => request().getByRole("button", { name: /^approve account$/i });
@@ -162,6 +168,13 @@ async function s1() {
     if (await entry.getAttribute("open") === null) await entry.locator("summary").click();
     const text = (await entry.innerText()).replace(/\s+/g, " ");
     must(text.includes(saved.content_text), `unreadable ${type} contents`);
+    if (type === "signed_agreement") {
+      must(saved.signed_by === f.ana && text.includes(`Signed by Ana Cruz ${f.run}`), "wrong agreement signer");
+      must(text.includes(saved.agreement_version), "missing agreement version");
+      const copy = entry.getByText(saved.content_text, { exact: true });
+      must(await copy.isVisible() && await copy.innerText() === saved.content_text, "signed text differs from delivered copy");
+      await time(entry, saved.signed_at);
+    }
     if (type === "board_resolution") {
       must(text.includes(`Signed by Ana Cruz ${f.run}`), "missing resolution signatory");
       const signers = entry.getByRole("list", { name: "Account signers" }).getByRole("listitem");
@@ -232,13 +245,36 @@ async function s1() {
       }
     } finally { rec = await open(`/members/${f.bright}`); }
   });
-  await check(S, "4", "who can act lists Ana (administrator), Ben (approver), Kate (viewer)", { item: "T3", core: "G4" }, async () => {
-    const rows = page.getByRole("region", { name: "Recorded roles" }).getByRole("listitem");
-    must(await rows.count() === 4, "need three client roles and a control person");
-    for (const [person, role] of [["Ana Cruz", "Control person"], ["Ana Cruz", "Administrator"], ["Ben Lee", "Approver"], ["Kate Hall", "Viewer"]]) {
-      must(await rows.filter({ hasText: `${person} ${f.run}` }).filter({ hasText: role }).count() === 1, `missing ${person} as ${role}`);
-    }
-    await doc("board_resolution");
+  const reviewFile = async (inspect) => {
+    try {
+      for (const seat of ["tfe_analyst", "bank_reviewer"]) {
+        await as(seat);
+        const file = await open(`/members/${f.bright}`);
+        must(file.includes(company), `${seat} opened the wrong company`);
+        await inspect(seat);
+      }
+    } finally { await as("tfe_analyst"); }
+  };
+  await check(S, "4", "who can act lists Ana (administrator), Ben (approver), Kate (viewer)", { item: "T3", core: "G4" }, async (r) => {
+    must(passed("Ana is given the administrator role") && passed("Ben is given the approver role"), "missing nomination in core");
+    await reviewFile(async (seat) => {
+      const rows = page.getByRole("region", { name: "Recorded roles" }).getByRole("listitem");
+      const roles = [["Ana Cruz", "Control person"], ["Ana Cruz", "Administrator"], ["Ben Lee", "Approver"]];
+      if (kateNominated) roles.push(["Kate Hall", "Viewer"]);
+      else must(!await rows.filter({ hasText: /Kate Hall|Viewer/i }).count(), "unexpected viewer without nomination");
+      must(await rows.count() === roles.length, `${seat} sees the wrong number of roles`);
+      for (const [person, role] of roles) {
+        const row = rows.filter({ hasText: `${person} ${f.run}` }).filter({ hasText: role });
+        must(await row.count() === 1 && await row.isVisible(), `missing ${person} as ${role}`);
+        const status = await row.innerText();
+        const active = released || role === "Control person";
+        must(active ? /\bactive\b/i.test(status) : /\bpending\b/i.test(status) &&
+          /no account access/i.test(status) && !/\bactive\b/i.test(status), `${seat} sees incorrect status for ${role}`);
+      }
+      await doc("board_resolution");
+    });
+    r.note = "Both seats reopened the exact recorded roles and board resolution.";
+    must(kateNominated, "Kate's viewer nomination awaits an independent provider receipt");
   });
   await check(S, "5", "staff can see Oak's cash-view permission: scope, who granted it, when", { item: "T10", core: "G11", needs: [f.connection, f.granted, f.revoked] }, async () => {
     const t = await grant().innerText();
@@ -260,28 +296,77 @@ async function s1() {
       }
     } finally { await as("tfe_analyst"); }
   });
-  await check(S, "7", "the record shows the e-sign consent and the agreement's delivery", { item: "K8", core: "no read", needs: [f.consent, f.delivered, f.signed] }, async () => {
-    const panel = page.getByRole("region", { name: /account agreement/i });
-    const text = await panel.innerText();
-    must(/e-sign/i.test(text) && /consent/i.test(text) && /delivered/i.test(text) && text.includes("Ana Cruz"), "missing consent, signer or delivery");
-    for (const stamp of [f.consent, f.delivered, f.signed]) await time(panel, stamp);
-    await doc("signed_agreement");
+  await check(S, "7", "the record shows the e-sign consent and the agreement's delivery", { item: "K8", needs: [f.consent, f.delivered, f.signed] }, async () => {
+    const saved = f.documents?.find((d) => d.type === "signed_agreement");
+    must(saved?.agreement_version && saved.subject_ref === f.bright, "missing signed checking evidence");
+    await reviewFile(async (seat) => {
+      const panel = page.getByRole("region", { name: /account agreement/i });
+      must(await panel.isVisible(), `${seat} cannot find the account agreement`);
+      const text = await panel.innerText();
+      must(/checking/i.test(text) && /e-sign/i.test(text) && /electronic/i.test(text) &&
+        text.includes(`Ana Cruz ${f.run}`) && text.includes(saved.agreement_version), "missing version, signer or delivery method");
+      const dates = panel.locator("time:visible");
+      must(await dates.count() >= 3, "missing consent, delivery or signature time");
+      for (const [label, stamp] of [[/consent/i, f.consent], [/deliver/i, f.delivered], [/signed|signature/i, f.signed]]) {
+        const row = dates.locator("..").filter({ hasText: label });
+        must(await row.count() === 1, `missing date for ${label}`);
+        await time(row, stamp);
+      }
+      const link = panel.getByRole("link", { name: "Read signed checking terms" });
+      must(await link.isVisible() && await link.getAttribute("href") === `#${saved.id}`, "signed terms not linked to delivery");
+      await link.click();
+      must(await page.locator(`details[id="${saved.id}"][open]`).isVisible(), "signed terms link did not open the saved copy");
+      await doc("signed_agreement");
+    });
   });
-  const reason = `Founders and formation verified for ${f.run}`;
+  const reason = `Bright Labs’ founders report 90% combined ownership and domestic vendor payments.\nRecommend savings approval only after independent identity and screening checks for ${f.run}.`;
+  const identityHold = async (row, product) => {
+    const t = await row.innerText();
+    must(t.includes(company) && t.toLowerCase().includes(product) && /pending/i.test(t), `wrong pending ${product} request`);
+    // Both analyst reasons mention identity. Neither is evidence of a bank hold.
+    const hold = row.getByText(/independent identity checks and bank confirmation are required/i);
+    must(await hold.isVisible(), `missing identity hold on ${product}`);
+    must(!await row.getByRole("button", { name: /approve account|retry opening/i }).count() &&
+      !await row.getByRole("textbox", { name: /^approval reason$/i }).count(), `bank action available on held ${product}`);
+  };
+  const checking = () => page.locator(`[data-opening-id="${f.account}"]`);
   await check(S, "8", "the pending application is in a bank approval queue", { item: "T2", kind: "act", core: "G3", needs: [f.opening] }, async () => {
     await as("tfe_analyst");
     await open("/approvals");
     const row = request();
-    must(await row.isVisible() && (await row.innerText()).includes(company), "missing Bright application");
+    const analyst = (await page.getByTestId("signed-in-name").first().innerText()).trim();
+    must(await row.isVisible() && (await row.innerText()).includes(company) && /savings/i.test(await row.innerText()), "missing Bright savings application");
     must(!(await approve().count()), "TFE offered bank approval");
-    await row.getByRole("textbox", { name: /recommendation reason/i }).fill(reason);
+    const field = row.getByRole("textbox", { name: /recommendation reason/i });
+    must(await field.isVisible(), "missing savings recommendation editor");
+    await field.fill(reason);
     await row.getByRole("button", { name: /recommend approval/i }).click();
-    await row.locator("p", { hasText: reason }).waitFor({ state: "visible", timeout: 30000 });
-    await as("bank_reviewer");
-    const queue = await open("/approvals");
-    const t = await request().innerText();
-    must(/account opening|application/i.test(queue) && t.includes(company) && /savings/i.test(t), "wrong applicant or product");
-    must(/pending/i.test(t) && t.includes(reason), "bank cannot see pending request with written recommendation");
+    await row.getByText(reason, { exact: true }).waitFor({ state: "visible", timeout: 30000 });
+    const dates = {};
+    for (const seat of ["tfe_analyst", "bank_reviewer"]) {
+      await as(seat);
+      if (seat === "bank_reviewer") await open("/approvals");
+      await page.reload({ waitUntil: "networkidle", timeout: 90000 });
+      await request().waitFor({ state: "visible", timeout: 30000 });
+      must(/account opening|application/i.test(await page.locator("main").innerText()), "missing applications queue");
+      for (const [item, product, note, other] of [[request(), "savings", reason, f.openingReason], [checking(), "checking", f.openingReason, reason]]) {
+        if (!released) await identityHold(item, product);
+        const t = await item.innerText();
+        must(t.includes(company) && t.toLowerCase().includes(product) && !t.includes(other), "wrong company, product or recommendation");
+        const saved = item.getByText(note, { exact: true });
+        must(await saved.isVisible() && await saved.innerText() === note, `${seat} cannot read original ${product} advice`);
+        const byline = item.getByText(/Recommended by .+\(TFE analyst\)/i);
+        must(await byline.isVisible() && (product !== "savings" || (analyst && (await byline.innerText()).includes(analyst))),
+          `missing analyst attribution on ${product}`);
+        const timestamp = byline.locator("time:visible").filter({ hasText: /\d+:\d\d/ });
+        must(await timestamp.count() === 1, `missing recommendation time on ${product}`);
+        const stamp = await timestamp.getAttribute("datetime");
+        must(Number.isFinite(Date.parse(stamp)) && (!dates[product] || dates[product] === stamp), "incorrect recommendation date");
+        dates[product] = stamp;
+        must(!await item.getByRole("textbox", { name: /recommendation reason/i }).count(), "recommendation still editable");
+      }
+      must(/pending/i.test(await request().innerText()), "savings did not remain pending");
+    }
   });
   await check(S, "9", "the bank reviewer can approve the opening from the console", { item: "T2", kind: "act", core: "G3", needs: [f.opening] }, async () => {
     await as("bank_reviewer");
@@ -291,6 +376,11 @@ async function s1() {
       for (const type of ["formation_document", "board_resolution", "signed_agreement"]) await doc(type);
       await open("/approvals");
       const row = request();
+      if (!released) {
+        await identityHold(row, "savings");
+        await identityHold(checking(), "checking");
+        throw new Error("Independent identity checks outstanding. Bank approval remains unverified.");
+      }
       const decision = `Reviewed Bright documents ${f.run}`;
       must((await row.innerText()).includes(reason), "missing prior recommendation");
       await row.getByRole("textbox", { name: /^approval reason$/i }).fill(decision);
@@ -309,9 +399,13 @@ async function s1() {
     // viewer. Either way, no staff action may go through without a session.
     const ctx = await browser.newContext();
     try {
-      for (const route of ["wire-decision", "wire-review", "edd-approval", "opening-approval"]) {
+      for (const route of ["wire-decision", "wire-review", "edd-approval", "opening-approval", "opening-recommendation"]) {
         const r = await ctx.request.post(`${BASE}/api/staff/${route}`, { data: { wire_id: "x", edd_id: "x" } });
         must(r.status() === 401, `an anonymous POST to /api/staff/${route} answered ${r.status()}`);
+      }
+      for (const read of ["account-openings", `entities/${f.bright}/account-agreement`]) {
+        const response = await ctx.request.get(`${BASE}/api/core/${read}`);
+        must(response.status() === 401, `anonymous GET /api/core/${read} answered ${response.status()}`);
       }
       const anon = await ctx.newPage();
       await anon.goto(`${BASE}/members/${f.bright}?${Q}`, { waitUntil: "networkidle", timeout: 60000 });
@@ -437,6 +531,7 @@ async function s1() {
 
 
 async function s2() {
+  await as("tfe_analyst");
   const f = facts.s2 || {};
   const S = "s2";
   async function staffSeeRole(entityId, entityName, personName, role) {

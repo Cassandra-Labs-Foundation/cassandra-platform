@@ -51,6 +51,11 @@ flow("Bright recommendation: staff retrieve one written reason and wait for evid
         assertEq(row?.entity_id, bright, "correct business");
         assertEq(row.account_type, i === 0 ? "checking" : "savings", "correct product");
         assertEq(row.status, "pending", "still pending");
+        if (key === partner) {
+          assert(!("identity_hold" in row), "internal identity hold omitted for partner");
+        } else {
+          assertEq(row.identity_hold, true, "independent identity hold on both requests");
+        }
         assert(row.approved_by == null && row.approved_at == null && row.reason == null, "no bank decision");
         return row;
       });

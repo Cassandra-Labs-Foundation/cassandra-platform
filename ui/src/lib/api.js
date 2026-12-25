@@ -8,13 +8,14 @@
 // teller's transaction form is still a stub for that reason, and says so where
 // it is rendered rather than pretending a write happened.
 
-async function get(path, params = {}) {
+async function get(path, params = {}, { optionalResource } = {}) {
   const qs = new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== null),
   );
   const res = await fetch(`/api/core/${path}${qs.toString() ? `?${qs}` : ""}`);
   const body = await res.json().catch(() => null);
   if (!res.ok) {
+    if (res.status === 404 && optionalResource && body?.resource_type === optionalResource) return null;
     // The core API's error envelope carries `detail`; surface it rather than a
     // bare status, because the useful cases (405 before the function is
     // deployed, 503 with no key configured) are diagnosable only from it.
@@ -243,7 +244,7 @@ export async function fetchVerificationSummary(entityId) {
   return toKycSummary(rows);
 }
 
-export async function fetchMemberProfile(memberId) {
+export async function fetchMemberProfile(memberId, { staff = false } = {}) {
   const entity = await get(`entities/${memberId}`);
   // A failed read is kept apart from an empty one: the insurance card must not
   // say "nothing to insure" when it could not see the accounts.
@@ -259,14 +260,13 @@ export async function fetchMemberProfile(memberId) {
     .catch(() => null);
   // Due diligence: the CDD profile (risk rating, its reasons, expected
   // activity) and any EDD files. null means the read failed, never "none".
-  const [cdd, edd, roles, documents] = await Promise.all([
+  const [cdd, edd, roles, documents, agreement] = await Promise.all([
     get("records/cdd-profiles", { entity_id: memberId }).then((b) => b.data ?? []).catch(() => null),
     get("bsa/edd", { entity_ref: memberId }).then((b) => b.data ?? []).catch(() => null),
     entity.type === "person" ? [] : getAll(`entities/${memberId}/roles`).then(async (rows) => {
       if (rows.hitCap) return null;
-      const active = rows.filter((row) => row.status === "active");
-      const names = await fetchEntityNames(active.map((row) => row.person_entity_id));
-      return active.map((row) => ({ ...row, name: names[row.person_entity_id]?.name }));
+      const names = await fetchEntityNames(rows.map((row) => row.person_entity_id));
+      return rows.map((row) => ({ ...row, name: names[row.person_entity_id]?.name }));
     }).catch(() => null),
     entity.type !== "business" ? [] : getAll("documents", { subject_ref: memberId }, { pageSize: 25, fresh: true }).then(async (rows) => {
       if (rows.hitCap) return null;
@@ -282,6 +282,14 @@ export async function fetchMemberProfile(memberId) {
         signers: (row.signer_ids || []).map((id) => names[id]?.name || id),
       }));
     }).catch(() => null),
+    staff && entity.type === "business"
+      ? get(`entities/${memberId}/account-agreement`, {}, { optionalResource: "opening_agreement" })
+        .then((receipt) => {
+          if (receipt === null) return null;
+          if (receipt?.entity_id !== memberId) throw new Error("Agreement does not match the business");
+          return receipt;
+        }).catch(() => ({ unavailable: true }))
+      : null,
   ]);
 
   // Counterparties here are labelled by account id without the full table
@@ -335,6 +343,7 @@ export async function fetchMemberProfile(memberId) {
     entity,
     roles,
     documents,
+    agreement,
     wires,
     wiresError,
     wiresTruncated,
@@ -1196,6 +1205,7 @@ async function staffPost(path, payload) {
   return body;
 }
 
+export const recommendOpening = (id, reason) => staffPost("opening-recommendation", { id, reason });
 export const approveOpening = (id, reason) => staffPost("opening-approval", { id, reason });
 export const fetchOpenings = (status) => getAll("account-openings", { status });
 

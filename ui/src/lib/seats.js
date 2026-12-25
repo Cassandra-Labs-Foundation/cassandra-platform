@@ -18,7 +18,7 @@ export const SEATS = {
     org: 'TFE',
     actor: 'pynthia_ops',
     roles: [],
-    can: ['wire.recommend'],
+    can: ['opening.recommend', 'wire.recommend'],
   },
   tfe_compliance: {
     label: 'TFE compliance',

@@ -100,7 +100,15 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/AccountOpening'
+                      allOf:
+                      - $ref: '#/components/schemas/AccountOpening'
+                      - type: object
+                        properties:
+                          identity_hold:
+                            type: boolean
+                            readOnly: true
+                            description: Staff only. Independent identity checks currently block opening for this business.
+                              False does not establish identity verification or approval.
                   pagination:
                     $ref: '#/components/schemas/Pagination'
   /account-openings/disclosures:
@@ -6799,6 +6807,7 @@ paths:
       description: Only the pending administrator may start. Bank and operations staff can read existing receipts. The access
         reference binds the electronic notice to the current session.
       x-handler: agreements.getOpeningAgreement
+      x-ui-surface: true
       x-tier: read
       x-audience: partner
       x-actors:

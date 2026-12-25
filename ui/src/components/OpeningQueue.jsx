@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Landmark } from 'lucide-react';
-import { approveOpening, fetchOpenings, formatCents, formatWhen } from '../lib/api';
+import { approveOpening, fetchOpenings, formatCents, formatWhen, recommendOpening } from '../lib/api';
 import { useSession } from '../lib/context/SessionContext';
 
-function Application({ row, onOpened }) {
+function Application({ row, onSaved }) {
   const { can, whoIs } = useSession();
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -12,18 +12,24 @@ function Application({ row, onOpened }) {
   const approved = row.status === 'approved';
   const open = row.status === 'open';
   const note = approved ? row.reason : reason;
+  const author = whoIs(row.recommended_by);
+  const recommend = row.status === 'pending' && !row.recommended_by && can('opening.recommend');
+  // Missing read evidence (e.g. an old core deployment) also disables release.
+  const approve = !open && row.identity_hold === false && can('opening.approve');
+  const valid = note?.trim() && (!recommend || /\p{L}/u.test(note));
 
   async function submit(event) {
     event.preventDefault();
-    if (saving || !note?.trim()) return;
+    if (saving || !valid || (!approve && !recommend)) return;
     setSaving(true);
     setError('');
     try {
-      const result = await approveOpening(row.id, note.trim());
-      onOpened(result);
+      const write = recommend ? recommendOpening : approveOpening;
+      const result = await write(row.id, note.trim());
+      onSaved(result);
     } catch (e) {
       setError(e.status && e.status < 500 ? e.message :
-        'Could not confirm opening. Refresh the queue before retrying. The decision may already be recorded.');
+        'Could not confirm the update. Refresh the queue before retrying. It may already be recorded.');
     } finally {
       setSaving(false);
     }
@@ -46,20 +52,40 @@ function Application({ row, onOpened }) {
         <p className={open ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-800'}>
           {open ? 'Open' : approved ? 'Approved · ledger setup incomplete' : 'Pending bank approval'}
         </p>
+        {!open && row.identity_hold !== false && (
+          <p className="mt-2 rounded-md bg-amber-50 p-3 text-amber-900">
+            {row.identity_hold === true
+              ? 'Independent identity checks and bank confirmation are required before any account can open for this business.'
+              : 'Identity hold status unavailable. Refresh applications before deciding.'}
+          </p>
+        )}
+        {row.recommended_by && (
+          <div className="mt-3 border-l-2 border-blue-200 pl-3">
+            <p className="font-medium">TFE recommendation · Approval</p>
+            <p className="my-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.recommendation_reason}</p>
+            <p className="text-xs text-slate-600 [overflow-wrap:anywhere]">
+              Recommended by {author?.name || row.recommended_by} ({author?.seatLabel || 'TFE analyst'}) · {' '}
+              <time dateTime={row.recommended_at}>{new Date(row.recommended_at).toLocaleString('en-US', { timeZoneName: 'short' })}</time>
+            </p>
+          </div>
+        )}
         {row.approved_at && <>
           <p className="mt-1 whitespace-pre-wrap break-words">{row.reason}</p>
           <p className="text-xs text-slate-500 break-all">Approved {formatWhen(row.approved_at)} by {whoIs(row.approved_by)?.name ?? row.approved_by}</p>
         </>}
-        {!open && can('opening.approve') && (
+        {(recommend || approve) && (
           <form onSubmit={submit} className="mt-2">
             {approved ? <p className="mb-2">The original reviewer can retry this opening.</p> :
-              <label className="block text-slate-700">Approval reason
-                <textarea className="mt-1 block w-full border border-slate-300 rounded-md p-2" required maxLength={2000}
+              <label className="block text-slate-700">{recommend ? 'Recommendation reason' : 'Approval reason'}
+                <textarea className="mt-1 block w-full border border-slate-300 rounded-md p-2" required rows={4} maxLength={2000}
                   value={reason} onChange={(e) => setReason(e.target.value)} disabled={saving} />
               </label>}
-            <button type="submit" disabled={saving || !note?.trim()}
+            {recommend && <p className="mt-1 text-xs text-slate-600">
+              The bank can read this permanent note. All applications for this business will wait for independent checks.
+            </p>}
+            <button type="submit" disabled={saving || !valid}
               className="mt-2 rounded-md px-3 py-2 bg-blue-700 text-white font-medium disabled:opacity-50">
-              {saving ? 'Opening…' : approved ? 'Retry opening' : 'Approve account'}
+              {saving ? 'Saving…' : recommend ? 'Recommend approval' : approved ? 'Retry opening' : 'Approve account'}
             </button>
             {error && <p role="alert" className="mt-2 text-red-700">{error}</p>}
           </form>
@@ -70,6 +96,12 @@ function Application({ row, onOpened }) {
 }
 
 export default function OpeningQueue() {
+  const { user } = useSession();
+  if (!user.seat) return <p className="mb-8 text-sm text-slate-600">Sign in to review account applications.</p>;
+  return <StaffQueue />;
+}
+
+function StaffQueue() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -86,6 +118,16 @@ export default function OpeningQueue() {
     return () => { current = false; };
   }, [version]);
 
+  function updateApplication(result) {
+    // POST returns a decision, not a fresh queue projection. A first note
+    // puts every sibling on hold, including previously unmarked requests.
+    setRows(current => current?.map(row => {
+      if (row.entity_id !== result.entity_id) return row;
+      const updated = row.id === result.id ? { ...row, ...result } : row;
+      return result.recommended_by ? { ...updated, identity_hold: true } : updated;
+    }));
+  }
+
   return (
     <section aria-labelledby="account-openings" className="mb-8">
       <div className="flex items-center justify-between mb-1">
@@ -99,8 +141,7 @@ export default function OpeningQueue() {
       {error ? <p role="alert" className="text-red-700">{error}</p> : !rows ? <p>Loading applications…</p> :
         <ul className="rounded-lg border border-slate-200 bg-white divide-y divide-slate-200">
           {!rows.length && <li className="p-4 text-sm">No business applications.</li>}
-          {rows.map(row => <Application key={row.id} row={row}
-            onOpened={result => setRows(current => current?.map(r => r.id === row.id ? result : r))} />)}
+          {rows.map(row => <Application key={row.id} row={row} onSaved={updateApplication} />)}
         </ul>}
     </section>
   );

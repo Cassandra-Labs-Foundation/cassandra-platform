@@ -109,3 +109,8 @@ The [Bright Labs sign-in walk](../walks/bright-opening/sessions.md) tests
 [session exchange](supabase/functions/api/client_sessions.ts) and
 [role constraints and revocation](supabase/migrations/20261225035000_client_sessions.sql).
 See [the scenario log](verifier/scenarios/discussion-log.md) for live results.
+
+Staff can now see the business-wide [identity hold](supabase/migrations/20261225065000_opening_identity_hold.sql)
+on their application list. This read-only field mirrors the four markers
+in the [provisioning guard](supabase/migrations/20261225061000_opening_provisioning_guard.sql).
+Absence of the hold does not establish verification. See [the staff walk](../walks/bright-staff/walk.md).

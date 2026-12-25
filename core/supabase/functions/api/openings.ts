@@ -26,7 +26,7 @@ export async function getAccountOpenings(
   }
   if (errors.length) return validationError(requestId, errors);
   // A partner can track its applications without seeing the bank's internal notes.
-  const columns = ctx.actorType === "partner" ? APPLICATION : DECISION;
+  const columns = ctx.actorType === "partner" ? APPLICATION : `${DECISION},identity_hold`;
   let q = scopeToPartner(db.schema("core").from("account_opening").select(columns), ctx)
     .order("created_at", { ascending: false }).limit(limit + 1);
   if (entity) q = q.eq("entity_id", entity);

@@ -1106,3 +1106,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Pending client sessions
 
 - The [provisional Bright sign-in walk](../walks/bright-opening/sessions.md) passed against the deployed demo API. The owning partner submits the intended role alongside the user’s real MFA proof. Personal sessions allow only reading and revoking that session, with no account, payment or staff access. See the [scenario log](verifier/scenarios/discussion-log.md) for the test setup and remaining independent verification, authorization and console work.
+
+## 2026-12-25 UTC | Bright staff evidence
+
+- The read-only [identity hold](supabase/migrations/20261225065000_opening_identity_hold.sql) on the staff queue mirrors the existing four business markers. The bank's write trigger continues to decide under the business lock. No trigger or decision rule changed. The [staff walk](../walks/bright-staff/walk.md) supplements the provisional opening case. The deployed demo API showed the hold on both requests before any analyst recommendation and omitted it from partner responses. See [the scenario log](verifier/scenarios/discussion-log.md).
