@@ -14,6 +14,7 @@ The goal is not finished. One run on the demo's v165 gave **50 of 106 core check
 - The staff half ran against a local build of the console signed in to the demo. The hosted console was not tested (HTTP 402).
 - Not run live: the undo of a Summit payment already under way, the console's buttons for failed and interrupted wires, and anything against real Persona.
 - Nothing after 6ead2e8 is pushed. The branch waits for Lorenzo's decision on the release.
+- Lorenzo's open decisions are on his private Notion page (id in the last log entry).
 - [Every open check with its reason](COVERAGE.md). The sections below are history unless they say otherwise.
 
 These four files turn the TFE scenarios for RiverBank into end-to-end tests against the deployed core, and `console_walk.cjs` walks the same steps as staff in the banking console. The point is to find gaps in the core and the console; open decisions do not block that. They use the same harness as `core/verifier/flows/`: real tokens minted per run, real API calls, and evidence read back from the database. Identity checks still use the demo provider simulations described below.
