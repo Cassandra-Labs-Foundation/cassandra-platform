@@ -206,3 +206,7 @@ private archive referenced in the log retains all 106 core and 52 UI
 checks. Hosted verification remains blocked by Vercel. Next, Codex should
 connect identity receipts and client sessions and complete disclosure
 and staff recommendation, with separate review before any push.
+
+The 2026-12-25 UTC documentation refresh reconciled the member page in the
+[architecture inventory](../../../docs/architecture/system.json) with the
+Bright opening changes at `0c34924`. Scenario results are unchanged.
