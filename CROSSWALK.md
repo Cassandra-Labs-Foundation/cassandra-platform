@@ -6,7 +6,7 @@
 
 Catalogue: **316** distinct controls across **27** policies (333 rows — shared controls like SC-02 are replicated into every policy that references them, and are counted once here). 
 Implemented: **4** `CG-*` controls. 
-Event codes the core can emit: **842**.
+Event codes the core can emit: **844**.
 Distinct trigger events the catalogue demands: **787**.
 
 ## How to read this
@@ -325,11 +325,11 @@ triggers are half firable is blocked, not half-done.
 
 | Reachability | Controls |
 |---|---:|
-| `reachable` | 77 |
-| `partially_reachable` | 121 |
+| `reachable` | 78 |
+| `partially_reachable` | 120 |
 | `unreachable` | 118 |
 
-**Completable: 60.** Reachability only asks whether the
+**Completable: 61.** Reachability only asks whether the
 core can *start* a control. A control can be startable and still have no
 way to signal its own outputs — BSA-21 scores fully reachable because its
 one trigger is `account.closed`, while the retention schedule, legal holds
@@ -337,7 +337,7 @@ and disposal workflow it describes exist nowhere. `completable` means every
 trigger fires **and** every produced event can be emitted. Use that number,
 not the reachable one, when estimating what is buildable.
 
-### Fully reachable (77)
+### Fully reachable (78)
 
 | Control | Policy | Title | Triggers | Completable | Cannot emit |
 |---|---|---|---|---|---|
@@ -405,6 +405,7 @@ not the reachable one, when estimating what is buildable.
 | `PR-03` | privacy | Permissible Disclosures and Exceptions | `disclosure.initiated`, `privacy.sharing.blocked`, `vendor.glba_clause.verified` | yes | — |
 | `PR-04` | privacy | Member Access and Authentication | `access.poa.presented`, `access.refused`, `access.request.received`, `legal.process.received` | yes | — |
 | `PR-05` | privacy | Data Accuracy and Corrections | `address.ncoa_mismatch.detected`, `correction.propagated`, `furnishing.correction.applied`, `furnishing.dispute.received` | yes | — |
+| `PR-15` | privacy | Third-Party App and Account Connections | `connection.consent.granted`, `connection.revoke.requested`, `connection.scope_violation.detected` | yes | — |
 | `PR-16` | privacy | Biometric Data for KYC | `verification.biometric.completed`, `verification.biometric.purge.due_at`, `verification.biometric.started` | yes | — |
 | `PR-17` | privacy | Children's Data | `privacy.age_gate.blocked`, `privacy.minor_data.detected`, `privacy.minor_data_deleted` | yes | — |
 | `RR-01` | record-retention | Retention Schedule and Clock Setting | `record.created`, `record_class.unmatched`, `schedule_a.entry.amended` | yes | — |
@@ -419,7 +420,7 @@ not the reachable one, when estimating what is buildable.
 | `TIS-01` | truth-in-savings | Disclosure Standards | `disclosure.template.published`, `privacy.esign_consent.recorded` | **no** | `disclosure.recorded` |
 | `TIS-09` | truth-in-savings | Recordkeeping | `record.hold.placed`, `record.retention.expired` | yes | — |
 
-### Partially reachable (121)
+### Partially reachable (120)
 
 These are the nearest to buildable: some triggers already fire.
 

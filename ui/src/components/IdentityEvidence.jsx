@@ -6,7 +6,7 @@ const PROBLEMS = {
   missing: 'No check on file',
   no_record_of_subject: 'No record of this owner',
   no_trustee: 'No trustee on file. Record who controls this trust',
-  no_owner_or_control_person: 'No owner or control person on file. Record who controls this company',
+  no_owners_on_file: 'No owners on file. Record who owns this company. A control person alone does not clear this',
   ownership_loop: 'Its recorded owners lead round in a loop or past ten layers',
   simulated: 'Simulated result. No provider was asked',
   partner_attested: 'The partner vouched. No provider was asked',

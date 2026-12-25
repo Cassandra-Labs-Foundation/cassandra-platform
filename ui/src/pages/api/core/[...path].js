@@ -44,7 +44,7 @@ export default async function handler(req, res) {
     // Names, owners and provider references behind one application.
     const identity = /^account-openings\/[^/]+\/identity-review$/.test(path);
     const staffOnly = inbox || exam || client || identity || path === "inbound-wires" || path === "account-openings" ||
-      /^entities\/[^/]+\/account-agreement$/.test(path) || /^documents(?:\/|$)/.test(path);
+      /^entities\/[^/]+\/(account-agreement|cash-permissions)$/.test(path) || /^documents(?:\/|$)/.test(path);
     const wires = /^wire-transfers(?:\/|$)/.test(path);
     if (staffOnly || wires) {
       res.setHeader("Cache-Control", "private, no-store");

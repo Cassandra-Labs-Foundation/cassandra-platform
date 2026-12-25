@@ -45,7 +45,7 @@ Every name below is provisional. The builder may change a path, field or label w
 
 ## Gaps
 
-- **Approval and everything after it.** Delta is a new payee, so approval needs a real call placed and filed by operations. None exists. The checks require the core to answer `callback_required` to Lily's approval and to Dan's send. Release, returns, Delta's receipt, reconciliation and month end are untested.
+- **Approval and everything after it.** Delta is a new payee, so approval needs a real call placed and filed by operations. None exists. The checks require the core to answer `callback_required` to Lily's approval and to Dan's send. Release, returns, Delta's receipt, reconciliation and month end are untested here. The scored scenario checks release and returns with [release.ts](release.ts) once a real call exists.
 - Two requests at the same moment, a crash between reserving and saving, an end-of-day sweep or a freeze while a wire is waiting, a return after the network's cutoff, a failed program bank, and a declined wire are untested.
 - The bank's own screen for reviewing payment claims is not checked. Both grants are approved through the API.
 - Dan's and Lily's own screens do not exist, so all their steps are API calls with real MFA.

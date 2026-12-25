@@ -426,7 +426,7 @@
   "snapshot": {
     "revision": "5c7dc66064f942e350874130836781013f0da365",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 of 910f52b merged with 313b38c. Both sides were traced before the merge and the merged handlers were reread. Payment sessions reach five wire operations and no BSA route. The funds check can count placements. Source account lookups confine a partner to its own accounts, and a partner token cannot send a business's money by ACH or to others by book transfer once the bank has approved its people. The release change on top of that merge was then reread: every wire is claimed for release or closing in the database before the ledger call. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
+    "method": "Manual source trace on 2026-12-25 of 910f52b merged with 313b38c. Both sides were traced before the merge and the merged handlers were reread. Payment sessions reach five wire operations and no BSA route. The funds check can count placements. Source account lookups confine a partner to its own accounts, and a partner token cannot send a business's money by ACH or to others by book transfer once the bank has approved its people. The release change on top of that merge was then reread: every wire is claimed for release or closing in the database before the ledger call. The cash view merge was reread too: an active administrator or viewer session gains only the three cash view operations, a payment session gains none of them, and neither reaches triage. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "3ab53816d0ae3e5107c7c8abdc0b45c7f010ab8a87da299c5b972b6dd377580c",
       "core/verifier/flows/transfers.test.ts": "e5ddf8b27db528e084eddfd54b0490840eb1757cb7a8b21316d7002e50b1337b",
@@ -435,7 +435,7 @@
       "core/verifier/flows/bsa.test.ts": "90e8cb63c1e6311cfdf793b7c7eabdfc8607dd7ae626f0a4fbbc8f62c6b1d4f8",
       "compliance/policies/bsa/bsa.md": "de6517098b93fdb09b2ea55d395fac1db035a3adbba5fe3aa3dfda852c3d6152",
       "core/supabase/functions/api/index.ts": "5f2978eb30f19ee2ff023a2039511e2a997cd7dd58d0a43a97f60f4699f5c688",
-      "core/supabase/functions/api/auth.ts": "f82893d0e317b35df24fb0e4faee702ff41d2b54583418fba92e84f6df227b39",
+      "core/supabase/functions/api/auth.ts": "5305dce597a697f25fa84dcbb1881f06c3040c8f764a2e9068dcdfc482d83c99",
       "core/supabase/functions/api/ach.ts": "4d6253476318ac9f1dcdcf5d458965ff0027fa1ca5dc450854d64b7491e59666",
       "core/supabase/functions/api/wires.ts": "302efbcbc43709a791ef5f9998f51b021fe4b760b1c8fc3dd5bf971ab27303bc",
       "core/supabase/functions/api/cards.ts": "fe5273d2412bee677559fc81b61b5876f3d8597b784c1fd42f981ca0115f11dc",

@@ -164,7 +164,9 @@ export async function publicEventFields(
     return { id, payload: { wire_id, amount_cents, limit_cents, hold_reason, outcome } };
   }
   if (privateRecordCodes.includes(String(code))) return { id, payload: {} };
-  if (code === "connection.sharing.proposed" || code === "connection.sharing.revoked") {
+  // Who shares a company's cash with whom is between them and the bank.
+  if (code === "connection.sharing.proposed" || code === "connection.sharing.revoked" ||
+    code === "connection.cash_view.viewed" || (String(code).startsWith("connection.") && data?.viewer_id)) {
     return { id, payload: {} };
   }
   if (!data || target === "webhook") return { id, payload };

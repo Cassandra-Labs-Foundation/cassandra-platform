@@ -183,6 +183,16 @@ function clientPayment(session: ClientSession, scope: EndpointScope | null): boo
     scope.tier === (scope.endpoint.startsWith("GET ") ? "read" : "write");
 }
 
+// Once the bank opens the account, its administrator may give one viewer the
+// cash view and take it back, and that viewer may read it. The handler and
+// the database still check the person, business and permission per request.
+function clientSharing(session: ClientSession, scope: EndpointScope | null): boolean {
+  if (session.status !== "active") return false;
+  if (session.role === "viewer") return scope?.endpoint === "GET /entities/{id}/cash-view" && scope.tier === "read";
+  return session.role === "administrator" && scope?.tier === "write" &&
+    (scope.endpoint === "POST /privacy/connections" || scope.endpoint === "POST /privacy/connections/{id}/revoke");
+}
+
 interface TokenRow {
   id: string;
   token_prefix: string;
@@ -267,6 +277,7 @@ export async function authenticate(
       scope?.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write";
     const payments = !sweep && clientPayment(session as ClientSession, scope);
     const application = !sweep && !payment && (
+      clientSharing(session as ClientSession, scope) ||
       scope?.endpoint === "GET /entities/{id}/account-agreement" && scope.tier === "read" ||
       scope?.endpoint === "POST /entities/{id}/account-agreement" && scope.tier === "write" ||
       scope?.endpoint === "POST /privacy/sharing-proposals" && scope.tier === "write" ||

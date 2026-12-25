@@ -549,3 +549,17 @@ The provisional opening, sharing and wire records are in b/walks/bright-*/. The 
 - Later the same day Lorenzo said TFE should create the Persona account. Instructions for them are in founders-bank-prototype, docs/sponsor-bank/riverbank-due-diligence/persona-setup.md, not sent. Persona's Sandbox runs no real checks and replaces the person's name with a sample one, so a Sandbox key alone would not turn the 68 open checks into real identity results. Whether a labeled Sandbox answer may count is Lorenzo's decision.
 - Persona's API shape is public (github.com/persona-id/persona-openapi, version 2026-09-29, commit cd55ea9). The mapping to our provider slot is in the developer section of persona-setup.md. The main gap on our side: Persona decides after the person fills in its form, and nothing here fetches or receives that later answer. The spec is for writing the connection, not for a stand-in: no check may pass against a copy of Persona.
 - Independent scored-test changes are ready at 476fca3 (not merged, not run live). They wait for the Summit payments review.
+## 2026-12-25: the investor cash view is built, not deployed (Claude Code)
+
+- Steps 5, 5b, 17 and 17b now have code behind them. [What can run today](../../../walks/bright-cash-view/walk.md): only the refusals before opening, once deployed.
+- Finding for the owner: scenario 1 has Ana grant at step 5, before the bank makes her active at step 9, and pending people cannot grant. Those steps stay blocked in that order. The scenario was not edited.
+- Details and checks: [core log](../../discussion-log.md), same date.
+
+## 2026-12-25: scored checks made to prove their own steps (Claude Code)
+
+- Lorenzo's decision, relayed by the coordinator: Middesk was never selected and Persona, the intended provider, will not be connected for now. Checks that need a real identity result now take any connected provider and are blocked "by decision".
+- Scenario 3 steps 6 and 7, the wires flow and one console condition were changed. Scenario 1 step 5 keeps its order, now a question under Q10. [Every change, and what still cannot pass](../../../walks/scenario-alignment.md).
+- Read-only look at the demo: the last Summit wire has five ledger holds of $240,000 and no hold of its own. The ledger answers a search with 201 and names its own payment and void entries.
+- No scenario or flow was run. The Summit step 6 hold check and the step 7 limit check were run read-only against the last demo wire and passed. They refused a different run, a partly paid wire and a wire held at its limit. Type checks and the offline repo checks passed. Counts stay 106 core and 52 staff.
+- The independent Summit payments review FAILED on one Major: if a release is interrupted after its first ledger return, only the business's administrator can finish it. After a freeze, or if that person is disabled, the money cannot be moved (reproduced locally). Also found: a wire approved during another long reservation can stay in pending approval with no way to approve, cancel or reject it (locally; it holds no money but uses the limit), "Reserved for wires" shows $0.00 for wires funded from the operating account (live), amounts break mid-number on phones, and the Sweep panel ignores a freeze. No double payment and no lost cent in any interrupted or raced run. Not run live: callback, Lily's approval, release, expiry, scheduled undo, returns. This is the first of two fix rounds.
+- The cash view (8d45e6f) and the independent scored-test changes (476fca3) are merged here. Neither is deployed or run live.

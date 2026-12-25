@@ -137,7 +137,7 @@ async function check(scenario, step, label, opts, fn) {
       await fn(rec);
       if (opts.providerRequired && !opts.providerVerified) {
         rec.result = "blocked";
-        rec.finding = "No independent provider receipt for the status shown";
+        rec.finding = "No real provider result behind the status shown. No identity provider is connected, by decision (2026-12-25)";
       }
     } else {
       rec.result = "blocked";
@@ -283,7 +283,7 @@ async function s1() {
       await doc("board_resolution");
     });
     r.note = "Both seats reopened the exact recorded roles and board resolution.";
-    must(kateNominated, "Kate's viewer nomination awaits an independent provider receipt");
+    must(kateNominated, "Kate's viewer nomination awaits a real provider result. No identity provider is connected, by decision (2026-12-25)");
   });
   await check(S, "5", "staff can see Oak's cash-view permission: scope, who granted it, when", { item: "T10", core: "G11", needs: [f.connection, f.granted, f.revoked] }, async () => {
     const t = await grant().innerText();

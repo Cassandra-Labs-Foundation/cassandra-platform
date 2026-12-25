@@ -99,7 +99,8 @@ module.exports = async function summit({ check, as, open, base, facts: f, checks
       assert.match(text, /per[- ]wire limit\s*:?\s*\$1,200,000\.00\b/i);
       assert.match(text, /screen(?:ed|ing).*?(?:clear|no match)/i);
       assert.equal(await main.getByTestId("limit-exception").count(), 0);
-      if (passed("7", 3)) {
+      // Follows the payment itself. The returns can still be open after it.
+      if (f.sent) {
         assert.match(text, /second approver approved/i);
         assert.match(text, /Lily Shah/);
         assert.match(text, /\bcompleted\b/i);

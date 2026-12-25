@@ -1183,6 +1183,23 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Not decided here: no owners on file (Q4), the age limits (Q16) and screening owning companies and trusts (Q17), all in [the decisions](verifier/scenarios/DECISIONS.md).
 - Verified on a private Postgres only, on synthetic evidence. No deploy, no live call, and no provider exists to give a real answer.
 
+## 2026-12-25: a named investor's cash view for Bright Labs (Claude Code)
+
+- Job, from scenario 1: Ana lets Kate Hall at Oak Ventures see balance, monthly spend and runway, and can stop it at any time. Built from 77b5432 in a separate checkout. No deploy, remote migration or demo write.
+- The permission is a row in `core.connection` that names the viewer and has no token. [The migration](supabase/migrations/20261226040000_cash_view_permission.sql) lets only its own functions write such a row. App-held connections keep their columns, privileges and code path.
+- Rejected: turning the earlier sharing proposal into a permission, because a withdrawn one must never come back, and issuing Kate a token, because a token would outlive her sign-in.
+- [The handler](supabase/functions/api/cash_view.ts) checks the permission, reads the ledger, then calls one function that checks again, adds up the spend and saves the view in a single transaction. That function and the removal lock the same row. A removal waits for a view in progress, and a view that waited for a removal is refused.
+- Spend is counted from completion events, because a wire can settle for less than it reserved. A recent completed payment with no event is an error.
+- Checked on a private Postgres: 79 SQL checks, and two-session runs of a view against a removal in both orders, 40 rounds in random order (no view dated after its removal), four removals at once, four grants at once and a sign-out during a view. The real handlers also ran over that database with a local listener answering for the ledger. That proves the handler's logic, not the real ledger.
+- Not verified live. Granting needs an active administrator, and none can exist until an identity provider is configured.
+- Deploy the migrations first, then the function, then the console. The old function keeps working after the migration.
+
+## 2026-12-25: two review fixes on owners (Claude Code)
+
+- `POST /entities/{id}/owners` refused 1,146 of the 10,000 valid two-decimal percentages, 75.01 among them, because of floating-point multiplication. It now accepts all of them and still refuses a third decimal.
+- A company holding 25% or more with a control person and no owners on file was refused by the API and accepted by the database's identity release. [A new migration](supabase/migrations/20261226040100_owning_company_needs_owners.sql) makes the database refuse too. The problem is now called `no_owners_on_file`, and the evidence screen says to record who owns the company. Below 25% nothing changes.
+- Whether the applying business itself may open with no owners on file is still open (Q4) and unchanged.
+- Checked on a private Postgres only. Not deployed.
 ## 2026-12-25 UTC | Four reviewed sweep findings fixed, built only
 
 - From the placement review in the [scenario log](verifier/scenarios/discussion-log.md). The [handler](supabase/functions/api/sweep_placements.ts) and [migration](supabase/migrations/20261226030000_sweep_recovery.sql) are not deployed and their ledger calls have not run anywhere.

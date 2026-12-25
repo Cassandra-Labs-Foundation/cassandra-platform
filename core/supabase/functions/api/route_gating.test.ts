@@ -53,6 +53,8 @@ const PARTNER_SURFACE = new Set([
   // Personal application session only. A partner credential alone cannot propose or withdraw.
   "POST /privacy/sharing-proposals", "GET /privacy/sharing-proposals/{id}",
   "POST /privacy/sharing-proposals/{id}/revoke",
+  // Personal sessions of an opened business only: its administrator removes, its viewer reads.
+  "POST /privacy/connections/{id}/revoke", "GET /entities/{id}/cash-view",
   // Personal exchange requires partner + MFA. Read/revoke require the resulting personal token.
   // The owning partner submits a pending claim with the bank-bound owner’s MFA proof.
   "POST /sweep-mandates/{id}/claims",
