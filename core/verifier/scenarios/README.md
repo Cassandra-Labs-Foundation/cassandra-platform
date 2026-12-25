@@ -70,7 +70,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G5 | S2 2, 4, 5, end | The live 2026-12-24 run traced indirect holdings, aggregated Sam’s shares and named John on the trust’s 27% line. | Confirm the Q4 assumptions with the bank. |
 | G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
 | G7 | S1 2b, 4 and S2 6 | Cedar has its ownership exhibits and certification. On 2026-12-25 the demo also retained Bright’s formation certificate and board resolution with signer IDs, signed text, partner-supplied signing time and server receipt. | Confirm accepted file types and signature policy. A filed copy grants no authority. |
-| G8 | S1 10 | No inbound wire (`/sandbox/simulate/wire/receive` is only proposed, answers 501). The provisional Bright walk requires a zero-balance opening and actual incoming credits. | Inbound wire receive, with sender screening and comparison against expected activity |
+| G8 | S1 10 | Separate demo receipts passed on 2026-12-25 with SDN name checks and cumulative comparison. The scored application remains blocked. | Verify after genuine Bright approval and confirm screening scope with the bank. |
 | G9 | S1 11b | No beneficiary callback record (PAY-2) | Callback evidence on a new or changed beneficiary |
 | G10 | S1 6 | The 2026-12-25 demo retained the LOW rating, written rationale, round, payroll, vendor geography and per-wire limit. Legacy text descriptions remain readable. | Confirm risk criteria and separately enforce the limit in G1. |
 | G11 | S1 5, 5b, 17b | A permission records the company but not the person who gave it; the client cannot revoke it; views through it are not logged | `granted_by`, a client revoke route, and a view log (SEC-8). Note: v0.6 keeps investor sharing off in the pilot |
@@ -399,3 +399,96 @@ On 2026-12-25 UTC, Bright retained 14 passes, 34 blocked checks and two
 gaps among 50. Cedar passed its 22 checks with the existing provider
 limitation. All console checks were unchanged and not rerun. Next for
 Codex is independent review. Real provider evidence remains open.
+
+## Handoff on 2026-12-25 UTC at 35a87e8
+
+Independent review passed for pending MFA sessions, provisional agreement,
+analyst recommendation and interrupted retry, signed-in staff screens, and
+privacy consent scope. No Bright push. The GitHub feature branch remains
+at 29122e1. The demo API matched 35a87e8. The local UI result at 31e9dac
+precedes the consent fix. Bright retained 14 API passes, 34 blocked and
+two gaps, and nine UI passes, 16 blocked and three gaps. Cedar retained
+22 and 12 under its prior provider limitation. Do not extrapolate totals
+from these focused runs. The 106/52 combined evaluation is outstanding.
+
+Next for Codex at /private/tmp/tfe-scenarios-full on codex/tfe-scenarios-full
+
+1. Preserve the genuine provider and company-verification dependency. Cover
+   witnessed bank checks, client activation and staff person separation. A
+   legacy business without the new filings can still use the old decision
+   path. Resolve this when adding real receipts. TOTP was enabled only on
+   the demo. No temporary Bright Auth users remained after these runs.
+2. Continue the [sharing](../../../walks/bright-sharing/walk.md) and
+   [funding](../../../walks/bright-wires/walk.md) work with independently
+   tested real flows. Preserve the callback and source verification
+   requirements. Do not replace unavailable clearance with seeded authority.
+   The direct applicant screens, first enrollment, actual bank terms and
+   hosted staff screens remain unverified. Harbor and Summit follow Bright.
+3. Before any push, run the full release checks, a complete combined run,
+   and mandatory fresh pre-push review for the outgoing commit. Only the
+   feature branch is intended. Demo verification does not cover production.
+   The private evidence folders and limitations are in [the log](discussion-log.md).
+
+## Bright milestone review, 2026-12-25 UTC
+
+Codex is checking the committed range 29122e1..35a87e8 for the feature
+branch only. The first download from demo jynsipdvrgqdkeqrlzcv matched
+55 API files. Both isolated signed-in console builds share that demo API.
+The hosted console returned HTTP 402. The review concerns the incomplete
+application through conditional staff advice and scoped consent, with no
+authority to activate access or release funds. See the [log](discussion-log.md)
+for release status and evidence.
+
+See [the two wording changes](discussion-log.md) and [mapping](../../../walks/bright-opening/notes.md).
+The staff check includes the signed resolution and both seats. The $38,000
+wire may not rely on a limit exception. The separate $120,000 case still
+requires the full exception, two-person release and balance reconciliation.
+
+The independent Bright review returned READY on 2026-12-25 UTC for the
+partial milestone. The regression gate is separate. Use the candidate UI
+with the new application records. The old UI failed to render this record
+with the newer demo API. See [the review findings](discussion-log.md).
+Lorenzo can decide whether to replace the saved credential identifier with
+a human-readable name on API-originated notes.
+
+The combined run on 35a87e8 preserved 106 API checks and 52 console checks.
+The API had 51 passes including two Summit substitutes, 21 gaps and 34
+blocked. The signed-in local UI had 26 passes, 10 gaps and 16 blocked.
+These counts do not verify the identity providers. Both seats reread the
+original advice after an initial UI read failure. Codex is replaying that
+workflow and the full regression suite after one HTTP timeout.
+
+### Release result for 35a87e8 on 2026-12-25 UTC
+
+**FAIL. No push.** The independent review was READY for the Bright milestone,
+but the unchanged full replay failed 26 of 216 enabled flows during a burst
+of HTTP and database timeouts. Its Bright UI replay passed the savings
+recommendation and reached 9/28. The separate Bright API replay reached 13/50
+with one error and three gaps. These do not replace the combined scores.
+Codex should investigate demo service health during the failure window before
+another release run. GitHub remained at 29122e1 at 03:58 UTC. See [the
+log](discussion-log.md) and the private review folder’s builder/summary.md.
+
+## Bright inbound funding, 2026-12-25 UTC
+
+The independent [provisional receipt walk](../../../walks/bright-inbound/walk.md)
+from funding_walk passed against the deployed demo API. See [assumptions](../../../walks/bright-inbound/notes.md),
+[script](bright_inbound.test.ts) and [private evidence index](discussion-log.md).
+Run `scripts/scenarios.sh --bright-inbound` with the demo environment.
+
+The first run reached a separately approved, unfunded business account
+and failed at the missing register. The [bank receipt API](../../supabase/functions/api/inbound.ts)
+now posts Oak and Pine once each. Direct demo ledger readback confirmed
+$750,000 available. The [register](../../supabase/migrations/20261225080000_inbound_wires.sql)
+held a separate excess instruction, recorded its return without posting and
+retained the linked investigation. The investigator closed that alert.
+A real listed alias on another demo account remains held for investigation.
+
+The [sender check](../../supabase/functions/api/sdn.ts) uses exact normalized
+matching against the US Treasury SDN primary and alternate names. It cannot
+establish broader sanctions clearance, beneficial ownership, staff UI
+verification or external settlement. A network-denied local source check
+failed closed. No outage or interrupted ledger write was induced on the demo.
+The original 106 API checks and 52 console checks are unchanged.
+The scored Bright application remains blocked, and the release failure above
+still requires a full review and rerun before a push.

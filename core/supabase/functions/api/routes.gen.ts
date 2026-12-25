@@ -179,6 +179,7 @@ import {
   postEmployeeTraining,
   postTrainingAssignment,
 } from "./hr.ts";
+import { receiveInboundWire, returnInboundWire } from "./inbound.ts";
 import {
   postCloseIncident,
   postContainIncident,
@@ -1720,6 +1721,22 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await postTrainingAssignment(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/inbound-wires\/?$/,
+    endpoint: "POST /inbound-wires", tier: "write", paramNames: [],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await receiveInboundWire(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/inbound-wires\/([^\/]+)\/return\/?$/,
+    endpoint: "POST /inbound-wires/{id}/return", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await returnInboundWire(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/incidents\/?$/,

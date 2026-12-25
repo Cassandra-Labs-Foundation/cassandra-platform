@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:ed60fe7d57a4c8f67fabdf16a716a7a7430bd57bb86f32d2485d9e5ccb82ca02",
+ "rule_set": "sha256:e927900c9c385b175702ca98c9cb8ef5dcedbc3363d1f262bd5f64e02299aa16",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
@@ -237,6 +237,87 @@
      "then": "not alerted",
      "expect": "fails",
      "open_question": "The funds check runs after the alert checks, so a movement refused for insufficient funds can already have opened an alert. Whether that alert is wanted is a policy decision (Patrick, open since 2026-12-02)."
+    }
+   ]
+  },
+  "inbound_funding": {
+   "title": "Demo inbound funding",
+   "handler": "inbound.fundingDecision",
+   "description": "Only bank staff may submit domestic instructions to eligible demo checking accounts. An unavailable source or restricted destination stops a new credit. A name match or cumulative excess opens one alert and waits.",
+   "limits": {},
+   "inputs": {
+    "eligible": {
+     "type": "bool",
+     "meaning": "Open approved business checking, current structured activity and no freeze, lock, owner hold or safe mode"
+    },
+    "screened": {
+     "type": "bool",
+     "meaning": "Dated SDN primary and alternate names both available"
+    },
+    "matched": {
+     "type": "bool",
+     "meaning": "Exact normalized match on a primary name or alias"
+    },
+    "amount": {
+     "type": "int",
+     "assume": "amount > 0",
+     "meaning": "Domestic instruction in cents"
+    },
+    "prior": {
+     "type": "int",
+     "assume": "prior >= 0",
+     "meaning": "Posted and reserved receipts for this business in cents"
+    },
+    "expected": {
+     "type": "int",
+     "assume": "expected >= 0",
+     "meaning": "Expected funding round in cents"
+    }
+   },
+   "rules": [
+    {
+     "id": "unavailable",
+     "name": "Refuse when eligibility or screening cannot be established",
+     "when": "not eligible or not screened",
+     "effect": "refuse",
+     "records": [
+      "CG-OFAC-01",
+      "ONB-7"
+     ]
+    },
+    {
+     "id": "investigate",
+     "name": "Flag name match or cumulative excess",
+     "when": "matched or prior + amount > expected",
+     "effect": "alert",
+     "records": [
+      "BSA-06"
+     ]
+    },
+    {
+     "id": "hold",
+     "name": "Withhold funds pending investigation",
+     "when": "matched or prior + amount > expected",
+     "effect": "hold",
+     "records": [
+      "PAY-4"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "screened_credit",
+     "statement": "Every credit requires screening, a valid destination and remaining capacity.",
+     "given": "accepted",
+     "then": "eligible and screened and not matched and prior + amount <= expected",
+     "expect": "holds"
+    },
+    {
+     "id": "hold_alert",
+     "statement": "Every eligible screened exception waits with an alert.",
+     "given": "eligible and screened and (matched or prior + amount > expected)",
+     "then": "held and alerted",
+     "expect": "holds"
     }
    ]
   }

@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 789,
+    "total": 791,
     "inputs": {
-      "core_api_resources": 73,
-      "endpoints": 391,
+      "core_api_resources": 74,
+      "endpoints": 393,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -3289,6 +3289,38 @@
         "method": "POST",
         "path": "/hr/training-assignments",
         "operation": "post_training_assignment"
+      }
+    },
+    {
+      "target_id": "contract:POST:/inbound-wires",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /inbound-wires",
+      "payload": {
+        "method": "POST",
+        "path": "/inbound-wires",
+        "operation": "receive_inbound_wire"
+      }
+    },
+    {
+      "target_id": "contract:POST:/inbound-wires/{id}/return",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /inbound-wires/{id}/return",
+      "payload": {
+        "method": "POST",
+        "path": "/inbound-wires/{id}/return",
+        "operation": "return_inbound_wire"
       }
     },
     {

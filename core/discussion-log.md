@@ -1114,3 +1114,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | General electronic delivery consent
 
 - Updated the API contract for PR-11 and TIS-01. The [delivery trigger](supabase/migrations/20261225072000_electronic_delivery_scope.sql) separates ordinary electronic deliveries from the existing personal checking agreement transaction. Member disclosures resolve the recipient through the membership and check the account if supplied. The deposit drill and live flow now obtain general consent for the actual member. See [the scenario log](verifier/scenarios/discussion-log.md) for demo evidence and scope.
+
+## 2026-12-25 UTC | Independent inbound funding
+
+- The [scenario log](verifier/scenarios/discussion-log.md) covers the provisional bank receipt assumptions, real Treasury data, screening limits, audit records and Blnk reconciliation. The inbound gate has its own [comparison adapter](verifier/gates/inbound_funding.ts). This is separate from the scored application and any external wire service.

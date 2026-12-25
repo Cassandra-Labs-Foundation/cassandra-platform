@@ -7,6 +7,7 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   scripts/scenarios.sh --bright-inbound  independent demo inbound funding walk only
 #   scripts/scenarios.sh --bright-sessions  independent demo login and revocation walk only
 #   scripts/scenarios.sh --bright-recommendation  independent staff review and refusal walk only
 #   scripts/scenarios.sh --bright-privacy  independent electronic delivery consent walk only
@@ -21,6 +22,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --bright-inbound) FOCUSED=bright_inbound; shift ;;
     --bright-sessions) FOCUSED=bright_sessions; shift ;;
     --bright-recommendation) FOCUSED=bright_recommendation; shift ;;
     --bright-privacy) FOCUSED=bright_privacy; shift ;;

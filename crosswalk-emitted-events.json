@@ -3130,6 +3130,18 @@
       "note": "EPS-06 + BSA-05 + BSA-10 trigger"
     },
     {
+      "code": "inbound_wire.credited",
+      "source": "core/supabase/functions/api/inbound.ts"
+    },
+    {
+      "code": "inbound_wire.held",
+      "source": "core/supabase/functions/api/inbound.ts"
+    },
+    {
+      "code": "inbound_wire.returned",
+      "source": "core/supabase/functions/api/inbound.ts"
+    },
+    {
       "code": "wire_transfer.held",
       "source": "core/supabase/functions/api/wires.ts",
       "note": "CG-VEL-01: a wire over the daily limit held for a limit exception (PAY-3)"

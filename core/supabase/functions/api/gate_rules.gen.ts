@@ -7,7 +7,7 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:ed60fe7d57a4c8f67fabdf16a716a7a7430bd57bb86f32d2485d9e5ccb82ca02";
+export const GATE_RULE_SET = "sha256:e927900c9c385b175702ca98c9cb8ef5dcedbc3363d1f262bd5f64e02299aa16";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
@@ -59,5 +59,30 @@ export const MONEY_MOVEMENT = {
     inbound_structuring: (i: { has_dest: boolean; amount: number; prior_in: number }): boolean => (i.has_dest && (i.amount <= 1000000) && ((i.prior_in + i.amount) > 1000000)),
     /** Enough money: available < amount -> refuse */
     enough_money: (i: { available: number; amount: number }): boolean => (i.available < i.amount),
+  },
+} as const;
+
+/** Demo inbound funding. Rules in the order the gate must evaluate them. */
+export const INBOUND_FUNDING = {
+  limits: {
+  },
+  order: ["unavailable", "investigate", "hold"],
+  effect: {
+    unavailable: "refuse",
+    investigate: "alert",
+    hold: "hold",
+  },
+  records: {
+    unavailable: ["CG-OFAC-01", "ONB-7"],
+    investigate: ["BSA-06"],
+    hold: ["PAY-4"],
+  },
+  when: {
+    /** Refuse when eligibility or screening cannot be established: not eligible or not screened -> refuse */
+    unavailable: (i: { eligible: boolean; screened: boolean }): boolean => (!(i.eligible) || !(i.screened)),
+    /** Flag name match or cumulative excess: matched or prior + amount > expected -> alert */
+    investigate: (i: { matched: boolean; expected: number; prior: number; amount: number }): boolean => (i.matched || ((i.prior + i.amount) > i.expected)),
+    /** Withhold funds pending investigation: matched or prior + amount > expected -> hold */
+    hold: (i: { matched: boolean; expected: number; prior: number; amount: number }): boolean => (i.matched || ((i.prior + i.amount) > i.expected)),
   },
 } as const;

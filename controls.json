@@ -1,14 +1,14 @@
 {
   "meta": {
     "generator": "scripts/extract_controls.py",
-    "generated_at": "2026-12-25T03:11:51+00:00",
+    "generated_at": "2026-12-25T04:07:53+00:00",
     "repo_root": "tfe-scenarios-full",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
       "spec_version": "3.2.0",
-      "events": 1483,
-      "fields": 2681,
-      "entities": 279
+      "events": 1486,
+      "fields": 2710,
+      "entities": 280
     }
   },
   "id_collisions": {},
@@ -108275,10 +108275,10 @@
           "trigger_event": "interest.credited",
           "trigger": {
             "object": "interest",
-            "property": "credited",
-            "action": null,
+            "property": null,
+            "action": "credited",
             "canonical": "interest.credited",
-            "conforms": false
+            "conforms": true
           },
           "required_inputs": [
             "account.id",

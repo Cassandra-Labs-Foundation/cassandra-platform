@@ -119,3 +119,8 @@ Absence of the hold does not establish verification. See [the staff walk](../wal
 is checked at the receipt write. Privacy notices and member deposit disclosures
 require the recipient’s active general consent. The [provisional consent walk](../walks/bright-privacy/walk.md)
 checks that a signed checking agreement cannot be used in its place.
+
+[Inbound demo funding](verifier/scenarios/README.md) uses [Treasury SDN data](supabase/functions/api/sdn.ts),
+[bank receipts](supabase/functions/api/inbound.ts) and an [atomic register](supabase/migrations/20261225080000_inbound_wires.sql).
+The separate [funding gate](verifier/gates/README.md) limits cumulative business receipts.
+The demo does not establish legal clearance or external settlement.

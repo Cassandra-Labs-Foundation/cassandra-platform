@@ -31,6 +31,7 @@ export interface Observed {
 }
 
 const ADAPTERS: Record<string, () => Promise<{ run: (c: GateCase) => Promise<Observed> }>> = {
+  inbound_funding: () => import("./inbound_funding.ts"),
   money_movement: () => import("./money_movement.ts"),
 };
 

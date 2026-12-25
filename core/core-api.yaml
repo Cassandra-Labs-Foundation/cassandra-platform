@@ -8333,6 +8333,117 @@ paths:
       x-emits:
       - training.assignment.created
       - training.capital
+  /inbound-wires:
+    post:
+      operationId: receive_inbound_wire
+      x-operation-id: receive_inbound_wire
+      summary: Record a domestic wire instruction against a demo business checking account
+      description: Bank only. Credit the demo ledger once per reference after matching the sender against dated Treasury SDN
+        names and aliases and comparing cumulative receipts with the declared round. A clear result means only that this normalized
+        name did not match. This does not establish legal clearance or external settlement.
+      x-handler: inbound.receiveInboundWire
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Payments
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reference:
+                  type: string
+                account_id:
+                  type: string
+                amount_cents:
+                  type: integer
+                  minimum: 1
+                originator:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    name:
+                      type: string
+                    country:
+                      type: string
+                      enum:
+                      - US
+                  required:
+                  - name
+                  - country
+              required:
+              - reference
+              - account_id
+              - amount_cents
+              - originator
+      responses:
+        '201':
+          description: The recorded credit or held receipt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundWire'
+        '409':
+          description: Conflicting instruction or ineligible account.
+        '503':
+          description: Sender data or confirmation unavailable. Retry with the original key and reference.
+      x-emits:
+      - bsa_alert.created
+      - bsa_alert.triage.timer
+      - inbound_wire.credited
+      - inbound_wire.held
+  /inbound-wires/{id}/return:
+    post:
+      operationId: return_inbound_wire
+      x-operation-id: return_inbound_wire
+      summary: Record a bank return of an unposted above-round demo receipt
+      description: No external funds move. An SDN name match stays held for separate investigation.
+      x-handler: inbound.returnInboundWire
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Payments
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  maxLength: 2000
+              required:
+              - reason
+      responses:
+        '200':
+          description: The saved demo return.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundWire'
+      x-emits:
+      - inbound_wire.returned
   /incidents:
     post:
       operationId: post_incidents
@@ -17094,6 +17205,99 @@ components:
       x-timers:
       - task_type: purge
         qualifier: biometric
+    InboundWire:
+      type: object
+      description: Demo-only bank receipt. Clear means no normalized match among the SDN names and aliases examined.
+      properties:
+        code:
+          type: string
+          nullable: true
+          x-internal: true
+        triage_due_at:
+          type: string
+          format: date-time
+          nullable: true
+          x-internal: true
+        id:
+          type: string
+        reference:
+          type: string
+        account_id:
+          type: string
+        amount_cents:
+          type: integer
+        originator:
+          type: object
+        status:
+          type: string
+          enum:
+          - posting
+          - credited
+          - in_review
+          - returned
+        screening:
+          type: object
+        screening_reference:
+          type: string
+        ofac_result:
+          type: string
+          enum:
+          - clear
+          - potential_match
+        reviewed_at:
+          type: string
+          format: date-time
+        cdd_profile_id:
+          type: string
+        round_cents:
+          type: integer
+        prior_cents:
+          type: integer
+        activity_result:
+          type: string
+          enum:
+          - within_expectation
+          - above_expectation
+        rule_set:
+          type: string
+        alert_id:
+          type: string
+          nullable: true
+        transaction_id:
+          type: string
+          nullable: true
+        credited_at:
+          type: string
+          format: date-time
+          nullable: true
+        return_reason:
+          type: string
+          nullable: true
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        provenance:
+          type: string
+        partner_id:
+          type: string
+          x-internal: true
+        entity_id:
+          type: string
+          x-internal: true
+        destination:
+          type: string
+          x-internal: true
+        received_by:
+          type: string
+          x-internal: true
+        returned_by:
+          type: string
+          x-internal: true
+          nullable: true
     WireTransfer:
       type: object
       x-kind: banking-core
@@ -33709,6 +33913,7 @@ x-event-types:
 - completed
 - confirmed
 - created
+- credited
 - decided
 - declared
 - declined
@@ -66146,10 +66351,10 @@ x-control-rules:
   trigger_event: interest.credited
   trigger:
     object: interest
-    property: credited
-    action: null
+    property: null
+    action: credited
     canonical: interest.credited
-    conforms: false
+    conforms: true
   required_inputs:
   - account.id
   - interest.accrued_balance
@@ -69713,6 +69918,16 @@ x-events:
   inbound.overdue:
     subject: inbound
     type: overdue
+  inbound_wire.credited:
+    subject: inbound_wire
+    type: credited
+    x-money: true
+  inbound_wire.held:
+    subject: inbound_wire
+    type: held
+  inbound_wire.returned:
+    subject: inbound_wire
+    type: returned
   incident.assessment_completed:
     subject: incident
     type: completed
@@ -79622,3 +79837,62 @@ x-gates:
       expect: fails
       open_question: The funds check runs after the alert checks, so a movement refused for insufficient funds can already
         have opened an alert. Whether that alert is wanted is a policy decision (Patrick, open since 2026-12-02).
+  inbound_funding:
+    title: Demo inbound funding
+    handler: inbound.fundingDecision
+    description: Only bank staff may submit domestic instructions to eligible demo checking accounts. An unavailable source
+      or restricted destination stops a new credit. A name match or cumulative excess opens one alert and waits.
+    limits: {}
+    inputs:
+      eligible:
+        type: bool
+        meaning: Open approved business checking, current structured activity and no freeze, lock, owner hold or safe mode
+      screened:
+        type: bool
+        meaning: Dated SDN primary and alternate names both available
+      matched:
+        type: bool
+        meaning: Exact normalized match on a primary name or alias
+      amount:
+        type: int
+        assume: amount > 0
+        meaning: Domestic instruction in cents
+      prior:
+        type: int
+        assume: prior >= 0
+        meaning: Posted and reserved receipts for this business in cents
+      expected:
+        type: int
+        assume: expected >= 0
+        meaning: Expected funding round in cents
+    rules:
+    - id: unavailable
+      name: Refuse when eligibility or screening cannot be established
+      when: not eligible or not screened
+      effect: refuse
+      records:
+      - CG-OFAC-01
+      - ONB-7
+    - id: investigate
+      name: Flag name match or cumulative excess
+      when: matched or prior + amount > expected
+      effect: alert
+      records:
+      - BSA-06
+    - id: hold
+      name: Withhold funds pending investigation
+      when: matched or prior + amount > expected
+      effect: hold
+      records:
+      - PAY-4
+    properties:
+    - id: screened_credit
+      statement: Every credit requires screening, a valid destination and remaining capacity.
+      given: accepted
+      then: eligible and screened and not matched and prior + amount <= expected
+      expect: holds
+    - id: hold_alert
+      statement: Every eligible screened exception waits with an alert.
+      given: eligible and screened and (matched or prior + amount > expected)
+      then: held and alerted
+      expect: holds
