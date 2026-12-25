@@ -5,6 +5,9 @@ import { useSession } from '../lib/context/SessionContext';
 const PROBLEMS = {
   missing: 'No check on file',
   no_record_of_subject: 'No record of this owner',
+  no_trustee: 'No trustee on file. Record who controls this trust',
+  no_owner_or_control_person: 'No owner or control person on file. Record who controls this company',
+  ownership_loop: 'Its recorded owners lead round in a loop or past ten layers',
   simulated: 'Simulated result. No provider was asked',
   partner_attested: 'The partner vouched. No provider was asked',
   no_provider: 'The check names no provider result',
@@ -16,6 +19,8 @@ const PROBLEMS = {
   not_screened: 'No Treasury screen is tied to this check',
   sanctions_hold: 'A sanctions hold is open',
   stale: 'Out of date. Owners, roles or identity details changed after this check',
+  check_too_old: 'Old check. Run it again',
+  list_read_too_old: 'Old sanctions list read. Run the check again',
 };
 const BASIS = {
   business: 'the business',
@@ -31,14 +36,19 @@ function Time({ at }) {
   return <time dateTime={at}>{new Date(at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</time>;
 }
 
-/** One check: who decided, their reference, and the Treasury list behind it. */
+const Old = () => <strong className="font-medium text-amber-900"> (old)</strong>;
+
+/** One check: when, who decided, their reference, and the Treasury list behind it. */
 function Check({ check }) {
-  if (check?.evidence_kind !== 'provider') return null;
+  if (!check) return null;
+  if (check.evidence_kind !== 'provider') {
+    return <p className="text-xs text-slate-600">Recorded <Time at={check.checked_at} />{check.check_is_old && <Old />}</p>;
+  }
   return (
     <p className="text-xs text-slate-600 [overflow-wrap:anywhere]">
-      {check.provider}{check.environment === 'test' ? ' test environment' : ''} · {check.status} · reference {check.provider_reference} · <Time at={check.checked_at} />
+      {check.provider}{check.environment === 'test' ? ' test environment' : ''} · {check.status} · reference {check.provider_reference} · checked <Time at={check.checked_at} />{check.check_is_old && <Old />}
       <br />
-      Treasury SDN list published <Time at={check.list_published_at} />, no name match · {check.screening_reference}
+      Treasury SDN list read <Time at={check.screened_at} />{check.list_read_is_old && <Old />}, published <Time at={check.list_published_at} />, no name match · {check.screening_reference}
     </p>
   );
 }
@@ -49,6 +59,16 @@ const Subject = ({ item }) => (
     <span className="font-normal text-slate-600"> · {(item.basis ?? []).map((b) => BASIS[b] ?? b).join(', ')}</span>
   </p>
 );
+
+/** Parties below 25% where the trace stops, with the reason. They hold nothing up. */
+function Notes({ notes }) {
+  if (!notes?.length) return null;
+  return (
+    <ul className="space-y-1 text-slate-700" data-ownership-notes>
+      {notes.map((n) => <li key={n.entity_id} className="[overflow-wrap:anywhere]"><span className="font-medium">{n.name}</span> · trace stops here: {n.reason}</li>)}
+    </ul>
+  );
+}
 
 /**
  * The evidence behind one application, read when a reviewer asks for it. The
@@ -95,8 +115,8 @@ export default function IdentityEvidence({ row, onChanged }) {
   const blockers = file && file.identity_hold ? [
     file.savings_terms_required && 'Signed savings terms are not on file, and there is no way to record them yet.',
     !file.control_person_recorded && 'No control person is recorded.',
-    !file.ownership_complete && 'Ownership is incomplete.',
-    file.subjects.some((s) => s.problem) && 'At least one check below cannot be relied on.',
+    !file.ownership_complete && `Ownership is incomplete. ${(file.ownership_gaps ?? []).join('; ')}`,
+    file.subjects.some((s) => s.problem) && 'Something below is missing or cannot be relied on.',
   ].filter(Boolean) : [];
 
   return (
@@ -119,21 +139,36 @@ export default function IdentityEvidence({ row, onChanged }) {
               <ul className="list-disc pl-5 text-amber-900">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
             </div>
           )}
+          {file.owners_recorded === false && (
+            <p className="rounded-md bg-amber-50 p-3 text-amber-900" data-no-owners>
+              No owners are on file for this business, so nobody who owns it has been checked.
+              A release will record that.
+            </p>
+          )}
+          {file.provisional_limits && (
+            <p className="text-xs text-slate-600">
+              Checks count for {file.provisional_limits.identity_check_days} days and a sanctions list read
+              for {file.provisional_limits.sanctions_list_days}, until the account opens. These limits are provisional
+              until the bank confirms them.
+            </p>
+          )}
           <ul className="space-y-2">
             {file.subjects.map((s) => (
-              <li key={s.entity_id}>
+              <li key={`${s.entity_id ?? s.name} ${s.verification?.id ?? s.problem}`}>
                 <Subject item={s} />
                 <p className={s.problem ? 'text-amber-900' : 'text-emerald-800'}>
-                  {s.problem ? PROBLEMS[s.problem] ?? s.problem : 'Current provider check, Treasury screen clear'}
+                  {s.problem ? PROBLEMS[s.problem] ?? s.problem : 'Provider check and Treasury screen clear, both inside the limits'}
                 </p>
                 <Check check={s.verification} />
               </li>
             ))}
           </ul>
+          <Notes notes={file.ownership_notes} />
           {file.releases.map((r) => (
             <div key={r.id} className="border-l-2 border-blue-200 pl-3">
               <p className="font-medium">{r.stands ? 'Identity hold released' : 'Earlier release, no longer in effect'}</p>
-              {!r.stands && <p>The owners, roles, identity details or checks changed after it.</p>}
+              {!r.stands && <p>The owners, roles, identity details or checks changed after it, or its checks grew old before the account opened.</p>}
+              {r.owners_recorded === false && <p className="text-amber-900">No owners were on file at this release.</p>}
               <p className="my-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{r.reason}</p>
               <p className="text-xs text-slate-600 [overflow-wrap:anywhere]">
                 Released by {whoIs(r.released_by)?.name || r.released_by} · <Time at={r.released_at} />
@@ -143,6 +178,7 @@ export default function IdentityEvidence({ row, onChanged }) {
                 <ul className="mt-1 space-y-2">
                   {r.evidence.map((e) => <li key={e.entity_id}><Subject item={e} /><Check check={e.verification} /></li>)}
                 </ul>
+                <Notes notes={r.ownership_notes} />
               </details>
             </div>
           ))}
