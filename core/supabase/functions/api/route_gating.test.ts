@@ -77,6 +77,7 @@ const PARTNER_SURFACE = new Set([
   "GET /documents", "GET /documents/{id}", "POST /documents",
   "POST /entities/{id}/transition", "POST /entities/{id}/owners",
   "GET /entities/{id}/verifications", "POST /entities/{id}/verifications",
+  "POST /entities/{id}/verifications/{provider}/link",
   "POST /transfers", "GET /transfers", "GET /transfers/{id}",
   "GET /wire-transfers", "GET /wire-transfers/{id}",
   "GET /ach-transfers", "GET /ach-transfers/{id}",

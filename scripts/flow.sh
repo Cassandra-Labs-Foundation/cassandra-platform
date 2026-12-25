@@ -27,6 +27,9 @@
 # them (hashes in .cache/flow-deploy/, gitignored). A change under _shared/
 # redeploys every function. The target is the live core in .env.local
 # (DEMO_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ACCESS_TOKEN).
+# persona_identity also needs PERSONA_SANDBOX_KEY, a Persona Sandbox key for the
+# same Sandbox the demo is set to. The flow sends it to Persona only, to act as
+# the person and the reviewer. Without it that flow is ignored, never passed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -119,3 +119,7 @@
 ## 2026-12-25 UTC | Every wire claimed before the ledger call
 
 - [Confirm, cancel and reject](../../core/supabase/functions/api/wires.ts) now share [one release module](../../core/supabase/functions/api/wire_release.ts), and the claim applies to every wire. The conditions for approval, confirmation and the payee call are unchanged, as are movement limits, alerts and BSA decisions. Line references were moved and the changed handlers reread. Source review only. Not deployed.
+
+## 2026-12-25: Persona for people, switched off (Claude Code)
+
+- The [provider boundary](../../core/supabase/functions/api/verification_provider.ts) has its first entry, so the README no longer says it has none. The [check handler](../../core/supabase/functions/api/kyc.ts) reads one open inquiry per person and returns a one-time form link that is never stored. The hand-traced slice reads neither file. Not deployed and never run against Persona.

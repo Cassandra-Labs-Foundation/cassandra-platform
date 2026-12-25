@@ -1230,3 +1230,22 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Deploy the functions first, then the migrations at once. In between, confirm, cancel and prepare fail before any money moves. The other way round, the old code can pay a partner wire and then be refused the record. For the same reason the functions cannot go back to v162 after the migrations.
 - The drill's ledger gives one canned answer, so it can no longer show a wire completing. [RAIL-06](supabase/functions/drill/cases.ts) now checks only that approval by another person ends the dual control refusal. The live wire flow covers the payment.
 - Checked locally only: SQL tests, two-session races, and the real handlers against a private Postgres and a stand-in ledger kept outside the repository. The [live flow](verifier/flows/wires.test.ts) with simultaneous confirms and a confirm racing a cancel has not run.
+
+## 2026-12-25: Persona checks one person, built and switched off (Claude Code)
+
+- Lorenzo asked for the connection to be written now from Persona's published API (version 2026-09-29, commit cd55ea9). This replaces the same day's decision to leave Persona out. No account, key or template exists, so it stays off.
+- [The entry](supabase/functions/api/verification_provider.ts) checks people only. [One open inquiry per person](supabase/migrations/20261226060000_person_inquiries.sql) is kept in the database. A new status, `expired`, records an inquiry that ran out of time, because calling it denied or pending would be untrue.
+- Persona saves every answer under its key for a day, refusals included. After a refusal the next request looks for the inquiry by our reference, then starts it under a new key.
+- Checked: requests and Persona's published examples against its schema, the database suites, and three simultaneous requests for each of 40 people on a private Postgres. Each got one inquiry. [How, and what is unverified](../walks/persona-person/notes.md). No call to Persona, no deploy.
+- For Lorenzo: whether a labeled Sandbox answer counts toward the scenarios. An inquiry Persona no longer has, for example after changing accounts, stays open here and blocks that person until someone closes it in the database.
+- To deploy: the migration first, then the functions. The new functions read a column the migration adds, and the earlier ones work with it.
+
+## 2026-12-25: Persona person check, fixes after the first review (Claude Code)
+
+- A waiting, expired or mismatched check now needs attention on the [person's record](../ui/src/lib/attention.js). The badge says when a result is from the test environment, and is green only for an approval of the person's own details outside it. The [identity evidence](../ui/src/components/IdentityEvidence.jsx) panel had the same green line for test and mismatched approvals. A document or biometric record filed later no longer hides a waiting identity check.
+- Corrects the last entry on inquiries Persona no longer has: `new_inquiry` now closes one as expired, with `result` `inquiry_missing`, and starts another. Only Persona's own "Record not found" counts. An ordinary request files nothing and says what to do. The [migration](supabase/migrations/20261226060000_person_inquiries.sql) was edited, because it is deployed nowhere.
+- A middle initial matches a middle name that starts with it. Reproducing this showed the old comparison also joined words, so "Ana M." matched "Anam" and "C. Ruz" matched "Cruz". It no longer does.
+- A form link refused because the check is no longer waiting says so. Provider checks show the provider's time, with our filing time under it.
+- The [flow's](verifier/flows/persona_identity.test.ts) temporary partner is offboarded, so it cannot lock out staff tokens.
+- Checked locally only, against a throwaway responder. [Details and what is unverified](../walks/persona-person/notes.md).
+- For Lorenzo: a simulated approval still shows a green "Verified". A mismatched Sandbox approval can still support a role or release a demo identity hold, because Sandbox always replaces the name. The [console scenario](verifier/scenarios/console_walk.cjs) looks for "Verified" on each owner, which a mismatched approval no longer shows.

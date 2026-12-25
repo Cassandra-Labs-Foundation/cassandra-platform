@@ -10,6 +10,7 @@
 //   DEMO_API_KEY                         partner key (acts as the partner)
 //   SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY   read-back of the evidence rows
 //   CONTRACT_API_URL                     base URL (default: the demo instance)
+//   PERSONA_SANDBOX_KEY                  persona_identity only; without it that flow is ignored
 //
 // The suite self-skips unless all three credentials are present. Isolation is
 // additive, as in the contract suite: run-unique fixtures, never /sandbox/reset.

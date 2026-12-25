@@ -231,7 +231,7 @@ import {
   putLimitSet,
   putUserRole,
 } from "./investment.ts";
-import { getEntityVerifications, postVerification } from "./kyc.ts";
+import { getEntityVerifications, postVerification, postVerificationLink } from "./kyc.ts";
 import {
   postAlcoRatioReview,
   postCollateralPosition,
@@ -1684,6 +1684,13 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postVerification(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/entities\/([^\/]+)\/verifications\/([^\/]+)\/link\/?$/,
+    endpoint: "POST /entities/{id}/verifications/{provider}/link", tier: "write", paramNames: ["id", "provider"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await postVerificationLink(req, params.id, params.provider, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/eps\/ach-control-results\/?$/,

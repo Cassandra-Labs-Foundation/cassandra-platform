@@ -8707,7 +8707,17 @@ paths:
       description: Without `independent`, a provider that is not configured here is simulated and labelled so. With `independent`,
         the named provider decides after a current Treasury SDN screen, or the request is refused with 503 and nothing is
         recorded. A provider check needs an Idempotency-Key. Repeating the key returns the same check. A pending answer stays
-        on file. Ask again with a new key to file the provider's final answer beside it, once, under the same reference.
+        on file. Ask again with a new key to read the same inquiry and file the provider's final answer beside it, once, under
+        the same reference. When nothing has changed the check already on file is returned. If the provider has changed a
+        final answer the request is refused with 409 (provider_reference_reused). `expired` means the person ran out of time
+        and nobody decided. To start over after a decline, an expiry or an old check, send `new_inquiry` as true. It is refused
+        with 409 (verification_still_open) while a check is open. If the provider itself says it no longer has the open inquiry,
+        asking again records nothing and is refused with 409 (verification_inquiry_missing), and `new_inquiry` closes that
+        check as `expired`, with `result` inquiry_missing in the history, and starts a new one. A timeout, a refused key,
+        a rate limit or an outage never counts as that. `details_match` says whether the name and birth date the provider
+        decided on are the ones on file. A middle name we do not hold is no mismatch, and a middle initial matches a middle
+        name that starts with it. In live, an approval on other details is recorded as denied. In test it is recorded as the
+        provider gave it, with `details_match` false.
       requestBody:
         x-generated-from: handler
         content:
@@ -8717,6 +8727,7 @@ paths:
               properties:
                 attestation: {}
                 independent: {}
+                new_inquiry: {}
                 partner: {}
                 provider: {}
                 simulate: {}
@@ -8731,6 +8742,7 @@ paths:
                 type: object
                 properties:
                   created_at: {}
+                  details_match: {}
                   entity_id: {}
                   environment: {}
                   evidence_kind: {}
@@ -8758,6 +8770,52 @@ paths:
       - verification.approved
       - verification.created
       - verification.denied
+      - verification.expired
+  /entities/{id}/verifications/{provider}/link:
+    post:
+      summary: Get a one-time link to the provider's form for the person being checked
+      operationId: post_verification_link
+      description: The person completes an open check on the provider's own form. This returns a fresh link to it for the
+        caller to pass on. Anyone holding the link can act as that person, so it is never stored or logged and a repeat returns
+        a new one. Refused with 409 when no open check under this reference needs anything from the person (verification_not_waiting),
+        when the provider no longer has the inquiry (verification_inquiry_missing), or when the provider refuses the link
+        without saying why (verification_link_refused). Ask for the check again to see where it stands.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider_reference:
+                  type: string
+                  description: The reference on the pending check.
+              required:
+              - provider_reference
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  provider_reference:
+                    type: string
+                  url:
+                    type: string
+                    format: uri
+                    description: Works once and expires. Do not store it.
+                required:
+                - provider_reference
+                - url
+        4XX:
+          description: Validation, authorization, or not-found per the standard error envelope.
+        '503':
+          description: The provider is not set up here, or gave no usable link.
+      x-audience: partner
+      x-handler: kyc.postVerificationLink
+      x-tier: write
   /eps/ach-control-results:
     post:
       summary: EPS-06
@@ -19254,6 +19312,38 @@ components:
           type: string
           format: date-time
           nullable: true
+    ProviderInquiry:
+      type: object
+      description: Internal record of one inquiry at a provider that decides later. A person has at most one open per provider
+        and environment.
+      properties:
+        id:
+          type: string
+          description: The verification that opened it. The provider holds it as our reference.
+        entity_id:
+          type: string
+        provider:
+          type: string
+        environment:
+          type: string
+          enum:
+          - test
+          - live
+        attempt:
+          type: integer
+          x-internal: true
+          description: Counts the keys used to start it. A provider repeats a refusal under the same key.
+        provider_reference:
+          type: string
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When a final answer or an expiry was filed.
     IdentityRelease:
       type: object
       description: The bank's permanent decision to release the identity hold on one application.
@@ -21096,6 +21186,7 @@ components:
       - pending
       - approved
       - denied
+      - expired
       properties:
         alt_path_available:
           type: boolean
@@ -21157,6 +21248,7 @@ components:
           - pending
           - approved
           - denied
+          - expired
           x-bound-controls:
           - BSA-03
           - MP-01
@@ -21189,7 +21281,12 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: When the provider decided.
+          description: When the provider decided. On a pending check, when the inquiry last changed.
+        details_match:
+          type: boolean
+          nullable: true
+          description: Whether the name and birth date the provider decided on are the ones on file. Null when nothing was
+            compared.
         subject_read_at:
           type: string
           format: date-time
@@ -38226,6 +38323,7 @@ x-state-machines:
   - pending
   - approved
   - denied
+  - expired
   AchTransfer:
   - pending_approval
   - submitted
@@ -76247,6 +76345,9 @@ x-events:
   verification.denied:
     subject: verification
     type: denied
+  verification.expired:
+    subject: verification
+    type: expired
   verification.provider_result.identity_verified:
     subject: verification
     type: verified

@@ -25,7 +25,7 @@ The runner never deploys, and rebuilds COVERAGE.md at the end of every run (it e
 
 ## Before a run (2026-12-25)
 
-- `IDENTITY_PROVIDER`: name of the connected identity provider. None is connected, by Lorenzo's decision, so leave it unset. Checks that need a real result then stay blocked and say so. No scored check names a vendor.
+- `IDENTITY_PROVIDER`: name of the connected identity provider. Persona is built for people only and is switched off until its settings exist, so leave it unset. Checks that need a real result then stay blocked and say so. No scored check names a vendor.
 - `BRIGHT_CALLBACK_REFERENCE` and `SUMMIT_CALLBACK_REFERENCE`: a real call to Maple Parts and to Delta Research that a person filed before the run. With the second, scenario 3 approves and sends its $1.2M wire in the demo ledger.
 - `BLNK_API_URL` and `BLNK_API_KEY`: scenario 3 reads the ledger with these and will not send without them. The "scenario 3" filter in `scripts/scenarios.sh` does not allow the ledger's host yet.
 - [What changed in the checks, and which cannot pass](../../../walks/scenario-alignment.md).
@@ -344,7 +344,7 @@ Independent recommendation and interrupted-approval review passed at 96d3c63 on 
 
 Deployed in v161 on 2026-12-25. No release has been made. [The release](../../supabase/migrations/20261226012000_identity_release.sql) needs a real
 provider check on the business and on every owner and role holder, run after the last ownership or role change.
-No provider is chosen, so scenario 1 still stops at the hold. Its step 9 now checks everyone again after the roles are
+No provider is connected, so scenario 1 still stops at the hold. Its step 9 now checks everyone again after the roles are
 filed and makes the release before approving ([alignment](../../../walks/scenario-alignment.md), never run). The later
 savings request in its console walk also waits for signed savings terms, which nothing records yet, so that check stays open.
 
