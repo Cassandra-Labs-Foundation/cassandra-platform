@@ -61,7 +61,6 @@ FUNC_RE = re.compile(
     r"^(?:export\s+)?(?:async\s+)?function\s+(\w+)\s*\(", re.MULTILINE
 )
 FROM_RE = re.compile(r'\.from\(\s*"([^"]+)"\s*\)')
-ORDER_RE = re.compile(r'\.order\(\s*"([^"]+)"')
 
 
 def functions(source: str):
@@ -72,27 +71,66 @@ def functions(source: str):
         yield name, source[start:end]
 
 
+# Keep strings intact so commas and parentheses inside filters are not syntax.
+TOKEN_RE = re.compile(
+    r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'"""
+    r"""|`(?:\\.|[^`\\])*`|[\w$]+|===?|=>|\S"""
+)
+
+
 def ordered_columns(body, helpers):
-    """Follow query builders across statements, including q = q.order(...)."""
+    """Trace each order's receiver, even inside a list of parallel queries."""
     bindings = {}
-    for statement in body.split(";"):
-        assignment = re.search(r"\b(\w+)\s*=(?!=|>)", statement)
-        expr = statement[assignment.end():] if assignment else statement
-        tables = set(FROM_RE.findall(expr))
-        if not tables:
-            # A local helper can supply the initial query, e.g. documents(db, ctx).
-            for call in re.findall(r"(?<!\.)\b(\w+)\s*\(", expr):
-                tables.update(helpers.get(call, ()))
-            # Use the builder, not a row referenced in a filter argument.
-            for var in re.findall(r"(?<!\.)\b(\w+)\s*(?=\.|$)", expr):
-                if var in bindings:
-                    tables.update(bindings[var])
-                    break
-        if assignment:
-            bindings[assignment.group(1)] = tables
-        for column in ORDER_RE.findall(statement):
-            # A new, unrecognized query shape must fail strict mode.
-            for table in sorted(tables) or ["<unresolved>"]:
+    tokens = [t for t in TOKEN_RE.findall(body) if not t.startswith(("//", "/*"))]
+    # Index calls by their closing token. Walking back over a chain skips
+    # arguments entirely, including any unrelated queries inside filters.
+    calls = {}
+    stack = []
+    for i, token in enumerate(tokens):
+        if token == "(":
+            stack.append((i, None))
+        elif token == "," and stack and stack[-1][1] is None:
+            stack[-1] = (stack[-1][0], i)
+        elif token == ")" and stack:
+            opening, comma = stack.pop()
+            calls[i] = (opening, comma or i)
+
+    def receiver(end, start=None):
+        """For a binding or wrapper, require the entire expression to match."""
+        tables = None
+        while end - 1 in calls:
+            opening, first_end = calls[end - 1]
+            name = tokens[opening - 1]
+            if tokens[opening - 2] != ".":
+                if start is not None and opening - 1 != start:
+                    return ()
+                if tables is not None:
+                    return tables
+                if name == "scopeToPartner":
+                    return receiver(first_end, opening + 1)
+                return helpers.get(name, ())
+            if name == "from" and tables is None:
+                arg = tokens[opening + 1]
+                if first_end != opening + 2 or not arg.startswith(('"', "'")):
+                    return ()
+                tables = (arg[1:-1],)
+            end = opening - 2
+        if tokens[end - 2] == "." or (start is not None and end - 1 != start):
+            return ()
+        return tables if tables is not None else bindings.get(tokens[end - 1], ())
+
+    assignment = None
+    for i, token in enumerate(tokens):
+        if token == "=" and tokens[i - 2] != ".":
+            assignment = i
+        elif token == ";" and assignment is not None:
+            bindings[tokens[assignment - 1]] = receiver(i, assignment + 1)
+            assignment = None
+        elif token == "." and tokens[i + 1:i + 3] == ["order", "("]:
+            arg = tokens[i + 3]
+            literal = arg.startswith(('"', "'")) and tokens[i + 4] in (",", ")")
+            column = arg[1:-1] if literal else "<dynamic>"
+            for table in sorted(set(receiver(i))) or ["<unresolved>"]:
                 yield table, column
 
 
