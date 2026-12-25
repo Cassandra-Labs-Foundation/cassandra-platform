@@ -245,7 +245,7 @@ export async function fetchVerificationSummary(entityId) {
   return toKycSummary(rows);
 }
 
-export async function fetchMemberProfile(memberId, { staff = false, sweep = false } = {}) {
+export async function fetchMemberProfile(memberId, { staff = false, sweep = false, payments = false } = {}) {
   const entity = await get(`entities/${memberId}`);
   // A failed read is kept apart from an empty one: the insurance card must not
   // say "nothing to insure" when it could not see the accounts.
@@ -297,9 +297,11 @@ export async function fetchMemberProfile(memberId, { staff = false, sweep = fals
   // walk: the profile already knows whose page it is, and the other side of a
   // member's transfer is almost surely one of the 1,794 holderless accounts.
   const acctTable = new Map(accounts.map((a) => [a.id, { label: a.id, entityId: null }]));
-  const accessRead = sweep && entity.type === "business"
-    ? findSweepAccess(memberId, accounts, accountsError || (accounts.hitCap ? "the account list was cut short" : null))
-    : null;
+  const accessFile = (kind) => (entity.type === "business"
+    ? findAccess(kind, memberId, accounts, accountsError || (accounts.hitCap ? "the account list was cut short" : null))
+    : null);
+  const accessRead = sweep ? accessFile("sweep") : null;
+  const paymentRead = payments ? accessFile("payment") : null;
   // A sweep exists only on an account with a resolution on file.
   const sweepRead = accessRead?.then((access) => (access?.file
     ? fetchSweep(memberId, access.file.account_id).then((record) => ({ record }), (err) => ({ error: err.message }))
@@ -361,6 +363,7 @@ export async function fetchMemberProfile(memberId, { staff = false, sweep = fals
     edd,
     // Bank reviewer only: null means no resolution on file, { error } a failed read.
     sweepAccess: await accessRead,
+    paymentAccess: await paymentRead,
     // Bank reviewer only: null means no sweep to show, { error } a failed read.
     sweep: await sweepRead,
     accounts: accounts.map((a) => toAccount(a, new Map([[entity.id, entity.name]]))),
@@ -456,6 +459,8 @@ function toAccount(account, nameByEntityId) {
     balanceCents: account.balance,
     type: account.account_type,
     status: account.status,
+    // Staff only: true while a freeze stops money leaving. Undefined when not reported.
+    held: account.held,
     entityId: account.entity_id,
   };
 }
@@ -1641,15 +1646,18 @@ export const approveEdd = (eddId, findings) =>
 
 export const approveSweepAccess = (claim_id, reason) =>
   staffPost("sweep-approval", { claim_id, reason });
+export const approvePaymentAccess = (claim_id, reason) =>
+  staffPost("payment-approval", { claim_id, reason });
 
 /**
- * One account's sweep access file: the bank-held resolution, the signers it
- * names, and each signer's claim (null until they make one). null when the
- * account has no resolution. A claim that does not match a named signer and
- * role fails the read rather than being shown under someone's name.
+ * One account's sweep or payment access file (`kind`): the bank-held
+ * resolution, the signers it names, and each signer's claim (null until they
+ * make one). null when the account has no resolution. A claim that does not
+ * match a named signer and role fails the read rather than being shown under
+ * someone's name.
  */
-export async function fetchSweepAccess(entityId, accountId) {
-  const file = await get(`accounts/${accountId}/sweep-access`, {}, { optionalType: "sweep_access_unavailable" });
+export async function fetchAccess(kind, entityId, accountId) {
+  const file = await get(`accounts/${accountId}/${kind}-access`, {}, { optionalType: `${kind}_access_unavailable` });
   if (file === null) return null;
   const { mandate, claims } = file;
   if (file.account_id !== accountId || file.entity_id !== entityId || !mandate?.id || !mandate.content_text ||
@@ -1668,13 +1676,13 @@ export async function fetchSweepAccess(entityId, accountId) {
 }
 
 /**
- * The business's sweep access file, looked for on each of its checking
+ * The business's access file of one kind, looked for on each of its checking
  * accounts (the core keeps at most one per business). null when every account
  * was read and none has one; { error } when that could not be established.
  */
-async function findSweepAccess(entityId, accounts, accountsProblem) {
+async function findAccess(kind, entityId, accounts, accountsProblem) {
   const checking = accounts.filter((a) => a.account_type === "checking");
-  const reads = await Promise.allSettled(checking.map((a) => fetchSweepAccess(entityId, a.id)));
+  const reads = await Promise.allSettled(checking.map((a) => fetchAccess(kind, entityId, a.id)));
   const file = reads.find((r) => r.status === "fulfilled" && r.value)?.value;
   if (file) return { file };
   const failed = reads.find((r) => r.status === "rejected");
@@ -1702,17 +1710,23 @@ export async function runSweep(account_id, as_of) {
 /**
  * One account's sweep: the signed instruction, the latest run, the balances and
  * each program bank's amount, with the latest incoming wires credited to the
- * account. `receipts` is null when those could not be read.
+ * account. `receipts` is null when those could not be read. `optional` returns
+ * null for an account that has no sweep. What is held for wires stays undefined
+ * when the core does not report it.
  */
-export async function fetchSweep(entityId, accountId) {
+export async function fetchSweep(entityId, accountId, { optional = false } = {}) {
   const [sweep, receipts] = await Promise.all([
-    get(`accounts/${accountId}/sweep`),
+    get(`accounts/${accountId}/sweep`, {}, optional ? { optionalType: "sweep_access_unavailable" } : {}),
     fetchIncomingWires(accountId).then(({ data }) => data.filter((w) => w.status === "credited").slice(0, 3)).catch(() => null),
   ]);
+  if (optional && sweep === null) return null;
   const { run, enrollment, placements, disclosure } = sweep ?? {};
+  const known = (cents) => cents === undefined || Number.isSafeInteger(cents);
   const cents = [sweep?.total_balance_cents, sweep?.operating_balance_cents, sweep?.sweep_balance_cents, sweep?.in_transit_cents];
   if (sweep?.account_id !== accountId || sweep.entity_id !== entityId || !cents.every(Number.isSafeInteger) ||
-      !Array.isArray(placements) || placements.some((p) => !p.name || !Number.isSafeInteger(p.amount_cents)) ||
+      !Array.isArray(placements) || placements.some((p) => !p.name || !Number.isSafeInteger(p.amount_cents) ||
+        !known(p.reserved_cents) || (p.reserved_cents > 0 && !p.wires?.length)) ||
+      !known(sweep.reserved_cents) || !known(sweep.available_cents) ||
       !Array.isArray(disclosure?.program_banks) || (sweep.run_id ?? null) !== (run?.id ?? null) ||
       (run && !(run.as_of && ["posting", "posted"].includes(run.status) && Number.isSafeInteger(run.amount_cents))) ||
       (enrollment && !(enrollment.signed_by && enrollment.disclosure_version === disclosure.version &&
