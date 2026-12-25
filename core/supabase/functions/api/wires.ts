@@ -307,7 +307,7 @@ export async function postWirePrepare(
     const refused = await screenBusinessWire(db, wireId, beneficiary as Record<string, unknown>, requestId);
     if (refused) {
       if (refused.status !== 500) {
-        await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, refused.status, await refused.clone().json());
+        await storeIdempotencyResponse(db, keyspace, idempotencyKey, refused.status, await refused.clone().json());
       }
       return refused;
     }
@@ -355,11 +355,11 @@ export async function postWirePrepare(
       ...wireResponse(held as WireRow, [{ control_id: "CG-VEL-01", decision: "hold" }]),
       review: { reason: gate.holdReason, detail: gate.body.detail },
     };
-    await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 201, heldBody);
+    await storeIdempotencyResponse(db, keyspace, idempotencyKey, 201, heldBody);
     return jsonResponse(heldBody, 201, requestId);
   }
   if (gate.blocked) {
-    await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, gate.status, gate.body);
+    await storeIdempotencyResponse(db, keyspace, idempotencyKey, gate.status, gate.body);
     return jsonResponse(gate.body, gate.status, requestId);
   }
 
@@ -374,7 +374,7 @@ export async function postWirePrepare(
   }
 
   const responseBody = wireResponse(submitted, gate.controlResults);
-  await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 201, responseBody);
+  await storeIdempotencyResponse(db, keyspace, idempotencyKey, 201, responseBody);
   return jsonResponse(responseBody, 201, requestId);
 }
 
