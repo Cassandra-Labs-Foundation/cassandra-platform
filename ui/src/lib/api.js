@@ -8,7 +8,7 @@
 // teller's transaction form is still a stub for that reason, and says so where
 // it is rendered rather than pretending a write happened.
 
-async function get(path, params = {}, { optionalResource } = {}) {
+async function get(path, params = {}, { optionalResource, optionalType } = {}) {
   const qs = new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== null),
   );
@@ -16,6 +16,7 @@ async function get(path, params = {}, { optionalResource } = {}) {
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 404 && optionalResource && body?.resource_type === optionalResource) return null;
+    if (res.status === 404 && optionalType && body?.type === optionalType) return null;
     // The core API's error envelope carries `detail`; surface it rather than a
     // bare status, because the useful cases (405 before the function is
     // deployed, 503 with no key configured) are diagnosable only from it.
@@ -244,7 +245,7 @@ export async function fetchVerificationSummary(entityId) {
   return toKycSummary(rows);
 }
 
-export async function fetchMemberProfile(memberId, { staff = false } = {}) {
+export async function fetchMemberProfile(memberId, { staff = false, sweep = false } = {}) {
   const entity = await get(`entities/${memberId}`);
   // A failed read is kept apart from an empty one: the insurance card must not
   // say "nothing to insure" when it could not see the accounts.
@@ -296,6 +297,9 @@ export async function fetchMemberProfile(memberId, { staff = false } = {}) {
   // walk: the profile already knows whose page it is, and the other side of a
   // member's transfer is almost surely one of the 1,794 holderless accounts.
   const acctTable = new Map(accounts.map((a) => [a.id, { label: a.id, entityId: null }]));
+  const sweepRead = sweep && entity.type === "business"
+    ? findSweepAccess(memberId, accounts, accountsError || (accounts.hitCap ? "the account list was cut short" : null))
+    : null;
   const perAccount = await Promise.all(
     accounts.map((a) =>
       get("transfers", { account_id: a.id, limit: 50 })
@@ -351,6 +355,8 @@ export async function fetchMemberProfile(memberId, { staff = false } = {}) {
     verifications,
     cdd,
     edd,
+    // Bank reviewer only: null means no resolution on file, { error } a failed read.
+    sweepAccess: await sweepRead,
     accounts: accounts.map((a) => toAccount(a, new Map([[entity.id, entity.name]]))),
     transactions,
     transactionsByAccount,
@@ -1612,6 +1618,49 @@ export const decideWire = (wireId, outcome, reason) =>
   staffPost("wire-decision", { wire_id: wireId, outcome, reason });
 export const approveEdd = (eddId, findings) =>
   staffPost("edd-approval", { edd_id: eddId, findings });
+
+export const approveSweepAccess = (claim_id, reason) =>
+  staffPost("sweep-approval", { claim_id, reason });
+
+/**
+ * One account's sweep access file: the bank-held resolution, the signers it
+ * names, and each signer's claim (null until they make one). null when the
+ * account has no resolution. A claim that does not match a named signer and
+ * role fails the read rather than being shown under someone's name.
+ */
+export async function fetchSweepAccess(entityId, accountId) {
+  const file = await get(`accounts/${accountId}/sweep-access`, {}, { optionalType: "sweep_access_unavailable" });
+  if (file === null) return null;
+  const { mandate, claims } = file;
+  if (file.account_id !== accountId || file.entity_id !== entityId || !mandate?.id || !mandate.content_text ||
+      !Number.isFinite(Date.parse(mandate.signed_at)) || !mandate.signers?.length || !Array.isArray(claims)) {
+    throw new Error("the file is incomplete or belongs to another account");
+  }
+  const signers = mandate.signers.map((signer) => ({
+    ...signer,
+    claim: claims.find((c) => c.person_entity_id === signer.person_entity_id && c.role === signer.role) ?? null,
+  }));
+  if (signers.filter((s) => s.claim).length !== claims.length || claims.some((c) => !c.id || c.mandate_id !== mandate.id ||
+      (c.status === "active" && !(c.approved_by && c.reason && Number.isFinite(Date.parse(c.approved_at)))))) {
+    throw new Error("a claim does not match the resolution");
+  }
+  return { ...file, signers };
+}
+
+/**
+ * The business's sweep access file, looked for on each of its checking
+ * accounts (the core keeps at most one per business). null when every account
+ * was read and none has one; { error } when that could not be established.
+ */
+async function findSweepAccess(entityId, accounts, accountsProblem) {
+  const checking = accounts.filter((a) => a.account_type === "checking");
+  const reads = await Promise.allSettled(checking.map((a) => fetchSweepAccess(entityId, a.id)));
+  const file = reads.find((r) => r.status === "fulfilled" && r.value)?.value;
+  if (file) return { file };
+  const failed = reads.find((r) => r.status === "rejected");
+  if (failed) return { error: failed.reason?.message || "the core did not answer" };
+  return accountsProblem ? { error: accountsProblem } : null;
+}
 
 /** One EDD file, read again after a sign-off, so the screen shows what the core recorded. */
 export async function fetchEddFiles(entityId) {
