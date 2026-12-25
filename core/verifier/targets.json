@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 818,
+    "total": 825,
     "inputs": {
-      "core_api_resources": 92,
-      "endpoints": 420,
+      "core_api_resources": 97,
+      "endpoints": 427,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -41,6 +41,22 @@
         "method": "GET",
         "path": "/account-openings/disclosures",
         "operation": "get_opening_disclosure"
+      }
+    },
+    {
+      "target_id": "contract:GET:/account-openings/{id}/identity-review",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /account-openings/{id}/identity-review",
+      "payload": {
+        "method": "GET",
+        "path": "/account-openings/{id}/identity-review",
+        "operation": "get_identity_review"
       }
     },
     {
@@ -153,6 +169,22 @@
         "method": "GET",
         "path": "/ach-transfers/{id}",
         "operation": "get_ach_transfer"
+      }
+    },
+    {
+      "target_id": "contract:GET:/beneficiary-contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /beneficiary-contacts",
+      "payload": {
+        "method": "GET",
+        "path": "/beneficiary-contacts",
+        "operation": "list_beneficiary_contact"
       }
     },
     {
@@ -780,6 +812,22 @@
       }
     },
     {
+      "target_id": "contract:POST:/account-openings/{id}/identity-release",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/identity-release",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/identity-release",
+        "operation": "release_identity_hold"
+      }
+    },
+    {
       "target_id": "contract:POST:/account-openings/{id}/recommend",
       "kind": "contract",
       "pillars": [
@@ -793,6 +841,38 @@
         "method": "POST",
         "path": "/account-openings/{id}/recommend",
         "operation": "recommend_account_opening"
+      }
+    },
+    {
+      "target_id": "contract:POST:/account-openings/{id}/savings-follow-up",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/savings-follow-up",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/savings-follow-up",
+        "operation": "follow_up_savings_opening"
+      }
+    },
+    {
+      "target_id": "contract:POST:/account-openings/{id}/savings-recommendation",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/savings-recommendation",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/savings-recommendation",
+        "operation": "recommend_savings_opening"
       }
     },
     {
@@ -1129,6 +1209,38 @@
         "method": "POST",
         "path": "/bcp/pirs/{id}/actions",
         "operation": "post_corrective_action"
+      }
+    },
+    {
+      "target_id": "contract:POST:/beneficiary-contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /beneficiary-contacts",
+      "payload": {
+        "method": "POST",
+        "path": "/beneficiary-contacts",
+        "operation": "post_beneficiary_contact"
+      }
+    },
+    {
+      "target_id": "contract:POST:/beneficiary-contacts/{id}/calls",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /beneficiary-contacts/{id}/calls",
+      "payload": {
+        "method": "POST",
+        "path": "/beneficiary-contacts/{id}/calls",
+        "operation": "post_beneficiary_call"
       }
     },
     {

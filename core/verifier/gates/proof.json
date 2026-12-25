@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:b6417f41a9aa3226b55f42be5a69ddc6fb242efde0706d19af5d46ae1d8c3873",
+ "rule_set": "sha256:a0944022ff99759ea47bff967602197d81f7997f2ca2d229963c541bdef010f0",
  "gates": {
   "money_movement": {
    "behaviours": 16,
@@ -1313,7 +1313,7 @@
    "properties": [
     {
      "id": "beneficiary_protected",
-     "statement": "A bank-profiled wire may only be prepared with a clear check and cannot be released.",
+     "statement": "A protected wire needs a clear name check, and its release needs a confirmed payee.",
      "verdict": "proven"
     },
     {
@@ -1383,6 +1383,8 @@
       "profiled": true,
       "screened": false,
       "matched": false,
+      "confirmed": false,
+      "known_payee": false,
       "releasing": true
      },
      "fires": [
@@ -1397,6 +1399,8 @@
       "profiled": true,
       "screened": false,
       "matched": false,
+      "confirmed": false,
+      "known_payee": false,
       "releasing": false
      },
      "fires": [
@@ -1411,6 +1415,8 @@
       "profiled": false,
       "screened": false,
       "matched": false,
+      "confirmed": false,
+      "known_payee": false,
       "releasing": false
      },
      "fires": [],
