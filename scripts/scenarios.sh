@@ -7,6 +7,7 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   scripts/scenarios.sh --harbor-contacts   independent demo support and referral records only
 #   scripts/scenarios.sh --harbor-records-staff  isolated signed-in exam wires and alerts only
 #   scripts/scenarios.sh --harbor-records    independent demo request-scoped records only
 #   scripts/scenarios.sh --harbor-request-staff  isolated signed-in Harbor request only
@@ -32,6 +33,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --harbor-contacts) FOCUSED=harbor_contacts; shift ;;
     --harbor-records-staff) FOCUSED=harbor_records_staff; shift ;;
     --harbor-records) FOCUSED=harbor_records; shift ;;
     --harbor-request-staff) FOCUSED=harbor_request_staff; shift ;;
@@ -53,9 +55,9 @@ while [ $# -gt 0 ]; do
 done
 
 set -a; source "${ENV_FILE:-.env.local}"; set +a
-if [[ "$FOCUSED" == harbor_records ]]; then
+if [[ "$FOCUSED" == harbor_records || "$FOCUSED" == harbor_contacts ]]; then
   export CONTRACT_SINGLE_SEND=1
-  exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read walks/harbor-records/check.ts
+  exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read "walks/${FOCUSED/_/-}/check.ts"
 fi
 if [[ "$FOCUSED" == harbor_request ]]; then
   exec deno test --no-check --allow-net --allow-env --allow-read walks/harbor-request/check.ts
