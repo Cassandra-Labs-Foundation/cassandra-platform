@@ -36,8 +36,8 @@ export default async function handler(req, res) {
     const inbox = path === "support/inbox";
     const examRecords = examWires || path === "bsa/alerts" || path === "support/contacts" || path === "referrals";
     const exam = filing || examRecords;
-    // The bank-held resolution and claims behind a client's sweep access.
-    const sweep = /^accounts\/[^/]+\/sweep-access$/.test(path);
+    // A client's sweep, and the bank-held resolution and claims behind it.
+    const sweep = path.match(/^accounts\/[^/]+\/(sweep|sweep-access)$/)?.[1];
     const staffOnly = inbox || exam || sweep || path === "inbound-wires" || path === "account-openings" ||
       /^entities\/[^/]+\/account-agreement$/.test(path) || /^documents(?:\/|$)/.test(path);
     const wires = /^wire-transfers(?:\/|$)/.test(path);
@@ -51,8 +51,8 @@ export default async function handler(req, res) {
         if (inbox && !seatCan(person.seat, "support.refer")) {
           return res.status(403).json({ detail: "Your seat cannot view the support inbox." });
         }
-        if (sweep && !seatCan(person.seat, "sweep.approve")) {
-          return res.status(403).json({ detail: "Your seat cannot view sweep access." });
+        if (sweep && !seatCan(person.seat, sweep === "sweep" ? "sweep.run" : "sweep.approve")) {
+          return res.status(403).json({ detail: "Your seat cannot view a client's sweep." });
         }
         // coreGet forwards only the first value of each parameter.
         if (filing && search.getAll("subject_ref").length !== 1) {

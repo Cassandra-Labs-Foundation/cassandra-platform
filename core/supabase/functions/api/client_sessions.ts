@@ -11,9 +11,17 @@ import {
 
 const privateHeaders = { "Cache-Control": "no-store" };
 
+function demoProject(ctx: PartnerContext) {
+  return Deno.env.get("SUPABASE_URL") === "https://jynsipdvrgqdkeqrlzcv.supabase.co" && ctx.evidenceProvenance === "demo";
+}
+
 export function sweepDemo(ctx: PartnerContext) {
-  return Deno.env.get("SUPABASE_URL") === "https://jynsipdvrgqdkeqrlzcv.supabase.co" &&
-    ctx.evidenceProvenance === "demo" && ctx.tokenPrefix === "cass_test" && !ctx.client;
+  return demoProject(ctx) && ctx.tokenPrefix === "cass_test" && !ctx.client;
+}
+
+// A sweep session is only ever issued through sweepDemo. Recheck the project here.
+export function sweepSession(ctx: PartnerContext) {
+  return demoProject(ctx) && ctx.client?.scope === "sweep" ? ctx.client : null;
 }
 
 export async function clientProof(req: Request, db: SupabaseClient, requestId: string) {

@@ -19,7 +19,7 @@ Imported from `Cassandra-Labs-Foundation/cassandra-core` @ `af1c062` on 2026-07-
 
 ## architecture-decisions.md is the reason this directory exists
 
-The tree cites these decisions **679 times across 75 files** (`python3
+The tree cites these decisions **716 times across 77 files** (`python3
 scripts/check_decision_refs.py` is the count of record) — `-- per D4`, `(D23)`, `D25` —
 and until this import none of those citations resolved, because the log lived in
 another repo. Code compensated by re-narrating decisions inline, which is how a decision
@@ -178,3 +178,15 @@ a [mandate](supabase/migrations/20261225220000_sweep_access.sql) and
 [reviews each MFA claim](supabase/functions/api/sweep_access.ts).
 No onboarding, payment or general account rights follow. See the
 [scenario log](verifier/scenarios/discussion-log.md) for live status.
+
+The demo [end-of-day sweep](supabase/functions/api/sweep_placements.ts) is
+built but not deployed or verified live. An administrator session signs
+one exact disclosure, a target and any excluded bank. Only the bank starts
+a run, and the core picks the amounts. Money leaves operating in one ledger
+debit to the account's own clearing balance, then moves to one ledger balance
+per example program bank. Submitting the same date again finishes an
+interrupted run. A freeze stops the next posting and leaves the rest in
+clearing. The [tables and functions](supabase/migrations/20261225230000_sweep_placements.sql)
+hold the plan and each confirmed posting. The program banks are invented.
+Returns, reconciliation and interest are not built.
+See the [walk](../walks/summit-placements/walk.md).

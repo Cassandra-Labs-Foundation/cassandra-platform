@@ -14,6 +14,10 @@
       "pattern": "^accounts/[A-Za-z0-9_:-]+$"
     },
     {
+      "path": "/accounts/{id}/sweep",
+      "pattern": "^accounts/[A-Za-z0-9_:-]+/sweep$"
+    },
+    {
       "path": "/accounts/{id}/sweep-access",
       "pattern": "^accounts/[A-Za-z0-9_:-]+/sweep\\-access$"
     },

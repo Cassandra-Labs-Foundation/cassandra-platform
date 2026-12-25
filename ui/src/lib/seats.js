@@ -32,7 +32,7 @@ export const SEATS = {
     org: 'Bank',
     actor: 'cu_admin',
     roles: [],
-    can: ['opening.approve', 'wire.decide', 'sweep.approve'],
+    can: ['opening.approve', 'wire.decide', 'sweep.approve', 'sweep.run'],
   },
   bank_bsa: {
     label: 'Bank BSA officer',

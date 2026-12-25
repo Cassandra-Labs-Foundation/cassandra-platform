@@ -7,7 +7,7 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:0050ffc5688935481f33cbdae8d6bd7dfa3c5f6cb59f67f529083ed2adbfbc92";
+export const GATE_RULE_SET = "sha256:a0944022ff99759ea47bff967602197d81f7997f2ca2d229963c541bdef010f0";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
@@ -88,6 +88,35 @@ export const INBOUND_FUNDING = {
     investigate: (i: { matched: boolean; expected: number; prior: number; amount: number }): boolean => (i.matched || ((i.prior + i.amount) > i.expected)),
     /** Withhold funds pending investigation: matched or prior + amount > expected -> hold */
     hold: (i: { matched: boolean; expected: number; prior: number; amount: number }): boolean => (i.matched || ((i.prior + i.amount) > i.expected)),
+  },
+} as const;
+
+/** Demo end-of-day sweep placement. Rules in the order the gate must evaluate them. */
+export const SWEEP_PLACEMENT = {
+  limits: {
+  },
+  order: ["unavailable", "excluded_bank", "over_bank_limit", "below_target"],
+  effect: {
+    unavailable: "refuse",
+    excluded_bank: "refuse",
+    over_bank_limit: "refuse",
+    below_target: "refuse",
+  },
+  records: {
+    unavailable: ["REC-2"],
+    excluded_bank: ["MKT-3"],
+    over_bank_limit: ["MKT-3"],
+    below_target: ["REC-2"],
+  },
+  when: {
+    /** Stop while the account cannot move money: not eligible -> refuse */
+    unavailable: (i: { eligible: boolean }): boolean => !(i.eligible),
+    /** Never place at a program bank the signer removed: excluded -> refuse */
+    excluded_bank: (i: { excluded: boolean }): boolean => i.excluded,
+    /** Never exceed the disclosed limit at one program bank: placed + amount > bank_limit -> refuse */
+    over_bank_limit: (i: { bank_limit: number; placed: number; amount: number }): boolean => ((i.placed + i.amount) > i.bank_limit),
+    /** Leave the signed target in the operating account: not debited and operating_after < target -> refuse */
+    below_target: (i: { debited: boolean; operating_after: number; target: number }): boolean => (!(i.debited) && (i.operating_after < i.target)),
   },
 } as const;
 

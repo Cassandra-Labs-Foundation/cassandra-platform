@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:0050ffc5688935481f33cbdae8d6bd7dfa3c5f6cb59f67f529083ed2adbfbc92",
+ "rule_set": "sha256:a0944022ff99759ea47bff967602197d81f7997f2ca2d229963c541bdef010f0",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
@@ -352,6 +352,104 @@
      "statement": "Every eligible screened exception waits with an alert.",
      "given": "eligible and screened and (matched or prior + amount > expected)",
      "then": "held and alerted",
+     "expect": "holds"
+    }
+   ]
+  },
+  "sweep_placement": {
+   "title": "Demo end-of-day sweep placement",
+   "handler": "sweep_placements.placementDecision",
+   "description": "Checked for each planned placement before the operating debit, and again before that placement posts. The bank supplies no destination or amount. Limits come from the signed disclosure version.",
+   "limits": {},
+   "inputs": {
+    "eligible": {
+     "type": "bool",
+     "meaning": "Approved open demo checking with a signed instruction and no freeze, lock, owner hold or safe mode"
+    },
+    "excluded": {
+     "type": "bool",
+     "meaning": "The signer removed this program bank"
+    },
+    "amount": {
+     "type": "int",
+     "assume": "amount > 0",
+     "meaning": "Planned placement in cents"
+    },
+    "placed": {
+     "type": "int",
+     "assume": "placed >= 0",
+     "meaning": "Already posted at this program bank for this account in cents"
+    },
+    "bank_limit": {
+     "type": "int",
+     "assume": "bank_limit >= 0",
+     "meaning": "Limit per client at this program bank in the signed disclosure in cents"
+    },
+    "debited": {
+     "type": "bool",
+     "meaning": "The run's operating debit is already confirmed on the ledger"
+    },
+    "operating_after": {
+     "type": "int",
+     "meaning": "Available operating balance less the whole run in cents"
+    },
+    "target": {
+     "type": "int",
+     "assume": "target >= 0",
+     "meaning": "Signed operating target in cents"
+    }
+   },
+   "rules": [
+    {
+     "id": "unavailable",
+     "name": "Stop while the account cannot move money",
+     "when": "not eligible",
+     "effect": "refuse",
+     "records": [
+      "REC-2"
+     ]
+    },
+    {
+     "id": "excluded_bank",
+     "name": "Never place at a program bank the signer removed",
+     "when": "excluded",
+     "effect": "refuse",
+     "records": [
+      "MKT-3"
+     ]
+    },
+    {
+     "id": "over_bank_limit",
+     "name": "Never exceed the disclosed limit at one program bank",
+     "when": "placed + amount > bank_limit",
+     "effect": "refuse",
+     "records": [
+      "MKT-3"
+     ]
+    },
+    {
+     "id": "below_target",
+     "name": "Leave the signed target in the operating account",
+     "when": "not debited and operating_after < target",
+     "effect": "refuse",
+     "records": [
+      "REC-2"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "placement_within_instruction",
+     "statement": "Every placement is eligible, not excluded and within the disclosed limit at that bank.",
+     "given": "accepted",
+     "then": "eligible and not excluded and placed + amount <= bank_limit",
+     "expect": "holds"
+    },
+    {
+     "id": "target_kept",
+     "statement": "No operating debit starts when it would leave less than the signed target.",
+     "given": "accepted and not debited",
+     "then": "operating_after >= target",
      "expect": "holds"
     }
    ]

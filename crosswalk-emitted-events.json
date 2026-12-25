@@ -3200,6 +3200,30 @@
       "code": "wire_transfer.limit_exception.decided",
       "source": "core/supabase/functions/api/wires.ts",
       "note": "PAY-3: the bank's decision on a held wire's limit exception"
+    },
+    {
+      "code": "sweep_enrollment.signed",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_exclusion.recorded",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.held",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.posted",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.refused",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.started",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
     }
   ],
   "templated": [

@@ -52,7 +52,7 @@ function invalid(requestId: string, field: string, message: string) {
 
 // The ledger balance can include funds reserved for outgoing payments.
 // Never substitute the account mirror or a receipt subtotal on a failed read.
-async function availableCents(balanceId: string | null): Promise<number | null> {
+export async function availableCents(balanceId: string | null): Promise<number | null> {
   if (!balanceId) return null;
   try {
     const ledger = await getBalance(blnkConfigFromEnv(), balanceId);
