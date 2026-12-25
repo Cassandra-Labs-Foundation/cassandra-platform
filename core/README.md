@@ -178,3 +178,15 @@ a [mandate](supabase/migrations/20261225220000_sweep_access.sql) and
 [reviews each MFA claim](supabase/functions/api/sweep_access.ts).
 No onboarding, payment or general account rights follow. See the
 [scenario log](verifier/scenarios/discussion-log.md) for live status.
+
+The demo [end-of-day sweep](supabase/functions/api/sweep_placements.ts) is
+built but not deployed or verified live. An administrator session signs
+one exact disclosure, a target and any excluded bank. Only the bank starts
+a run, and the core picks the amounts. Money leaves operating in one ledger
+debit to the account's own clearing balance, then moves to one ledger balance
+per example program bank. Submitting the same date again finishes an
+interrupted run. A freeze stops the next posting and leaves the rest in
+clearing. The [tables and functions](supabase/migrations/20261225230000_sweep_placements.sql)
+hold the plan and each confirmed posting. The program banks are invented.
+Returns, reconciliation and interest are not built.
+See the [walk](../walks/summit-placements/walk.md).

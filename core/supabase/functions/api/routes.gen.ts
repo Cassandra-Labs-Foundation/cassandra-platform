@@ -389,6 +389,7 @@ import {
   getSweepAccess,
   recordSweepMandate,
 } from "./sweep_access.ts";
+import { excludeSweepBank, getSweep, runSweep, signSweepEnrollment } from "./sweep_placements.ts";
 import {
   postAchControlResults,
   postAffiliate,
@@ -463,6 +464,14 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postAccountNumber(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/accounts\/([^\/]+)\/sweep\/?$/,
+    endpoint: "GET /accounts/{id}/sweep", tier: "read", paramNames: ["id"],
+    actors: ["partner", "cu_admin"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getSweep(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "GET", pattern: /^\/accounts\/([^\/]+)\/sweep-access\/?$/,
@@ -3165,6 +3174,30 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await claimSweepAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep\/enrollments\/?$/,
+    endpoint: "POST /sweep/enrollments", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await signSweepEnrollment(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep\/enrollments\/([^\/]+)\/exclusions\/?$/,
+    endpoint: "POST /sweep/enrollments/{id}/exclusions", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await excludeSweepBank(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep\/runs\/?$/,
+    endpoint: "POST /sweep/runs", tier: "write", paramNames: [],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await runSweep(req, createDb(), requestId, ctx),
   },
   {
     method: "GET", pattern: /^\/wire-transfers\/?$/,

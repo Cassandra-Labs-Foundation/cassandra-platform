@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 814,
+    "total": 818,
     "inputs": {
-      "core_api_resources": 84,
-      "endpoints": 416,
+      "core_api_resources": 92,
+      "endpoints": 420,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -89,6 +89,22 @@
         "method": "GET",
         "path": "/accounts/{id}/numbers",
         "operation": "get_account_numbers"
+      }
+    },
+    {
+      "target_id": "contract:GET:/accounts/{id}/sweep",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /accounts/{id}/sweep",
+      "payload": {
+        "method": "GET",
+        "path": "/accounts/{id}/sweep",
+        "operation": "get_sweep"
       }
     },
     {
@@ -6505,6 +6521,54 @@
         "method": "POST",
         "path": "/sweep-mandates/{id}/claims",
         "operation": "claim_sweep_access"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/enrollments",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/enrollments",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/enrollments",
+        "operation": "sign_sweep_enrollment"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/enrollments/{id}/exclusions",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/enrollments/{id}/exclusions",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/enrollments/{id}/exclusions",
+        "operation": "exclude_sweep_bank"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/runs",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/runs",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/runs",
+        "operation": "run_sweep"
       }
     },
     {

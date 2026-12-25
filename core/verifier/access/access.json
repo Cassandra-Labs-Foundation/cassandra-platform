@@ -108,6 +108,17 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /accounts/{id}/sweep",
+   "audience": "partner",
+   "actors": [
+    "partner",
+    "cu_admin"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "GET /accounts/{id}/sweep-access",
    "audience": "internal",
    "actors": [
@@ -3715,6 +3726,36 @@
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /sweep/enrollments",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /sweep/enrollments/{id}/exclusions",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /sweep/runs",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
   },
   {
    "endpoint": "GET /transfers",

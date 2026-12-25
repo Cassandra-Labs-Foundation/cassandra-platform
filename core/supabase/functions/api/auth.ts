@@ -248,7 +248,14 @@ export async function authenticate(
       scope?.endpoint === "GET /privacy/sharing-proposals/{id}" && scope.tier === "read" ||
       scope?.endpoint === "POST /privacy/sharing-proposals/{id}/revoke" && scope.tier === "write"
     );
-    if (!scope?.actors?.includes("partner") || !(self || application)) {
+    // The handler also requires the session's own account, and the
+    // administrator role to sign or exclude. No payment operation belongs here.
+    const placements = sweep && (
+      scope?.endpoint === "GET /accounts/{id}/sweep" && scope.tier === "read" ||
+      scope?.endpoint === "POST /sweep/enrollments" && scope.tier === "write" ||
+      scope?.endpoint === "POST /sweep/enrollments/{id}/exclusions" && scope.tier === "write"
+    );
+    if (!scope?.actors?.includes("partner") || !(self || application || placements)) {
       return { ok: false, response: forbidden(requestId, sweep ? "Sweep session only." : "Application session only.") };
     }
     const { partner_id, provenance, ...client } = session as ClientSession & {

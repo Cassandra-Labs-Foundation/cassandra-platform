@@ -6933,6 +6933,373 @@ paths:
                     type: string
                   status:
                     type: string
+  /accounts/{id}/sweep:
+    get:
+      operationId: get_sweep
+      x-operation-id: get_sweep
+      summary: Read one total with the operating balance, the sweep balance and every program bank amount
+      description: Demo only. The two approved signers through their own sweep session, for that session's account, or the
+        bank. Balances come from the ledger. The program banks are examples. No bank relationship, external settlement or
+        insurance coverage is claimed. During a run the money that has left operating but is not yet recorded at a bank is
+        in_transit_cents, so the total never drops.
+      x-handler: sweep_placements.getSweep
+      x-tier: read
+      x-audience: partner
+      x-actors:
+      - partner
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      x-ui-surface: true
+      responses:
+        '200':
+          description: The current disclosure, signed instruction and balances.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_id:
+                    type: string
+                  entity_id:
+                    type: string
+                  total_balance_cents:
+                    type: integer
+                  operating_balance_cents:
+                    type: integer
+                  sweep_balance_cents:
+                    type: integer
+                  in_transit_cents:
+                    type: integer
+                  run_id:
+                    type: string
+                    nullable: true
+                  run:
+                    type: object
+                    nullable: true
+                    properties:
+                      id:
+                        type: string
+                      as_of:
+                        type: string
+                        format: date
+                      status:
+                        type: string
+                      amount_cents:
+                        type: integer
+                      posted_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                  placements:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        program_bank:
+                          type: string
+                        name:
+                          type: string
+                        amount_cents:
+                          type: integer
+                  enrollment:
+                    type: object
+                    nullable: true
+                    properties:
+                      id:
+                        type: string
+                      target_balance_cents:
+                        type: integer
+                      disclosure_version:
+                        type: string
+                      signed_by:
+                        type: string
+                      signed_by_name:
+                        type: string
+                      signed_at:
+                        type: string
+                        format: date-time
+                      exclusions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            program_bank:
+                              type: string
+                            reason:
+                              type: string
+                            excluded_by:
+                              type: string
+                            excluded_at:
+                              type: string
+                              format: date-time
+                  disclosure:
+                    type: object
+                    properties:
+                      version:
+                        type: string
+                      text:
+                        type: string
+                      program_banks:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            program_bank:
+                              type: string
+                            name:
+                              type: string
+                            amount_limit_cents:
+                              type: integer
+  /sweep/enrollments:
+    post:
+      operationId: sign_sweep_enrollment
+      x-operation-id: sign_sweep_enrollment
+      summary: Sign the sweep instruction for one exact disclosure version
+      description: Only the approved administrator, through their own sweep session, for that session's demo account. The
+        signer comes from the session and cannot be supplied. One instruction per account. Repeating the same instruction
+        returns the original signature.
+      x-handler: sweep_placements.signSweepEnrollment
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                account_id:
+                  type: string
+                target_balance_cents:
+                  type: integer
+                  minimum: 0
+                disclosure_version:
+                  type: string
+                accept_disclosure:
+                  type: boolean
+              required:
+              - account_id
+              - target_balance_cents
+              - disclosure_version
+              - accept_disclosure
+      responses:
+        '200':
+          description: Success.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_id: {}
+                  disclosure_version: {}
+                  id: {}
+                  signed_at: {}
+                  signed_by: {}
+                  target_balance_cents: {}
+        '201':
+          description: The signed instruction.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  account_id:
+                    type: string
+                  target_balance_cents:
+                    type: integer
+                  disclosure_version:
+                    type: string
+                  signed_by:
+                    type: string
+                  signed_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: The disclosure version is not current, or a different instruction is already signed.
+      x-emits:
+      - sweep_enrollment.signed
+  /sweep/enrollments/{id}/exclusions:
+    post:
+      operationId: exclude_sweep_bank
+      x-operation-id: exclude_sweep_bank
+      summary: Exclude one program bank with the signer's own reason
+      description: Only the administrator who signed the instruction. Staff and the approver cannot add an exclusion. It applies
+        to every later run and never moves money already placed. Refused while a run is posting.
+      x-handler: sweep_placements.excludeSweepBank
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                program_bank:
+                  type: string
+                reason:
+                  type: string
+                  maxLength: 1024
+              required:
+              - program_bank
+              - reason
+      responses:
+        '200':
+          description: Success.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  excluded_at: {}
+                  excluded_by: {}
+                  program_bank: {}
+                  reason: {}
+        '201':
+          description: The recorded exclusion.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  program_bank:
+                    type: string
+                  reason:
+                    type: string
+                  excluded_by:
+                    type: string
+                  excluded_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: A run is posting, or the bank is already excluded with a different reason.
+      x-emits:
+      - sweep_exclusion.recorded
+  /sweep/runs:
+    post:
+      operationId: run_sweep
+      x-operation-id: run_sweep
+      summary: Post the end-of-day sweep for one signed account and date
+      description: Bank only. The core reads the available ledger balance and chooses the destinations from the signed program
+        list, limits and exclusions. The caller cannot supply them. One run per account and UTC date. A new run must be for
+        today. Repeating the date returns the posted run or finishes an interrupted one without posting anything twice. Every
+        posting rechecks holds and freezes, and a freeze stops the remaining placements until it is released. Demo ledger
+        entries only, with no external settlement.
+      x-handler: sweep_placements.runSweep
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                account_id:
+                  type: string
+                as_of:
+                  type: string
+                  format: date
+              required:
+              - account_id
+              - as_of
+      responses:
+        '200':
+          description: This date's run was already posted. Nothing was posted again.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  account_id:
+                    type: string
+                  as_of:
+                    type: string
+                    format: date
+                  status:
+                    type: string
+                  amount_cents:
+                    type: integer
+                  transaction_id:
+                    type: string
+                  posted_at:
+                    type: string
+                    format: date-time
+        '201':
+          description: The run is posted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  account_id:
+                    type: string
+                  as_of:
+                    type: string
+                    format: date
+                  status:
+                    type: string
+                  amount_cents:
+                    type: integer
+                  transaction_id:
+                    type: string
+                  posted_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: Not signed, nothing above the target, wrong date, a hold or freeze, or another request is posting this
+            run.
+        '503':
+          description: The ledger did not confirm. Submit the same account and date again after a minute. Confirmed postings
+            are kept.
+      x-emits:
+      - sweep_run.held
+      - sweep_run.posted
+      - sweep_run.refused
+      - sweep_run.started
   /accounts/{id}/sweep-access:
     get:
       operationId: get_sweep_access
@@ -7018,7 +7385,7 @@ paths:
         can manage their own session and use only their authorized application operations. A valid session gets 403 outside
         this allowlist, including unsupported cash reads. A revoked session gets 401. On a bank-approved demo business without
         a pending application role, an individually approved mandate can instead issue an active session with scope sweep
-        and account_id. This session may only read or revoke itself.
+        and account_id. This session may read or revoke itself and use its own account's demo sweep.
       x-handler: client_sessions.postClientSession
       x-audience: partner
       x-tier: write
@@ -18269,6 +18636,169 @@ components:
           type: string
           format: date-time
           nullable: true
+    SweepDisclosure:
+      type: object
+      description: One immutable version of the example sweep terms. Never edited after publication.
+      properties:
+        version:
+          type: string
+        text:
+          type: string
+        current:
+          type: boolean
+        published_at:
+          type: string
+          format: date-time
+    SweepDisclosureBank:
+      type: object
+      description: A program bank in one disclosure version. Examples only, with no actual bank relationship.
+      properties:
+        disclosure_version:
+          type: string
+        program_bank:
+          type: string
+        position:
+          type: integer
+        name:
+          type: string
+        amount_limit_cents:
+          type: integer
+    SweepEnrollment:
+      type: object
+      description: The administrator's signature on one exact disclosure version and operating target.
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        disclosure_version:
+          type: string
+        disclosure_sha256:
+          type: string
+        target_balance_cents:
+          type: integer
+        signed_by:
+          type: string
+        session_id:
+          type: string
+          x-internal: true
+        signed_at:
+          type: string
+          format: date-time
+    SweepExclusion:
+      type: object
+      description: A program bank the signer removed, with their reason.
+      properties:
+        enrollment_id:
+          type: string
+        disclosure_version:
+          type: string
+        program_bank:
+          type: string
+        reason:
+          type: string
+        excluded_by:
+          type: string
+        session_id:
+          type: string
+          x-internal: true
+        excluded_at:
+          type: string
+          format: date-time
+    SweepBalance:
+      type: object
+      description: Ledger balances that hold one account's swept money. The clearing balance nets to zero after each run.
+      properties:
+        account_id:
+          type: string
+        purpose:
+          type: string
+        blnk_balance_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    SweepRun:
+      type: object
+      description: One end-of-day run for an account and date. Posted only after every ledger entry is confirmed.
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        enrollment_id:
+          type: string
+        as_of:
+          type: string
+          format: date
+        amount_cents:
+          type: integer
+        available_cents:
+          type: integer
+        status:
+          type: string
+        started_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        lease:
+          type: string
+          x-internal: true
+        lease_until:
+          type: string
+          format: date-time
+          x-internal: true
+        transaction_id:
+          type: string
+          nullable: true
+        posted_by:
+          type: string
+          nullable: true
+        posted_at:
+          type: string
+          format: date-time
+          nullable: true
+        provenance:
+          type: string
+    SweepPlacement:
+      type: object
+      description: The amount a run allots to one program bank. Proof of posting is the ledger entry.
+      properties:
+        id:
+          type: string
+        run_id:
+          type: string
+        disclosure_version:
+          type: string
+        program_bank:
+          type: string
+        amount_cents:
+          type: integer
+    SweepLedgerEntry:
+      type: object
+      description: A confirmed ledger posting. The operating debit has no program bank. Each program bank credit names one.
+      properties:
+        id:
+          type: string
+        run_id:
+          type: string
+        account_id:
+          type: string
+        program_bank:
+          type: string
+          nullable: true
+        direction:
+          type: string
+        amount_cents:
+          type: integer
+        transaction_id:
+          type: string
+        posted_at:
+          type: string
+          format: date-time
+        provenance:
+          type: string
     ClientSession:
       type: object
       description: Internal storage for client sessions. Never expose token hashes or Supabase session IDs.
@@ -73429,6 +73959,24 @@ x-events:
   survival.computed:
     subject: survival
     type: recorded
+  sweep_enrollment.signed:
+    subject: sweep_enrollment
+    type: signed
+  sweep_exclusion.recorded:
+    subject: sweep_exclusion
+    type: recorded
+  sweep_run.held:
+    subject: sweep_run
+    type: held
+  sweep_run.posted:
+    subject: sweep_run
+    type: posted
+  sweep_run.refused:
+    subject: sweep_run
+    type: refused
+  sweep_run.started:
+    subject: sweep_run
+    type: started
   task.completed:
     subject: task
     type: completed
@@ -81793,6 +82341,77 @@ x-gates:
       statement: Every eligible screened exception waits with an alert.
       given: eligible and screened and (matched or prior + amount > expected)
       then: held and alerted
+      expect: holds
+  sweep_placement:
+    title: Demo end-of-day sweep placement
+    handler: sweep_placements.placementDecision
+    description: Checked for each planned placement before the operating debit, and again before that placement posts. The
+      bank supplies no destination or amount. Limits come from the signed disclosure version.
+    limits: {}
+    inputs:
+      eligible:
+        type: bool
+        meaning: Approved open demo checking with a signed instruction and no freeze, lock, owner hold or safe mode
+      excluded:
+        type: bool
+        meaning: The signer removed this program bank
+      amount:
+        type: int
+        assume: amount > 0
+        meaning: Planned placement in cents
+      placed:
+        type: int
+        assume: placed >= 0
+        meaning: Already posted at this program bank for this account in cents
+      bank_limit:
+        type: int
+        assume: bank_limit >= 0
+        meaning: Limit per client at this program bank in the signed disclosure in cents
+      debited:
+        type: bool
+        meaning: The run's operating debit is already confirmed on the ledger
+      operating_after:
+        type: int
+        meaning: Available operating balance less the whole run in cents
+      target:
+        type: int
+        assume: target >= 0
+        meaning: Signed operating target in cents
+    rules:
+    - id: unavailable
+      name: Stop while the account cannot move money
+      when: not eligible
+      effect: refuse
+      records:
+      - REC-2
+    - id: excluded_bank
+      name: Never place at a program bank the signer removed
+      when: excluded
+      effect: refuse
+      records:
+      - MKT-3
+    - id: over_bank_limit
+      name: Never exceed the disclosed limit at one program bank
+      when: placed + amount > bank_limit
+      effect: refuse
+      records:
+      - MKT-3
+    - id: below_target
+      name: Leave the signed target in the operating account
+      when: not debited and operating_after < target
+      effect: refuse
+      records:
+      - REC-2
+    properties:
+    - id: placement_within_instruction
+      statement: Every placement is eligible, not excluded and within the disclosed limit at that bank.
+      given: accepted
+      then: eligible and not excluded and placed + amount <= bank_limit
+      expect: holds
+    - id: target_kept
+      statement: No operating debit starts when it would leave less than the signed target.
+      given: accepted and not debited
+      then: operating_after >= target
       expect: holds
   wire_beneficiary:
     title: Business wire beneficiary screening and callback
