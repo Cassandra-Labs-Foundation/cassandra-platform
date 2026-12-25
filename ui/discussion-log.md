@@ -532,6 +532,17 @@ Records export (K7) stays hidden until G14.
 - A business with no resolution shows nothing. A failed read says so. Pending claims also appear under Needs attention.
 - Built, not yet verified live. Pending: `scripts/scenarios.sh --summit-access-staff` with SUMMIT_POST_PILOT_DEMO=1 on the demo.
 
+## 2026-12-25 UTC | End-of-day sweep screen
+
+- The [placement walk](../walks/summit-placements/walk.md) steps 3 and 4 have the bank run the sweep and staff reopen it to check all 24 amounts. The [Sweep panel](src/components/members/Sweep.jsx) shows the signed instruction, exclusions, latest run, each program bank and one total split into operating and sweep. Money in transit appears when it isn't zero.
+- The [run route](src/pages/api/staff/sweep-run.js) needs the new `sweep.run` permission, held only by the bank reviewer seat, and so does reading `/accounts/{id}/sweep` through [the proxy](src/pages/api/core/%5B...path%5D.js). It sends the account, date and a new key for each submission. The core posts a date once.
+- After every attempt the panel reads the record again and reports that. If the read fails, it hides the figures and offers only another read.
+- The sweep read has no funding receipt. The panel lists the latest credited wires from the existing incoming wire read, and does not say which one funded the sweep.
+- The access panel says Suspended when the account status is not open. After the core refuses a sweep because of a hold, it warns that access may be suspended too. Gap: `GET /accounts` returns only the status. A hold placed through `/resolution/freezes`, a lock or a restriction leaves that status open, so the page cannot see it on load. The core would have to return it.
+- `GET /accounts/{id}/sweep-access` returns no claim date, though the core stores one, so none is shown.
+- The authority item under Needs attention now points to signers on file when the record shows any.
+- Built, not yet verified live. Pending: the signed-in [staff check](../walks/summit-placements/staff.cjs) through check.ts with SUMMIT_STAFF=1 on the demo.
+
 ## 2026-12-25 | Identity evidence, release and savings review
 
 - The [opening queue](src/components/OpeningQueue.jsx) now opens the [identity evidence](src/components/IdentityEvidence.jsx) for an application: each required person, the check on file, why it cannot be relied on, and any release with the checks it named. The release form appears only when the core says this reviewer could release now.

@@ -303,6 +303,7 @@ const routes: Route[] = [
     pattern: /^\/payments\/wire\/prepare\/?$/,
     endpoint: "POST /payments/wire/prepare",
     tier: "write",
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     paramNames: [],
     handler: async (req, _params, requestId, ctx) => {
       const db = createDb();
@@ -315,6 +316,7 @@ const routes: Route[] = [
     pattern: /^\/payments\/wire\/([^/]+)\/confirm\/?$/,
     endpoint: "POST /payments/wire/{id}/confirm",
     tier: "write",
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     paramNames: ["id"],
     handler: async (req, params, requestId, ctx) => {
       const db = createDb();
@@ -327,6 +329,7 @@ const routes: Route[] = [
     pattern: /^\/payments\/wire\/([^/]+)\/cancel\/?$/,
     endpoint: "POST /payments/wire/{id}/cancel",
     tier: "write",
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     paramNames: ["id"],
     handler: async (req, params, requestId, ctx) => {
       const db = createDb();
@@ -423,6 +426,7 @@ const routes: Route[] = [
     paramNames: ["id"],
     endpoint: "POST /payments/wire/{id}/approve",
     tier: "write",
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     handler: async (req, params, requestId, ctx) =>
       await postPaymentApproval(req, "wire_transfer", params.id, createDb(), requestId, ctx),
   },

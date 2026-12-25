@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:db390affaea987fc4cbbc9d212f2e019bf81f373dee9cd372003649028498001",
+ "rule_set": "sha256:b6417f41a9aa3226b55f42be5a69ddc6fb242efde0706d19af5d46ae1d8c3873",
  "gates": {
   "money_movement": {
    "behaviours": 16,
@@ -1050,6 +1050,256 @@
       "amount": 100000000,
       "prior": 0,
       "expected": 100000000
+     },
+     "fires": [],
+     "refused": false,
+     "held": false,
+     "alerts": 0
+    }
+   ]
+  },
+  "sweep_placement": {
+   "behaviours": 5,
+   "properties": [
+    {
+     "id": "placement_within_instruction",
+     "statement": "Every placement is eligible, not excluded and within the disclosed limit at that bank.",
+     "verdict": "proven"
+    },
+    {
+     "id": "target_kept",
+     "statement": "No operating debit starts when it would leave less than the signed target.",
+     "verdict": "proven"
+    }
+   ],
+   "requirements": [],
+   "not_modelled": [
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Counterparties and payment parties are screened against sanctions lists before a payment executes, and a hold is placed on a potential match.",
+     "source": "All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements).",
+     "needs": "The gate only knows about a sanctions hold on the source account's owner and has no fact for a sanctions match on this movement's counterparty or beneficiary; the screening itself is done by another system."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Funds confirmed as blocked are moved to a segregated interest-bearing account, are never set off, and are escheated only under an OFAC license.",
+     "source": "If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license.",
+     "needs": "The gate has no fact for a confirmed block, a set-off, a segregated blocked-funds account, an escheat, or an OFAC license, and Sanctions Analysts move these funds."
+    },
+    {
+     "control": "bsa:BSA-06",
+     "statement": "Rules-based and model-based monitoring raises alerts on suspicious transactions.",
+     "source": "Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`).",
+     "needs": "The policy does not say which conditions raise an alert, and a separate monitoring system produces the alerts."
+    },
+    {
+     "control": "bsa:BSA-08",
+     "statement": "Cash transactions by one person in a business day that add up to more than $10,000 generate a CTR.",
+     "source": "When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`).",
+     "needs": "The gate has no fact for whether a movement is currency, and its rails (book, wire, ACH, card) do not carry cash; CTR filing is done by another system."
+    },
+    {
+     "control": "bsa:BSA-08",
+     "statement": "Several cash transactions under $10,000 by the same person on the same day are monitored for structuring.",
+     "source": "Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).",
+     "needs": "The gate has no fact for whether a movement is cash, no per-person aggregate across accounts, and no count of transactions."
+    },
+    {
+     "control": "bsa:BSA-09",
+     "statement": "A cash purchase of a monetary instrument is refused if the purchaser cannot be identified.",
+     "source": "If the purchaser cannot be identified, the transaction is refused.",
+     "needs": "The gate has no fact for whether a movement is a monetary-instrument purchase or whether the purchaser was identified, and a teller handles these purchases at the point of sale."
+    },
+    {
+     "control": "bsa:BSA-10",
+     "statement": "An outgoing wire of $3,000 or more is not released until all Travel Rule originator and beneficiary fields are populated and validated.",
+     "source": "The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated).",
+     "needs": "The gate has no fact for whether a movement is a wire, no fact for whether the Travel Rule fields are complete, and no limit for the $3,000 threshold."
+    },
+    {
+     "control": "bsa:BSA-10",
+     "statement": "A high-value or international wire needs a second approval before release.",
+     "source": "Wire release requires second approval for high-value or international wires per the Electronic Payment Systems Policy.",
+     "needs": "The gate has no fact for the wire rail, for an international destination, or for a recorded second approval, and the policy does not define high-value."
+    }
+   ],
+   "serves": {
+    "unavailable": [],
+    "excluded_bank": [],
+    "over_bank_limit": [],
+    "below_target": []
+   },
+   "cases": [
+    {
+     "inputs": {
+      "eligible": false,
+      "excluded": false,
+      "amount": 1,
+      "placed": 0,
+      "bank_limit": 0,
+      "debited": false,
+      "operating_after": 0,
+      "target": 0
+     },
+     "fires": [
+      "unavailable"
+     ],
+     "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": false,
+      "excluded": false,
+      "amount": 100000000,
+      "placed": 100000000,
+      "bank_limit": 100000000,
+      "debited": false,
+      "operating_after": 100000000,
+      "target": 100000000
+     },
+     "fires": [
+      "unavailable"
+     ],
+     "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": true,
+      "excluded": true,
+      "amount": 1,
+      "placed": 0,
+      "bank_limit": 0,
+      "debited": false,
+      "operating_after": 0,
+      "target": 0
+     },
+     "fires": [
+      "excluded_bank"
+     ],
+     "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": true,
+      "excluded": true,
+      "amount": 100000000,
+      "placed": 100000000,
+      "bank_limit": 100000000,
+      "debited": false,
+      "operating_after": 100000000,
+      "target": 100000000
+     },
+     "fires": [
+      "excluded_bank"
+     ],
+     "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": true,
+      "excluded": false,
+      "amount": 1,
+      "placed": 0,
+      "bank_limit": 0,
+      "debited": false,
+      "operating_after": 0,
+      "target": 0
+     },
+     "fires": [
+      "over_bank_limit"
+     ],
+     "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": true,
+      "excluded": false,
+      "amount": 100000000,
+      "placed": 100000000,
+      "bank_limit": 100000000,
+      "debited": false,
+      "operating_after": 100000000,
+      "target": 100000000
+     },
+     "fires": [
+      "over_bank_limit"
+     ],
+     "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": true,
+      "excluded": false,
+      "amount": 1,
+      "placed": 0,
+      "bank_limit": 1,
+      "debited": false,
+      "operating_after": 0,
+      "target": 1
+     },
+     "fires": [
+      "below_target"
+     ],
+     "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": true,
+      "excluded": false,
+      "amount": 100000000,
+      "placed": 0,
+      "bank_limit": 100000000,
+      "debited": false,
+      "operating_after": 99999999,
+      "target": 100000000
+     },
+     "fires": [
+      "below_target"
+     ],
+     "refused": true,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": true,
+      "excluded": false,
+      "amount": 1,
+      "placed": 0,
+      "bank_limit": 1,
+      "debited": false,
+      "operating_after": 0,
+      "target": 0
+     },
+     "fires": [],
+     "refused": false,
+     "held": false,
+     "alerts": 0
+    },
+    {
+     "inputs": {
+      "eligible": true,
+      "excluded": false,
+      "amount": 100000000,
+      "placed": 0,
+      "bank_limit": 100000000,
+      "debited": false,
+      "operating_after": 100000000,
+      "target": 100000000
      },
      "fires": [],
      "refused": false,

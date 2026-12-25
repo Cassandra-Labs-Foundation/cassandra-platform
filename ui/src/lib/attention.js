@@ -6,9 +6,9 @@
 //
 // Three sources, each said plainly when it is missing rather than guessed:
 //   - verification: the entity's verification history (GET /entities/{id}/verifications);
-//   - who can act: signers and authorized users have no record in the core yet
-//     (GET /entities/{id}/roles is only proposed in core/core-api.yaml), so for
-//     any business, trust or joint customer the authority data is unavailable;
+//   - who can act: the Business banking list does not read signers, so there the
+//     authority data is unavailable. The customer record passes the places where
+//     it shows signers, and the item then points to them;
 //   - insurance coverage: lib/coverage.js, which leaves a depositor
 //     "not determined" when a review or record it needs is not on file.
 
@@ -56,9 +56,10 @@ const COVERAGE_TEXT = {
  * `kyc` is the verification summary (undefined while it is being read);
  * `coverageStatus` is lib/coverage's worst status for the customer (null when
  * it holds no open accounts); `insuranceKind` is the charter's word for the
- * insurance ("deposit insurance" or "share insurance").
+ * insurance ("deposit insurance" or "share insurance"); `signerSources` names
+ * each place on the page that shows signers on file.
  */
-export function attentionFor({ entity, kyc, coverageStatus, insuranceKind = 'deposit insurance' }) {
+export function attentionFor({ entity, kyc, coverageStatus, insuranceKind = 'deposit insurance', signerSources = [] }) {
   const items = [];
   const noun = entity?.type === 'person' ? 'person' : (TYPE_LABEL[entity?.type] ?? 'record').toLowerCase();
 
@@ -87,7 +88,14 @@ export function attentionFor({ entity, kyc, coverageStatus, insuranceKind = 'dep
     });
   }
 
-  if (entity && entity.type !== 'person') {
+  if (entity && entity.type !== 'person' && signerSources.length) {
+    items.push({
+      id: 'authority',
+      short: 'Signing authority to check',
+      title: 'Check signing authority',
+      body: `Signers are on file in ${signerSources.join(' and ')}. Each record covers only what it says. This page cannot confirm any other authority to act for this ${noun}.`,
+    });
+  } else if (entity && entity.type !== 'person') {
     items.push({
       id: 'authority',
       short: 'Authority data unavailable',

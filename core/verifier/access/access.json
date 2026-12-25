@@ -149,6 +149,17 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /accounts/{id}/sweep",
+   "audience": "partner",
+   "actors": [
+    "partner",
+    "cu_admin"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "GET /accounts/{id}/sweep-access",
    "audience": "internal",
    "actors": [
@@ -346,6 +357,37 @@
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": "handler"
+  },
+  {
+   "endpoint": "GET /beneficiary-contacts",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /beneficiary-contacts",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /beneficiary-contacts/{id}/calls",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
   },
   {
    "endpoint": "POST /bsa/314a",
@@ -2657,7 +2699,11 @@
   {
    "endpoint": "POST /payments/wire/prepare",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2665,7 +2711,11 @@
   {
    "endpoint": "POST /payments/wire/{id}/approve",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2683,7 +2733,11 @@
   {
    "endpoint": "POST /payments/wire/{id}/cancel",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2691,7 +2745,11 @@
   {
    "endpoint": "POST /payments/wire/{id}/confirm",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -3758,6 +3816,36 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "POST /sweep/enrollments",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /sweep/enrollments/{id}/exclusions",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /sweep/runs",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "GET /transfers",
    "audience": "partner",
    "actors": null,
@@ -3792,7 +3880,11 @@
   {
    "endpoint": "GET /wire-transfers/{id}",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "read",
    "wiring": "generated",
    "partner_kept_out_by": null

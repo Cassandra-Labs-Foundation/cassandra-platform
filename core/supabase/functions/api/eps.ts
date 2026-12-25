@@ -31,7 +31,7 @@
 // so no policy value is needed and dual control is enforced outright.
 
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { callbackRequired } from "./wire_callback.ts";
+import { callbackRequired, decideClientWire, ownsWireAccount } from "./wire_callback.ts";
 import { type PartnerContext } from "./auth.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
 import {
@@ -224,12 +224,25 @@ export async function postPaymentApproval(
   let needsCallback = false;
   const ownedWire = resourceType === "wire_transfer" && (ctx.actorType === "partner" || scope === "core");
   if (ownedWire) {
-    const fields: string = scope === "core" ? "id, status, business_prior_cents" : "id, status";
+    const fields: string = scope === "core"
+      ? "id, status, originator, business_prior_cents, prepared_by_person, payee_check"
+      : "id, status";
     const wire = await db.schema(scope).from("wire_transfer")
       .select(fields).eq("id", resourceId).eq("partner_id", ctx.ownerPartnerId)
-      .maybeSingle<{ status: string; business_prior_cents?: number | null }>();
+      .maybeSingle<{
+        id: string; status: string; originator?: { account_id?: string } | null;
+        business_prior_cents?: number | null; prepared_by_person?: string | null; payee_check?: string | null;
+      }>();
     if (wire.error) return internalErrorResponse(requestId, wire.error);
     if (!wire.data) return notFoundResponse(requestId, "wire_transfer", resourceId);
+    // The wire itself says which rule applies. One a client prepared needs a
+    // client's decision, and no partner or staff token can stand in for it.
+    if (scope === "core" && ctx.client && !await ownsWireAccount(db, ctx, wire.data.originator?.account_id)) {
+      return notFoundResponse(requestId, "wire_transfer", resourceId);
+    }
+    if (scope === "core" && (ctx.client || wire.data.prepared_by_person)) {
+      return await decideClientWire(db, wire.data.id, outcome, rec.note, requestId, ctx);
+    }
     if (wire.data.status === "in_review") {
       return apiError(409, "review_required", requestId, { detail: "The bank must first decide the exception." });
     }

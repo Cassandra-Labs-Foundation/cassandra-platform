@@ -3,7 +3,7 @@
     "generator": "verifier/generator/enumerate.py",
     "total": 818,
     "inputs": {
-      "core_api_resources": 87,
+      "core_api_resources": 92,
       "endpoints": 420,
       "controls": 333,
       "properties": 41,
@@ -41,22 +41,6 @@
         "method": "GET",
         "path": "/account-openings/disclosures",
         "operation": "get_opening_disclosure"
-      }
-    },
-    {
-      "target_id": "contract:GET:/account-openings/{id}/identity-review",
-      "kind": "contract",
-      "pillars": [
-        "functional",
-        "security"
-      ],
-      "tier": "light_api",
-      "status": "ready",
-      "source": "core-api.yaml endpoints GET /account-openings/{id}/identity-review",
-      "payload": {
-        "method": "GET",
-        "path": "/account-openings/{id}/identity-review",
-        "operation": "get_identity_review"
       }
     },
     {
@@ -105,6 +89,22 @@
         "method": "GET",
         "path": "/accounts/{id}/numbers",
         "operation": "get_account_numbers"
+      }
+    },
+    {
+      "target_id": "contract:GET:/accounts/{id}/sweep",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /accounts/{id}/sweep",
+      "payload": {
+        "method": "GET",
+        "path": "/accounts/{id}/sweep",
+        "operation": "get_sweep"
       }
     },
     {
@@ -780,22 +780,6 @@
       }
     },
     {
-      "target_id": "contract:POST:/account-openings/{id}/identity-release",
-      "kind": "contract",
-      "pillars": [
-        "functional",
-        "security"
-      ],
-      "tier": "light_api",
-      "status": "ready",
-      "source": "core-api.yaml endpoints POST /account-openings/{id}/identity-release",
-      "payload": {
-        "method": "POST",
-        "path": "/account-openings/{id}/identity-release",
-        "operation": "release_identity_hold"
-      }
-    },
-    {
       "target_id": "contract:POST:/account-openings/{id}/recommend",
       "kind": "contract",
       "pillars": [
@@ -809,38 +793,6 @@
         "method": "POST",
         "path": "/account-openings/{id}/recommend",
         "operation": "recommend_account_opening"
-      }
-    },
-    {
-      "target_id": "contract:POST:/account-openings/{id}/savings-follow-up",
-      "kind": "contract",
-      "pillars": [
-        "functional",
-        "security"
-      ],
-      "tier": "light_api",
-      "status": "ready",
-      "source": "core-api.yaml endpoints POST /account-openings/{id}/savings-follow-up",
-      "payload": {
-        "method": "POST",
-        "path": "/account-openings/{id}/savings-follow-up",
-        "operation": "follow_up_savings_opening"
-      }
-    },
-    {
-      "target_id": "contract:POST:/account-openings/{id}/savings-recommendation",
-      "kind": "contract",
-      "pillars": [
-        "functional",
-        "security"
-      ],
-      "tier": "light_api",
-      "status": "ready",
-      "source": "core-api.yaml endpoints POST /account-openings/{id}/savings-recommendation",
-      "payload": {
-        "method": "POST",
-        "path": "/account-openings/{id}/savings-recommendation",
-        "operation": "recommend_savings_opening"
       }
     },
     {
@@ -6569,6 +6521,54 @@
         "method": "POST",
         "path": "/sweep-mandates/{id}/claims",
         "operation": "claim_sweep_access"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/enrollments",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/enrollments",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/enrollments",
+        "operation": "sign_sweep_enrollment"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/enrollments/{id}/exclusions",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/enrollments/{id}/exclusions",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/enrollments/{id}/exclusions",
+        "operation": "exclude_sweep_bank"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/runs",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/runs",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/runs",
+        "operation": "run_sweep"
       }
     },
     {

@@ -63,7 +63,11 @@ The 2026-12-25 authentication review covers [personal application sessions](../.
 They can read and revoke their own session. A pending administrator can also
 read and submit the [checking agreement](../../core/supabase/functions/api/agreements.ts)
 and propose, read or withdraw a [demo sharing instruction](../../core/supabase/functions/api/sharing.ts).
-These actions grant no account, cash view or payment rights. On an unsupported
+These actions grant no account, cash view or payment rights. When the bank opens
+the account, [the nominated roles become active](../../core/supabase/migrations/20261226020000_client_role_activation.sql).
+An active administrator can then prepare, release and cancel that business's wires
+and an active approver can [approve or decline them](../../core/supabase/migrations/20261226020100_client_wire_authority.sql).
+A viewer can do neither. On an unsupported
 path or method the dispatcher checks the personal credential first. A valid
 session receives 403 and a revoked session receives 401.
 [The reviewed source notes](discussion-log.md) distinguish their rejection
@@ -99,8 +103,10 @@ uses a business-wide daily total and the approved per-wire amount for
 profiled outbound wires. The [payment gate](../../core/supabase/functions/api/transfers.ts)
 uses the default account total for other movements. A wire limit exception
 restarts the gate. The [beneficiary check](../../core/supabase/functions/api/wire_callback.ts)
-still prevents release of profiled wires because the system lacks a verified
-callback source. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
+prevents release of a profiled or personally prepared wire to a new or changed
+payee until operations attach [a filed call](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql)
+to a contact verified before the wire. The record is the operator's attestation
+with its evidence, not proof of the call. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
 follow their own funding rules. Both directions use [SDN name matching](../../core/supabase/functions/api/sdn.ts)
 for these checks. Exact name and alias comparisons cannot establish sanctions clearance.
 
@@ -166,6 +172,7 @@ See the [provisional walk](../../walks/harbor-records/walk.md) and its limits.
 
 The [sweep access walk](../../walks/summit-placements/access-walk.md)
 covers the demo’s separate [existing signer sessions](../../core/supabase/migrations/20261225220000_sweep_access.sql).
-At b3b90b0 the [dispatcher](../../core/supabase/functions/api/auth.ts)
-permits these credentials only to read or end their own session.
+At 81d0892 the [dispatcher](../../core/supabase/functions/api/auth.ts)
+also lets these credentials read, sign and exclude a bank for the
+[demo sweep](../../core/supabase/functions/api/sweep_placements.ts) on their own account.
 The [source trace](discussion-log.md) covers the BSA boundary.

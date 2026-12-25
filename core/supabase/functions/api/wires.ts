@@ -28,7 +28,9 @@ import {
   type ValidationErrorItem,
   idempotencyInProgressResponse,
 } from "./lib.ts";
-import { callbackRequired, screenBusinessWire } from "./wire_callback.ts";
+import {
+  administratorRequired, callbackRequired, clientWireRecord, ownsWireAccount, personalPayments, personNames, screenBusinessWire,
+} from "./wire_callback.ts";
 import { DUAL_CONTROL_STATUSES, openApproval, wireDualControl } from "./eps.ts";
 import { provenanceFor } from "./bsa.ts";
 import { examWirePage } from "./exam_requests.ts";
@@ -81,6 +83,8 @@ export interface WireRow {
   return_reason?: string | null;
   limit_cents?: number | null;
   business_prior_cents?: number | null;
+  prepared_by_person?: string | null;
+  payee_check?: string | null;
   hold_reason?: string | null;
   blnk_transaction_id: string | null;
   blnk_reference: string | null;
@@ -177,10 +181,22 @@ export async function postWirePrepare(
   // Check before claiming a key or replaying a response. Staff can read
   // historical account references without authority to spend from them.
   const { data: account, error: acctErr } = await db.schema("core").from("account")
-    .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+    .select("id, entity_id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
     .eq("id", sourceId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (acctErr) return internalErrorResponse(requestId, acctErr);
-  if (!account) return notFoundResponse(requestId, "account", sourceId);
+  if (!account || ctx.client && account.entity_id !== ctx.client.entity_id) {
+    return notFoundResponse(requestId, "account", sourceId);
+  }
+  try {
+    const refused = await administratorRequired(db, requestId, ctx, sourceId, await personalPayments(db, account.entity_id));
+    if (refused) return refused;
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  // A person keeps one keyspace across sign-ins, so a retry after the short
+  // session ends cannot prepare the same wire twice.
+  const keyspace = ctx.client
+    ? `client:${ctx.client.entity_id}:${ctx.client.person_entity_id}` : ctx.idempotencyScope;
 
   const requestHash = await sha256Hex(
     JSON.stringify({
@@ -193,7 +209,7 @@ export async function postWirePrepare(
 
   const freshWireId = crypto.randomUUID();
   const claim = await claimIdempotency(
-    db, ctx.idempotencyScope,
+    db, keyspace,
     idempotencyKey,
     requestHash,
     freshWireId,
@@ -207,7 +223,7 @@ export async function postWirePrepare(
     // instruction from the same claim before replaying those errors.
     if (!id) {
       const original = await db.schema("core").from("idempotency_keys").select("blnk_reference")
-        .eq("partner_id", ctx.idempotencyScope).eq("idempotency_key", idempotencyKey)
+        .eq("partner_id", keyspace).eq("idempotency_key", idempotencyKey)
         .eq("endpoint", "POST /payments/wire/prepare").single();
       if (original.error) return internalErrorResponse(requestId, original.error);
       id = original.data.blnk_reference;
@@ -243,7 +259,7 @@ export async function postWirePrepare(
   // The insert reserves volume under the business lock and returns the
   // approved limit and prior volume. Never replace a live row on retry.
   const table = () => db.schema("core").from("wire_transfer");
-  const columns = "id, status, created_by, limit_cents, business_prior_cents, hold_reason, beneficiary_screening";
+  const columns = "id, status, created_by, prepared_by_person, limit_cents, business_prior_cents, hold_reason, beneficiary_screening";
   const { data: inserted, error: insErr } = await table().upsert({
     id: wireId,
     // The reservation trigger replaces the default account policy with
@@ -264,6 +280,7 @@ export async function postWirePrepare(
     dual_control_status: "required",
     created_by: ctx.tokenId,
   }, { onConflict: "id", ignoreDuplicates: true }).select(columns).maybeSingle();
+  if (insErr?.code === "P4003") return apiError(403, insErr.message, requestId);
   if (insErr) return internalErrorResponse(requestId, insErr);
   let snapshot = inserted;
   if (!snapshot) {
@@ -271,7 +288,9 @@ export async function postWirePrepare(
     if (saved.error) return internalErrorResponse(requestId, saved.error);
     if (!saved.data) return notFoundResponse(requestId, "wire_transfer", wireId);
     snapshot = saved.data;
-    if (snapshot.created_by !== ctx.tokenId || snapshot.status !== "pending_approval" || snapshot.hold_reason) {
+    const same = ctx.client
+      ? snapshot.prepared_by_person === ctx.client.person_entity_id : snapshot.created_by === ctx.tokenId;
+    if (!same || snapshot.status !== "pending_approval" || snapshot.hold_reason) {
       return apiError(409, "wire_already_prepared", requestId, {
         detail: "The original instruction is already recorded. Read the wire to see its current status.",
         resourceId: wireId,
@@ -284,7 +303,7 @@ export async function postWirePrepare(
     return internalErrorResponse(requestId, "Invalid business wire limit snapshot");
   }
 
-  if (business && snapshot.beneficiary_screening?.result !== "clear") {
+  if ((business || snapshot.prepared_by_person) && snapshot.beneficiary_screening?.result !== "clear") {
     const refused = await screenBusinessWire(db, wireId, beneficiary as Record<string, unknown>, requestId);
     if (refused) {
       if (refused.status !== 500) {
@@ -501,10 +520,24 @@ async function resolveInflight(
     // read undefined — an unconfirmable wire, approved or not. The fake
     // returns whole rows regardless of select list, so only live traffic
     // could catch this.
-    .select("id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, blnk_transaction_id, blnk_reference, created_at")
+    .select("id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, prepared_by_person, payee_check, blnk_transaction_id, blnk_reference, created_at")
     .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (selErr) return internalErrorResponse(requestId, selErr);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", wireId);
+  // Sending a wire a client prepared takes that business's administrator.
+  // The partner and staff can still cancel it, which only releases the hold.
+  if (ctx.client || action === "confirm" && wire.prepared_by_person) {
+    const accountId = String((wire.originator as { account_id?: string } | null)?.account_id ?? "");
+    try {
+      if (ctx.client && !await ownsWireAccount(db, ctx, accountId)) {
+        return notFoundResponse(requestId, "wire_transfer", wireId);
+      }
+    } catch (err) {
+      return internalErrorResponse(requestId, err);
+    }
+    const refused = await administratorRequired(db, requestId, ctx, accountId, true);
+    if (refused) return refused;
+  }
 
   // Only a submitted (held) wire can be resolved. Re-confirming a completed
   // wire is a no-op replay rather than an error, so retries stay safe.
@@ -633,11 +666,16 @@ async function resolveInflight(
           amount_cents: movedCents,
           held_cents: wire.amount,
           blnk_transaction_id: wire.blnk_transaction_id,
+          ...(ctx.client ? { released_by: ctx.tokenId, released_by_person: ctx.client.person_entity_id } : {}),
         },
       });
     } catch (artErr) {
       console.error(`wire movement artifacts failed for ${wireId}: ${artErr}`);
     }
+  } else if (ctx.client) {
+    await emitWireEvent(db, wire.id, "canceled", "wire_transfer.canceled", {
+      canceled_by: ctx.tokenId, canceled_by_person: ctx.client.person_entity_id, role: ctx.client.role,
+    }, ctx);
   }
 
   return jsonResponse(wireResponse(updated as WireRow), 200, requestId);
@@ -1013,7 +1051,7 @@ async function settledWire(
 const WIRE_READ_COLS =
   "id, amount, beneficiary, purpose, imad, status, dual_control_status, return_reason, " +
   "control_results, blnk_transaction_id, blnk_reference, originator, created_at, limit_cents, hold_reason, business_prior_cents, " +
-  "callback, beneficiary_screening, partner_id, partner!inner(instance_id)";
+  "prepared_by_person, payee_check, callback, beneficiary_screening, partner_id, partner!inner(instance_id)";
 
 // Only dedicated, unbound staff credentials have instance-wide history.
 // The shared demo credential also authenticates as operations.
@@ -1127,6 +1165,21 @@ function wireReadResponse(row: WireReadRow, ctx: PartnerContext, filed?: Readonl
       created_at: row.created_at,
     };
   }
+  if (ctx.client) {
+    // The client sees the limit and the bank's outcome, never who at the bank
+    // or TFE reviewed it or what they wrote.
+    const review = row.limit_exception;
+    return {
+      ...wireResponse(row),
+      dual_control_status: row.dual_control_status,
+      account_id: row.originator?.account_id ?? null,
+      per_wire_limit_cents: row.business_prior_cents == null ? null : row.limit_cents,
+      limit_exception: review
+        ? { limit_cents: review.limit_cents, hold_reason: review.hold_reason, outcome: review.outcome, decided_at: review.decided_at }
+        : null,
+      callback_required: callbackRequired(row),
+    };
+  }
   const staff = ctx.actorType === "cu_admin" || ctx.actorType === "pynthia_ops";
   const hideReview = ctx.tokenId === "tok_demo_bootstrap" &&
     (!filed || filed.has(row.id) || row.limit_exception?.document_id != null);
@@ -1228,7 +1281,7 @@ export async function getWireTransfer(
   // unlearnable — the same reason the cross-partner case below is 404.
   if (!isUuid(wireId)) return notFoundResponse(requestId, "wire_transfer", wireId);
 
-  let query = db.schema("core").from("wire_transfer").select(WIRE_READ_COLS)
+  let query = db.schema("core").from("wire_transfer").select(`${WIRE_READ_COLS}, created_by`)
     .eq("partner.instance_id", ctx.instanceId).eq("id", wireId);
   if (!canReadWireHistory(ctx)) query = query.eq("partner_id", ctx.ownerPartnerId);
   const { data, error } = await query.maybeSingle();
@@ -1236,13 +1289,52 @@ export async function getWireTransfer(
   if (!data) return notFoundResponse(requestId, "wire_transfer", wireId);
   let row;
   let filed;
+  let record: Awaited<ReturnType<typeof clientWireRecord>> | null = null;
+  let names = new Map<string, string>();
   try {
+    if (ctx.client && !await ownsWireAccount(db, ctx, (data as unknown as WireReadRow).originator?.account_id)) {
+      return notFoundResponse(requestId, "wire_transfer", wireId);
+    }
     [row] = await attachWireEvidence(db, [data as unknown as WireReadRow], ctx);
     filed = await filedInvoices(db, [row], ctx);
+    if (canReadWireHistory(ctx) && row.partner_id === ctx.ownerPartnerId) {
+      record = await clientWireRecord(db, row.id);
+      const a = record.approval;
+      names = await personNames(db, [row.prepared_by_person, a?.approved_by_person, a?.rejected_by_person]);
+    }
   } catch (err) {
     return internalErrorResponse(requestId, err);
   }
-  return jsonResponse(wireReadResponse(row, ctx, filed), 200, requestId, { "Cache-Control": "private, no-store" });
+  const a = record?.approval;
+  const c = record?.call;
+  const contact = c?.contact as Record<string, unknown> | undefined;
+  const decider = a?.approved_by_person ?? a?.rejected_by_person;
+  return jsonResponse({
+    ...wireReadResponse(row, ctx, filed),
+    client_approval: record && row.prepared_by_person
+      ? {
+        prepared_by: names.get(row.prepared_by_person) ?? row.prepared_by_person,
+        prepared_role: "administrator",
+        prepared_session: (data as unknown as { created_by: string }).created_by,
+        prepared_at: row.created_at,
+        outcome: a?.approved_at ? "approved" : a?.rejected_at ? "declined" : null,
+        decided_by: decider ? names.get(decider) ?? decider : null,
+        decided_role: a?.decided_by_role ?? null,
+        decided_session: a?.approved_by ?? a?.rejected_by ?? null,
+        decided_at: a?.approved_at ?? a?.rejected_at ?? null,
+        note: a?.decision_note ?? null,
+      }
+      : undefined,
+    payee_callback: c
+      ? {
+        contact_name: contact?.name, contact_phone: contact?.phone, contact_verified_at: c.contact_verified_at,
+        contact_verified_by: contact?.verified_by, verification_method: contact?.verification_method,
+        reference: c.reference, outcome: c.outcome, performed_by: c.performed_by, performed_at: c.performed_at,
+        recorded_by: c.recorded_by, recorded_at: c.recorded_at, linked_by: c.linked_by, linked_at: c.linked_at,
+        evidence_text: c.evidence_text, evidence_sha256: c.evidence_sha256,
+      }
+      : undefined,
+  }, 200, requestId, { "Cache-Control": "private, no-store" });
 }
 
 // ------------------------------------------------------------- limit exceptions

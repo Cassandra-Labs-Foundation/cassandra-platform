@@ -1204,7 +1204,9 @@ export async function postPrivacyConnection(
     return apiError(404, "subject_not_found", requestId);
   }
   const nominations = await db.schema(scope).from("entity_role").select("id")
-    .eq("entity_id", body.entity_id).eq("status", "pending").limit(1);
+    // Activation gives the client authority over wires, not the partner
+    // authority to connect others. Refuse for these businesses either way.
+    .eq("entity_id", body.entity_id).not("auth_user_id", "is", null).limit(1);
   if (nominations.error) return internalErrorResponse(requestId, nominations.error);
   if (nominations.data?.length) return apiError(403, "unsupported_connection", requestId);
   partnerId = (ent as Any)?.partner_id ?? ctx.partnerId ?? null;

@@ -10,11 +10,11 @@ import {
 
 const privateHeaders = { "Cache-Control": "no-store" };
 const actor = (ctx: PartnerContext) => ({ p_actor: ctx.tokenId, p_instance: ctx.instanceId });
-const unavailable = (rid: string) => apiError(404, "sweep_access_unavailable", rid);
+export const unavailable = (rid: string) => apiError(404, "sweep_access_unavailable", rid);
 const invalid = (rid: string, field: string) =>
   validationError(rid, [{ type: "invalid_value", field, message: "Invalid sweep access request." }]);
 
-function exact(value: unknown, fields: string[]): value is Record<string, unknown> {
+export function exact(value: unknown, fields: string[]): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value) &&
     Object.keys(value).length === fields.length && fields.every((k) => Object.hasOwn(value, k));
 }
@@ -25,7 +25,7 @@ function signer(value: unknown): value is { person_entity_id: string; auth_user_
     isUuid(value.auth_user_id) && (value.role === "administrator" || value.role === "approver");
 }
 
-function safeText(value: unknown, limit: number): value is string {
+export function safeText(value: unknown, limit: number): value is string {
   return isNonEmptyString(value) && value.length <= limit && !!value.trim() &&
     !value.includes("\0") && !/bearer\s+|cass_(?:cs|pt|test)_|access_token|auth_user_id|password/i.test(value);
 }

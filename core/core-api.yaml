@@ -7341,6 +7341,373 @@ paths:
                     type: string
                   status:
                     type: string
+  /accounts/{id}/sweep:
+    get:
+      operationId: get_sweep
+      x-operation-id: get_sweep
+      summary: Read one total with the operating balance, the sweep balance and every program bank amount
+      description: Demo only. The two approved signers through their own sweep session, for that session's account, or the
+        bank. Balances come from the ledger. The program banks are examples. No bank relationship, external settlement or
+        insurance coverage is claimed. During a run the money that has left operating but is not yet recorded at a bank is
+        in_transit_cents, so the total never drops.
+      x-handler: sweep_placements.getSweep
+      x-tier: read
+      x-audience: partner
+      x-actors:
+      - partner
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      x-ui-surface: true
+      responses:
+        '200':
+          description: The current disclosure, signed instruction and balances.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_id:
+                    type: string
+                  entity_id:
+                    type: string
+                  total_balance_cents:
+                    type: integer
+                  operating_balance_cents:
+                    type: integer
+                  sweep_balance_cents:
+                    type: integer
+                  in_transit_cents:
+                    type: integer
+                  run_id:
+                    type: string
+                    nullable: true
+                  run:
+                    type: object
+                    nullable: true
+                    properties:
+                      id:
+                        type: string
+                      as_of:
+                        type: string
+                        format: date
+                      status:
+                        type: string
+                      amount_cents:
+                        type: integer
+                      posted_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                  placements:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        program_bank:
+                          type: string
+                        name:
+                          type: string
+                        amount_cents:
+                          type: integer
+                  enrollment:
+                    type: object
+                    nullable: true
+                    properties:
+                      id:
+                        type: string
+                      target_balance_cents:
+                        type: integer
+                      disclosure_version:
+                        type: string
+                      signed_by:
+                        type: string
+                      signed_by_name:
+                        type: string
+                      signed_at:
+                        type: string
+                        format: date-time
+                      exclusions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            program_bank:
+                              type: string
+                            reason:
+                              type: string
+                            excluded_by:
+                              type: string
+                            excluded_at:
+                              type: string
+                              format: date-time
+                  disclosure:
+                    type: object
+                    properties:
+                      version:
+                        type: string
+                      text:
+                        type: string
+                      program_banks:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            program_bank:
+                              type: string
+                            name:
+                              type: string
+                            amount_limit_cents:
+                              type: integer
+  /sweep/enrollments:
+    post:
+      operationId: sign_sweep_enrollment
+      x-operation-id: sign_sweep_enrollment
+      summary: Sign the sweep instruction for one exact disclosure version
+      description: Only the approved administrator, through their own sweep session, for that session's demo account. The
+        signer comes from the session and cannot be supplied. One instruction per account. Repeating the same instruction
+        returns the original signature.
+      x-handler: sweep_placements.signSweepEnrollment
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                account_id:
+                  type: string
+                target_balance_cents:
+                  type: integer
+                  minimum: 0
+                disclosure_version:
+                  type: string
+                accept_disclosure:
+                  type: boolean
+              required:
+              - account_id
+              - target_balance_cents
+              - disclosure_version
+              - accept_disclosure
+      responses:
+        '200':
+          description: Success.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_id: {}
+                  disclosure_version: {}
+                  id: {}
+                  signed_at: {}
+                  signed_by: {}
+                  target_balance_cents: {}
+        '201':
+          description: The signed instruction.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  account_id:
+                    type: string
+                  target_balance_cents:
+                    type: integer
+                  disclosure_version:
+                    type: string
+                  signed_by:
+                    type: string
+                  signed_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: The disclosure version is not current, or a different instruction is already signed.
+      x-emits:
+      - sweep_enrollment.signed
+  /sweep/enrollments/{id}/exclusions:
+    post:
+      operationId: exclude_sweep_bank
+      x-operation-id: exclude_sweep_bank
+      summary: Exclude one program bank with the signer's own reason
+      description: Only the administrator who signed the instruction. Staff and the approver cannot add an exclusion. It applies
+        to every later run and never moves money already placed. Refused while a run is posting.
+      x-handler: sweep_placements.excludeSweepBank
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                program_bank:
+                  type: string
+                reason:
+                  type: string
+                  maxLength: 1024
+              required:
+              - program_bank
+              - reason
+      responses:
+        '200':
+          description: Success.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  excluded_at: {}
+                  excluded_by: {}
+                  program_bank: {}
+                  reason: {}
+        '201':
+          description: The recorded exclusion.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  program_bank:
+                    type: string
+                  reason:
+                    type: string
+                  excluded_by:
+                    type: string
+                  excluded_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: A run is posting, or the bank is already excluded with a different reason.
+      x-emits:
+      - sweep_exclusion.recorded
+  /sweep/runs:
+    post:
+      operationId: run_sweep
+      x-operation-id: run_sweep
+      summary: Post the end-of-day sweep for one signed account and date
+      description: Bank only. The core reads the available ledger balance and chooses the destinations from the signed program
+        list, limits and exclusions. The caller cannot supply them. One run per account and UTC date. A new run must be for
+        today. Repeating the date returns the posted run or finishes an interrupted one without posting anything twice. Every
+        posting rechecks holds and freezes, and a freeze stops the remaining placements until it is released. Demo ledger
+        entries only, with no external settlement.
+      x-handler: sweep_placements.runSweep
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Accounts
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                account_id:
+                  type: string
+                as_of:
+                  type: string
+                  format: date
+              required:
+              - account_id
+              - as_of
+      responses:
+        '200':
+          description: This date's run was already posted. Nothing was posted again.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  account_id:
+                    type: string
+                  as_of:
+                    type: string
+                    format: date
+                  status:
+                    type: string
+                  amount_cents:
+                    type: integer
+                  transaction_id:
+                    type: string
+                  posted_at:
+                    type: string
+                    format: date-time
+        '201':
+          description: The run is posted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  account_id:
+                    type: string
+                  as_of:
+                    type: string
+                    format: date
+                  status:
+                    type: string
+                  amount_cents:
+                    type: integer
+                  transaction_id:
+                    type: string
+                  posted_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: Not signed, nothing above the target, wrong date, a hold or freeze, or another request is posting this
+            run.
+        '503':
+          description: The ledger did not confirm. Submit the same account and date again after a minute. Confirmed postings
+            are kept.
+      x-emits:
+      - sweep_run.held
+      - sweep_run.posted
+      - sweep_run.refused
+      - sweep_run.started
   /accounts/{id}/sweep-access:
     get:
       operationId: get_sweep_access
@@ -7423,10 +7790,13 @@ paths:
       summary: Exchange a partner credential and a current MFA sign-in for a personal application or limited sweep session
       description: Only the authenticated user's own assignment on this business is eligible. Return a personal token once,
         valid for at most 15 minutes and no longer than the MFA bearer. A new exchange requires a fresh sign-in. Pending sessions
-        can manage their own session and use only their authorized application operations. A valid session gets 403 outside
-        this allowlist, including unsupported cash reads. A revoked session gets 401. On a bank-approved demo business without
-        a pending application role, an individually approved mandate can instead issue an active session with scope sweep
-        and account_id. This session may only read or revoke itself.
+        can manage their own session and use only their authorized application operations. The bank's opening of the account
+        activates the same assignment, and the session then reads as active. An active administrator can prepare, release
+        and cancel wires on its own business's account, an active approver can approve or decline them, and both can read
+        them. A viewer can do none of these. A valid session gets 403 outside this allowlist, including unsupported cash reads.
+        A revoked session gets 401. On a bank-approved demo business without a personal role, an individually approved mandate
+        can instead issue an active session with scope sweep and account_id. This session may read or revoke itself and use
+        its own account's demo sweep.
       x-handler: client_sessions.postClientSession
       x-audience: partner
       x-tier: write
@@ -12801,9 +13171,11 @@ paths:
                 properties:
                   approved_at: {}
                   approver: {}
+                  approver_person: {}
                   decided_at: {}
                   id: {}
                   originator: {}
+                  originator_person: {}
                   outcome: {}
                   rejected_at: {}
                   resource_id: {}
@@ -13105,9 +13477,11 @@ paths:
         combined UTC daily volume, including outstanding reservations. Per-wire excess takes precedence. Without an approved
         limit the default daily account limit applies. A hold reserves no funds. Only a separate bank decision after an analyst
         recommendation can waive the limit for that instruction. All other checks still apply. The approved business profile
-        also requires a fresh Treasury SDN name and alias check per instruction, and independent beneficiary confirmation
-        before approval and release. No verified contact source is available yet. Every such wire remains subject to callback
-        even after a limit exception.
+        also requires a fresh Treasury SDN name and alias check per instruction, and a completed callback before approval
+        and release to a new or changed payee, even after a limit exception. Once the bank has activated an administrator
+        or approver on the business, only an active administrator's personal session can prepare, on that business's account.
+        A partner or staff token is refused with personal_session_required. The wire records the person, role, session and
+        time. A business with neither role keeps the partner flow.
       requestBody:
         x-generated-from: handler
         content:
@@ -13167,6 +13541,10 @@ paths:
       tags:
       - Payments
       x-handler: wires.postWirePrepare
+      x-actors:
+      - partner
+      - cu_admin
+      - pynthia_ops
       x-audience: partner
       x-tier: write
       x-route: hand
@@ -13181,8 +13559,10 @@ paths:
   /payments/wire/{id}/approve:
     post:
       description: Approval, rejection and replay require the authenticated owner's wire, including for staff. An over-limit
-        wire needs the bank decision first. A bank-profiled business also needs independent beneficiary confirmation before
-        approval.
+        wire needs the bank decision first. A new or changed payee on a bank-profiled or personally prepared wire also needs
+        a completed callback. A wire prepared by a client administrator can be decided only by an active approver's personal
+        session at the same business, never by its preparer, a viewer, or a partner or staff token (personal_approval_required).
+        The decision records the person, role, session and time, is final, and replays for the same person.
       summary: The second pair of eyes. Refused if the approver is the originator — checked
       operationId: post_payment_approval
       requestBody:
@@ -13205,9 +13585,11 @@ paths:
                 properties:
                   approved_at: {}
                   approver: {}
+                  approver_person: {}
                   decided_at: {}
                   id: {}
                   originator: {}
+                  originator_person: {}
                   outcome: {}
                   rejected_at: {}
                   resource_id: {}
@@ -13217,16 +13599,209 @@ paths:
       x-route: hand
       x-audience: partner
       x-handler: eps.postPaymentApproval
+      x-actors:
+      - partner
+      - cu_admin
+      - pynthia_ops
       x-tier: write
       x-emits:
       - eps.dual_control.decided
       - eps.wire.second_approval
+  /beneficiary-contacts:
+    get:
+      operationId: list_beneficiary_contact
+      x-operation-id: list_beneficiary_contact
+      summary: Find payee contacts that operations verified
+      description: Contacts for the authenticated owner, newest first. A changed number is a new contact with its own verification
+        time. Dedicated operations and bank credentials only.
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      - name: name
+        in: query
+        required: false
+        description: Exact payee name, ignoring case.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A page of verified contacts.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  pagination:
+                    type: object
+                    properties:
+                      has_more: {}
+                      limit: {}
+                      next_after: {}
+      x-handler: wire_callback.getBeneficiaryContacts
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-tier: read
+      tags:
+      - Payments
+    post:
+      operationId: post_beneficiary_contact
+      summary: File a payee contact that operations verified independently
+      description: verified_at is the server's time of filing, so a contact filed after a wire was prepared can never support
+        that wire. Contacts are never edited.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 256
+                phone:
+                  type: string
+                  description: E.164, for example +14155550100.
+                verification_method:
+                  type: string
+                  maxLength: 1000
+                  description: How operations established this contact independently of any payment request.
+              required:
+              - name
+              - phone
+              - verification_method
+      responses:
+        '201':
+          description: The verified contact.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {}
+                  name: {}
+                  phone: {}
+                  verification_method: {}
+                  verified_at: {}
+                  verified_by: {}
+        4XX:
+          description: Invalid contact, unauthorized or key conflict.
+      x-handler: wire_callback.postBeneficiaryContact
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      x-tier: write
+      tags:
+      - Payments
+      x-emits:
+      - beneficiary.contact.verified
+  /beneficiary-contacts/{id}/calls:
+    post:
+      operationId: post_beneficiary_call
+      summary: File a call that was placed to a verified contact, with its evidence
+      description: An operator's attestation. The core retains the evidence text and its hash. It cannot itself establish
+        that a call took place, and never creates this record. The call must follow the contact's verification.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reference:
+                  type: string
+                  maxLength: 200
+                routing_number:
+                  type: string
+                account_number:
+                  type: string
+                outcome:
+                  type: string
+                  enum:
+                  - confirmed
+                  - not_confirmed
+                  - no_answer
+                performed_by:
+                  type: string
+                  maxLength: 200
+                  description: The person who placed the call.
+                performed_at:
+                  type: string
+                  format: date-time
+                evidence_text:
+                  type: string
+                  maxLength: 20000
+                  description: The retained record of the call, such as its notes or call log entry.
+              required:
+              - reference
+              - routing_number
+              - account_number
+              - outcome
+              - performed_by
+              - performed_at
+              - evidence_text
+      responses:
+        '201':
+          description: The filed call.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contact_id: {}
+                  contact_verified_at: {}
+                  evidence_sha256: {}
+                  id: {}
+                  outcome: {}
+                  performed_at: {}
+                  performed_by: {}
+                  recorded_at: {}
+                  recorded_by: {}
+                  reference: {}
+        4XX:
+          description: Invalid or reused evidence, unauthorized, missing contact or key conflict.
+      x-handler: wire_callback.postBeneficiaryCall
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      x-tier: write
+      tags:
+      - Payments
+      x-emits:
+      - beneficiary.callback.filed
   /payments/wire/{id}/callback:
     post:
       operationId: post_wire_callback
-      summary: Record that no verified beneficiary contact was available
-      description: TFE operations may file or replay only outcome not_attempted on the authenticated owner's screened, submitted
-        business wire. A receipt never attests to a call or permits approval. Retry with the same credential, key and wire.
+      summary: Attach a filed beneficiary callback, or record that no verified contact was available
+      description: TFE operations supply exactly one of reference or outcome. A reference names a call already filed with
+        its evidence, and attaches it to this submitted wire. The contact must have been verified before the wire was prepared
+        and still be current, and the payee name, routing number and account number must match exactly. One call supports
+        one wire. Outcome not_attempted records only that no verified contact was available. It never attests to a call or
+        permits approval.
       parameters:
       - name: id
         in: path
@@ -13249,11 +13824,14 @@ paths:
                   type: string
                   enum:
                   - not_attempted
-              required:
-              - outcome
+                reference:
+                  type: string
+                  maxLength: 200
+              minProperties: 1
+              maxProperties: 1
       responses:
         '201':
-          description: The original missing contact receipt.
+          description: The attached call, or the original missing contact receipt.
           content:
             application/json:
               schema:
@@ -13265,8 +13843,9 @@ paths:
                   reason: {}
                   recorded_at: {}
                   recorded_by: {}
+                  reference: {}
         4XX:
-          description: Unsupported evidence, unauthorized, missing wire, key conflict or inactive instruction.
+          description: Unsupported or mismatched evidence, unauthorized, missing wire, key conflict or inactive instruction.
       x-audience: internal
       x-actors:
       - pynthia_ops
@@ -13278,6 +13857,7 @@ paths:
     post:
       summary: void the hold and release the funds
       description: Only the authenticated owner can cancel or replay cancellation, including when staff act for the owner.
+        An active administrator's personal session can also cancel a wire on its own business's account.
       operationId: post_wire_cancel
       requestBody:
         x-generated-from: handler
@@ -13311,14 +13891,20 @@ paths:
       x-route: hand
       x-audience: partner
       x-handler: wires.postWireCancel
+      x-actors:
+      - partner
+      - cu_admin
+      - pynthia_ops
       x-tier: write
       x-emits:
+      - wire_transfer.canceled
       - wire_transfer.completed
   /payments/wire/{id}/confirm:
     post:
       summary: Commit the inflight hold
       description: Confirmation and replay require the authenticated owner's wire, including for staff. Requires separate
-        approval and, on bank-profiled businesses, independent beneficiary confirmation. Completion evidence uses the canonical
+        approval and, for a new or changed payee on a protected wire, a completed callback. A personally prepared wire is
+        released only by an active administrator's personal session at that business. Completion evidence uses the canonical
         wire UUID regardless of the path spelling.
       operationId: post_wire_confirm
       requestBody:
@@ -13353,8 +13939,13 @@ paths:
       x-route: hand
       x-audience: partner
       x-handler: wires.postWireConfirm
+      x-actors:
+      - partner
+      - cu_admin
+      - pynthia_ops
       x-tier: write
       x-emits:
+      - wire_transfer.canceled
       - wire_transfer.completed
   /payments/wire/{id}/limit-exception:
     post:
@@ -17732,13 +18323,13 @@ paths:
         are returned. This read grants no access to another partner's invoice, review, screening or return actions. For the
         owner's wires, per_wire_limit_cents comes from the preparing business's approved snapshot, null under the default
         account policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required
-        remains true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing
-        contact receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared
-        demo credential receives a null limit_exception for every wire with a filed invoice, whether or not the analyst cited
-        it. With request_ref, only the bank BSA officer and TFE compliance investigator can read a pending exam request. The
-        account must belong to the requested business on this instance. Only orders created within the filing window are included,
-        with id, account_id, amount_cents, current status and created_at. These pages use ascending wire IDs. Status and dual
-        control filters are unavailable for this review.
+        is true while a new or changed payee still needs a completed callback. The bank and operations may also retrieve the
+        screening and any missing contact receipt. The optional limit_exception.document_id identifies the invoice cited by
+        the analyst. The shared demo credential receives a null limit_exception for every wire with a filed invoice, whether
+        or not the analyst cited it. With request_ref, only the bank BSA officer and TFE compliance investigator can read
+        a pending exam request. The account must belong to the requested business on this instance. Only orders created within
+        the filing window are included, with id, account_id, amount_cents, current status and created_at. These pages use
+        ascending wire IDs. Status and dual control filters are unavailable for this review.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -17837,10 +18428,13 @@ paths:
         are returned. This read grants no access to another partner's invoice, review, screening or return actions. For the
         owner's wires, per_wire_limit_cents comes from the preparing business's approved snapshot, null under the default
         account policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required
-        remains true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing
-        contact receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared
-        demo credential receives a null limit_exception for every wire with a filed invoice, whether or not the analyst cited
-        it.
+        is true while a new or changed payee still needs a completed callback. The bank and operations may also retrieve the
+        screening and any missing contact receipt. The optional limit_exception.document_id identifies the invoice cited by
+        the analyst. The shared demo credential receives a null limit_exception for every wire with a filed invoice, whether
+        or not the analyst cited it. A client's active administrator or approver session can read only its own business's
+        wires, without staff records. For the owner's wires, dedicated staff credentials also receive client_approval (who
+        prepared and who decided, with role, session and time) and payee_callback (the completed call, its contact and when
+        that contact was verified).
       responses:
         '200':
           description: The requested WireTransfer.
@@ -17860,12 +18454,14 @@ paths:
                   blnk_transaction_id: {}
                   callback: {}
                   callback_required: {}
+                  client_approval: {}
                   control_results: {}
                   created_at: {}
                   dual_control_status: {}
                   id: {}
                   imad: {}
                   limit_exception: {}
+                  payee_callback: {}
                   per_wire_limit_cents: {}
                   purpose: {}
                   return_reason: {}
@@ -17885,6 +18481,10 @@ paths:
       tags:
       - Wire Transfers
       x-handler: wires.getWireTransfer
+      x-actors:
+      - partner
+      - cu_admin
+      - pynthia_ops
       x-audience: partner
       x-tier: read
       x-ui-surface: true
@@ -18753,6 +19353,169 @@ components:
           type: string
           format: date-time
           nullable: true
+    SweepDisclosure:
+      type: object
+      description: One immutable version of the example sweep terms. Never edited after publication.
+      properties:
+        version:
+          type: string
+        text:
+          type: string
+        current:
+          type: boolean
+        published_at:
+          type: string
+          format: date-time
+    SweepDisclosureBank:
+      type: object
+      description: A program bank in one disclosure version. Examples only, with no actual bank relationship.
+      properties:
+        disclosure_version:
+          type: string
+        program_bank:
+          type: string
+        position:
+          type: integer
+        name:
+          type: string
+        amount_limit_cents:
+          type: integer
+    SweepEnrollment:
+      type: object
+      description: The administrator's signature on one exact disclosure version and operating target.
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        disclosure_version:
+          type: string
+        disclosure_sha256:
+          type: string
+        target_balance_cents:
+          type: integer
+        signed_by:
+          type: string
+        session_id:
+          type: string
+          x-internal: true
+        signed_at:
+          type: string
+          format: date-time
+    SweepExclusion:
+      type: object
+      description: A program bank the signer removed, with their reason.
+      properties:
+        enrollment_id:
+          type: string
+        disclosure_version:
+          type: string
+        program_bank:
+          type: string
+        reason:
+          type: string
+        excluded_by:
+          type: string
+        session_id:
+          type: string
+          x-internal: true
+        excluded_at:
+          type: string
+          format: date-time
+    SweepBalance:
+      type: object
+      description: Ledger balances that hold one account's swept money. The clearing balance nets to zero after each run.
+      properties:
+        account_id:
+          type: string
+        purpose:
+          type: string
+        blnk_balance_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    SweepRun:
+      type: object
+      description: One end-of-day run for an account and date. Posted only after every ledger entry is confirmed.
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        enrollment_id:
+          type: string
+        as_of:
+          type: string
+          format: date
+        amount_cents:
+          type: integer
+        available_cents:
+          type: integer
+        status:
+          type: string
+        started_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        lease:
+          type: string
+          x-internal: true
+        lease_until:
+          type: string
+          format: date-time
+          x-internal: true
+        transaction_id:
+          type: string
+          nullable: true
+        posted_by:
+          type: string
+          nullable: true
+        posted_at:
+          type: string
+          format: date-time
+          nullable: true
+        provenance:
+          type: string
+    SweepPlacement:
+      type: object
+      description: The amount a run allots to one program bank. Proof of posting is the ledger entry.
+      properties:
+        id:
+          type: string
+        run_id:
+          type: string
+        disclosure_version:
+          type: string
+        program_bank:
+          type: string
+        amount_cents:
+          type: integer
+    SweepLedgerEntry:
+      type: object
+      description: A confirmed ledger posting. The operating debit has no program bank. Each program bank credit names one.
+      properties:
+        id:
+          type: string
+        run_id:
+          type: string
+        account_id:
+          type: string
+        program_bank:
+          type: string
+          nullable: true
+        direction:
+          type: string
+        amount_cents:
+          type: integer
+        transaction_id:
+          type: string
+        posted_at:
+          type: string
+          format: date-time
+        provenance:
+          type: string
     ClientSession:
       type: object
       description: Internal storage for client sessions. Never expose token hashes or Supabase session IDs.
@@ -18803,7 +19566,24 @@ components:
           format: uuid
           nullable: true
           x-internal: true
-          description: MFA-confirmed login for a pending application role only. Never returned in a role list.
+          description: MFA-confirmed login for a client role, pending until the bank opens the account. Never returned in
+            a role list.
+        activated_at:
+          type: string
+          format: date-time
+          nullable: true
+          x-internal: true
+          description: When the bank's opening decision took effect for a client role.
+        activated_by:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The bank credential that approved the opening.
+        activation_opening_id:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The opening whose decision activated the role.
         title:
           type: string
           nullable: true
@@ -19632,6 +20412,89 @@ components:
           type: string
           x-internal: true
           nullable: true
+    BeneficiaryContact:
+      type: object
+      x-kind: banking-core
+      description: A payee contact that operations verified independently of any payment request. Never edited.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        verification_method:
+          type: string
+        verified_by:
+          type: string
+        verified_at:
+          type: string
+          format: date-time
+          description: The server time of filing.
+        partner_id:
+          type: string
+          x-internal: true
+        request_key:
+          type: string
+          x-internal: true
+        provenance:
+          type: string
+          x-internal: true
+    BeneficiaryCallback:
+      type: object
+      x-kind: banking-core
+      description: An operator's record of a call placed to a verified contact, and the one wire it supports.
+      properties:
+        id:
+          type: string
+        contact_id:
+          type: string
+        contact_verified_at:
+          type: string
+          format: date-time
+        reference:
+          type: string
+        routing_number:
+          type: string
+        account_number:
+          type: string
+        outcome:
+          type: string
+          description: confirmed, not_confirmed or no_answer.
+        performed_by:
+          type: string
+          description: Who placed the call.
+        performed_at:
+          type: string
+          format: date-time
+        evidence_text:
+          type: string
+        evidence_sha256:
+          type: string
+        recorded_by:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time
+        wire_id:
+          type: string
+          nullable: true
+        linked_by:
+          type: string
+          nullable: true
+        linked_at:
+          type: string
+          format: date-time
+          nullable: true
+        partner_id:
+          type: string
+          x-internal: true
+        request_key:
+          type: string
+          x-internal: true
+        provenance:
+          type: string
+          x-internal: true
     WireTransfer:
       type: object
       x-kind: banking-core
@@ -19653,6 +20516,16 @@ components:
           type: object
           nullable: true
           description: Staff receipt that no verified number was available. Never proof of a call.
+        prepared_by_person:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The client administrator who prepared it, read from their live session. Null in the partner flow.
+        prepared_by_role:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The preparer's role at that moment.
         return_settlement_id:
           type: string
           nullable: true
@@ -70509,6 +71382,12 @@ x-events:
   bcp.section_updated:
     subject: bcp
     type: updated
+  beneficiary.callback.filed:
+    subject: beneficiary
+    type: filed
+  beneficiary.contact.verified:
+    subject: beneficiary
+    type: verified
   bia.certified:
     subject: bia
     type: certified
@@ -71776,6 +72655,9 @@ x-events:
   entity.owner.added:
     subject: entity
     type: added
+  entity.role.activated:
+    subject: entity
+    type: activated
   entity.role.added:
     subject: entity
     type: added
@@ -73955,6 +74837,24 @@ x-events:
   survival.computed:
     subject: survival
     type: recorded
+  sweep_enrollment.signed:
+    subject: sweep_enrollment
+    type: signed
+  sweep_exclusion.recorded:
+    subject: sweep_exclusion
+    type: recorded
+  sweep_run.held:
+    subject: sweep_run
+    type: held
+  sweep_run.posted:
+    subject: sweep_run
+    type: posted
+  sweep_run.refused:
+    subject: sweep_run
+    type: refused
+  sweep_run.started:
+    subject: sweep_run
+    type: started
   task.completed:
     subject: task
     type: completed
@@ -74448,6 +75348,9 @@ x-events:
   wire_transfer.callback.recorded:
     subject: wire_transfer
     type: recorded
+  wire_transfer.canceled:
+    subject: wire_transfer
+    type: canceled
   wire_transfer.completed:
     subject: wire_transfer
     type: completed
@@ -82320,29 +83223,108 @@ x-gates:
       given: eligible and screened and (matched or prior + amount > expected)
       then: held and alerted
       expect: holds
+  sweep_placement:
+    title: Demo end-of-day sweep placement
+    handler: sweep_placements.placementDecision
+    description: Checked for each planned placement before the operating debit, and again before that placement posts. The
+      bank supplies no destination or amount. Limits come from the signed disclosure version.
+    limits: {}
+    inputs:
+      eligible:
+        type: bool
+        meaning: Approved open demo checking with a signed instruction and no freeze, lock, owner hold or safe mode
+      excluded:
+        type: bool
+        meaning: The signer removed this program bank
+      amount:
+        type: int
+        assume: amount > 0
+        meaning: Planned placement in cents
+      placed:
+        type: int
+        assume: placed >= 0
+        meaning: Already posted at this program bank for this account in cents
+      bank_limit:
+        type: int
+        assume: bank_limit >= 0
+        meaning: Limit per client at this program bank in the signed disclosure in cents
+      debited:
+        type: bool
+        meaning: The run's operating debit is already confirmed on the ledger
+      operating_after:
+        type: int
+        meaning: Available operating balance less the whole run in cents
+      target:
+        type: int
+        assume: target >= 0
+        meaning: Signed operating target in cents
+    rules:
+    - id: unavailable
+      name: Stop while the account cannot move money
+      when: not eligible
+      effect: refuse
+      records:
+      - REC-2
+    - id: excluded_bank
+      name: Never place at a program bank the signer removed
+      when: excluded
+      effect: refuse
+      records:
+      - MKT-3
+    - id: over_bank_limit
+      name: Never exceed the disclosed limit at one program bank
+      when: placed + amount > bank_limit
+      effect: refuse
+      records:
+      - MKT-3
+    - id: below_target
+      name: Leave the signed target in the operating account
+      when: not debited and operating_after < target
+      effect: refuse
+      records:
+      - REC-2
+    properties:
+    - id: placement_within_instruction
+      statement: Every placement is eligible, not excluded and within the disclosed limit at that bank.
+      given: accepted
+      then: eligible and not excluded and placed + amount <= bank_limit
+      expect: holds
+    - id: target_kept
+      statement: No operating debit starts when it would leave less than the signed target.
+      given: accepted and not debited
+      then: operating_after >= target
+      expect: holds
   wire_beneficiary:
     title: Business wire beneficiary screening and callback
     handler: wire_callback.beneficiaryDecision
-    description: Applies to each wire under a bank-approved business limit. No verified callback source is available, so no
-      beneficiary qualifies for a callback exemption or release.
+    description: Applies to each wire under a bank-approved business limit and to each wire a client prepared personally.
+      Second approval and release need a completed callback to a contact verified before the wire existed, for this exact
+      payee, routing number and account number. A repeat payment by the same business to a payee already confirmed and paid
+      is not new. A later call that did not confirm the details ends that exemption.
     limits: {}
     inputs:
       profiled:
         type: bool
-        meaning: A bank-approved business limit governed preparation
+        meaning: A bank-approved business limit governed preparation, or a client prepared it personally
       screened:
         type: bool
         meaning: Current Treasury primary and alternate names both checked
       matched:
         type: bool
         meaning: Exact normalized match on a primary name or alias
+      confirmed:
+        type: bool
+        meaning: A completed callback for these exact payee details is linked to this wire
+      known_payee:
+        type: bool
+        meaning: The same business already paid these exact, confirmed payee details
       releasing:
         type: bool
         meaning: A second approval or ledger commit is requested
     rules:
     - id: callback_required
-      name: Refuse second approval and release without a verified callback source
-      when: profiled and releasing
+      name: Refuse second approval and release to a new or changed payee without a completed callback
+      when: profiled and releasing and not confirmed and not known_payee
       effect: refuse
       records:
       - PAY-2
@@ -82354,9 +83336,9 @@ x-gates:
       - CG-OFAC-01
     properties:
     - id: beneficiary_protected
-      statement: A bank-profiled wire may only be prepared with a clear check and cannot be released.
+      statement: A protected wire needs a clear name check, and its release needs a confirmed payee.
       given: profiled and accepted
-      then: screened and not matched and not releasing
+      then: screened and not matched and (not releasing or confirmed or known_payee)
       expect: holds
     - id: legacy_policy
       statement: Accounts without the bank profile retain their ordinary payment checks.

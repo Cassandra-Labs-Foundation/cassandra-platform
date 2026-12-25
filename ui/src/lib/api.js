@@ -297,9 +297,13 @@ export async function fetchMemberProfile(memberId, { staff = false, sweep = fals
   // walk: the profile already knows whose page it is, and the other side of a
   // member's transfer is almost surely one of the 1,794 holderless accounts.
   const acctTable = new Map(accounts.map((a) => [a.id, { label: a.id, entityId: null }]));
-  const sweepRead = sweep && entity.type === "business"
+  const accessRead = sweep && entity.type === "business"
     ? findSweepAccess(memberId, accounts, accountsError || (accounts.hitCap ? "the account list was cut short" : null))
     : null;
+  // A sweep exists only on an account with a resolution on file.
+  const sweepRead = accessRead?.then((access) => (access?.file
+    ? fetchSweep(memberId, access.file.account_id).then((record) => ({ record }), (err) => ({ error: err.message }))
+    : null));
   const perAccount = await Promise.all(
     accounts.map((a) =>
       get("transfers", { account_id: a.id, limit: 50 })
@@ -356,7 +360,9 @@ export async function fetchMemberProfile(memberId, { staff = false, sweep = fals
     cdd,
     edd,
     // Bank reviewer only: null means no resolution on file, { error } a failed read.
-    sweepAccess: await sweepRead,
+    sweepAccess: await accessRead,
+    // Bank reviewer only: null means no sweep to show, { error } a failed read.
+    sweep: await sweepRead,
     accounts: accounts.map((a) => toAccount(a, new Map([[entity.id, entity.name]]))),
     transactions,
     transactionsByAccount,
@@ -1219,11 +1225,12 @@ export function fetchWire(wireId) {
 }
 
 /** A staff action through the console's server; the core's answer, as is. */
-async function staffPost(path, payload) {
+async function staffPost(path, payload, { timeoutMs } = {}) {
   const res = await fetch(`/api/staff/${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
+    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -1673,6 +1680,47 @@ async function findSweepAccess(entityId, accounts, accountsProblem) {
   const failed = reads.find((r) => r.status === "rejected");
   if (failed) return { error: failed.reason?.message || "the core did not answer" };
   return accountsProblem ? { error: accountsProblem } : null;
+}
+
+// Longer than the core may take to answer, so giving up early is rare.
+const SWEEP_TIMEOUT_MS = 150_000;
+
+/**
+ * Post the end-of-day sweep for one account and date, or finish an interrupted
+ * one. The core posts a date once however often it is submitted, so every
+ * submission carries a new key. Anything but a matching posted run throws; an
+ * error with no 4xx status means the outcome is unknown, so read the sweep again.
+ */
+export async function runSweep(account_id, as_of) {
+  const run = await staffPost("sweep-run", { account_id, as_of, run_key: crypto.randomUUID() }, { timeoutMs: SWEEP_TIMEOUT_MS });
+  if (!run?.id || run.account_id !== account_id || run.as_of !== as_of || run.status !== "posted") {
+    throw new Error("the answer did not match this sweep");
+  }
+  return run;
+}
+
+/**
+ * One account's sweep: the signed instruction, the latest run, the balances and
+ * each program bank's amount, with the latest incoming wires credited to the
+ * account. `receipts` is null when those could not be read.
+ */
+export async function fetchSweep(entityId, accountId) {
+  const [sweep, receipts] = await Promise.all([
+    get(`accounts/${accountId}/sweep`),
+    fetchIncomingWires(accountId).then(({ data }) => data.filter((w) => w.status === "credited").slice(0, 3)).catch(() => null),
+  ]);
+  const { run, enrollment, placements, disclosure } = sweep ?? {};
+  const cents = [sweep?.total_balance_cents, sweep?.operating_balance_cents, sweep?.sweep_balance_cents, sweep?.in_transit_cents];
+  if (sweep?.account_id !== accountId || sweep.entity_id !== entityId || !cents.every(Number.isSafeInteger) ||
+      !Array.isArray(placements) || placements.some((p) => !p.name || !Number.isSafeInteger(p.amount_cents)) ||
+      !Array.isArray(disclosure?.program_banks) || (sweep.run_id ?? null) !== (run?.id ?? null) ||
+      (run && !(run.as_of && ["posting", "posted"].includes(run.status) && Number.isSafeInteger(run.amount_cents))) ||
+      (enrollment && !(enrollment.signed_by && enrollment.disclosure_version === disclosure.version &&
+        Number.isSafeInteger(enrollment.target_balance_cents) && Number.isFinite(Date.parse(enrollment.signed_at)) &&
+        Array.isArray(enrollment.exclusions)))) {
+    throw new Error("the record is incomplete or belongs to another account");
+  }
+  return { ...sweep, receipts };
 }
 
 /** One EDD file, read again after a sign-off, so the screen shows what the core recorded. */

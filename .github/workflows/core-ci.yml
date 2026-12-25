@@ -141,4 +141,5 @@ jobs:
           supabase db start --workdir core
           supabase db reset --no-seed --workdir core || supabase db reset --workdir core
           supabase test db --workdir core \
-            core/supabase/tests/04_constraint_behavior.test.sql
+            core/supabase/tests/04_constraint_behavior.test.sql \
+            core/supabase/tests/05_client_wires.test.sql

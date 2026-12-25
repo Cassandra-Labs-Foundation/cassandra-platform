@@ -71,7 +71,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 | G6 | S2 7 | Complex ownership triggers enhanced diligence and bank BSA officer review in the live demo. | Verify the bank’s preferred classification. |
 | G7 | S1 2b, 4 and S2 6 | Cedar has its ownership exhibits and certification. On 2026-12-25 the demo also retained Bright’s formation certificate and board resolution with signer IDs, signed text, partner-supplied signing time and server receipt. | Confirm accepted file types and signature policy. A filed copy grants no authority. |
 | G8 | S1 10 | Separate demo receipts passed on 2026-12-25 with SDN name checks and cumulative comparison. The scored application remains blocked. | Verify after genuine Bright approval and confirm screening scope with the bank. |
-| G9 | S1 11b | The missing-contact case documents no call. A completed callback still lacks independent proof (PAY-2). | Verify the contact on file and the actual call for a new or changed beneficiary |
+| G9 | S1 11b | Built 2026-12-25, not deployed: operations file a verified contact, then a call with its evidence, and attach it to the wire. The missing-contact receipt still documents no call (PAY-2). | Verify the contact on file and the actual call for a new or changed beneficiary |
 | G10 | S1 6 | The 2026-12-25 demo retained the LOW rating, written rationale, round, payroll, vendor geography and per-wire limit. Legacy text descriptions remain readable. | Confirm risk criteria and separately enforce the limit in G1. |
 | G11 | S1 5, 5b, 17b | A permission records the company but not the person who gave it; the client cannot revoke it; views through it are not logged | `granted_by`, a client revoke route, and a view log (SEC-8). Note: v0.6 keeps investor sharing off in the pilot |
 | G12 | S1 1 | **Closed 2026-12-20 (deployed and verified live 2026-12-20).** An entity can carry a `business_type`; `POST /entities` refuses one that is on the bank's list (`core.restricted_business_type`) with a validation error of type `restricted_business_type`, creates nothing and records `entity.eligibility.refused`. The list holds the three types the framework draft names (money services business, third-party payment processor, cannabis-related business); RiverBank has not supplied its own (Q11). Still open: no route for the bank to change the list (rows are added by migration), and the wider eligibility screen (consumers, sole proprietors, non-US entities) is not built | RiverBank's list; a write route for it if the bank is to change it without a migration |
@@ -633,6 +633,28 @@ a call, staff UI support, client authority, a usable payment path or external
 settlement. The original Bright application and step 11b remain blocked.
 See the [run evidence](discussion-log.md).
 
+## Bright client wire authority, 2026-12-25
+
+Built in a separate checkout. Not deployed, migrated or verified live.
+[Activation](../../supabase/migrations/20261226020000_client_role_activation.sql),
+[wire authority](../../supabase/migrations/20261226020100_client_wire_authority.sql) and the
+[callback record](../../supabase/migrations/20261226020200_beneficiary_callback.sql) have a
+[database test](../../supabase/tests/05_client_wires.test.sql). Its callback rows are synthetic and say so.
+
+- The bank's opening of an account activates the nominated roles, for the same person and login. The identity hold
+  still decides whether a business with nominated logins may be approved.
+- Once a business has an active administrator or approver, only an administrator's personal session can prepare or
+  release its wires and only an approver's can decide them. Partner and staff tokens can still cancel. A business
+  with neither role keeps the partner flow.
+- A new or changed payee needs a call filed by operations. The contact must have been verified before the wire was
+  prepared, and the name, routing number and account number must match. The core keeps the operator's evidence. It
+  cannot prove that a call took place.
+- Provisional, for Lorenzo and the bank (Q8): a payee already confirmed and paid by the same business needs no new
+  call, a call may predate the wire, and neither has an age limit.
+
+Still needed: identity evidence and release of the hold, a real call for `BRIGHT_CALLBACK_REFERENCE`, a deploy and
+the scored run. Other rails still accept the partner's token.
+
 ## Payment handoff, 2026-12-25 UTC
 
 Codex should continue in /private/tmp/tfe-scenarios-full on
@@ -1108,3 +1130,810 @@ platform and access checks passed on demo v150. The signed-in and guest
 consoles ran as isolated local production builds. After cleanup all
 deployed API files matched 85eb631. The demo window is released. Next
 for Codex are fresh independent review and the full release checks.
+
+## Release handoff after staff reviews, 2026-12-25 UTC
+
+Independent item reviews passed the incoming register at 7dea7fc and
+the invoice plus guest privacy repair at 5ed3c65. See [the review
+record](discussion-log.md). Demo v150 matched all 59 API files. The
+isolated local console used the deployed demo API. No new hosted check.
+Guest and shared demo reads of a separate decline without an invoice
+still include that decision's reasons and writer IDs. The guest directory
+lists staff IDs. Confirm the intended public scope before broadening use.
+
+Codex should run the full release checks and mandatory independent
+pre-push review for 6ead2e8..5ed3c65 in /private/tmp/tfe-scenarios-full
+on origin/codex/tfe-scenarios-full. Confirm remote and local identities
+first. Keep the untracked savings proposal out. The register, invoice,
+guest-traces, legacy staff and fresh wire return cases all need coverage.
+**Never retry either previously recovered claim.** Reserve the demo.
+Use the isolated Playwright setup, required staff sign-in and the
+existing prior release instructions. Push the exact candidate only
+on READY, then verify after push. No new release or push in this phase.
+
+The last combined baseline remains 51/106 API with two flagged substitutes
+and 27/52 UI. The staff supplements add no credit. Bright still needs the
+original independent provider evidence, customer and payment authority,
+actual callback and earned permissions. Extra savings policy is deferred.
+Proceed to Harbor after this release phase while credentials are pending.
+
+## Release review at 5ed3c65, 2026-12-25 UTC
+
+Codex confirmed origin/codex/tfe-scenarios-full at 6ead2e8 and main at
+d31cb42. The candidate is the committed 5ed3c65 tree. Independent
+review and project checks are pending. The provisional [return](../../../walks/wire-return/walk.md),
+[register](../../../walks/bright-inbound-staff/walk.md),
+[invoice](../../../walks/bright-wire-invoice/walk.md),
+[guest](../../../walks/bright-wire-invoice/guest-traces.md) and
+[legacy staff](../../../walks/bright-wire-staff/walk.md) checks use
+fresh labeled demo cases only. Both recovered claims remain closed.
+See [the log](discussion-log.md).
+
+The strict cursor gate flagged four incoming register sites on 5ed3c65.
+This blocks release while Codex verifies each query against its actual
+table and schema. No push. Independent workflow review continues.
+
+The builder confirmed the four flags were false positives. The register
+orders only inbound_wire.reviewed_at and inbound_wire.id. Both are required
+by the database. All other local checks passed. A checker repair and
+independent verification are in progress. No application changes proposed.
+
+Codex committed the [cursor checker](../../../scripts/check_cursor_columns.py)
+repair at 99aec9f. It changed only this checker. The strict gate and
+isolated negative examples passed locally. The earlier workflow review
+still concerns 5ed3c65. A separate fresh verification of the committed
+checker and all release checks are pending. No new scenario score or push.
+
+### FAIL at 5ed3c65, 2026-12-25 UTC
+
+The independent release reviewer identified F1. Filing an invoice does
+not protect a decline when staff leave “No invoice cited” selected.
+The review demonstrated the uncited branch from committed source and
+observed guest exposure on a separate unsupported decline. The exact
+invoiced decline still needs its own live reproduction. All scripted
+walks in the original review passed, including a fresh return under
+negative clearing. The interrupted manual test had no payment and was
+fully reconciled. The earlier recovery claims were untouched.
+
+The separate pre-existing guest exposure of non-invoice review notes
+and writer identities is B1. Lorenzo and RiverBank should decide whether
+any staff notes should be public. Lorenzo can also decide on M1 (explain
+guest restrictions) and M2 (open the exact company exhibit from the
+invoice). See [the review record](discussion-log.md). No due dates set.
+The independent author is extending the provisional check for F1.
+No full demo regression or combined run on this failed release. No push.
+
+## Release handoff at 4285ae6, 2026-12-25 UTC
+
+**FAIL at 5ed3c65. The repair at 4285ae6 is unverified live. No push.**
+One official full pre-push review and zero official re-reviews have run.
+The last confirmed branch was origin/codex/tfe-scenarios-full at 6ead2e8.
+Only this feature branch and the demo are authorized. Do not retry
+either recovered historical claim. Exclude the savings proposal and
+unstaged context updates. Use /private/tmp/tfe-scenarios-full.
+
+The [independent provisional extension](../../../walks/bright-wire-invoice/guest-traces.md)
+at 071928a adds a $90,000 order with a $89,000 exhibit. Both staff decline
+without a citation. The platform stopped the demo run with a cybersecurity
+flag before that case finished. Do not repeat the rejected action.
+Cleanup verified both outstanding orders closed, seven credentials
+revoked, $500,000 and no posting or hold. No reservation remains.
+
+The offline [defensive API change](../../supabase/functions/api/wires.ts)
+at 1d82391 and architecture record at 4285ae6 cover both filed and cited
+invoices on the shared demo credential. The guest proxy must use that
+credential as documented. A local serializer check failed before and
+passed after the repair. The new database lookup, live guest boundary,
+staff views and full affected walks remain unverified. Demo v150 still
+precedes the repair. No deployment, further review or push took place.
+
+Next for Codex, with the original goal parent
+1. Read [the release log](discussion-log.md) and the private review report.
+   Confirm the local and remote identities and reserve the demo. Check the
+   updated checker and contract independently. Reconcile all deploy inputs
+   with the actual demo before any authorized deployment.
+2. Keep any verification within approved product use on fresh labeled
+   test data. If a necessary live check remains blocked, record UNVERIFIED
+   and do not push. No repeat of a flagged operation. No substitution of
+   offline serializer results for live proof.
+3. On the final candidate run the official independent confirmation of
+   F1 and all touched paths, all local and exclusive demo gates, including
+   the original regression, contracts, interruption, all supplements,
+   fresh return and scope, staff register, invoice, guest privacy, legacy
+   staff and combined 106/52. Only on READY push the exact reviewed
+   candidate to the feature branch, then repeat affected deployed walks.
+   Keep the hosted HTTP 402, provider limits and outstanding Bright,
+   Harbor and Summit work separate. No change to prior combined scores.
+
+## Release confirmation, 2026-12-25 UTC
+
+Codex reserved the demo for the committed 4285ae6 candidate. The builder
+will verify the deployed inputs before publishing the defensive change.
+A separate offline reviewer is checking the cursor gate. The original FAIL
+stands until fresh independent confirmation and the required gates.
+See [the log](discussion-log.md). No change to the original obligations.
+
+Independent review found a checker regression at 4285ae6. A second query
+inside Promise.all can cause a missing or nullable cursor to pass. The
+existing 12 sites passed individually. Hold deployment for a checker-only
+repair and independent confirmation. The demo remains on v150.
+
+The internal checker repair at f4a82b4 is under independent confirmation.
+The two parallel query cases now fail as expected in the builder's CLI run.
+Only this checker changed since 4285ae6. The release builder is preparing
+the defensive API change for the demo. No release verdict yet.
+
+Independent offline confirmation passed for the two cursor checks at
+f4a82b4 and all existing sites. Future block-local shadowing remains a
+limitation. Demo API v151 matched all 59 files in the release archive.
+Signed-in isolated staff consoles use this service. Hosted Vercel returned
+402. The provisional release walks and official re-review are pending.
+
+The first official re-review at f4a82b4 returned UNVERIFIED. The reviewer
+confirmed the new MP-1003 decline with both staff seats and guest views.
+The adjacent guest supplement finished successfully after the time limit.
+The last independent confirmation is restricted to that proof and ordinary
+read-only retrieval of the same records. The full demo gates remain open.
+
+The final independent confirmation returned READY for the remaining proof
+on f4a82b4. Both staff seats reopened the originals and both decisions.
+Guests saw the payment status without private details. Both official
+re-reviews have run. The separate release decision depends on the full
+project checks. The demo is reserved for those checks. No push yet.
+
+**Release blocked at f4a82b4.** The unchanged demo regression failed
+the operations listing in [reads.test.ts](../flows/reads.test.ts) at
+line 115. The operations view missed a required test wire. Keep the
+D23 assertion. No push. Independent invoice confirmation remains
+separate. Remaining gates and evidence collection continue.
+
+## Release handoff at f4a82b4, 2026-12-25 UTC
+
+**FAIL. No push.** GitHub's codex/tfe-scenarios-full remains at 6ead2e8.
+Demo v151 matched all 59 API files at f4a82b4. Both official re-reviews
+are used. The invoice review reached scoped READY, but a separate release
+gate failed. No production or main change. No post-push proof. Demo released.
+
+The new D23 regression is Major at Normal reach. The unchanged [operations
+list test](../flows/reads.test.ts) at line 115 missed another partner's
+authorized synthetic order. The list always filters by the instance owner.
+The detail handler has the same restriction in source. No further live
+calls were made to check the detail. The earlier operations call had no
+partner filter. The test uses the same demo credential as the guest proxy.
+Resolve the intended staff and guest audiences before changing access.
+Preserve private invoice reviews, partner isolation and owner-only returns.
+Keep the original D23 assertions intact. Do not retry the recovered claims.
+
+Lorenzo should review D23 as a distinct repair, with a separate scoped
+decision on guest versus authenticated operations access. Do not bypass
+the exhausted invoice confirmation allowance. The minor guest reload
+guidance and exhibit link, pre-existing non-invoiced guest advice and
+staff identifiers, and future cursor name shadowing limitation remain open.
+The [log](discussion-log.md) has the private gate matrix and official reports.
+
+The full combined run retained 106 API and 52 UI obligations. Cedar scored
+22/22 and 12/12, Bright 14/50 and 9/28, Harbor 10/19 and 4/8, Summit 5/15
+and 2/4. The API total was 51/106 with two flagged Summit substitutes.
+Even the 49 excluding flagged substitutes cannot establish real provider
+verification. The signed-in consoles were isolated local production
+builds against the demo and reached 27/52. Hosted Vercel returned HTTP 402.
+The original Bright identity evidence, client authority, actual callback
+and effective consent remain open. No new credit from the provisional walks.
+The independent Harbor and Summit work remains. Codex should continue at
+/private/tmp/tfe-scenarios-full. Keep unstaged context edits and the
+untracked savings proposal separate from any release candidate.
+
+## D23 investigation, 2026-12-25 UTC
+
+Codex has reserved the demo for a separate operations access check.
+The prior release remains blocked. An independent author is checking
+the staff and guest requirements before any implementation. Keep the
+original D23 assertions and use only new synthetic records. No push or
+reopening of either recovered return. See [the log](discussion-log.md).
+
+[Decisions D18 and D23](../../architecture-decisions.md) separate local
+staff access from cross-fintech search. The D23 target is wire list and
+detail for authenticated operations and bank staff in one instance.
+Other partners' private review materials remain outside this repair.
+The shared demo credential must stay limited to its owner. A separate
+ACH read-scope concern is unverified and needs its own assessment.
+
+Independent author d23_walk wrote the [provisional D23 walk](../../../walks/d23-operations/walk.md)
+and [assumptions](../../../walks/d23-operations/notes.md). The [read check](../flows/reads.test.ts)
+uses labeled rejected archive records under two temporary offboarded
+partners. Its reads require the deployed API. No prior payment history
+or scenario points are claimed.
+
+At e2e9123 the demo reproduced missing history in both roles. Existing
+owner and guest limits held. See [the run record](discussion-log.md).
+The proposed wire history is limited to identifying and classifying
+an order. A repair and fresh live check remain pending.
+
+**Hold at 8e41ad4.** The wire list and detail changes are built, not
+yet verified live. The pre-deployment architecture review identified
+commands that may still accept the archived identifiers. Codex will
+verify the read-only boundary on disposable records before deployment.
+No change to the prior release gate or to the actual hosted demo.
+
+The [provisional D23 walk](../../../walks/d23-operations/walk.md)
+now also covers command denial. The baseline at 84ea81b confirmed the
+first command reached the state check. The separate preparation check
+must wait for a verified owner guard ahead of any reservation. See
+[the notes](../../../walks/d23-operations/notes.md) and
+[run record](discussion-log.md). Demo unchanged.
+
+**Built, not yet verified live at e09a09a.** Only four demo function
+files changed since f4a82b4. The builder's preflight and narrow launch
+instructions are in .cache/d23-build/README.md. Never deploy the
+intermediate GET change alone. No migration or configuration changes.
+Wait for the independent architectural verdict below. No push.
+
+## D23 predeployment handoff at 6d3cbf7, 2026-12-25 UTC
+
+**Architecture PASS. Built, not yet verified live. No push.** Independent
+source review of e09a09a committed only architecture documents at 6d3cbf7.
+The prior release FAIL at f4a82b4 remains in force. Demo v151 matched
+f4a82b4 at preflight. The exclusive window is released to the next Codex
+coordinator. This is a separate D23 item. Both official invoice re-reviews
+were used. No additional confirmation of that release is authorized here.
+
+Continue in /private/tmp/tfe-scenarios-full. Read .cache/d23-build/README.md
+for the exact handoff, safe commands and red evidence. Read the
+[walk](../../../walks/d23-operations/walk.md) and its [limits](../../../walks/d23-operations/notes.md).
+Do not include the unstaged scenario notes or the savings proposal in a
+candidate. Do not retry either recovered claim, touch production, push,
+or repeat any flagged action.
+
+1. Reserve the demo. Assign a fresh worker to verify the candidate and
+   demo fingerprints again and deploy only the API to jynsipdvrgqdkeqrlzcv
+   if they match. Verify all deployed files, including owner-before-key
+   preparation, before exercising the three focused D23 flows. Never
+   run preparation on an older deployment.
+2. On new synthetic records only, verify cleanup, ownership and affected
+   standard wire, approval, callback, Travel Rule and fresh return checks.
+   Assign the separate browser worker the existing staff and guest
+   walkthroughs on a supported fresh case. Keep access within authorized
+   workflows. Record missing coverage explicitly.
+3. Request an independent item review in fresh context. The done
+   condition is authorized same-instance staff history with restricted
+   fields, unchanged owner and guest boundaries, no access across
+   instances, and no new authority to act on those records. The
+   architectural review is separate from this live judgment.
+4. Record the results, remaining release gate and handoff for Harbor.
+   No scenario credit from the provisional checks. The original totals,
+   outstanding Bright dependencies and hosted 402 are above. A future
+   release still requires resolution of the exhausted review allowance,
+   full regressions and mandatory independent review of its exact range.
+
+## D23 demo verification, 2026-12-25 UTC
+
+Codex reserved the demo for the committed 6d3cbf7 candidate. The API worker
+will compare demo v151 to the previous release inputs before deployment,
+then verify the deployed sources before the [provisional D23 walk](../../../walks/d23-operations/walk.md).
+The separate staff and guest worker waits for the API checks to finish.
+The earlier release remains blocked. No push. See [the log](discussion-log.md).
+
+Demo v152 is active. The deployment worker confirmed that all 59 API
+files match 6d3cbf7. Live behavior and independent confirmation are pending.
+
+The three D23 API checks passed on demo v152. Both authenticated seats
+could reopen the restricted history without acting on it. No temporary
+archive rows remained. The payment regressions, local UI checks and
+independent item review remain open.
+
+The affected standard API regressions passed. Separately, a rejected
+$1,000 EPS test order still had a $1,000 ledger hold. Codex should follow
+up on automatic release after an approval refusal. The live observation
+alone does not establish when the behavior began. See [the log](discussion-log.md).
+
+The fresh return scope and missing-contact callback checks passed.
+The submitting partner canceled the $1,000 order during teardown. There
+were no pending debits on any of the 20 new source accounts at the end of
+the API checks. No change to historical claims. At 14:09 UTC the demo
+passed to the staff and guest worker. See .cache/d23-build/README.md for
+evidence. UI and independent review remain pending.
+
+The [staff](../../../walks/bright-wire-staff/walk.md),
+[invoice](../../../walks/bright-wire-invoice/walk.md) and
+[guest](../../../walks/bright-wire-invoice/guest-traces.md) checks passed.
+The staff and guest consoles used isolated local production builds against
+demo v152. The archive itself was checked by API. No new hosted UI,
+non-invoice privacy or authorized payment claim. The worker released the
+demo at 14:29 UTC. See .cache/d23-ui/README.md for evidence.
+
+## Harbor handoff at 6d3cbf7, 2026-12-25 UTC
+
+**D23 item PASS. Demo v152. Prior release FAIL remains. No push.** Independent
+review of the deployed files, live results and source confirmed the limited
+wire list and detail for authenticated operations and bank staff on the same
+instance. Partner and guest reads stayed with the active owner. Foreign
+orders were unavailable to all four roles. The archived references granted
+no new payment authority. See [the record](discussion-log.md) and the two
+local evidence indexes above.
+
+Continue in /private/tmp/tfe-scenarios-full on codex/tfe-scenarios-full.
+The demo is free. The last confirmed GitHub feature commit was 6ead2e8.
+No new full regression or combined run. The last combined result remains
+51/106 API with two Summit substitutes and 27/52 signed-in local UI. Cedar
+22/22 and 12/12, Bright 14/50 and 9/28, Harbor 10/19 and 4/8, Summit 5/15
+and 2/4. The provisional work adds no scenario credit. The provider
+simulation, company clearance, Bright client authority, actual callback,
+effective consent and last hosted HTTP 402 remain unresolved.
+
+1. Codex should scope [Harbor Analytics](s4_exam_record_request.test.ts)
+   under [Q13](DECISIONS.md), G14 and G16. Keep all original checks.
+   Start with the actual record request and required staff access. Require
+   a retrievable export before logging any completion. Use start-build
+   and an independent walk, builder and reviewer. Summit follows Harbor.
+2. Keep the two separate EPS issues for follow-up. Confirm whether an
+   approval refusal should automatically free the hold. Assess instance
+   scope of the pending approvals queue before any change, with the
+   earlier ACH concern separate. No live cross-instance exposure in
+   either queue was established by this work.
+3. No new release review or release was performed. Both official invoice
+   re-reviews were used. Resolve that limit with Lorenzo before a future
+   release, then require all original gates and a fresh independent review
+   of the exact candidate. Keep the unstaged scenario notes and savings
+   proposal separate. No main or production change, historical claim
+   retry or repeat of a flagged action.
+
+## Harbor Analytics record request, 2026-12-25 UTC
+
+Codex has reserved the demo. Independent author harbor_walk is checking
+the [Q13 assumptions](DECISIONS.md) and original requirements for the
+90-day request before implementation. Keep the older open or connected
+activity in scope. Bank access to any new bundled export must wait for
+TFE completeness review and release. No change to prior scores or release
+status. See [discussion log](discussion-log.md).
+
+The [provisional request walk](../../../walks/harbor-request/walk.md),
+[assumptions](../../../walks/harbor-request/notes.md),
+[API check](../../../walks/harbor-request/check.ts) and
+[evidence checks](../../../walks/harbor-request/evidence.ts) separate
+filing from release. Use `scripts/scenarios.sh --harbor-request` with
+the demo environment. Keep the legacy member export out of the replay
+because it can log a completion without creating a file.
+
+Demo v152 rejected the valid bank request with HTTP 404. See [the
+record](discussion-log.md). Implementation and independent review remain open.
+
+See [the 19/8 mapping](../../../walks/harbor-request/notes.md) at 48f1aec.
+The [staff setup](../../../walks/harbor-request/staff.ts),
+[officer filing](../../../walks/harbor-request/staff.cjs) and
+[shared queue](../../../walks/harbor-request/queue.cjs) use
+`scripts/scenarios.sh --harbor-request-staff`. The first item covers
+the request and its log at API positions 3 and 17 and console 6. The
+original opening, wire and alert still need genuine provider evidence.
+
+Demo v153 matches all 60 deployed files at f0fce43. On a fresh
+labeled business the [request handler](../../supabase/functions/api/exam_requests.ts)
+retained an officer filing for 90 days. The focused API check passed.
+The original Harbor API replay passed filing, audit and the entity read.
+Referrals, support and Win exposed gaps. Thirteen obligations were blocked
+including opening without independent verification, payment, alert and
+release. No new combined run. The signed-in staff screens and independent
+review are pending.
+
+The officer reached the new business under sign-in but could not yet
+file from the UI. See .cache/harbor-ui/red.log. Separately, the next
+[provisional records walk](../../../walks/harbor-records/walk.md)
+and [assumptions](../../../walks/harbor-records/notes.md) cover
+requested wires and their linked alerts on separate labeled accounts.
+These checks cannot establish access to a complete client file.
+
+The signed-in [officer filing and queue](../../../ui/src/components/ExamRequests.jsx)
+at b6f6099 passed on an isolated local production build against demo
+v153. The separate scored replay passed console 6. Position 5 lacks
+referrals and support history. Positions 1 through 4, 7 and 8 remain
+blocked. Independent review is pending. See .cache/harbor-api/README.md
+and .cache/harbor-ui/README.md. No hosted check or push.
+
+The next G16 walk at 4274644 lives in walks/harbor-records. Its
+[check](../../../walks/harbor-records/check.ts),
+[shared setup](../../../walks/harbor-records/records.ts),
+[staff setup](../../../walks/harbor-records/staff.ts) and
+[UI checks](../../../walks/harbor-records/staff.cjs) require an isolated
+launcher and a real red run. No implementation or live result yet.
+
+## Harbor handoff at 4274644, 2026-12-25 UTC
+
+**Request intake PASS at b6f6099. Demo v153. Prior release FAIL
+remains. No push.** Independent reviewer request_judge matched all 60
+deployed API files to b6f6099. The original 19 API and 8 console labels
+and order are intact. The focused Harbor evaluation earned 3/19 API
+and 1/8 signed-in console with no substitute credit. The pending request
+and audit are genuine. The company, account approval, wire and alert
+still require independent evidence. No completed export or fulfilment.
+The business isolation check was within one instance. A separate live
+cross-instance check remains open. See [discussion log](discussion-log.md).
+
+Continue in /private/tmp/tfe-scenarios-full on codex/tfe-scenarios-full.
+The demo is free. The next G16 work is **unverified live**. Author
+records_walk committed the provisional [wire and alert walk](../../../walks/harbor-records/walk.md)
+and [limits](../../../walks/harbor-records/notes.md) at 4274644.
+
+1. Reserve demo jynsipdvrgqdkeqrlzcv. Use a fresh builder, start-build
+   and the independent G16 checks above. Add explicit API and staff
+   options to the existing isolated launchers. Use the same four login
+   checks as Harbor filing. Run the independent API check red first.
+   Check the deployed v153 source against b6f6099 and the latest
+   migration 20261225150000 before deploying any change.
+2. Keep the existing ordinary reads. Bind the new exam views to the
+   request, instance, company, account and time window. Verify two
+   earlier wires and their own alerts across single-row pages, excluding
+   the later order. Use only labeled demo cases. Cancel reservations,
+   close alerts and verify posted balances, zero pending debits and
+   revoked credentials. Never submit again after an uncertain result.
+   Inspect the [API check](../../../walks/harbor-records/check.ts) and
+   [shared setup](../../../walks/harbor-records/records.ts) before running.
+3. Use a separate staff worker to exercise the real signed-in isolated
+   production build against the deployed demo, red before UI changes.
+   Both duty seats reopen the same request and verify the wire-to-alert
+   links after reload. Require fresh independent judgment for the item.
+   This supplement earns no scenario credit. No actual payment or
+   external delivery.
+4. Referrals, support, complete payment and alert histories, past open
+   activity, access audit, controlled release, retrieval and timing
+   still need their own work. Resolve Win and Q13 with Lorenzo and
+   RiverBank. Summit follows Harbor. The last combined result remains
+   51/106 API with two Summit substitutes and 27/52 UI. No newer combined
+   or full regression run. Bright and provider conditions above remain.
+   The last hosted Vercel result was HTTP 402.
+5. The GitHub feature branch was last confirmed at 6ead2e8. No push
+   under the exhausted invoice review allowance. Keep the old claims
+   closed. Do not retry flagged actions or touch main or production.
+   Preserve unstaged scenario notes and the separate savings proposal.
+   Refresh the core README citation counts only if including those
+   context edits in a future commit.
+
+## Harbor records on 2026-12-25 UTC
+
+Codex reserved demo jynsipdvrgqdkeqrlzcv for records_api. The
+[provisional records walk](../../../walks/harbor-records/walk.md)
+from records_walk covers outgoing orders and linked alerts only.
+Independent author contacts_walk is preparing the referral and support
+checks separately. No new credit, release decision or full regression.
+
+Demo v153 returned HTTP 404 on the first alert page. All three labeled
+orders were canceled and their alerts closed. No remaining debit
+reservations. The API change is still pending.
+
+Independent author contacts_walk committed [the support and referral
+walk](../../../walks/harbor-contacts/walk.md) and [runner notes](../../../walks/harbor-contacts/notes.md)
+at 9f48c63. [API checks](../../../walks/harbor-contacts/check.ts) and
+[staff checks](../../../walks/harbor-contacts/staff.cjs) remain provisional.
+No new records route is verified by those files yet.
+
+The [wire query](../../supabase/migrations/20261225160000_exam_wire_records.sql)
+and [request API](../../supabase/functions/api/exam_requests.ts) at 8cc0c5b
+are deployed on v154. The focused API walk passed. Other-instance
+credentials could not read either section. Three undecided approval
+rows remained after each run despite cancellation and no pending debit.
+Check the approval queue separately. The signed-in UI and independent
+review are pending.
+
+Both authorized logins reopened the case and matched the two earlier
+orders to their alerts on an isolated local production build against
+demo v154. The later order stayed in ordinary history. See
+.cache/harbor-records-ui/{red,green,pages}. Independent review is pending.
+The hosted console remains unverified.
+
+Staff checks at b63f3b2 await item review. The later
+[review walk](../../../walks/harbor-review/walk.md) and
+[assumptions](../../../walks/harbor-review/notes.md) at bf655b8 are
+provisional only. They require the support and referral work first.
+Keep incomplete full cases pending. Confirm any narrower scope under
+Q13 before implementing a production release.
+
+**G16 scoped wire and alert item PASS at b63f3b2.** Independent
+reviewer records_judge verified v154 and isolated staff evidence. No
+score change. For Harbor's own approved account, ensure the original
+alert check supplies request_ref and the console follows the filed
+case from the member page. The demo is reserved for contacts_api.
+
+The [contact API runner](../../../scripts/scenarios.sh) at 207cabc
+reproduced the missing partner submission, HTTP 404. Staff launcher
+preparation is separate. No contact or referral result yet.
+
+Demo v155 at 6de001e passed the provisional contact API walk. Both
+duties could match three written contacts to two referrals. Foreign
+instance checks failed closed. The signed-in staff UI and independent
+review remain open. No completed export.
+
+Final v155 readback and additional privacy checks passed. contacts_ui
+has the demo. Independent author harbor_acceptance is checking how to
+bind the original Harbor obligations to that application's actual filing.
+The supplement alone earns no credit.
+
+The signed-in contact walk passed on an isolated local production
+build against v155. An ordinary TFE analyst initiated two referrals,
+then the officer and investigator reopened the original three written
+questions and two linked referrals. The guest and other seats were
+denied. The demo is free. Independent item judgment is pending.
+
+## Harbor handoff at ecbdee4, 2026-12-25 UTC
+
+**G16 contacts and referrals item PASS at 81b6c27. Demo v155 free.
+Scored alignment at ecbdee4 unverified live. No new release or push.**
+Independent reviewer contacts_judge matched all 61 deployed files and
+92 UI sources and checked the raw signed-in evidence. See
+.cache/harbor-contacts-api/README.md, .cache/harbor-contacts-ui/README.md
+and [the discussion log](discussion-log.md). Only internal written
+questions and compliance handoffs are covered. No outside delivery.
+
+Continue in /private/tmp/tfe-scenarios-full on codex/tfe-scenarios-full.
+
+1. Reserve demo jynsipdvrgqdkeqrlzcv. Read the provisional
+   [original Harbor acceptance walk](../../../walks/harbor-acceptance/walk.md)
+   by harbor_acceptance. The original 19/8 positions are intact. Run
+   the actual case on an isolated copy of ecbdee4 with the demo settings.
+   The filtered runner rebuilds reports. Avoid prior facts in its cache.
+   Use scripts/scenarios.sh -f "scenario 4" and preserve the fresh
+   .cache/scenario-coverage/s4.json. No historical claim retry, flagged
+   action replay, legacy export or uncertain resubmission. Verify
+   teardown and any actual reservations before transferring the demo.
+2. A separate staff worker should use the checkout's isolated local
+   production launcher and fresh facts from that same API run. With PW
+   and CONSOLE_URL for that isolated build, run
+   node core/verifier/scenarios/console_walk.cjs s4 and preserve
+   .cache/scenario-coverage/console-focused.json. Use an independent
+   reviewer for the strengthened original positions. No automatic credit
+   for a provisional supplement. Last original Harbor result remains
+   3/19 API and 1/8 console before ecbdee4.
+3. Next is [G14](../../../walks/harbor-review/walk.md) at bf655b8.
+   Keep the full filing pending without actual completeness. Confirm
+   Q13 scope with Lorenzo and RiverBank. Older open and connected
+   records, Win, complete payment and service histories, privacy,
+   retrieval, audit and elapsed time remain open. No external delivery.
+   Twelve undecided approval records remain from the canceled G16
+   wire checks. Investigate separately without replaying an action.
+4. No new combined run or full suite. Last combined baseline remains
+   51/106 API with two Summit substitutes and 27/52 UI. The hosted
+   console last returned HTTP 402. Bright and provider issues above
+   remain unresolved. Summit follows Harbor. Do not push under the
+   exhausted invoice review allowance. Last confirmed feature branch
+   commit on GitHub was 6ead2e8. Preserve unstaged scenario notes and
+   the separate savings proposal. Refresh core README citation counts
+   if committing scenario context changes. No main or production work.
+
+## Harbor original case verification, 2026-12-25 UTC
+
+Codex reserved demo v155 for the independent [original case walk](../../../walks/harbor-acceptance/walk.md)
+at ecbdee4. A separate worker will check the same receipt under staff
+sign-in on an isolated local production build. The [release walk](../../../walks/harbor-review/walk.md)
+is provisional. A full request cannot be closed with a partial response.
+See [discussion log](discussion-log.md).
+
+The deployed demo API reached five of Harbor's 19 original checks.
+The three contacts and two handoffs matched this exact filing. The Win
+read failed. Thirteen checks remain blocked. The UI worker now has
+the same receipt and the demo. No new combined result.
+
+Both signed-in duty seats reopened the exact filing after reload.
+The focused console reached two of eight, with six blocked. See
+.cache/harbor-acceptance-ui/README.md. Independent judgment pending.
+The demo has passed to review_api for the G14 provisional walk.
+
+The [G14 API runner](../../../scripts/scenarios.sh) at 7a3e229
+reproduced the missing scope on v155. Implementation is pending.
+
+Independent reviewer scored_judge passed the original Harbor filing
+and history item at ecbdee4. A separate worker is preparing the
+[staff release check](../../../walks/harbor-review/staff.cjs).
+
+The provisional staff launcher is at 5e15303. Local database and
+route checks passed per review_api. Demo verification remains pending.
+
+The [G14 API walk](../../../walks/harbor-review/check.ts) passed on
+demo v156 at b073b87. The officer received two identical downloads
+after review and release of the separate written-support filing. The
+full filing and empty control stayed pending. Additional privacy and
+staff checks and independent judgment remain pending.
+
+Both duties were denied direct histories on a support-only filing.
+Only the original full pending filing showed its wires and alerts.
+See .cache/harbor-review-api/README.md. The demo passed to review_ui.
+Independent author full_walk is preparing a full filing inspection
+check and identifying the missing Win and broader record sources.
+
+The signed-in officer found no scope selector on the initial v156
+run. Two setup cases stayed pending. Separately, [the scenario
+decisions](DECISIONS.md) place Win outside the pilot. Support contacts
+cannot supply that missing AI history.
+
+The [provisional full inspection walk](../../../walks/harbor-full-inspection/walk.md)
+and [assumptions](../../../walks/harbor-full-inspection/notes.md) by
+full_walk at 25769c3 require TFE to see which sources are present and
+which are missing on the original ecbdee4 case. The bank duty sees a
+pending case. No full approval, delivery or credit. The G14 signed-in
+release walk on the distinct support filing passed. Additional privacy
+checks and independent review remain open.
+
+The isolated [staff release walk](../../../walks/harbor-review/walk.md)
+at 1fbed7e passed on demo v156. Only the requesting officer could use
+the private attachment route. See .cache/harbor-review-ui/README.md.
+Independent judgment is pending. The demo is reserved for full_api
+to reproduce the missing full inspection details on the original case.
+
+**Independent G14 provisional item PASS at 1fbed7e.** See
+[limits](../../../walks/harbor-review/notes.md). The full request
+remains pending. The [full inspection runner](../../../scripts/scenarios.sh)
+at 8e35a68 reproduced missing source details. Use
+`--harbor-full-inspection` and `--harbor-full-inspection-staff` in
+the demo environment with the saved .cache/harbor-acceptance-api/scored/s4.json.
+Verification of the repair is pending.
+
+The demo kept its v156 API and applied [migration 20261225190000](../../supabase/migrations/)
+at a6094b5. The original filing passed the detailed inspection check.
+The prior evidence remained unchanged. The staff launcher is at
+f72589f. Staff and independent verification remain pending.
+
+## Harbor inspection handoff at 07ee30d, 2026-12-25 UTC
+
+**Full inspection item PASS. The complete Harbor scenario remains
+open.** Demo jynsipdvrgqdkeqrlzcv free on API v156 with SQL migration
+20261225190000. Independent full_judge matched 61 deployed function
+files, 120 migrations and 95 console sources to 07ee30d. Both
+inspection revisions and four actual accesses remain in private audit.
+No document, release or delivery for the original filing. The separate
+support-only regression passed. See .cache/harbor-full-api/README.md,
+.cache/harbor-full-ui/README.md and [discussion log](discussion-log.md).
+
+The original case at ecbdee4 earned 5/19 API and 2/8 signed-in console
+on v155. The original source facts are stored at
+.cache/harbor-acceptance-api/scored/s4.json. The follow-up on v156
+examined this same receipt, not a fresh scored run. Three contacts
+and two referrals cannot stand in for Win. [The scenario decisions](DECISIONS.md)
+keep that AI layer off in the pilot. Confirm Q13 with Lorenzo and
+RiverBank, including record scope, direct access, older open or connected
+activity, format and expected response time. Approval for real Win,
+independent verification and screening, account approval, a real
+$12,000 order and its linked alert must precede a new full filing.
+Full release remains unimplemented. It still needs complete source
+coverage across all seven sections, the unedited reviewed bundle,
+two separate log checks, retrieval, timing and signed-in review of the
+actual file. Never reuse a limited filing or call the legacy export.
+
+Next in /private/tmp/tfe-scenarios-full, advance Summit Bio while the
+above and Bright dependencies remain unresolved. Keep its original
+15/4 positions, eliminate both substitutes and use start-build,
+independent walks, fresh builders and reviewers. Preserve 106/52.
+Last combined result remains 51/106 API with two Summit substitutes
+and 27/52 UI. No newer combined or full regression. The console ran
+locally under staff sign-in against the deployed demo. Hosted Vercel
+last returned HTTP 402. No new release or push, both official invoice
+re-reviews exhausted. GitHub feature branch last confirmed at 6ead2e8.
+No production or main work, historical recoveries, flagged action
+replay or uncertain resubmission. Preserve unstaged scenario notes
+and the separate savings proposal. Update core README citation counts
+if committing scenario context. Earlier approval queue issues remain.
+
+## Harbor full record follow-up, 2026-12-25 UTC
+
+Codex reserved the demo for the full file under provisional [Q13](DECISIONS.md).
+Independent author bundle_walk is preparing the inspection and release
+checks before further work. Preserve every original obligation. No approval
+for Win, new score, release, outward delivery or push. Summit follows this
+check. See [discussion log](discussion-log.md).
+
+**Lorenzo's direction on 2026-12-25 UTC.** “Keep Win disabled and mark those checks open”. The AI conversation requirement and dependent
+full export must remain open. No substitution by written contacts.
+
+The [provisional source copy walk](../../../walks/harbor-bundle/walk.md)
+and [assumptions](../../../walks/harbor-bundle/notes.md) at 5af570a
+check two existing requests separately. No genuine nine-month-old movement
+exists on either case. The API worker has the demo for the initial check.
+
+The [API check](../../../walks/harbor-bundle/check.ts) at 65d2326
+found no private working copy on v156. The [staff check](../../../walks/harbor-bundle/staff.cjs)
+is ready for the isolated launcher. Implementation and review pending.
+
+The demo v157 API and [migration](../../supabase/migrations/) at f59d72b
+returned the same bytes twice on each separate full filing. Both
+stayed pending. Read-only date checks used the actual event times,
+without a nine-month-old transaction. The [staff launcher](../../../scripts/bright-wire-staff.mjs)
+at d8fe1c5 awaits its run. Independent judgment pending.
+
+The API's fresh written-support regression reached internal availability
+in 46,299 ms. The full filing stayed pending. Signed-in staff reached
+the full inspection and could not yet open its source copy.
+
+The signed-in isolated staff walk at e343615 passed against demo v157.
+Both cases stayed pending. The separate limited request produced two
+matching downloads. See .cache/harbor-bundle-ui/README.md. Independent
+item review is underway.
+
+**Independent item FAIL at e343615.** An older partially captured
+card hold or a payment changed after filing could disappear from the
+working copy. Review also identified a separate UI restriction to
+written-support releases. Real complete evidence, including Win, stays
+unavailable. The demo is reserved for the first repair round.
+
+The [boundary probes](../../../walks/harbor-bundle/notes.md) by
+bundle_walk at ee3eed5 confirmed that a test order disappeared at the
+earlier review cutoff. The retained card is a classification and
+exclusion control only. See .cache/harbor-bundle-scope/.
+
+The first repair at 5f05070 applied demo migration 20261225210000
+on v157. The earlier order remained visible with its status unresolved.
+The unrelated closed order stayed out. Staff verification and fresh
+independent review are pending.
+
+## Harbor bundle handoff at 4fdbd7e, 2026-12-25 UTC
+
+**Independent provisional item PASS at a6d6235. Full delivery is
+unverified and the original Harbor scenario is open.** Demo
+jynsipdvrgqdkeqrlzcv free on API v157 and SQL migration 20261225210000.
+Codex built the private full working copy, older activity selector,
+validation and review controls and guarded release logic. The two
+retained test cases remained pending. The API and signed-in isolated
+local production UI matched each immutable file on reload and verified
+its private access audit. Only separate written-support filings reached
+internal availability. No hosted UI, external delivery or combined run.
+See the [provisional walk](../../../walks/harbor-bundle/walk.md),
+[open checks](../../../walks/harbor-bundle/notes.md), [discussion log](discussion-log.md)
+and .cache/harbor-bundle-{scope,release-ui}/README.md.
+Use scripts/scenarios.sh --harbor-bundle or --harbor-bundle-staff with
+the two retained private receipts described in the notes.
+
+Lorenzo said “Keep Win disabled and mark those checks open”. Do not
+substitute other messages or award full export credit. The selector
+includes older open and directly linked activity under provisional Q13.
+A genuine older business card hold and a nine-month filing remain
+unverified. Ask Lorenzo and RiverBank to confirm scope, direct access,
+retention, format, cutoff and delivery time. Win evidence is disabled.
+Independent provider and screening receipts, bank approval and the actual
+Harbor order and alert remain absent. Complete coverage verification
+and Win collection are unimplemented. The current service cannot
+produce a complete full file. Downstream full review and release logic
+was checked in code only. The original positive API and console checks
+still need alignment with the implemented review contract and separate
+duty permissions before a genuine positive run, preserving every
+original obligation including both log checks and exact downloads.
+
+Next, Summit Bio at /private/tmp/tfe-scenarios-full. Preserve 15/4,
+106/52 and all original mappings. The last combined result remains
+51/106 API with two Summit substitutes and 27/52 UI. The last focused
+original Harbor run remains 5/19 API and 2/8 UI. Preserve provider
+restrictions and all prior release limits. No push due to the exhausted
+invoice review allowance. GitHub feature branch last confirmed at
+6ead2e8. No main, production, historical recoveries, flagged action
+replay or uncertain resubmission. Preserve unstaged scenario notes
+and the separate savings proposal. No new full regression.
+
+## Summit Bio, 2026-12-25 UTC
+
+Codex has reserved the demo for Summit Bio. Independent authors
+summit_walk and summit_score are preparing provisional checks for bank
+placements and the original 15 API and four console positions. The
+original scenario 3 describes an existing company. Funding and the two
+authenticated client roles must be verified separately. Q12 remains
+post-pilot. The example network is not evidence of live bank relationships
+or external settlement. See [discussion log](discussion-log.md).
+
+The [provisional access walk](../../../walks/summit-placements/access-walk.md)
+from summit_walk assumes a bank-held E2E resolution and two authenticated
+claims with separate bank approvals. Neither signer gains payment rights.
+The [placements job](../../../walks/summit-placements/walk.md) follows
+this one. See [assumptions](../../../walks/summit-placements/notes.md).
+Claude Code took over from the paused Codex goal on 2026-12-25 and holds the
+demo. Summit access passed its live walks and independent review at c192e04
+(v159, migration 20261225221000), including account freezes and the signed-in
+bank screen on a local build. Funding and placements are live at df42f55
+(v160, migration 20261225230000). Summit scores 5/15 API and 2/4 staff with
+no substitutes. The API placements passed independent review with four minor
+findings in the log; the sweep screen has not had an independent review.
+
+The signed-in [access check](../../../walks/summit-placements/access.ts)
+at 22e6a82 failed on v157 because no mandate route existed. The staff
+launcher is in preparation. Original score changes by summit_score are
+staged outside Git in the private directory listed in the discussion log.
+
+The isolated staff launcher at c9248ca built locally. The original
+[alignment](../../../walks/summit-acceptance/walk.md) by summit_score is
+integrated at 37c483c, unverified live. See [notes](../../../walks/summit-acceptance/notes.md).
+The original first API position still requires independent company
+verification. Keep funding evidence separate. Run the acceptance case
+after deployment on its own isolated copy to avoid changing other reports.
+
+Claude Code continuity only after the Codex goal is paused or stopped and the demo is free, see ~/Lorenzo/Github/cassandra-platform/.cache/TFE-HANDOFF.md.

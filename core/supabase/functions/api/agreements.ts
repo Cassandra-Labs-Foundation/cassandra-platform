@@ -20,8 +20,10 @@ export function getOpeningDisclosure(
   return jsonResponse({ statement, version }, 200, requestId, privateHeaders);
 }
 
-function applicant(ctx: PartnerContext, id: string) {
-  return ctx.client?.role === "administrator" && ctx.client.status === "pending" &&
+// Signing needs a pending application. The signer can still read their own
+// receipt once the bank has opened the account.
+function applicant(ctx: PartnerContext, id: string, signing = false) {
+  return ctx.client?.role === "administrator" && (!signing || ctx.client.status === "pending") && ctx.client.scope !== "sweep" &&
     ctx.client.entity_id === id && ctx.partnerId && ctx.evidenceProvenance === "demo" ? ctx.client : null;
 }
 
@@ -53,7 +55,7 @@ export async function getOpeningAgreement(
 export async function postOpeningAgreement(
   req: Request, id: string, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
-  const client = applicant(ctx, id);
+  const client = applicant(ctx, id, true);
   if (!client) return apiError(403, "applicant_required", requestId);
   const key = req.headers.get("Idempotency-Key");
   const invalid = (field: string) =>
