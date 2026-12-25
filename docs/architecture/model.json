@@ -435,7 +435,7 @@
       "core/verifier/flows/bsa.test.ts": "90e8cb63c1e6311cfdf793b7c7eabdfc8607dd7ae626f0a4fbbc8f62c6b1d4f8",
       "compliance/policies/bsa/bsa.md": "de6517098b93fdb09b2ea55d395fac1db035a3adbba5fe3aa3dfda852c3d6152",
       "core/supabase/functions/api/index.ts": "5f2978eb30f19ee2ff023a2039511e2a997cd7dd58d0a43a97f60f4699f5c688",
-      "core/supabase/functions/api/auth.ts": "5305dce597a697f25fa84dcbb1881f06c3040c8f764a2e9068dcdfc482d83c99",
+      "core/supabase/functions/api/auth.ts": "d77ca7bb0d002cb0f2d0bfeee61f93a4eff102b4967d16265b0bf4c5b4332550",
       "core/supabase/functions/api/ach.ts": "4d6253476318ac9f1dcdcf5d458965ff0027fa1ca5dc450854d64b7491e59666",
       "core/supabase/functions/api/wires.ts": "6a7177d115059b9dba5f0d00a39189e4022542c27138e33f1391c565f9f64179",
       "core/supabase/functions/api/cards.ts": "fe5273d2412bee677559fc81b61b5876f3d8597b784c1fd42f981ca0115f11dc",

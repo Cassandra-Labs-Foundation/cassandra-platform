@@ -31,15 +31,8 @@ import { SweepPanel } from '../../components/members/Sweep';
 import { AccessPanel } from '../../components/members/SweepAccess';
 import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
-import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase } from '../../lib/attention';
+import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase, verificationPill } from '../../lib/attention';
 import { useCharter } from '../../lib/context/CharterContext';
-
-const KYC_PILL = {
-  approved: { tone: 'good', label: 'Verified' },
-  denied: { tone: 'bad', label: 'Verification denied' },
-  none: { tone: 'warn', label: 'No verification on file' },
-  unavailable: { tone: 'muted', label: 'Verification unavailable' },
-};
 
 /** A taxpayer id as its last four digits only, in words, not an SSN-shaped mask. */
 function lastFour(tin) {
@@ -71,7 +64,7 @@ const shortAcct = (id) => (id ?? '').replace(/^acct_/, '').slice(0, 8);
 
 const TRANSFER_TONE = { completed: 'good', rejected: 'bad', pending: 'warn', returned: 'muted', canceled: 'muted' };
 const OFAC_TEXT = { clear: 'No sanctions match', hit: 'Possible sanctions match' };
-const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied' };
+const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied', pending: 'Waiting for the provider', expired: 'Expired before a decision' };
 
 const EXHIBIT = {
   formation_document: 'Formation document', board_resolution: 'Board resolution',
@@ -203,6 +196,32 @@ const EVIDENCE_TEXT = {
   partner_attested: 'Vouched for by the partner. No provider was asked.',
 };
 
+/** The result in words. An approval of somebody else's details verifies nobody here. */
+function verifyText(v) {
+  if (v.status === 'approved' && v.details_match === false) return 'Not verified: details do not match';
+  if (v.status === 'approved' && v.environment === 'test') return 'Verified in test only';
+  if (v.status === 'expired' && v.result === 'inquiry_missing') return 'Expired: the provider no longer has this check';
+  return VERIFY_TEXT[v.status] ?? v.status ?? 'Result not recorded';
+}
+
+const checkTime = (iso) => (iso
+  ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+  : 'at an unrecorded time');
+
+/** A provider's check carries the provider's own time. When we filed it is a separate line. */
+function CheckTimes({ v }) {
+  if (!v.provider_checked_at) return <>Checked {checkTime(v.created_at)}</>;
+  const word = v.status === 'pending' ? 'Last changed'
+    : v.status !== 'expired' ? 'Checked'
+    : v.result === 'inquiry_missing' ? 'Found missing' : 'Expired';
+  return (
+    <>
+      <div>{word} {checkTime(v.provider_checked_at)}</div>
+      <div className="text-xs">Filed here {checkTime(v.created_at)}</div>
+    </>
+  );
+}
+
 function VerificationPanel({ rows }) {
   if (rows === null) {
     return (
@@ -221,15 +240,17 @@ function VerificationPanel({ rows }) {
             <li key={v.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
               <div className="min-w-0">
                 <div className="font-medium">
-                  {VERIFY_TEXT[v.status] ?? v.status ?? 'Result not recorded'}
+                  {verifyText(v)}
                   <span className="font-normal text-ink-muted">{v.provider ? ` · ${v.provider}` : ''}{v.method ? ` · ${v.method}` : ''}</span>
                 </div>
                 {EVIDENCE_TEXT[v.evidence_kind] && <div className="text-ink-muted">{EVIDENCE_TEXT[v.evidence_kind]}</div>}
+                {v.environment === 'test' && <div className="text-ink-muted">Provider test environment. No real person was checked.</div>}
+                {v.details_match === false && <div className="text-rose-700">The name or birth date the provider decided on is not the one on file.</div>}
                 <div className={v.ofac_result === 'hit' ? 'text-rose-700' : 'text-ink-muted'}>
                   OFAC: {OFAC_TEXT[v.ofac_result] ?? (v.ofac_result ? v.ofac_result : 'not recorded')}
                 </div>
               </div>
-              <div className="whitespace-nowrap text-ink-muted">Checked {v.created_at ? new Date(v.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'at an unrecorded time'}</div>
+              <div className="whitespace-nowrap text-ink-muted"><CheckTimes v={v} /></div>
             </li>
           ))}
         </ul>
@@ -449,7 +470,7 @@ export default function CustomerRecord() {
   const backHref = entity && !isPerson ? '/business' : '/member-services';
   const backLabel = entity && !isPerson ? 'Back to Business banking' : `Back to ${terms.customerServices}`;
   const typeLabel = TYPE_LABEL[entity?.type] ?? terms.Customer;
-  const kycPill = KYC_PILL[profile?.kyc?.status];
+  const kycPill = verificationPill(profile?.kyc);
 
   return (
     <MainLayout

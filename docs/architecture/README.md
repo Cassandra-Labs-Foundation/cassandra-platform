@@ -91,7 +91,9 @@ The bank can [release that hold](../../core/supabase/migrations/20261226012000_i
 from real provider evidence. The provisioning guard asks again on the approval, on each retry and when the account
 opens. Both now [hold the whole ownership file still](../../core/supabase/migrations/20261226022000_identity_file_gaps_and_age.sql)
 and refuse an owner that leads to nobody or a check past its provisional age. The [provider boundary](../../core/supabase/functions/api/verification_provider.ts) is the only way in for that
-evidence, and it has no provider yet.
+evidence. It knows one provider, Persona, for people only, and stays off until its settings exist. The
+[database](../../core/supabase/migrations/20261226060000_person_inquiries.sql) keeps one open inquiry per person, and the
+caller asks again to read the answer. No webhook receives it.
 
 The [electronic delivery guard](../../core/supabase/migrations/20261225072000_electronic_delivery_scope.sql)
 checks consent at receipt time for [notices](../../core/supabase/functions/api/privacy.ts)

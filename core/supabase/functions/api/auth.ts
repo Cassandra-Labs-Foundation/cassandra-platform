@@ -184,12 +184,14 @@ function clientPayment(session: ClientSession, scope: EndpointScope | null): boo
 }
 
 // Once the bank opens the account, its administrator may give one viewer the
-// cash view and take it back, and that viewer may read it. The handler and
+// cash view, list it and take it back, and that viewer may read it. The handler and
 // the database still check the person, business and permission per request.
 function clientSharing(session: ClientSession, scope: EndpointScope | null): boolean {
   if (session.status !== "active") return false;
   if (session.role === "viewer") return scope?.endpoint === "GET /entities/{id}/cash-view" && scope.tier === "read";
-  return session.role === "administrator" && scope?.tier === "write" &&
+  if (session.role !== "administrator") return false;
+  if (scope?.tier === "read") return scope.endpoint === "GET /entities/{id}/cash-permissions";
+  return scope?.tier === "write" &&
     (scope.endpoint === "POST /privacy/connections" || scope.endpoint === "POST /privacy/connections/{id}/revoke");
 }
 

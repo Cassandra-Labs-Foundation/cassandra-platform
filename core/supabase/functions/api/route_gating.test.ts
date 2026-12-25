@@ -55,6 +55,8 @@ const PARTNER_SURFACE = new Set([
   "POST /privacy/sharing-proposals/{id}/revoke",
   // Personal sessions of an opened business only: its administrator removes, its viewer reads.
   "POST /privacy/connections/{id}/revoke", "GET /entities/{id}/cash-view",
+  // Staff, or that administrator for their own business. A partner credential alone gets 404.
+  "GET /entities/{id}/cash-permissions",
   // Personal exchange requires partner + MFA. Read/revoke require the resulting personal token.
   // The owning partner submits a pending claim with the bank-bound owner’s MFA proof.
   "POST /sweep-mandates/{id}/claims",
@@ -75,6 +77,7 @@ const PARTNER_SURFACE = new Set([
   "GET /documents", "GET /documents/{id}", "POST /documents",
   "POST /entities/{id}/transition", "POST /entities/{id}/owners",
   "GET /entities/{id}/verifications", "POST /entities/{id}/verifications",
+  "POST /entities/{id}/verifications/{provider}/link",
   "POST /transfers", "GET /transfers", "GET /transfers/{id}",
   "GET /wire-transfers", "GET /wire-transfers/{id}",
   "GET /ach-transfers", "GET /ach-transfers/{id}",

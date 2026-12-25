@@ -1548,14 +1548,15 @@
   },
   {
    "endpoint": "GET /entities/{id}/cash-permissions",
-   "audience": "internal",
+   "audience": "partner",
    "actors": [
     "cu_admin",
-    "pynthia_ops"
+    "pynthia_ops",
+    "partner"
    ],
    "tier": "read",
    "wiring": "generated",
-   "partner_kept_out_by": "class_check"
+   "partner_kept_out_by": null
   },
   {
    "endpoint": "GET /entities/{id}/cash-view",
@@ -1611,6 +1612,14 @@
   },
   {
    "endpoint": "POST /entities/{id}/verifications",
+   "audience": "partner",
+   "actors": null,
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /entities/{id}/verifications/{provider}/link",
    "audience": "partner",
    "actors": null,
    "tier": "write",
