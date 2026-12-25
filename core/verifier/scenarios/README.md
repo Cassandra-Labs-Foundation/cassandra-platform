@@ -369,3 +369,33 @@ limitation. Independent review is pending.
 Cedar also passed its 12 signed-in local UI checks, including EDD sign-off,
 analyst denial, bank approval and a persisted decision after reload.
 The next steps for Codex are independent review and consent scoping.
+
+Independent staff review passed at 31e9dac on 2026-12-25 UTC. Next, enforce consent scope for privacy notices. Hosted UI verification still requires Vercel access.
+
+## Bright consent scope, 2026-12-25 UTC
+
+The [delivery guard](../../supabase/migrations/20261225072000_electronic_delivery_scope.sql)
+checks consent while writing a receipt. A checking agreement authorizes
+that agreement alone. General electronic consent applies to the same
+entity’s [privacy notices](../../supabase/functions/api/privacy.ts) and
+[deposit disclosures](../../supabase/functions/api/deposits_member.ts).
+Deposit disclosures also check the membership and any account supplied.
+The guard applies to new and updated core receipts. It leaves prior records
+in place.
+
+The [provisional consent walk](../../../walks/bright-privacy/walk.md), [limits](../../../walks/bright-privacy/notes.md),
+[script](bright_privacy.test.ts) and [deposit regression](../flows/deposits.test.ts)
+cover invalid and valid references. Run `scripts/scenarios.sh --bright-privacy`
+with the same demo environment as the agreement walk. The deployed demo API
+passed both walks and the deposit and privacy regressions. A rejected
+attempt also left an earlier valid receipt and its events unchanged.
+
+General consent is a staff assertion. The demo records delivery without
+contacting anyone. Confirm the scope of general consent with the bank.
+Actual dispatch, client presentation, sender identity and bank-approved
+wording remain outside this check. See [discussion log](discussion-log.md).
+
+On 2026-12-25 UTC, Bright retained 14 passes, 34 blocked checks and two
+gaps among 50. Cedar passed its 22 checks with the existing provider
+limitation. All console checks were unchanged and not rerun. Next for
+Codex is independent review. Real provider evidence remains open.

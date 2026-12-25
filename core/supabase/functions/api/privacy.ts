@@ -125,7 +125,8 @@ export async function postNoticeDelivery(
 
   const reasons = ["initial", "annual", "revision", "member_request"];
   const channels = ["mail", "email", "esign", "in_branch"];
-  if (!reasons.includes(String(body.reason)) || !channels.includes(String(body.channel)) ||
+  if (!isNonEmptyString(body.reason) || !reasons.includes(body.reason) ||
+      !isNonEmptyString(body.channel) || !channels.includes(body.channel) ||
       !isNonEmptyString(body.entity_ref)) {
     return validationError(requestId, [{
       type: "invalid_value", field: "reason",
@@ -133,25 +134,12 @@ export async function postNoticeDelivery(
     }]);
   }
 
-  // E-SIGN: electronic delivery requires prior consent that DEMONSTRATED the
-  // member can access electronic records. Delivering without it is invalid,
-  // not merely undocumented.
-  if (body.channel === "esign") {
-    const cid = isNonEmptyString(body.esign_consent_id) ? body.esign_consent_id : null;
-    if (!cid) {
-      return apiError(409, "esign_consent_missing", requestId, {
-        title: "E-SIGN consent required",
-        detail: "electronic delivery requires prior consent under 15 USC 7001(c)",
-      });
-    }
-    const { data: c } = await db.schema(scope).from("esign_consent")
-      .select("id, captured_at, demonstrated_access, withdrawn_at").eq("id", cid).maybeSingle();
-    if (!c || !c.captured_at || c.demonstrated_access !== true || c.withdrawn_at) {
-      return apiError(409, "esign_consent_invalid", requestId, {
-        title: "E-SIGN consent not valid",
-        detail: "consent must be captured, demonstrate access, and not be withdrawn",
-      });
-    }
+  // The receipt trigger verifies general permission for this recipient
+  // under lock. A checking agreement alone never records that permission.
+  if ((body.channel === "esign" || body.channel === "email") && !isNonEmptyString(body.esign_consent_id)) {
+    return apiError(409, "esign_consent_missing", requestId, {
+      detail: "electronic delivery requires a captured E-SIGN consent",
+    });
   }
 
   const now = new Date();
@@ -164,6 +152,7 @@ export async function postNoticeDelivery(
     esign_consent_id: isNonEmptyString(body.esign_consent_id) ? body.esign_consent_id : null,
     provenance: provenanceFor(scope, ctx),
   }, { onConflict: "id" });
+  if (error?.code === "P4009") return apiError(409, error.message, requestId);
   if (error) return internalErrorResponse(requestId, error.message);
 
   await emit(db, scope, `ev_${id}_del`, "privacy.notice.delivered",

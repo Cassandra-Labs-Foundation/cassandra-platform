@@ -5770,6 +5770,10 @@ paths:
     post:
       summary: The DELIVERY is the control. A disclosure that exists as a template and was
       operationId: post_disclosure_delivery
+      description: Use the membership ID as member_ref. Email, electronic and E-SIGN deliveries require active general consent
+        from /privacy/esign-consents for that member's entity and its account when supplied. A checking agreement receipt
+        cannot authorize another disclosure. Missing or invalid consent returns 409 without a receipt or event. Mail (default)
+        and in-branch deliveries omit esign_consent_id.
       requestBody:
         x-generated-from: handler
         content:
@@ -12418,6 +12422,8 @@ paths:
     post:
       summary: POST /privacy/esign-consents
       operationId: post_esign_consent
+      description: Record general electronic delivery consent for one entity. With demonstrated access, this covers privacy
+        notices and ordinary member deposit disclosures. Signing a checking agreement is a separate action.
       requestBody:
         x-generated-from: handler
         content:
@@ -12659,6 +12665,9 @@ paths:
     post:
       summary: POST /privacy/notices/{id}/deliver
       operationId: post_notice_delivery
+      description: Email and E-SIGN delivery require the recipient's active general consent from /privacy/esign-consents with
+        demonstrated access. A checking agreement receipt cannot authorize a notice. Missing or invalid consent returns 409
+        without a receipt or event. Mail and in-branch delivery omit esign_consent_id.
       requestBody:
         x-generated-from: handler
         content:

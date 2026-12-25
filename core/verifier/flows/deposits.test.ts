@@ -181,10 +181,46 @@ flow("deposits: a member joins, is disclosed to, accrues interest and gets a sta
     assertEq((row.data ?? []).length, 0, "no 'we emailed it' row reads as a discharged obligation");
   });
 
+  await t.step("another member’s consent or account cannot support this delivery", async () => {
+    const other = await api("POST", "/entities", {
+      type: "person", name: personaName(), date_of_birth: "1985-04-15",
+      address: "28 Maple Ave, Springfield, IL 62701",
+    }, { key: partner });
+    assertEq(other.status, 201, "other member's entity");
+    const consent = await api("POST", "/privacy/esign-consents", {
+      entity_ref: other.body.id, demonstrated_access: true,
+    }, { key: cu });
+    assertEq(consent.status, 201, "other member's consent captured");
+    const joined = await api("POST", "/members", {
+      entity_ref: other.body.id, eligible: true, eligibility_basis: "employer group: Springfield Schools",
+    }, { key: cu });
+    assertEq(joined.status, 201, "other membership");
+    for (const [member, reference] of [
+      [memberId, consent.body.data.id], [joined.body.data.id, consent.body.data.id], [memberId, `esc_${run}`],
+    ]) {
+      const r = await api("POST", "/deposits/disclosures/deliver", {
+        kind: "account_opening", member_ref: member, account_ref: m.account,
+        channel: "esign", esign_consent_id: reference, trigger_event: "account.opened", template_id: templateId,
+      }, { key: cu });
+      const id = `ddel_account_opening_${member}_${m.account}`;
+      const row = await core().from("disclosure_delivery").select("id").eq("id", id);
+      assert(!row.error && !row.data?.length, "no delivery row on mismatched or unknown consent");
+      assertEq(await event(`ev_${id}_ao`), null, "no delivery event");
+      assertEq(r.status, 409, "refuse mismatched or unknown consent");
+      assertEq(r.body.type, "esign_consent_invalid", "typed refusal");
+    }
+  });
+
   await t.step("with consent the delivery lands and SNAPSHOTS the terms the member saw", async () => {
+    const captured = await api("POST", "/privacy/esign-consents", {
+      entity_ref: m.entity, demonstrated_access: true,
+    }, { key: cu });
+    assertEq(captured.status, 201, "member consent");
+    assertEq(captured.body.data.captured, true, "access demonstrated");
+    const consentId = captured.body.data.id;
     const r = await api("POST", "/deposits/disclosures/deliver", {
       kind: "account_opening", member_ref: memberId, account_ref: m.account,
-      channel: "esign", esign_consent_id: `esc_${run}`, trigger_event: "account.opened",
+      channel: "esign", esign_consent_id: consentId, trigger_event: "account.opened",
       template_id: templateId, interest_config_id: configId,
       rate_bp: 200, compounding: "daily", account_type: "checking",
     }, { key: cu });
@@ -194,7 +230,7 @@ flow("deposits: a member joins, is disclosed to, accrues interest and gets a sta
     const row = await core().from("disclosure_delivery").select("*").eq("id", deliveryId()).single();
     assertEq(row.data?.template_id, templateId, "which template");
     assertEq(row.data?.channel, "esign", "channel");
-    assertEq(row.data?.entity_esign_consent_id, `esc_${run}`, "the consent it relied on");
+    assertEq(row.data?.entity_esign_consent_id, consentId, "the consent it relied on");
     assertEq(row.data?.product_interest_rate_bp, 200, "rate snapshotted");
     assertEq(row.data?.product_apy_bp, 202, "APY the member SAW, frozen");
     assertEq(row.data?.account_account_type, "checking", "account type snapshotted");

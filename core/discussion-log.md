@@ -1110,3 +1110,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Bright staff evidence
 
 - The read-only [identity hold](supabase/migrations/20261225065000_opening_identity_hold.sql) on the staff queue mirrors the existing four business markers. The bank's write trigger continues to decide under the business lock. No trigger or decision rule changed. The [staff walk](../walks/bright-staff/walk.md) supplements the provisional opening case. The deployed demo API showed the hold on both requests before any analyst recommendation and omitted it from partner responses. See [the scenario log](verifier/scenarios/discussion-log.md).
+
+## 2026-12-25 UTC | General electronic delivery consent
+
+- Updated the API contract for PR-11 and TIS-01. The [delivery trigger](supabase/migrations/20261225072000_electronic_delivery_scope.sql) separates ordinary electronic deliveries from the existing personal checking agreement transaction. Member disclosures resolve the recipient through the membership and check the account if supplied. The deposit drill and live flow now obtain general consent for the actual member. See [the scenario log](verifier/scenarios/discussion-log.md) for demo evidence and scope.

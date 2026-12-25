@@ -9,6 +9,7 @@
 #
 #   scripts/scenarios.sh --bright-sessions  independent demo login and revocation walk only
 #   scripts/scenarios.sh --bright-recommendation  independent staff review and refusal walk only
+#   scripts/scenarios.sh --bright-privacy  independent electronic delivery consent walk only
 #   scripts/scenarios.sh --bright-agreement independent disclosure and signing walk only
 #
 # Credentials come from .env.local (DEMO_API_KEY, SUPABASE_URL,
@@ -22,6 +23,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --bright-sessions) FOCUSED=bright_sessions; shift ;;
     --bright-recommendation) FOCUSED=bright_recommendation; shift ;;
+    --bright-privacy) FOCUSED=bright_privacy; shift ;;
     --bright-agreement) FOCUSED=bright_agreement; shift ;;
     -f) FILTER="$2"; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;

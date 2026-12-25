@@ -114,3 +114,8 @@ Staff can now see the business-wide [identity hold](supabase/migrations/20261225
 on their application list. This read-only field mirrors the four markers
 in the [provisioning guard](supabase/migrations/20261225061000_opening_provisioning_guard.sql).
 Absence of the hold does not establish verification. See [the staff walk](../walks/bright-staff/walk.md).
+
+[Electronic delivery consent](supabase/migrations/20261225072000_electronic_delivery_scope.sql)
+is checked at the receipt write. Privacy notices and member deposit disclosures
+require the recipient’s active general consent. The [provisional consent walk](../walks/bright-privacy/walk.md)
+checks that a signed checking agreement cannot be used in its place.

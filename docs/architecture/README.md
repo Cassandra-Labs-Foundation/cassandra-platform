@@ -80,3 +80,8 @@ reserves the business across a bank decision and its ledger retry. The
 The staff console can read [checking agreement receipts](../../core/supabase/functions/api/agreements.ts)
 and the [business-wide identity hold](../../core/supabase/migrations/20261225065000_opening_identity_hold.sql).
 The queue read leaves the provisioning guard in force. See [the staff walk](../../walks/bright-staff/walk.md).
+
+The [electronic delivery guard](../../core/supabase/migrations/20261225072000_electronic_delivery_scope.sql)
+checks consent at receipt time for [notices](../../core/supabase/functions/api/privacy.ts)
+and [deposit disclosures](../../core/supabase/functions/api/deposits_member.ts).
+See the [provisional walk](../../walks/bright-privacy/walk.md) for scope.
