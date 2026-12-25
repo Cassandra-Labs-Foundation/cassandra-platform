@@ -1618,6 +1618,14 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "POST /entities/{id}/verifications/{provider}/link",
+   "audience": "partner",
+   "actors": null,
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /eps/ach-control-results",
    "audience": "internal",
    "actors": null,

@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 832,
+    "total": 833,
     "inputs": {
-      "core_api_resources": 103,
-      "endpoints": 434,
+      "core_api_resources": 104,
+      "endpoints": 435,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -3225,6 +3225,22 @@
         "method": "POST",
         "path": "/entities/{id}/verifications",
         "operation": "post_verification"
+      }
+    },
+    {
+      "target_id": "contract:POST:/entities/{id}/verifications/{provider}/link",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /entities/{id}/verifications/{provider}/link",
+      "payload": {
+        "method": "POST",
+        "path": "/entities/{id}/verifications/{provider}/link",
+        "operation": "post_verification_link"
       }
     },
     {
@@ -19967,7 +19983,8 @@
         "states": [
           "pending",
           "approved",
-          "denied"
+          "denied",
+          "expired"
         ]
       }
     },

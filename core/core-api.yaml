@@ -8710,8 +8710,8 @@ paths:
         final answer the request is refused with 409 (provider_reference_reused). `expired` means the person ran out of time
         and nobody decided. To start over after a decline, an expiry or an old check, send `new_inquiry` as true. It is refused
         with 409 (verification_still_open) while a check is open. `details_match` says whether the name and birth date the
-        provider decided on are the ones on file. In live, an approval on other details is recorded as denied. In test it is
-        recorded as the provider gave it, with `details_match` false.
+        provider decided on are the ones on file. In live, an approval on other details is recorded as denied. In test it
+        is recorded as the provider gave it, with `details_match` false.
       requestBody:
         x-generated-from: handler
         content:
@@ -8769,9 +8769,10 @@ paths:
     post:
       summary: Get a one-time link to the provider's form for the person being checked
       operationId: post_verification_link
-      description: The person completes an open check on the provider's own form. This returns a fresh link to it for the caller
-        to pass on. Anyone holding the link can act as that person, so it is never stored or logged and a repeat returns a new
-        one. Refused with 409 (verification_not_waiting) when no open check under this reference needs anything from the person.
+      description: The person completes an open check on the provider's own form. This returns a fresh link to it for the
+        caller to pass on. Anyone holding the link can act as that person, so it is never stored or logged and a repeat returns
+        a new one. Refused with 409 (verification_not_waiting) when no open check under this reference needs anything from
+        the person.
       requestBody:
         required: true
         content:
@@ -19304,6 +19305,38 @@ components:
           type: string
           format: date-time
           nullable: true
+    ProviderInquiry:
+      type: object
+      description: Internal record of one inquiry at a provider that decides later. A person has at most one open per provider
+        and environment.
+      properties:
+        id:
+          type: string
+          description: The verification that opened it. The provider holds it as our reference.
+        entity_id:
+          type: string
+        provider:
+          type: string
+        environment:
+          type: string
+          enum:
+          - test
+          - live
+        attempt:
+          type: integer
+          x-internal: true
+          description: Counts the keys used to start it. A provider repeats a refusal under the same key.
+        provider_reference:
+          type: string
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When a final answer or an expiry was filed.
     IdentityRelease:
       type: object
       description: The bank's permanent decision to release the identity hold on one application.
@@ -21245,7 +21278,8 @@ components:
         details_match:
           type: boolean
           nullable: true
-          description: Whether the name and birth date the provider decided on are the ones on file. Null when nothing was compared.
+          description: Whether the name and birth date the provider decided on are the ones on file. Null when nothing was
+            compared.
         subject_read_at:
           type: string
           format: date-time
