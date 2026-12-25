@@ -88,6 +88,12 @@ partner, a legal hold re-placed after release is a new active hold, and the
 POST /transfers spec matches the handler. Each has a live flow in
 `core/verifier/flows/` (transfers.test.ts sections 6 and 7, and the re-hold
 flow in retention.test.ts). Still open: whether hold release should require a
-cco/counsel role rather than a free-text `approved_by` (SC-02), and the
-aggregator flow's SAR-lookback step, which found 4 of 32 structuring-flagged
-entities with no SAR candidate. Details are in [discussion-log.md](discussion-log.md).
+cco/counsel role rather than a free-text `approved_by` (SC-02).
+
+On 2026-12-25 UTC the [reporting walk](../walks/reporting-completeness/walk.md)
+verified the deployed [complaint trend and Board report](supabase/functions/api/complaints.ts)
+against 1,068 complaints. The [aggregator flow](verifier/flows/aggregator.test.ts)
+checked all 3,629 matching SAR candidates and found coverage for 73 of 73
+due entities. This resolves the current coverage check. It cannot establish
+the cause of the 2026-11-10 finding or prove the timing of each candidate.
+See [walk limits](../walks/reporting-completeness/notes.md) and [the log](discussion-log.md).

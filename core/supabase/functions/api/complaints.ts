@@ -10,7 +10,7 @@ import { type BlnkConfig, BlnkError, getBalance, recordTransaction } from "../_s
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
 import {
   apiError, bankErrorResponse, internalErrorResponse, isNonEmptyString, jsonResponse,
-  notFoundResponse, parseJsonBody, validationError, type ValidationErrorItem,
+  notFoundResponse, parseJsonBody, selectAll, validationError, type ValidationErrorItem,
 } from "./lib.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -498,11 +498,10 @@ export async function postComplaintTrend(
   const lenses = ["collections", "fair_lending", "privacy", "enterprise"];
   const lens = lenses.includes(String(body.lens)) ? String(body.lens) : "enterprise";
 
-  const { data: rows } = await db.schema(scope).from("complaint")
-    .select("id, category, root_cause_tag, udaap_flag, resolved_at, final_response_due_at, channel");
-  const all = (rows ?? []).filter((c: Any) =>
-    lens === "enterprise" ? true : c.category === lens
-  );
+  // Apply the lens to the whole register, including rows past the REST cap.
+  const rows = await selectAll<Any>(db, scope, "complaint",
+    "category, root_cause_tag, udaap_flag, resolved_at, final_response_due_at");
+  const all = lens === "enterprise" ? rows : rows.filter((c) => c.category === lens);
   const byRoot: Record<string, number> = {};
   const byCat: Record<string, number> = {};
   for (const c of all) {
@@ -565,21 +564,21 @@ export async function postComplaintBoardReport(
   if (denied) return denied;
   const body = (await parseJsonBody(req).catch(() => null)) as Record<string, unknown> ?? {};
 
-  const { data: trends } = await db.schema(scope).from("complaint_trend")
-    .select("id, lens, total, overdue_count, udaap_count, breached, period");
-  const { data: comps } = await db.schema(scope).from("complaint")
-    .select("id, category, udaap_flag, resolved_at");
+  const [trends, comps] = await Promise.all([
+    selectAll<Any>(db, scope, "complaint_trend", "lens, total, overdue_count"),
+    selectAll<Any>(db, scope, "complaint", "udaap_flag, resolved_at"),
+  ]);
 
   const audience = body.audience === "privacy" ? "privacy" : "compliance";
   const id = `cmbrd_${audience}_${body.period ?? "p"}`;
   const payload = {
     period: body.period ?? null,
-    complaints: (comps ?? []).length,
-    unresolved: (comps ?? []).filter((c: Any) => !c.resolved_at).length,
-    udaap: (comps ?? []).filter((c: Any) => c.udaap_flag === true).length,
-    trends: (trends ?? []).length,
+    complaints: comps.length,
+    unresolved: comps.filter((c: Any) => !c.resolved_at).length,
+    udaap: comps.filter((c: Any) => c.udaap_flag === true).length,
+    trends: trends.length,
     "privacy.metrics_package_id": id,
-    "complaint.trend_summary": (trends ?? []).map((t: Any) => ({
+    "complaint.trend_summary": trends.map((t: Any) => ({
       lens: t.lens, total: t.total, overdue: t.overdue_count,
     })),
   };
