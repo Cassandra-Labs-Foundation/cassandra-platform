@@ -10,9 +10,11 @@ services, accounting, compliance, approvals, the call report. It reads
 remains only where the core itself has nothing to serve (see
 `src/lib/mock.js`, which documents why each mock survives).
 
-There are seven deliberate exceptions to banking read-only access, each a
+There are eight deliberate exceptions to banking read-only access, each a
 dedicated POST route through `lib/coreWrite.js`, not a general write proxy:
 
+- A TFE analyst can [refer a support question](src/pages/api/staff/support-referral.js)
+  to TFE compliance with a written reason.
 - A bank BSA officer can [file an exam request](src/pages/api/staff/exam-request.js)
   for one business. The core identifies the officer and fixes the 90-day period.
 - A signed-in TFE analyst can [recommend approval](src/pages/api/staff/opening-recommendation.js)
@@ -361,3 +363,16 @@ two duties and the [data layer](src/lib/api.js) matches each alert by
 wire ID. The 2026-12-25 UTC signed-in walk passed against demo v154 on
 an isolated local production build. See [discussion-log.md](discussion-log.md)
 for limits and remaining approval rows.
+
+On a business overview, the TFE analyst can read partner questions in the
+[Support inbox](src/components/Support.jsx) and refer each once to TFE
+compliance. Check the receipt after reload before acting again if the
+submission result is uncertain. This internal action sends no reply.
+
+In Compliance, the two exam duties can select **View support contacts
+and referrals** on a pending receipt to match written questions to
+handoffs by contact ID. Both entries must fall within the filing period
+for the handoff to appear. The [provisional walk](../walks/harbor-contacts/walk.md)
+passed on 2026-12-25 UTC on an isolated local production build using demo
+v155. Run `scripts/scenarios.sh --harbor-contacts-staff` with the four
+Harbor test logins. See [discussion-log.md](discussion-log.md) for scope.

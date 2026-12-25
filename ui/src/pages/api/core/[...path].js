@@ -28,9 +28,10 @@ export default async function handler(req, res) {
     // individual copies and lists require the signed-in staff credential.
     const filing = /^exam-requests(?:\/|$)/.test(path);
     const examWires = path === "wire-transfers" && search.has("request_ref");
-    const examRecords = examWires || path === "bsa/alerts";
+    const inbox = path === "support/inbox";
+    const examRecords = examWires || path === "bsa/alerts" || path === "support/contacts" || path === "referrals";
     const exam = filing || examRecords;
-    const staffOnly = exam || path === "inbound-wires" || path === "account-openings" ||
+    const staffOnly = inbox || exam || path === "inbound-wires" || path === "account-openings" ||
       /^entities\/[^/]+\/account-agreement$/.test(path) || /^documents(?:\/|$)/.test(path);
     const wires = /^wire-transfers(?:\/|$)/.test(path);
     if (staffOnly || wires) {
@@ -40,16 +41,20 @@ export default async function handler(req, res) {
         if (exam && !seatCan(person.seat, "exam.read")) {
           return res.status(403).json({ detail: "Your seat cannot view exam requests." });
         }
+        if (inbox && !seatCan(person.seat, "support.refer")) {
+          return res.status(403).json({ detail: "Your seat cannot view the support inbox." });
+        }
         // coreGet forwards only the first value of each parameter.
         if (filing && search.getAll("subject_ref").length !== 1) {
           return res.status(400).json({ detail: "Choose one business." });
         }
-        if (examRecords) {
-          const account = examWires ? "account_id" : "subject_ref";
-          const filters = [account, "request_ref", "limit", "after"];
-          if (!search.get(account) || !search.get("request_ref") ||
+        if (examRecords || inbox) {
+          const subject = examWires ? "account_id" : "subject_ref";
+          const filters = [subject, "limit", "after"];
+          if (examRecords) filters.push("request_ref");
+          if (!search.get(subject) || (examRecords && !search.get("request_ref")) ||
               [...search.keys()].some(key => !filters.includes(key) || search.getAll(key).length !== 1)) {
-            return res.status(400).json({ detail: "Choose one request and one account." });
+            return res.status(400).json({ detail: inbox ? "Choose one business." : "Choose one request and its subject." });
           }
         }
         if (!person.core_token) return res.status(403).json({ detail: "Staff credential unavailable" });

@@ -21,6 +21,7 @@ import { CoverageCard, TabRow } from '../../components/coverage/CoverageParts';
 import { AttentionList, Banner, Field, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../../components/ui/Console';
 import { fetchEntityNames, fetchMemberProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
 import { WireTable } from '../../components/wires/WireParts';
+import { SupportInbox } from '../../components/Support';
 import { ExamRequestPanel } from '../../components/ExamRequests';
 import { EddPanel, OwnershipChainPanel, RiskPanel } from '../../components/members/DiligenceParts';
 import { useSession } from '../../lib/context/SessionContext';
@@ -230,7 +231,7 @@ function VerificationPanel({ rows }) {
 const VIEWS = ['overview', 'accounts', 'activity'];
 
 export default function CustomerRecord() {
-  const { user } = useSession();
+  const { user, can } = useSession();
   const staff = Boolean(user.seat);
   const { t: terms, productLabel } = useCharter();
   const router = useRouter();
@@ -427,7 +428,10 @@ export default function CustomerRecord() {
                 <AttentionList items={attention} emptyText="Nothing on this record needs attention." />
               </Panel>
 
-              {entity.type === 'business' && <ExamRequestPanel key={entity.id} business={entity} />}
+              {entity.type === 'business' && <>
+                <ExamRequestPanel key={entity.id} business={entity} />
+                {can('support.refer') && <SupportInbox key={`support-${entity.id}`} subject={entity.id} />}
+              </>}
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                 <Panel title={isPerson ? 'Personal details' : `${typeLabel} details`}>

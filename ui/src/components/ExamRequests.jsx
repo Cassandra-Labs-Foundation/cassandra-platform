@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fetchExamRequests, fetchExamWires, formatCents, requestRecords } from '../lib/api';
 import { useSession } from '../lib/context/SessionContext';
+import { ExamSupport } from './Support';
 import { Banner, Field, LoadingPanel, Panel, Pill, buttonClass } from './ui/Console';
 
 function FilingTime({ value }) {
@@ -88,7 +89,10 @@ function Receipt({ business, request, review = false }) {
           <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{request.requested_for}</dd>
         </div>
       </dl>
-      {review && request.status === 'pending' && <WireHistory request={request} />}
+      {review && request.status === 'pending' && <>
+        <WireHistory request={request} />
+        <ExamSupport request={request} />
+      </>}
     </article>
   );
 }

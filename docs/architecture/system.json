@@ -50676,7 +50676,7 @@
   },
   "members/[id].jsx": {
    "file": "ui/src/pages/members/[id].jsx",
-   "lines": 664,
+   "lines": 668,
    "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Reads go through the proxy in pages/api/core/ (GETs against an allowlist). Due diligence sits on the Overview: ownership traced through every layer, the risk rating with its reasons, and EDD files. The bank BSA officer can sign off an EDD review or file an exam request. Filing produces no export. A recorded trustee or control person identifies a party for due diligence. Keep b",
    "ops": [
     "GET /accounts/{id}",

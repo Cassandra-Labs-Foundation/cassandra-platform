@@ -1239,6 +1239,63 @@ export const fetchOpenings = (status) => getAll("account-openings", { status });
 export const requestRecords = (subject_ref, requested_for) =>
   staffPost("exam-request", { subject_ref, requested_for, window_days: 90, filing_key: crypto.randomUUID() });
 
+export const referContact = (subject_ref, contact_id, reason) =>
+  staffPost("support-referral", { subject_ref, contact_id, reason, referral_key: crypto.randomUUID() });
+
+// The operational inbox includes current handoffs. Never use it to reconstruct
+// a past filing, where a referral may fall after the cut-off for its contact.
+function checkSupportRows(rows, subject, request) {
+  const ids = new Set();
+  const start = request && Date.parse(request.window_start);
+  const end = request && Date.parse(request.window_end);
+  if (rows.hitCap) throw new Error("Support history is incomplete.");
+  for (const row of rows) {
+    const time = Date.parse(row.created_at);
+    if (!row.id || ids.has(row.id) || !row.created_by || row.subject_ref !== subject ||
+        !Number.isFinite(time) || (request && !(start <= time && time <= end))) {
+      throw new Error("Could not confirm these records for this business and period.");
+    }
+    ids.add(row.id);
+  }
+  rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return ids;
+}
+
+async function supportContacts(path, params, request) {
+  const contacts = await getAll(path, params);
+  const ids = checkSupportRows(contacts, params.subject_ref, request);
+  if (contacts.some(row => row.channel !== "in_app" || !row.message)) {
+    throw new Error("Could not confirm the original in-app questions.");
+  }
+  return { contacts, ids };
+}
+
+export async function fetchSupportInbox(subject_ref) {
+  const { contacts } = await supportContacts("support/inbox", { subject_ref });
+  if (contacts.some(row => row.referral_id ? row.destination !== "tfe_compliance" :
+      row.referral_id !== null || row.destination !== null)) {
+    throw new Error("Could not confirm the referral receipts.");
+  }
+  return contacts;
+}
+
+export async function fetchExamSupport(request) {
+  const { id: request_ref, subject_ref } = request;
+  if (!request_ref || !subject_ref || request.status !== "pending") throw new Error("Choose a pending request.");
+  const params = { subject_ref, request_ref };
+  const [{ contacts, ids }, referrals] = await Promise.all([
+    supportContacts("support/contacts", params, request),
+    getAll("referrals", params),
+  ]);
+  checkSupportRows(referrals, subject_ref, request);
+  for (const referral of referrals) {
+    if (!ids.delete(referral.contact_id) || referral.destination !== "tfe_compliance" || !referral.reason) {
+      throw new Error("Could not match a referral to its original support contact.");
+    }
+  }
+  return { contacts, referrals };
+}
+
 export async function fetchExamRequests(subject_ref) {
   if (!/^[A-Za-z0-9_:-]{1,200}$/.test(subject_ref)) throw new Error("Choose a business.");
   const [business, requests] = await Promise.all([

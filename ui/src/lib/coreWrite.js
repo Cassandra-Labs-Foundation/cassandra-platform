@@ -9,7 +9,7 @@
 //   - coreFlag: route an escalation from a flagged compliance event
 //     (POST /compliance/dashboard/flag), with the server's key.
 //   - coreStaffWrite: the staff actions in STAFF_WRITES below (opening and wire
-//     recommendations and decisions, EDD sign-off and exam requests), each pinned to
+//     recommendations and decisions, EDD sign-off, support referrals and exam requests), each pinned to
 //     one core path, sent with the SIGNED-IN PERSON's own core token (from the
 //     roster, lib/staff.js). The core then checks that person's actor type and
 //     records them as the one who acted.
@@ -63,6 +63,7 @@ const STAFF_WRITES = {
   wireRecommend: (id) => `payments/wire/${id}/limit-exception`,
   wireDecide: (id) => `payments/wire/${id}/limit-exception/decision`,
   eddComplete: (id) => `bsa/edd/${id}/complete`,
+  supportReferral: () => "referrals",
   examRequest: () => "exam-requests",
 };
 // EDD file ids carry the client id and the category, so they run longer.
@@ -76,7 +77,7 @@ const ID = /^[A-Za-z0-9_:-]{1,160}$/;
 export async function coreStaffWrite(person, kind, id, payload, idempotencyKey) {
   const pathFor = STAFF_WRITES[kind];
   if (!pathFor) throw new Error(`not a staff write: ${kind}`);
-  const validId = kind === "examRequest" ? /^[A-Za-z0-9_:-]{1,200}$/ : ID;
+  const validId = ["examRequest", "supportReferral"].includes(kind) ? /^[A-Za-z0-9_:-]{1,200}$/ : ID;
   if (!validId.test(id)) return { status: 400, body: { detail: "that is not a record id" } };
   if (!BASE_URL) {
     throw new CoreApiError(503, { detail: "CORE_API_URL is unset. See ui/README.md." });
