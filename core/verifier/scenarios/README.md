@@ -1940,7 +1940,9 @@ one saved decision, to send or to close, before the ledger is asked. Summit can
 reserve a wire from its placements and withdraw it; [that walk](../../../walks/summit-payments/walk.md)
 and its bank officer part passed live. Summit scored 7 of 15 core and 2 of 4
 staff. Two independent reviews of v163 are in progress. No Bright account can
-open yet, because no identity provider is configured, so client-prepared Bright
+open, because no identity provider is connected. Lorenzo decided on 2026-12-25
+to leave Persona unconnected for now; Middesk was never selected. Do not ask
+him for keys. Therefore client-prepared Bright
 wires and a real identity release are unverified. Sending Summit's wire needs a
 real recorded call to Delta. The investor cash view is built, not deployed.
 
