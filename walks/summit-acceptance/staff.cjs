@@ -71,7 +71,9 @@ module.exports = async function summit({ check, as, open, base, facts: f, checks
       assert.match(text, /\bopen\b/i);
       const funds = await main.getByRole("region", { name: "Incoming wires", exact: true }).innerText();
       const value = funds.match(/\bavailable(?: balance| funds)?\s*:?\s*(\$[\d,]+\.\d{2})\b/i);
-      assert.equal(value?.[1], amount(posted ? 24000000 : 600000000), "current operating balance");
+      // Operating cash set aside for this run's own pending wire is not available.
+      const reserved = f.reservation?.operating_cents ?? 0;
+      assert.equal(value?.[1], amount((posted ? 24000000 : 600000000) - reserved), "current operating balance");
     });
   });
 

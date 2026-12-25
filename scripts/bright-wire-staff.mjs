@@ -13,6 +13,7 @@ const targets = new Map([
   ["summit_acceptance_staff", "core/verifier/scenarios/console_walk.cjs"],
   ["summit_access_staff", "walks/summit-placements/access.ts"],
   ["summit_placements_staff", "walks/summit-placements/check.ts"],
+  ["summit_payments_staff", "walks/summit-payments/check.ts"],
   ["harbor_bundle_staff", "walks/harbor-bundle/staff.ts"],
   ["harbor_full_inspection_staff", "walks/harbor-full-inspection/staff.ts"],
   ["harbor_review_staff", "walks/harbor-review/staff.ts"],
@@ -47,7 +48,7 @@ if (acceptance) {
   assert(input.checks.every((row) => row.stand_in === null), "no substitute evidence");
   summitRun = input.ran_at;
 }
-const summit = ["summit_access_staff", "summit_placements_staff"].includes(process.argv[2]);
+const summit = ["summit_access_staff", "summit_placements_staff", "summit_payments_staff"].includes(process.argv[2]);
 if (summit) {
   assert.equal(env.SUMMIT_POST_PILOT_DEMO, "1", "explicit post-pilot demo opt-in required");
   assert(env.SUPABASE_ANON_KEY, "missing demo public key");

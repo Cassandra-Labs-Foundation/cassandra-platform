@@ -79,13 +79,13 @@ approval for a revised expectation and retain the conditional history check.
   and sweep-only scope are testing assumptions. Get the bank's confirmation.
   An active mandate is limited to this account. No KYC/KYB provider receipt
   follows. The setup must reject a newly pending applicant.
-- Dan's positive payment authorization is absent. The restricted grant is
-  exercised only against the demo prepare boundary, never approval or
-  confirmation. Connect separate genuine payment grants and a safe,
-  authorized demo settlement path before measuring the positive branch.
-  The proposed in-memory paymentSessions pair and wire_prepare and
-  wire_approve scope names are provisional. No such credentials are set
-  by the sweep walk and none may be copied into facts or logs.
+- Step 6 first proves that sweep access cannot prepare a wire. It then
+  obtains the in-memory paymentSessions pair through the bank, using
+  paymentAccess() from the [payments walk](../summit-payments/notes.md).
+  The wire_prepare and wire_approve scopes and that route are provisional.
+  Until the core has them, position 8 stays blocked. No payment credential
+  may be copied into facts or logs. Connect a safe, authorized demo
+  settlement path before measuring release.
   The controller's read must then use her own payment authority. No real
   call, payee verification, callback, provider request or transfer should
   be manufactured by this walk.
@@ -128,3 +128,19 @@ against the actual sibling helpers and existing suite via an in-memory
 import map using cached modules only. Deno lint, Node and Bash syntax
 checks and dry application of the integration patch passed. No live
 results, browser evidence, deployment or funds movement by this author.
+
+## Payment sessions and reservation, 2026-12-25
+
+The independent author of the payments walk (Claude, not the builder)
+changed only positions 8, 10 and 12 and one staff figure. No position,
+control or obligation was removed. These edits have never run.
+
+- Position 8 uses the separate payment grants in place of a fixed block.
+- Position 10 passes only on the named sources of this order, read by Dan,
+  Lily and the bank and matched to saved rows. They must be whole
+  placements of this run and add up to exactly $1,200,000.
+- Position 12 is blocked with its actual reason: Delta is a new payee and
+  operations have filed no real callback. Nothing in this case may file one.
+- Staff position 1 subtracts the operating cash reserved for this run's own
+  pending wire from the expected available funds. The amount is exact.
+- The order stays reserved after the run because staff position 3 reads it.

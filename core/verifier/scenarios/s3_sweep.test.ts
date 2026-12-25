@@ -1,14 +1,17 @@
 // Provisional. See walks/summit-acceptance.
 // Use this run's own company, sessions, receipt and postings. Never import
 // evidence from the separate placements walk or issue an approval or payment.
+// The prepared DR-77 order stays reserved for the staff review of this run.
 import {
   type Any, api, assert, assertEq, Blocked, core, dollars, eventCodes, prepareWire, rowById, scenario, settledBalance,
 } from "./support.ts";
 import { brightProject } from "./bright_clients.ts";
 import { exclude, makeSummit, placeOnce, read, signed, unsigned } from "../../../walks/summit-placements/check.ts";
+import { paymentAccess } from "../../../walks/summit-payments/access.ts";
+import { reservation } from "../../../walks/summit-payments/check.ts";
 
-// No such payment sessions are supplied by the sweep-only mandate.
-// A future job must obtain these separately for the same two identities.
+// The sweep-only mandate supplies no payment sessions. Step 6 obtains them
+// separately for the same two identities, after proving sweep access fails.
 type Case = Awaited<ReturnType<typeof makeSummit>> & {
   paymentSessions?: { dan: string; lily: string };
 };
@@ -219,9 +222,8 @@ scenario("s3", "scenario 3 (post-pilot): Summit Bio sweeps above $240,000 across
         await noWire(a.account);
         await read(a, runId);
         s.fact("sweepOnlyDenial", { status: refused.status, unchangedRun: runId, orders: 0 });
-        if (!a.paymentSessions) {
-          throw new Blocked("Dan has only sweep access. A separate payment grant and sweep-backed preparation are missing");
-        }
+        // Blocked while the core has no separate payment grant to give.
+        a.paymentSessions = await paymentAccess(a);
         const { dan, lily } = a.paymentSessions;
         assert(dan && lily && new Set([a.dan.key, a.lily.key, a.c.bank, a.c.analyst, a.c.client, dan, lily]).size === 7,
           "distinct customer payment sessions");
@@ -255,7 +257,10 @@ scenario("s3", "scenario 3 (post-pilot): Summit Bio sweeps above $240,000 across
         x.require(waiting, "screened order prepared by Dan");
         const { saved } = await pending(a, wire);
         assert(saved.blnk_transaction_id, "saved reservation");
-        throw new Blocked("Need the reservation source breakdown linked to this wire and placement run");
+        x.require(a.paymentSessions, "separate payment sessions");
+        const held = await reservation(a, runId, wire, a.paymentSessions!);
+        assert(held.placements.length > 0, "beyond the $240,000 operating balance");
+        s.fact("reservation", held);
       });
     });
     await s.step("7", "Lily approves, the wire goes out and five placements return", ["PAY-2"], async (x) => {
@@ -269,6 +274,12 @@ scenario("s3", "scenario 3 (post-pilot): Summit Bio sweeps above $240,000 across
         x.need("6");
         x.require(direct, "direct submission without a limit override");
         const approval = await rowById("payment_approval", "appr_wire_transfer_" + wire);
+        if (!approval?.approved_at) {
+          const order = await api("GET", "/wire-transfers/" + wire, undefined, { key: a.paymentSessions!.lily });
+          if (order.body.callback_required) {
+            throw new Blocked("Lily cannot approve a first wire to Delta until operations file a real callback. None exists");
+          }
+        }
         x.require(approval?.approved_at, "independent demo approval by Lily");
         assertEq(approval.prepared_by_person, a.dan.person, "Dan prepared");
         assertEq(approval.approved_by_person, a.lily.person, "Lily approved");

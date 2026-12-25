@@ -14,7 +14,9 @@ empty and fund once by a separate bank receipt. Use Dan and Lily's own
 authenticated accounts, a separate bank seat, demo ledger entries and an
 explicit post-pilot opt-in. The example limit is $1.2M inclusive. No
 operational network relationships, provider approvals or real payments are
-assumed. A sweep grant alone gives no authority to make payments.
+assumed. A sweep grant alone gives no authority to make payments. Dan
+and Lily get separate payment grants first. See the
+[payments walk](../summit-payments/walk.md).
 
 ## One case and its evidence
 
