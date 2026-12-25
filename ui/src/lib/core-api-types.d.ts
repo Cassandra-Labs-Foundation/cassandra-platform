@@ -2,6 +2,7 @@
 // The wire contract of the operations the staff console proxies.
 
 export interface Entity {
+  identity_changed_at?: string | null;
   address?: string | null;
   address_change?: string | null;
   address_new?: string | null;

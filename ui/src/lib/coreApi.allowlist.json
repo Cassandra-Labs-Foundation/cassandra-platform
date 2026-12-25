@@ -6,6 +6,10 @@
       "pattern": "^account\\-openings$"
     },
     {
+      "path": "/account-openings/{id}/identity-review",
+      "pattern": "^account\\-openings/[A-Za-z0-9_:-]+/identity\\-review$"
+    },
+    {
       "path": "/accounts",
       "pattern": "^accounts$"
     },

@@ -261,6 +261,12 @@ import {
   postSafeModeProcessorConfirm,
 } from "./member_protection.ts";
 import { postAccountNumber, postNumberTransition } from "./numbers.ts";
+import {
+  followUpSavings,
+  getIdentityReview,
+  recommendSavings,
+  releaseIdentityHold,
+} from "./opening_reviews.ts";
 import { approveAccountOpening, getAccountOpenings, recommendAccountOpening } from "./openings.ts";
 import {
   postAccessDeprovision,
@@ -443,12 +449,44 @@ export const generatedRoutes: Route[] = [
       await approveAccountOpening(req, params.id, createDb(), requestId, ctx),
   },
   {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/identity-release\/?$/,
+    endpoint: "POST /account-openings/{id}/identity-release", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await releaseIdentityHold(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/account-openings\/([^\/]+)\/identity-review\/?$/,
+    endpoint: "GET /account-openings/{id}/identity-review", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getIdentityReview(req, params.id, createDb(), requestId, ctx),
+  },
+  {
     method: "POST", pattern: /^\/account-openings\/([^\/]+)\/recommend\/?$/,
     endpoint: "POST /account-openings/{id}/recommend", tier: "write", paramNames: ["id"],
     actors: ["pynthia_ops"],
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await recommendAccountOpening(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/savings-follow-up\/?$/,
+    endpoint: "POST /account-openings/{id}/savings-follow-up", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await followUpSavings(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/savings-recommendation\/?$/,
+    endpoint: "POST /account-openings/{id}/savings-recommendation", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await recommendSavings(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/accounts\/([^\/]+)\/lock\/?$/,
