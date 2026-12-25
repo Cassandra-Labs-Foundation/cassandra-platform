@@ -11,7 +11,7 @@
 // own /sandbox/event-sink, so the loop is provable end-to-end with no
 // external dependency; EVENT_WEBHOOK_URL overrides it for a real consumer.
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { internalErrorResponse, jsonResponse } from "./lib.ts";
+import { internalErrorResponse, jsonResponse, sha256Hex } from "./lib.ts";
 import { signInstanceJwt } from "../aggregator/auth.ts";
 
 // 500, not 50: the control-writer tier emits far more evidence than the money
@@ -93,11 +93,10 @@ export async function deliverEvents(
           ...(deps.apiKey ? { "X-Api-Key": deps.apiKey } : {}),
         },
         body: JSON.stringify({
-          id: row.id,
+          ...await publicEventFields(row, "webhook"),
           code: row.code,
           type: row.type,
           resource_id: row.resource_id,
-          payload: publicEventPayload(row.code, row.payload),
           created_at: row.created_at,
         }),
       });
@@ -138,17 +137,31 @@ export async function deliverEvents(
 // RAW_PII_KEYS in ../aggregator/handler.ts.
 const BOUNDARY_PII_KEYS = ["name", "ssn", "date_of_birth", "dob", "address", "email", "phone"];
 
-// Keep applicant attribution and proposed recipients inside the bank file.
-function publicEventPayload(code: unknown, payload: unknown) {
-  return code === "connection.sharing.proposed" || code === "connection.sharing.revoked" ? {} : payload;
-}
-
-export function redactForBoundary(payload: unknown, code?: unknown): unknown {
-  payload = publicEventPayload(code, payload);
-  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return payload;
-  const copy = { ...(payload as Record<string, unknown>) };
+// Use the same projection on stored history and new deliveries. Never edit
+// the source event: the wire review and outbox marks still need its original
+// payload and key. An invoice event's key is itself "evt_" + the document ID.
+export async function publicEventFields(
+  { id, code, payload }: { id?: unknown; code?: unknown; payload?: unknown },
+  target: "dashboard" | "aggregator" | "webhook",
+) {
+  const data = payload && typeof payload === "object" && !Array.isArray(payload)
+    ? payload as Record<string, unknown> : null;
+  if (code === "document.onboarding.recorded" && data?.document_type === "invoice") {
+    return { id: `evt_invoice_${await sha256Hex(String(id))}`, payload: { document_type: "invoice" } };
+  }
+  // Decisions have no document_id. Neither event can safely publish the
+  // staff text or authors, even before a decision or after cancellation.
+  if (code === "wire_transfer.limit_exception.reviewed" || code === "wire_transfer.limit_exception.decided") {
+    const { wire_id, amount_cents, limit_cents, hold_reason, outcome } = data ?? {};
+    return { id, payload: { wire_id, amount_cents, limit_cents, hold_reason, outcome } };
+  }
+  if (code === "connection.sharing.proposed" || code === "connection.sharing.revoked") {
+    return { id, payload: {} };
+  }
+  if (!data || target === "webhook") return { id, payload };
+  const copy = { ...data };
   for (const k of BOUNDARY_PII_KEYS) delete copy[k];
-  return copy;
+  return { id, payload: copy };
 }
 
 /** One batched push to the aggregator's ingest (card 55). */
@@ -167,14 +180,13 @@ async function deliverBatchToAggregator(
         authorization: `Bearer ${agg.jwt}`,
       },
       body: JSON.stringify({
-        events: rows.map((r) => ({
-          id: r.id,
+        events: await Promise.all(rows.map(async (r) => ({
+          ...await publicEventFields(r, "aggregator"),
           code: r.code,
           resource_id: r.resource_id,
           entity_hash: r.entity_hash ?? null,
-          payload: redactForBoundary(r.payload, r.code),
           schema_version: 1,
-        })),
+        }))),
       }),
     });
     ok = res.ok;

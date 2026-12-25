@@ -1066,3 +1066,11 @@ The original [staff walk](../../../walks/bright-wire-staff/walk.md)
 also passed. Demo v149 matched all 59 API files after cleanup. The
 window is released. Next for Codex is independent review and the full
 release checks. No change to the original 106 API and 52 UI obligations.
+
+### Invoice history privacy, 2026-12-25 UTC
+
+Independent review failed on demo v149. The [provisional guest supplement](../../../walks/bright-wire-invoice/guest-traces.md)
+and [read-only replay](../../../walks/bright-wire-invoice/guest-traces.mjs)
+by invoice_review exposed private evidence in the public dashboard feed and
+histories. See [the review findings](discussion-log.md). Codex is checking
+the repair against the retained and new demo filings before fresh review.

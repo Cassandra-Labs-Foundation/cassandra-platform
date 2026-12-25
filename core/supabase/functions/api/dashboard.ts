@@ -28,7 +28,7 @@ import {
 } from "./lib.ts";
 import { type PartnerContext } from "./auth.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
-import { redactForBoundary } from "./events.ts";
+import { publicEventFields } from "./events.ts";
 
 const WINDOW_HOURS = 168; // 7 days
 const ROW_CAP = 1000;
@@ -380,7 +380,7 @@ export async function getDashboardData(
 //                                           every gate decision about it
 //
 // Payloads are inspectable but pass the SAME PII boundary the aggregator
-// enforces (redactForBoundary) — the dashboard is a window, not a leak.
+// enforces (publicEventFields) — the dashboard is a window, not a leak.
 
 const HB_DEFAULT_HOURS = 168;
 // 30 days. It was 90, which aggregates essentially the whole event table:
@@ -480,10 +480,10 @@ export async function getDashboardHeartbeat(
 const EVENT_COLS =
   "id, code, type, resource_id, payload, provenance, created_at, delivered_at";
 
-type EventRow = Row & { payload?: unknown; created_at?: unknown };
-
-function redactRows(rows: Row[], src: string): Row[] {
-  return rows.map((r) => ({ ...r, payload: redactForBoundary((r as EventRow).payload, r.code), src }));
+function redactRows(rows: Row[], src: string): Promise<Row[]> {
+  return Promise.all(rows.map(async (row) => ({
+    ...row, ...await publicEventFields(row, "dashboard"), src,
+  })));
 }
 
 export async function getDashboardEvents(
@@ -557,10 +557,10 @@ export async function getDashboardTrace(
           .limit(TRACE_CAP),
       ),
     ]);
-    const events = [
-      ...redactRows(coreEvents, "core"),
-      ...redactRows(simEvents, "sim"),
-    ].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    const [coreRows, simRows] = await Promise.all([
+      redactRows(coreEvents, "core"), redactRows(simEvents, "sim"),
+    ]);
+    const events = [...coreRows, ...simRows].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
     return jsonResponse({
       resource_id: resourceId,
       events,

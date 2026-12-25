@@ -5333,6 +5333,9 @@ paths:
     get:
       summary: GET /compliance/dashboard/events
       operationId: get_dashboard_events
+      description: Public evidence, including historical records. Invoice filings have opaque event identifiers and show only
+        the document type. Wire limit reviews show progress without the invoice citation, staff advice, free text or writer
+        identifiers. Authorized readers can reopen the originals through the document and wire routes.
       parameters:
       - name: codes
         in: query
@@ -5424,6 +5427,9 @@ paths:
     get:
       summary: GET /compliance/dashboard/trace/{resourceId}
       operationId: get_dashboard_trace
+      description: Public evidence, including historical records. Invoice filings have opaque event identifiers and show only
+        the document type. Wire limit reviews show progress without the invoice citation, staff advice, free text or writer
+        identifiers. Authorized readers can reopen the originals through the document and wire routes.
       parameters:
       - name: resourceId
         in: path
@@ -7799,6 +7805,8 @@ paths:
     post:
       summary: one worker sweep (cron target; also callable ad hoc)
       operationId: post_deliver_events
+      description: Project invoices and wire limit reviews as in the public evidence feed before sending to either delivery
+        target. Retries reuse each opaque invoice event identifier. Delivery tracking uses the original row.
       responses:
         '200':
           description: Success.
@@ -16267,7 +16275,8 @@ paths:
       description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
         policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required remains
         true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing contact
-        receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst.
+        receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared demo credential
+        receives a null limit_exception for an invoice-backed review.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -16354,7 +16363,8 @@ paths:
       description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
         policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required remains
         true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing contact
-        receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst.
+        receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared demo credential
+        receives a null limit_exception for an invoice-backed review.
       responses:
         '200':
           description: The requested WireTransfer.
