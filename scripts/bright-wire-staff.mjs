@@ -10,6 +10,7 @@ import { createInterface } from "node:readline";
 import { parseEnv } from "node:util";
 
 const targets = new Map([
+  ["harbor_full_inspection_staff", "walks/harbor-full-inspection/staff.ts"],
   ["harbor_review_staff", "walks/harbor-review/staff.ts"],
   ["harbor_contacts_staff", "walks/harbor-contacts/staff.ts"],
   ["harbor_records_staff", "walks/harbor-records/staff.ts"],
@@ -30,7 +31,9 @@ assert.equal(ui.CORE_API_URL, api);
 assert.equal(ui.CONSOLE_SIGN_IN, "required");
 assert(env.DEMO_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY && ui.CONSOLE_SESSION_SECRET && ui.CONSOLE_STAFF);
 const staff = {};
-const review = process.argv[2] === "harbor_review_staff";
+const fullInspection = process.argv[2] === "harbor_full_inspection_staff";
+const review = fullInspection || process.argv[2] === "harbor_review_staff";
+if (fullInspection && env.HARBOR_FACTS) staff.HARBOR_FACTS = env.HARBOR_FACTS;
 if (review || ["harbor_contacts_staff", "harbor_records_staff"].includes(process.argv[2])) staff.CONTRACT_SINGLE_SEND = "1";
 if (review || ["harbor_request_staff", "harbor_records_staff", "harbor_contacts_staff"].includes(process.argv[2])) {
   const login = parseEnv(readFileSync("ui/.env.e2e", "utf8"));
