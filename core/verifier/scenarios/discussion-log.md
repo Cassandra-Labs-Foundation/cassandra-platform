@@ -574,3 +574,8 @@ The provisional opening, sharing and wire records are in b/walks/bright-*/. The 
 - The Summit re-review FAILED at 041d968. The five earlier findings are fixed (816 interrupted undos and 240 races, local, exact to the cent). New: the bank's cancel reason can reach the client and partner after a failed decline; the console offers no way to decline, cancel or undo in those states; a lost ledger answer to an operating hold makes the retry hold money twice; an undo finished after a crash can lack its canceled event. All four go to the second and last fix round, on the merged branch. Decided for Lorenzo to confirm: the bank's written reason is for staff only.
 - Scenarios 1, 2 and 4 rerun live on v164 with the evidence-based checks: Cedar 22 of 22 (simulated identity), Bright 14 of 50, Harbor 5 of 19. No score changed and no check gave a wrong answer; Harbor has one gap and the rest are blocked.
 - The final Summit review PASSED at 745eb7a (local only), after both fix rounds. Two Minors stay open: "Finish stopping it" can be refused for up to a minute after a stopped decline or cancel, and an undo the bank began can be finished by operations, the partner or the administrator.
+
+## 2026-12-26: v165 on the demo (Claude Code)
+
+- Deployed f1570b5 as v165 with migrations 20261226050000, 20261226050010 and 20261226060000, and blnk-reconcile 28. All 69 API files and 24 reconcile files match. No safe mode or freeze. 19 gates and 538 SQL checks passed on the merged code.
+- Live: with no Persona settings, a Persona check is refused with 503, no form link is given, and no verification or sanctions screen is saved.
