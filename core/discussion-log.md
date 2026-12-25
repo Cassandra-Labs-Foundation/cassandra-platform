@@ -1238,3 +1238,4 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Persona saves every answer under its key for a day, refusals included. After a refusal the next request looks for the inquiry by our reference, then starts it under a new key.
 - Checked: requests and Persona's published examples against its schema, the database suites, and three simultaneous requests for each of 40 people on a private Postgres. Each got one inquiry. [How, and what is unverified](../walks/persona-person/notes.md). No call to Persona, no deploy.
 - For Lorenzo: whether a labeled Sandbox answer counts toward the scenarios. An inquiry Persona no longer has, for example after changing accounts, stays open here and blocks that person until someone closes it in the database.
+- To deploy: the migration first, then the functions. The new functions read a column the migration adds, and the earlier ones work with it.
