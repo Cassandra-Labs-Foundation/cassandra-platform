@@ -189,7 +189,7 @@ function HeldWires() {
           {partial ? 'No held wire was found, but the check above was incomplete, so some may be missing.' : 'No wire is waiting for a limit exception.'}
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto relative">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>

@@ -1274,5 +1274,6 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - **The canceled event** is written by the database in the step that closes the wire, once, for every wire a person cancels. Before, one was missing after a crash.
 - The unpublished [migration](supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql) was edited. Order as before: migrations, then the function, then the console.
 - Wires closed before this have no saved author, so partners and clients see no reason on them, even one they wrote.
+- The Approvals page scrolled sideways on a phone, from before this round. Fixed.
 - Two scenario checks and the invoice walk read the bank's decision reason with the partner's token. They now check that it is absent there and read it as staff.
 - Not verified live: nothing is deployed, and an interrupted release still needs a real call to Delta.
