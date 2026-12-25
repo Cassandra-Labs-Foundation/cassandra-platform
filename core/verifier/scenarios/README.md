@@ -971,8 +971,7 @@ checks or push. The combined baseline remains 51/106 API with two flagged
 substitutes and 27/52 signed-in local UI under the known provider limits.
 
 Continue at /private/tmp/tfe-scenarios-full. The first independent
-provisional check passed on demo v148. The second remains untracked
-and unverified live. Keep both separate from the scored application.
+provisional check passed on demo v148. The second passed on demo v149 using the separate invoice archive. Keep both separate from the scored application.
 
 1. [Incoming staff](../../../walks/bright-inbound-staff/walk.md) by
    register_walk. See [notes](../../../walks/bright-inbound-staff/notes.md),
@@ -1017,7 +1016,7 @@ or broader sanctions clearance is established. No change to 106/52.
 
 ## Bright follow-up after the register, 2026-12-25 UTC
 
-Next are the invoice and release checks. Defer the extra savings follow-up
+The invoice replay passed below. Release checks are pending. Defer the extra savings follow-up
 until Lorenzo and RiverBank clarify Q2 and consent policy. A bank wire
 limit alone does not justify a separate savings approval policy. The
 written case requires an actual approval. Existing identity holds remain.
@@ -1035,11 +1034,35 @@ open. See the [review record](discussion-log.md).
 Codex added the explicit target `scripts/scenarios.sh --bright-wire-invoice`
 to the [staff launcher](../../../scripts/bright-wire-staff.mjs). The provisional
 [invoice walk](../../../walks/bright-wire-invoice/walk.md) by invoice_walk
-covers steps 14 and 15 on separate labeled demo records. Live verification
-is pending. See the [run record](discussion-log.md).
+covers steps 14 and 15 on separate labeled demo records. It passed on the
+deployed demo API at v149 and the isolated signed-in production build at
+914aa05. See the [run record](discussion-log.md).
 
 The v148 demo rejected the valid filing. The [archive](../../supabase/migrations/20261225140000_wire_invoice.sql)
-and [wire review](../../supabase/functions/api/wires.ts) are built locally.
+and [wire review](../../supabase/functions/api/wires.ts) are deployed on demo v149.
 Both document reads require staff sign-in in the [console proxy](../../../ui/src/pages/api/core/%5B...path%5D.js).
 The [member page](../../../ui/src/pages/members/%5Bid%5D.jsx) links each invoice
 to its [wire](../../../ui/src/pages/wires/%5Bid%5D.jsx).
+
+Both staff logins retrieved the original text, purpose and reasons after
+reload. The $120,000 exception stayed subject to second approval. The
+unsupported $60,000 instruction was declined separately. Neither paid.
+The walk canceled the reservation and reconciled $500,000. The separate
+guest-enabled build denied document requests and withheld the cited
+exhibit. The company had no prior paid orders. This supplement does not
+verify an actual invoice, a prior payment, client authority, a callback,
+hosted console access or the scored application. Bank confirmation of
+submission format, correction policy and which exceptions require an
+invoice remains open. See [the assumptions](../../../walks/bright-wire-invoice/notes.md).
+
+The [business-limit regression](bright_limits.test.ts) passed. The partner
+and both staff seats read the same document. The access probe denied
+another business, a foreign instance, the shared credential and a pending
+client. The demo ledger showed a single full void against the reservation
+and no pending debit. The [run record](discussion-log.md) includes the
+correction to the supplemental ledger probe.
+
+The original [staff walk](../../../walks/bright-wire-staff/walk.md)
+also passed. Demo v149 matched all 59 API files after cleanup. The
+window is released. Next for Codex is independent review and the full
+release checks. No change to the original 106 API and 52 UI obligations.

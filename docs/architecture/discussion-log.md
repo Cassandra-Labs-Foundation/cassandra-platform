@@ -54,3 +54,7 @@
 ## 2026-12-25 UTC | Incoming staff register at 8e007e1
 
 - Compared the traced sources with 8db5293. Only inbound.ts changed. Rechecked BSA-06, the book transfer inflow detector and flow, the inbound receipt walk, screening and funding decision, filing trigger, triage deadline and bank return. The incoming hold still writes its own alert and timer under the two-business-day rule. The staff read uses account, partner and demo filters. It reads a separate ledger balance without changing any receipt or alert. No change to the outbound payment gate, manual topology or navigation. Updated the manual snapshot and generated inventory. No Pages deployment.
+
+## 2026-12-25 UTC | Invoice review at 914aa05
+
+- Compared the traced sources with 8e007e1. Only wires.ts changed. Rechecked BSA-06, runGate, the large transfer flow and the held-wire flow, business volume reservation, beneficiary screening, the analyst reference and bank decision. The owner-scoped bank retry at wires.ts line 1430 passes limitException and resumes large movement monitoring. It retains the original preparer and a separate second approval. The profiled callback condition remains active for approval and confirmation. Filing or citing an original is outside the movement gate. Updated the manual snapshot, retry source line and generated inventory. No topology change or Pages deployment.

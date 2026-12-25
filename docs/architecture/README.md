@@ -118,3 +118,9 @@ The [incoming register](../../core/supabase/functions/api/inbound.ts) reads
 one demo account’s receipts and ledger. Incoming funding follows the separate
 receipt rules. The read creates no alert or decision. See the [review](discussion-log.md)
 and [provisional staff check](../../walks/bright-inbound-staff/walk.md).
+
+The [wire review](../../core/supabase/functions/api/wires.ts) can cite a
+[partner invoice](../../core/supabase/migrations/20261225140000_wire_invoice.sql)
+filed on the held instruction. The recommendation grants no authority.
+The bank's exception retries the gate. See the [source review](discussion-log.md)
+and [provisional staff check](../../walks/bright-wire-invoice/walk.md).
