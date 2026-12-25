@@ -769,14 +769,18 @@ export const CASES: DrillCase[] = [
   },
   {
     id: "RAIL-06", controls: ["electronic-payment-systems:EPS-06"], kind: "positive",
-    what: "the same wire confirms once a DIFFERENT actor approves it",
-    expect: "completed",
+    // The drill's ledger gives every request one canned answer. A release now
+    // needs proof of its own hold and payment, so the money half of this case
+    // belongs to the live wire flow (core/verifier/flows/wires.test.ts).
+    what: "dual control stops refusing the same wire once a DIFFERENT actor approves it",
+    expect: "approved_not_refused",
     run: async (env) => {
       const w = (env.rows["core.wire_transfer"] ?? []).find((x) => x.dual_control_status === "required");
       if (!w) throw new Error("no wire awaiting approval");
       await postPaymentApproval(R({}), "wire_transfer", String(w.id), env.db, "d", ACTORS.approver);
       const res = await postWireConfirm(R({}), String(w.id), env.db, blnk(env), "d", ACTORS.approver);
-      return String((await body(res)).status ?? `status=${res.status}`);
+      const refused = String((await body(res)).type ?? "").startsWith("dual_control");
+      return `${w.dual_control_status}_${refused ? "refused" : "not_refused"}`;
     },
   },
   {

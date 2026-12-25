@@ -249,4 +249,11 @@ every hold. After approval, release commits each hold as a return linked to its
 placement, sends any excess back to operating, then pays the wire. Repeating
 the request continues an interrupted one. The [tables and functions](supabase/migrations/20261226032000_wire_funding.sql)
 decide the sources and refuse a second claim on the same money.
+
+Every wire leaves "submitted" through one saved decision, taken before the
+ledger is asked: [who sends how much from which hold, or that it is canceled or
+rejected](supabase/migrations/20261226029000_wire_release_every_wire.sql). The
+database allows only one of the two and refuses any other status change. A repeat
+[reads the ledger](supabase/functions/api/wire_release.ts) and finishes the record
+without paying again. Built, not deployed or verified live.
 See the [payments walk](../walks/summit-payments/walk.md).

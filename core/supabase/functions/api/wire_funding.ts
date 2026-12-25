@@ -20,7 +20,9 @@ import {
 } from "../_shared/blnk.ts";
 import { GATE_RULE_SET, WIRE_FUNDING as G } from "./gate_rules.gen.ts";
 import { availableCents } from "./inbound.ts";
+import type { PartnerContext } from "./auth.ts";
 import { serviceUnavailableResponse } from "./lib.ts";
+import { closeWire, RELEASE_COLS, releaseOutcome } from "./wire_release.ts";
 import { appliedPosting, bounded, matchesPosting, refreshOperating } from "./sweep_placements.ts";
 
 interface Decision {
@@ -121,7 +123,7 @@ export async function reserveWire(
   if (outcome !== "reserve" || !f) return { outcome: "busy" };
 
   const refuse = async (reserved: Reserved): Promise<Reserved> => {
-    await undoWire(db, config, wireId, "refused", lease);
+    await undoWire(db, config, wireId, "refused", { lease });
     return reserved;
   };
   if (!f.settlement_ref) {
@@ -205,11 +207,12 @@ export type Undone = { outcome: "none" | "busy" | "releasing" | "undone"; status
  */
 export async function undoWire(
   db: SupabaseClient, config: BlnkConfig, wireId: string,
-  reason: "canceled" | "declined" | "expired" | "refused" | "abandoned", lease: string = crypto.randomUUID(),
+  reason: "canceled" | "declined" | "expired" | "refused" | "abandoned", by: { lease?: string; actor?: string } = {},
 ): Promise<Undone> {
+  const lease = by.lease ?? crypto.randomUUID();
   const cfg = bounded(config);
   const begun = await call<{ outcome: Undone["outcome"] | "undo"; status?: string; funding?: Funding }>(
-    db, "begin_wire_undo", { p_wire: wireId, p_reason: reason, p_lease: lease });
+    db, "begin_wire_undo", { p_wire: wireId, p_reason: reason, p_lease: lease, p_actor: by.actor ?? null });
   if (begun.outcome !== "undo") return { outcome: begun.outcome, status: begun.status };
   const f = begun.funding!;
   for (const line of f.lines) {
@@ -363,23 +366,22 @@ export async function sweepWireFundings(
  * decline, by a cancel or, for placements, by the scheduled job.
  */
 export async function releaseDeclinedWire(
-  db: SupabaseClient, cfg: BlnkConfig, wireId: string, requestId: string,
+  db: SupabaseClient, cfg: BlnkConfig, wireId: string, requestId: string, ctx: PartnerContext,
 ): Promise<Response | null> {
   try {
     if (await fundingState(db, wireId)) {
-      const undone = await undoWire(db, cfg, wireId, "declined");
+      const undone = await undoWire(db, cfg, wireId, "declined", { actor: ctx.tokenId });
       if (undone.outcome === "undone") return null;
       throw new Error(undone.outcome);
     }
-    const table = () => db.schema("core").from("wire_transfer");
-    const wire = await table().select("status, blnk_transaction_id, blnk_reference").eq("id", wireId).single();
-    if (wire.error) throw new Error(wire.error.message);
-    if (wire.data.status !== "submitted" || !wire.data.blnk_transaction_id) return null;
-    const end = await settleHold(cfg, { id: wire.data.blnk_transaction_id, reference: wire.data.blnk_reference }, "void");
-    if (end.status !== "VOID") throw new Error(`hold is ${end.status}`);
-    const closed = await table().update({ status: "rejected", synced_at: new Date().toISOString() })
-      .eq("id", wireId).eq("status", "submitted");
-    if (closed.error) throw new Error(closed.error.message);
+    const { data: wire, error } = await db.schema("core").from("wire_transfer")
+      .select(`id, amount, status, originator, blnk_transaction_id, ${RELEASE_COLS}`).eq("id", wireId).single();
+    if (error) throw new Error(error.message);
+    if (wire.status !== "submitted" || !wire.blnk_transaction_id) return null;
+    // A cancel already under way gives the money back too.
+    const as = wire.closing_as === "canceled" ? "canceled" : "rejected";
+    const refused = await closeWire(db, cfg, wire, as, requestId, ctx, await releaseOutcome(db, cfg, wire));
+    if (refused) throw new Error(`not closed: ${refused.status}`);
     return null;
   } catch (err) {
     console.error(`[${requestId}] declined wire ${wireId} not released: ${err instanceof Error ? err.message : String(err)}`);

@@ -285,7 +285,7 @@ $$;
 -- Cancel, decline, expiry, a refused attempt and an abandoned one all end
 -- here. Allowed during a freeze: it only gives the customer's money back to
 -- where it already is. Once a release has started the only way is forward.
-create function core.begin_wire_undo(p_wire uuid,p_reason text,p_lease uuid)
+create function core.begin_wire_undo(p_wire uuid,p_reason text,p_lease uuid,p_actor text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare f core.wire_funding; w core.wire_transfer;
 begin
@@ -305,6 +305,11 @@ begin
   end if;
   update core.wire_funding set state='undoing',undo_reason=f.undo_reason,lease=p_lease,
     lease_until=clock_timestamp()+interval '60 seconds' where wire_id=p_wire returning * into f;
+  -- A waiting wire is closed the way every wire is: from here no release can start.
+  if w.status='submitted' and w.closing_as is null then
+    update core.wire_transfer set closing_as=case when f.undo_reason in ('declined','refused') then 'rejected' else 'canceled' end,
+      closing_by=coalesce(p_actor,'wire_funding'),closing_at=clock_timestamp() where id=p_wire;
+  end if;
   return jsonb_build_object('outcome','undo','funding',core.wire_funding_json(f));
 end
 $$;
@@ -359,33 +364,37 @@ $$;
 
 ------------------------------------------------------------ releasing
 
--- The administrator's own live session starts or resumes the release. Every
--- condition is read again under the wire's lock: the second person, the
--- payee callback, the account and any freeze.
+-- The administrator's own live session starts or resumes the release. What
+-- is particular to placements is read here. Who may send the wire, and what
+-- they sent, is the same release claim every wire takes (20261226029000).
 create function core.begin_wire_release(p_session text,p_wire uuid,p_lease uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare f core.wire_funding; w core.wire_transfer; actor record;
+declare f core.wire_funding; w core.wire_transfer;
 begin
   select * into w from core.wire_transfer where id=p_wire for update;
   if not found then return jsonb_build_object('outcome','none'); end if;
-  perform 1 from core.client_session where id=p_session for share;
-  perform 1 from core.payment_session where id=p_session for share;
-  perform 1 from core.account where id=w.originator->>'account_id' for share;
   select * into f from core.wire_funding where wire_id=p_wire for update;
   if not found then return jsonb_build_object('outcome','none'); end if;
-  select * into actor from core.client_payment_access(p_session,f.account_id);
-  if not found or actor.role<>'administrator' then return jsonb_build_object('outcome','denied'); end if;
   if f.state='sent' then return jsonb_build_object('outcome','sent'); end if;
   if w.status<>'submitted' or f.state not in ('held','releasing') then return jsonb_build_object('outcome','lost'); end if;
-  if w.dual_control_status is distinct from 'approved' or core.payee_check(w)='unconfirmed'
-    or not exists (select from core.payment_approval a where a.resource_type='wire_transfer' and a.resource_id=w.id::text
-      and a.approved_by_person is not null and a.approved_by_person<>w.prepared_by_person)
-  then return jsonb_build_object('outcome','unapproved','funding',core.wire_funding_json(f)); end if;
   if f.state='held' and f.expires_at<=clock_timestamp() then return jsonb_build_object('outcome','expired'); end if;
   if f.state='releasing' and f.lease<>p_lease and f.lease_until>clock_timestamp() then
     return jsonb_build_object('outcome','busy'); end if;
   if not core.sweep_movable(f.account_id,(select instance_id from core.sweep_mandate where account_id=f.account_id))
   then return jsonb_build_object('outcome','restricted','funding',core.wire_funding_json(f)); end if;
+  -- The claim on the wire decides. Its guard reads the second person, the
+  -- payee and this administrator's live session, for every wire alike.
+  begin
+    update core.wire_transfer set release_by=p_session,release_amount_cents=amount,release_at=clock_timestamp() where id=p_wire;
+  exception
+    when sqlstate 'P4003' then return jsonb_build_object('outcome','denied');
+    when sqlstate 'P4009' then
+      if sqlerrm in ('dual_control_required','callback_required') then
+        return jsonb_build_object('outcome','unapproved','funding',core.wire_funding_json(f));
+      elsif sqlerrm='release_in_progress' then return jsonb_build_object('outcome','busy');
+      end if;
+      raise;
+  end;
   update core.wire_funding set state='releasing',lease=p_lease,lease_until=clock_timestamp()+interval '60 seconds'
     where wire_id=p_wire returning * into f;
   return jsonb_build_object('outcome','release','funding',core.wire_funding_json(f));
@@ -433,7 +442,8 @@ begin
   elsif p_leg='payout' and (f.remainder_cents=0) = (f.remainder_transaction_id is null) then
     if f.payout_hold_id is not null then return f.payout_hold_id=p_transaction; end if;
     update core.wire_funding set payout_hold_id=p_transaction where wire_id=p_wire;
-    update core.wire_transfer set blnk_transaction_id=p_transaction,blnk_reference='wire_transfer:'||p_wire where id=p_wire;
+    update core.wire_transfer set blnk_transaction_id=p_transaction,blnk_reference='wire_transfer:'||p_wire,
+      release_hold_id=p_transaction where id=p_wire;
   else return false; end if;
   return true;
 end
@@ -477,18 +487,29 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   from core.wire_funding f where f.wire_id=p_wire
 $$;
 
--- The balance a released wire was paid from, to check a later return against.
+-- The balance a funded wire is paid from, to check its payment and a later return against.
 create function core.wire_payer(p_wire uuid)
 returns text language sql stable security definer set search_path = '' as $$
   select b.blnk_balance_id from core.wire_funding f
   join core.sweep_balance b on b.account_id=f.account_id and b.purpose='wire:'||f.wire_id
-  where f.wire_id=p_wire and f.state='sent'
+  where f.wire_id=p_wire and f.state in ('releasing','sent')
 $$;
+
+-- The money of a funded wire sits at its sources until the release has
+-- returned it, so the claim comes before the wire has a ledger hold of its own.
+alter table core.wire_transfer drop constraint wire_release_complete;
+alter table core.wire_transfer add constraint wire_release_complete check (
+  num_nonnulls(release_by,release_at,release_amount_cents) in (0,3)
+  and (release_by is not null or num_nonnulls(release_hold_id,release_person)=0)
+  and (release_amount_cents is null or release_amount_cents between 1 and amount));
+create or replace function core.wire_held_elsewhere(p_wire uuid) returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from core.wire_funding where wire_id=p_wire and state in ('held','releasing')) $$;
 
 revoke all on function core.wire_payer(uuid), core.wire_capacity(uuid), core.plan_wire_funding(uuid,bigint,bigint,uuid),
   core.link_wire_balance(uuid,uuid,text), core.authorize_wire_posting(uuid,uuid,text,text),
   core.record_wire_hold(uuid,text,text,text,text,bigint), core.complete_wire_reservation(uuid,uuid,jsonb),
-  core.begin_wire_undo(uuid,text,uuid), core.record_wire_void(uuid,text,uuid,text,text),
+  core.begin_wire_undo(uuid,text,uuid,text), core.record_wire_void(uuid,text,uuid,text,text),
   core.finish_wire_undo(uuid,uuid,jsonb), core.lapsed_wire_fundings(integer),
   core.begin_wire_release(text,uuid,uuid), core.record_wire_return(uuid,text,text,text,text,text,bigint),
   core.record_wire_leg(uuid,text,text), core.finish_wire_release(uuid,jsonb), core.wire_reservation_view(uuid)
@@ -496,7 +517,7 @@ revoke all on function core.wire_payer(uuid), core.wire_capacity(uuid), core.pla
 grant execute on function core.wire_payer(uuid), core.wire_capacity(uuid), core.plan_wire_funding(uuid,bigint,bigint,uuid),
   core.link_wire_balance(uuid,uuid,text), core.authorize_wire_posting(uuid,uuid,text,text),
   core.record_wire_hold(uuid,text,text,text,text,bigint), core.complete_wire_reservation(uuid,uuid,jsonb),
-  core.begin_wire_undo(uuid,text,uuid), core.record_wire_void(uuid,text,uuid,text,text),
+  core.begin_wire_undo(uuid,text,uuid,text), core.record_wire_void(uuid,text,uuid,text,text),
   core.finish_wire_undo(uuid,uuid,jsonb), core.lapsed_wire_fundings(integer),
   core.begin_wire_release(text,uuid,uuid), core.record_wire_return(uuid,text,text,text,text,text,bigint),
   core.record_wire_leg(uuid,text,text), core.finish_wire_release(uuid,jsonb), core.wire_reservation_view(uuid)
@@ -520,8 +541,7 @@ begin
   end if;
   select * into w from core.wire_transfer where id=p_wire and partner_id=p_partner for update;
   if not found then raise exception using errcode='P4004', message='wire_not_found'; end if;
-  perform 1 from core.client_session where id=p_session for share;
-  perform 1 from core.payment_session where id=p_session for share;
+  perform core.lock_payment_session(p_session);
   perform 1 from core.account where id=w.originator->>'account_id' for share;
   select * into actor from core.client_payment_access(p_session,w.originator->>'account_id');
   if not found or w.prepared_by_person is null then
@@ -556,8 +576,8 @@ begin
     raise exception using errcode='P4009', message='reservation_expired';
   end if;
   -- A cancel that stopped part way is still a cancel.
-  if p_outcome='approve' and exists (select 1 from core.wire_funding f where f.wire_id=w.id and f.state<>'held') then
-    raise exception using errcode='P4009', message='invalid_state';
+  if p_outcome='approve' and w.closing_as is not null then
+    raise exception using errcode='P4009', message='wire_closing';
   end if;
   if p_outcome='approve' and core.payee_check(w)='unconfirmed' then
     raise exception using errcode='P4009', message='callback_required';

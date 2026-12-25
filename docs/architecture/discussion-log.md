@@ -115,3 +115,7 @@
 - [Wire preparation](../../core/supabase/functions/api/wires.ts) at line 323 and the bank retry at line 1752 pass the value of free placements to the same gate. Only the [funds check](../../core/supabase/functions/api/transfers.ts) uses it. Its refusal moved to a helper with the same evidence. Limits, the large movement alert and the structuring checks are unchanged, and they run before any hold.
 - A declined client wire is now closed as rejected and its hold voided. Second approval and confirmation keep the callback condition.
 - The ledger returns inside a [release](../../core/supabase/functions/api/wire_funding.ts) are postings between the customer's own balances. They pass no movement gate and raise no alert. The wire itself did. Source review only. Not deployed.
+
+## 2026-12-25 UTC | Every wire claimed before the ledger call
+
+- [Confirm, cancel and reject](../../core/supabase/functions/api/wires.ts) now share [one release module](../../core/supabase/functions/api/wire_release.ts), and the claim applies to every wire. The conditions for approval, confirmation and the payee call are unchanged, as are movement limits, alerts and BSA decisions. Line references were moved and the changed handlers reread. Source review only. Not deployed.

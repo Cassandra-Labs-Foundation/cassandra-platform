@@ -7,7 +7,7 @@
 -- hold refusing approval, then disables that one trigger to reach the code
 -- behind it. Every callback row below is synthetic: no call was placed.
 begin;
-select plan(109);
+select plan(147);
 
 insert into core.partner(id,name,instance_id) values ('t05_p','client wire test','t05_i');
 insert into core.api_token(id,token_hash,token_prefix,actor_type,partner_id,instance_id) values
@@ -282,6 +282,76 @@ select lives_ok($$select pg_temp.mark('prof2','return_requested')$$,'a completed
 select lives_ok($$select pg_temp.mark('prof2','completed')$$,'and a refused return completes it again');
 select throws_ok($$select pg_temp.raw('t05_partner','t05_acct_p','pending_approval','approved',now(),'88')$$,'P4009','wire_must_start_unapproved',
   'a profiled wire cannot be inserted approved, even to a payee already paid');
+
+-- --------------------------- an ordinary partner wire is sent or closed once
+-- Its own account, so nothing here is protected.
+insert into core.account(id,partner_id,entity_id,status,account_type,balance)
+  select 't05_acct_o','t05_p',entity_id,'open','checking',0 from core.account where id='t05_acct_p';
+create function pg_temp.ordinary(k text,dual text,hold boolean default true) returns void language plpgsql as $$
+declare w uuid;
+begin
+  w := pg_temp.raw('t05_partner','t05_acct_o','pending_approval',dual,now(),'99');
+  insert into made values (k,w);
+  update core.wire_transfer set status='submitted',blnk_transaction_id=case when hold then 'hold_'||w end where id=w;
+end $$;
+create function pg_temp.close(k text,how text) returns void language sql as $$
+  update core.wire_transfer set closing_as=$2,closing_by='t05_partner',closing_at=now() where id=(select id::uuid from made where made.k=$1) $$;
+create function pg_temp.age(k text,how interval) returns void language plpgsql as $$ begin
+  alter table core.wire_transfer disable trigger user;
+  update core.wire_transfer set release_at=release_at-how where id=(select id::uuid from made where made.k=$1);
+  alter table core.wire_transfer enable trigger user;
+end $$;
+select pg_temp.ordinary('o1','approved');
+select is((select prepared_by_person is null and business_prior_cents is null from core.wire_transfer where id=(select id::uuid from made where k='o1')),
+  true,'an ordinary wire has neither protection');
+select throws_ok($$select pg_temp.mark('o1','completed')$$,'P4009','release_required','and still completes only through a release');
+select lives_ok($$select pg_temp.claim('t05_partner','o1',1000)$$,'the partner claims a partial release');
+select throws_ok($$select pg_temp.claim('t05_partner','o1',1000)$$,'P4009','release_in_progress','a second one waits');
+select throws_ok($$select pg_temp.close('o1','canceled')$$,'P4009','release_in_progress','and so does a cancel');
+select throws_ok($$select pg_temp.mark('o1','canceled')$$,'P4009','release_in_progress','however it is written');
+select pg_temp.age('o1','2 minutes');
+select throws_ok($$select pg_temp.claim('t05_partner','o1',1000)$$,'P4009','release_in_progress','a partial release waits longer than a full one');
+select pg_temp.age('o1','9 minutes');
+select throws_ok($$select pg_temp.claim('t05_partner','o1',2000)$$,'P4009','release_amount_is_final','a repeat cannot change the amount');
+select lives_ok($$select pg_temp.claim('t05_partner','o1',1000)$$,'but can send the same one');
+select throws_ok($$update core.wire_transfer set release_amount_cents=2000 where id=(select id::uuid from made where k='o1')$$,
+  'P4009','release_required','which nobody can rewrite');
+update core.wire_transfer set blnk_transaction_id='child' where id=(select id::uuid from made where k='o1');
+select is((select release_hold_id from core.wire_transfer where id=(select id::uuid from made where k='o1')),
+  (select 'hold_'||id from made where k='o1'),'the hold survives the webhook');
+select lives_ok($$select pg_temp.mark('o1','completed')$$,'a claimed wire completes');
+select throws_ok(format($$select pg_temp.mark('o1',%L)$$,st),'P4009','invalid_state','a completed wire cannot become '||st)
+  from unnest(array['canceled','rejected','submitted','pending_approval','returned']) st;
+select throws_ok($$select pg_temp.close('o1','canceled')$$,'P4009','invalid_state','or be closed');
+select lives_ok($$select pg_temp.mark('o1','return_requested')$$,'it can be returned');
+select lives_ok($$select pg_temp.mark('o1','returned')$$,'once');
+select throws_ok($$select pg_temp.mark('o1','completed')$$,'P4009','invalid_state','and that is the end');
+
+select pg_temp.ordinary('o2','not_required');
+select lives_ok($$select pg_temp.claim('t05_partner','o2')$$,'not_required is still enough for an ordinary wire');
+select pg_temp.ordinary('o3','required');
+select throws_ok($$select pg_temp.claim('t05_partner','o3')$$,'P4009','dual_control_required','an unapproved one is refused');
+select throws_ok($$select pg_temp.mark('o3','canceled')$$,'P4009','wire_closing_required','canceled needs the decision first');
+select lives_ok($$select pg_temp.close('o3','canceled')$$,'which needs no approval');
+select throws_ok($$select pg_temp.close('o3','rejected')$$,'P4009','wire_closing','and is final');
+select throws_ok($$select pg_temp.mark('o3','rejected')$$,'P4009','wire_closing_required','for that outcome only');
+update core.wire_transfer set dual_control_status='approved' where id=(select id::uuid from made where k='o3');
+select throws_ok($$select pg_temp.claim('t05_partner','o3')$$,'P4009','wire_closing','no release can start after it');
+select lives_ok($$select pg_temp.mark('o3','canceled')$$,'and the wire closes');
+select throws_ok(format($$select pg_temp.mark('o3',%L)$$,st),'P4009','invalid_state','a canceled wire cannot become '||st)
+  from unnest(array['submitted','completed','rejected']) st;
+select pg_temp.ordinary('o4','approved',false);
+select throws_ok($$select pg_temp.claim('t05_partner','o4')$$,'P4009','not_held','nothing is sent before the ledger holds it');
+-- Money paid under a claim is recorded even if a cancel was decided later.
+select pg_temp.ordinary('o5','approved');
+select pg_temp.claim('t05_partner','o5');
+select pg_temp.age('o5','2 minutes');
+select lives_ok($$select pg_temp.close('o5','canceled')$$,'an old unanswered release can be closed');
+select lives_ok($$select pg_temp.mark('o5','completed')$$,'unless the ledger turns out to have paid it');
+-- The preparation steps every rail check uses keep working.
+insert into made select 'o6',pg_temp.raw('t05_partner','t05_acct_o','pending_approval','required',now(),'99');
+select lives_ok(format($$select pg_temp.mark('o6',%L)$$,st),'before submission a wire can go to '||st)
+  from unnest(array['in_review','pending_approval','rejected']) st;
 
 -- ------------------------------------- an entry belongs to the account's owner
 insert into core.partner(id,name,instance_id,status) values ('t05_p2','other partner test','t05_i','offboarded');

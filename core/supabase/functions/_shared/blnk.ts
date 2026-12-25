@@ -292,19 +292,22 @@ export async function holdOutcome(cfg: BlnkConfig, holdId: string, reference: st
 }
 
 /**
- * Commit or void a whole hold and return the child that proves it. The child
- * gets a reference fixed by the hold's, so a repeat returns the same child.
- * Blnk may queue the action and answer with the parent, so wait for the child
- * itself. If the hold already ended the other way, that child is returned:
- * callers must check `status`.
+ * Commit or void a hold and return the child that proves it. `amountCents`
+ * commits only part of it; void the rest with voidRemainder. The child gets a
+ * reference fixed by the hold's, so a repeat returns the same child. Blnk may
+ * queue the action and answer with the parent, so wait for the child itself. If
+ * the hold already ended the other way, that child is returned: callers must
+ * check `status`.
  */
 export async function settleHold(
-  cfg: BlnkConfig, hold: { id: string; reference: string }, action: "commit" | "void",
+  cfg: BlnkConfig, hold: { id: string; reference: string }, action: "commit" | "void", amountCents?: number,
 ): Promise<BlnkTransaction> {
+  if (amountCents !== undefined) validateAmountCents(amountCents);
   let failure: unknown = new Error(`hold ${hold.id} has no ${action} yet`);
   try {
     const answer = await inflightPut(cfg, hold.id, {
       status: action, skip_queue: true, reference: `${hold.reference}:${action}`,
+      ...(amountCents === undefined ? {} : { precise_amount: amountCents }),
     });
     if (answer.parent_transaction === hold.id && (answer.status === "APPLIED" || answer.status === "VOID")) {
       return await getTransaction(cfg, answer.transaction_id);
@@ -316,6 +319,23 @@ export async function settleHold(
     if (wait) await new Promise((r) => setTimeout(r, wait));
     const child = await holdOutcome(cfg, hold.id, hold.reference);
     if (child) return child;
+  }
+  throw failure;
+}
+
+/** Give back what a partial commit left on hold. A repeat finds the first void. */
+export async function voidRemainder(cfg: BlnkConfig, hold: { id: string; reference: string }): Promise<void> {
+  const reference = `${hold.reference}:void`;
+  let failure: unknown;
+  for (const wait of [0, 250, 500, 1000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      await inflightPut(cfg, hold.id, { status: "void", skip_queue: true, reference });
+      return;
+    } catch (e) {
+      failure = e;
+      if (await lookupReference(cfg, reference).catch(() => null)) return;
+    }
   }
   throw failure;
 }

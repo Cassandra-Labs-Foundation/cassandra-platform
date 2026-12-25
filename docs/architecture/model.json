@@ -424,9 +424,9 @@
     ]
   },
   "snapshot": {
-    "revision": "313b38cce5dad70193ef946a2882ef6c78d2bad5",
+    "revision": "5c7dc66064f942e350874130836781013f0da365",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 of 910f52b merged with 313b38c. Both sides were traced before the merge and the merged handlers were reread. Payment sessions reach five wire operations and no BSA route. The funds check can count placements. Source account lookups confine a partner to its own accounts, and a partner token cannot send a business's money by ACH or to others by book transfer once the bank has approved its people. A protected wire is claimed for release in the database before the ledger call. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
+    "method": "Manual source trace on 2026-12-25 of 910f52b merged with 313b38c. Both sides were traced before the merge and the merged handlers were reread. Payment sessions reach five wire operations and no BSA route. The funds check can count placements. Source account lookups confine a partner to its own accounts, and a partner token cannot send a business's money by ACH or to others by book transfer once the bank has approved its people. The release change on top of that merge was then reread: every wire is claimed for release or closing in the database before the ledger call. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "3ab53816d0ae3e5107c7c8abdc0b45c7f010ab8a87da299c5b972b6dd377580c",
       "core/verifier/flows/transfers.test.ts": "e5ddf8b27db528e084eddfd54b0490840eb1757cb7a8b21316d7002e50b1337b",
@@ -437,13 +437,13 @@
       "core/supabase/functions/api/index.ts": "5f2978eb30f19ee2ff023a2039511e2a997cd7dd58d0a43a97f60f4699f5c688",
       "core/supabase/functions/api/auth.ts": "f82893d0e317b35df24fb0e4faee702ff41d2b54583418fba92e84f6df227b39",
       "core/supabase/functions/api/ach.ts": "4d6253476318ac9f1dcdcf5d458965ff0027fa1ca5dc450854d64b7491e59666",
-      "core/supabase/functions/api/wires.ts": "c64890293d271546fc6933c473a67c3bf94d4c912fd3d28fea2590507a67d866",
+      "core/supabase/functions/api/wires.ts": "302efbcbc43709a791ef5f9998f51b021fe4b760b1c8fc3dd5bf971ab27303bc",
       "core/supabase/functions/api/cards.ts": "fe5273d2412bee677559fc81b61b5876f3d8597b784c1fd42f981ca0115f11dc",
       "core/supabase/functions/api/cda.ts": "1b9c725c7e39949e409a3204d92fa0f3cc4084a5bd942939d746528d6f7d9e0a",
       "scripts/rebuild_artifacts.sh": "1c931a23095fe3a15e5e9c18e7580bbfc9c6306c8e545737f0d85df35b5f2d07",
       "core/supabase/functions/api/sharing.ts": "9951223989d360e296e6da28b7dda17adbaae0d8929d68090d7eb0b6919f9e07",
       "core/supabase/functions/api/agreements.ts": "7a471242d40c4f08f4e22072b6e8b79206f30dac8c2926927cd8ed5d9154e3c2",
-      "core/supabase/functions/api/wire_callback.ts": "902d4bdbc6d842e737e41321723daf3172c1d24d1c8113b86ea1dc67feedb60f",
+      "core/supabase/functions/api/wire_callback.ts": "abf344e4cfb90a10398f44228b8e10999dad5a9427967f8d2f536c3429e502f4",
       "core/supabase/functions/api/eps.ts": "5bcabb22155640ede5b023ba477d90ee54817ea2b07a80a3abe437b4654d7d52",
       "core/supabase/functions/api/sdn.ts": "58f0809d231bf9e390320f5f53747e0d3b6f6d980d69b060037e5fabc3fcbc9a",
       "core/supabase/functions/api/inbound.ts": "fedbe9d761d31d0cb067198e432891d05f92ccc69991a7e6288a37191c8fb766",
@@ -453,7 +453,7 @@
       "core/supabase/functions/api/client_sessions.ts": "580cfc69b2fd248a1425a6cf76f1aa1244c05a15d1cae32fa3aa449beb3c5388",
       "core/supabase/migrations/20261225220000_sweep_access.sql": "11e8c06b2f3eef9264cba8894d727d7ec775da973d430291859e17c9acab2a96",
       "core/supabase/migrations/20261225221000_sweep_freeze.sql": "06fab6ac44ba67932d7ac60cda31983a4e029b8bc3efd9cf964ba02364b097ce",
-      "core/supabase/functions/api/wire_funding.ts": "bd030cb29ac4ea562c808eb6ceeb667132ae99fe1c4bd3302868b96eaee89131"
+      "core/supabase/functions/api/wire_funding.ts": "f922716ccbe3102449d82e4b0bfb5713ab90b4d076d6ffd806a9a389c77db2f4"
     }
   },
   "gap": "The policy calls for committee review of each SAR decision. The traced code requires one BSA Officer and records the committee’s concurrence without enforcing quorum or composition."

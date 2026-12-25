@@ -311,7 +311,7 @@ export async function decideClientWire(
   });
   if (error) return refusal(error, requestId, "wire_transfer", wireId);
   if (outcome === "reject") {
-    const pending = await releaseDeclinedWire(db, blnkConfigFromEnv(), wireId, requestId);
+    const pending = await releaseDeclinedWire(db, blnkConfigFromEnv(), wireId, requestId, ctx);
     if (pending) return pending;
   }
   return jsonResponse({

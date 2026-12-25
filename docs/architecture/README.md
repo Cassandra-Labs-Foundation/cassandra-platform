@@ -107,7 +107,9 @@ restarts the gate. The [beneficiary check](../../core/supabase/functions/api/wir
 prevents release of a profiled or personally prepared wire to a new or changed
 payee until operations attach [a filed call](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql)
 to a contact verified before the wire. The record is the operator's attestation
-with its evidence, not proof of the call. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
+with its evidence, not proof of the call. Every wire is
+[claimed for release or closing](../../core/supabase/migrations/20261226029000_wire_release_every_wire.sql)
+in the database before the ledger call. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
 follow their own funding rules. Both directions use [SDN name matching](../../core/supabase/functions/api/sdn.ts)
 for these checks. Exact name and alias comparisons cannot establish sanctions clearance.
 

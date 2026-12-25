@@ -5,7 +5,7 @@
 -- Not covered here: sign-in, the HTTP handlers and the ledger. Ids starting
 -- with bal_ or txn_ stand for what Blnk would report.
 begin;
-select plan(122);
+select plan(127);
 
 -- txn_ stand for what Blnk would report.
 insert into core.partner(id,name,instance_id) values ('t06_p','summit test','t06_i');
@@ -160,7 +160,7 @@ end $$;
 create function pg_temp.undo(w uuid,reason text,lease uuid default '00000000-0000-4000-8000-00000000000a') returns text language plpgsql as $$
 declare b jsonb; l jsonb;
 begin
-  b := core.begin_wire_undo(w,reason,lease);
+  b := core.begin_wire_undo(w,reason,lease,'t06_test');
   if b->>'outcome'<>'undo' then return b->>'outcome'; end if;
   for l in select * from jsonb_array_elements(b->'funding'->'lines') loop
     perform core.record_wire_void(w,l->>'id',lease,l->>'transaction_id','txn_v_'||(l->>'transaction_id'));
@@ -222,8 +222,8 @@ select is(pg_temp.undo((select id from w where k='dead'),'abandoned'),'canceled'
 select ok(pg_temp.reserve((select id from w where k='next'),24000000),'then the next one gets the money');
 
 -- ------------------------------------------------- decline, expiry, freeze
-select throws_ok($$select core.begin_wire_undo((select id from w where k='next'),'declined','00000000-0000-4000-8000-00000000000a')$$,'P4009','invalid_undo','nobody declined it');
-select throws_ok($$select core.begin_wire_undo((select id from w where k='next'),'expired','00000000-0000-4000-8000-00000000000a')$$,'P4009','invalid_undo','and it has not expired');
+select throws_ok($$select core.begin_wire_undo((select id from w where k='next'),'declined','00000000-0000-4000-8000-00000000000a',null)$$,'P4009','invalid_undo','nobody declined it');
+select throws_ok($$select core.begin_wire_undo((select id from w where k='next'),'expired','00000000-0000-4000-8000-00000000000a',null)$$,'P4009','invalid_undo','and it has not expired');
 select lives_ok($$select core.decide_client_wire('t06_pay_12','t06_p',(select id from w where k='next'),'reject',null,'demo','eps.wire.second_approval')$$,'Lily declines');
 select is((select reason from core.lapsed_wire_fundings(5)),'declined','the job would finish a decline that stopped there');
 insert into core.account_freeze(id,account_ref,authority,precedence,applied_at,applied_by) values ('t06_fz2','t06_acct','fraud_hold',1,now(),'t06_bank');
@@ -265,6 +265,12 @@ begin
   return 'ready';
 end $$;
 select is(pg_temp.release((select id from w where k='delta'))->>'outcome','release','Dan starts the release');
+select results_eq($$select release_by,release_person,release_amount_cents,release_hold_id from core.wire_transfer where id=(select id from w where k='delta')$$,
+  $$values ('t06_pay_11','t06_dan',120000000::bigint,null::text)$$,'the wire itself records who sends how much, before any posting');
+select throws_ok($$update core.wire_transfer set closing_as='canceled',closing_by='x',closing_at=now() where id=(select id from w where k='delta')$$,
+  'P4009','release_in_progress','and nobody can close it from outside');
+select throws_ok($$update core.wire_transfer set status='completed' where id=(select id from w where k='delta')$$,
+  'P4009','release_required','or complete it before it has a ledger hold');
 select is(pg_temp.release((select id from w where k='delta'),'t06_pay_11','00000000-0000-4000-8000-00000000000b')->>'outcome','busy','a second click waits');
 select is(pg_temp.back((select id from w where k='delta'),'00000000-0000-4000-8000-00000000000a',2),'ready','two returns are posted');
 select is(pg_temp.undo((select id from w where k='delta'),'canceled'),'releasing','it is too late to cancel');
@@ -272,9 +278,13 @@ select ok(not core.record_wire_leg((select id from w where k='delta'),'payout','
 select is((select count(*)::int from core.lapsed_wire_fundings(5)),0,'the scheduled job never finishes a release');
 insert into core.account_freeze(id,account_ref,authority,precedence,applied_at,applied_by) values ('t06_fz3','t06_acct','fraud_hold',1,now(),'t06_bank');
 select is(pg_temp.back((select id from w where k='delta'),'00000000-0000-4000-8000-00000000000a',9),'restricted','a freeze stops the next posting');
-select is(pg_temp.release((select id from w where k='delta'))->>'outcome','denied','and the session');
+select is(pg_temp.release((select id from w where k='delta'))->>'outcome','restricted','and a repeat');
 update core.account_freeze set released_at=now(),released_by='t06_bank',account_freeze_release_reference='test' where id='t06_fz3';
 select is((core.read_sweep('t06_bank',null,'t06_i','t06_acct')->'releasing')::text,'["wire:'||(select id from w where k='delta')||'"]','the view reads the ledger meanwhile');
+-- A minute passes without a posting.
+alter table core.wire_transfer disable trigger user;
+update core.wire_transfer set release_at=release_at-interval '1 minute' where release_by is not null;
+alter table core.wire_transfer enable trigger user;
 update core.wire_funding set lease_until=clock_timestamp()-interval '1 second' where state='releasing';
 select is(jsonb_array_length((pg_temp.release((select id from w where k='delta'),'t06_pay_11','00000000-0000-4000-8000-00000000000b')->'funding'->'lines')),5,'a repeat takes over');
 select is(pg_temp.back((select id from w where k='delta'),'00000000-0000-4000-8000-00000000000a',9),'lost','the first driver is out');
@@ -285,6 +295,7 @@ select ok(not core.record_wire_leg((select id from w where k='delta'),'payout','
 select ok(core.finish_wire_release((select id from w where k='delta'),'{"code":"wire_transfer.reservation.released"}'),'the wire is sent');
 select ok(core.finish_wire_release((select id from w where k='delta'),'{"code":"wire_transfer.reservation.released"}'),'once, however often it is repeated');
 select is((select status||' '||blnk_transaction_id from core.wire_transfer where id=(select id from w where k='delta')),'completed txn_payout','completed');
+select is((select release_hold_id from core.wire_transfer where id=(select id from w where k='delta')),'txn_payout','and the claim names the hold that was paid');
 select is((select count(*)::int||' '||sum(amount_cents) from core.sweep_ledger_entry where direction='debit' and program_bank is not null),'5 120000000','five linked returns, no more');
 select is((select sum((x->>'amount_cents')::bigint)::text||' '||sum((x->>'reserved_cents')::bigint) from jsonb_array_elements(
   core.read_sweep('t06_bank',null,'t06_i','t06_acct')->'placements') x),'456000000 0','the positions fell once');
@@ -302,6 +313,8 @@ select ok(core.record_wire_leg((select id from w where k='shot'),'payout','txn_p
   '{"code":"wire_transfer.reservation.released"}'),'then it is sent');
 insert into w select 'fresh',pg_temp.wire('t06_pay_11',24000000);
 select pg_temp.reserve((select id from w where k='fresh'),24000000);
+select is((select closing_as||' '||closing_by from core.wire_transfer where id=(select id from w where k='next')),'rejected t06_test',
+  'a declined wire was closed by the same decision as any other');
 select ok(pg_temp.begin_run(60000000,'00000000-0000-4000-8000-000000000009')->>'outcome'='posted' and pg_temp.free()=384000000,
   'a sweep request beside an open reservation changes neither');
 update core.sweep_run set as_of=as_of-1,created_at=created_at-interval '1 day' where status='posted';
@@ -313,9 +326,9 @@ select core.record_sweep_posting('t06_bank','t06_i',r.id,p.program_bank,'txn_c2'
 select is((select amount_cents from core.free_placements('t06_acct') where rank=1),6000000::bigint,'once placed it is the newest and goes first');
 insert into w select 'undoing',pg_temp.wire('t06_pay_11',6000000);
 select ok(pg_temp.reserve((select id from w where k='undoing'),24000000),'and pays a small wire whole');
-select core.begin_wire_undo((select id from w where k='undoing'),'canceled','00000000-0000-4000-8000-00000000000a')->>'outcome';
+select core.begin_wire_undo((select id from w where k='undoing'),'canceled','00000000-0000-4000-8000-00000000000a','t06_test')->>'outcome';
 select throws_ok($$select core.decide_client_wire('t06_pay_12','t06_p',(select id from w where k='undoing'),'approve',null,'demo','eps.wire.second_approval')$$,
-  'P4009','invalid_state','a wire being canceled cannot be approved');
+  'P4009','wire_closing','a wire being canceled cannot be approved');
 
 -- ------------------------------------------------------------------ access
 select ok(bool_and(relrowsecurity) and not bool_or(has_table_privilege('anon',c.oid,'select') or has_table_privilege('authenticated',c.oid,'select')

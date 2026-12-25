@@ -231,6 +231,15 @@ language sql stable security definer set search_path = '' as $$
   where s.id=p_session and g.account_id=p_account
 $$;
 
+-- Every payment decision waits for a concurrent sign-out of either kind of session.
+create or replace function core.lock_payment_session(p_session text) returns void
+  language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from core.client_session where id=p_session for share;
+  perform 1 from core.payment_session where id=p_session for share;
+end
+$$;
+
 create or replace function core.guard_wire_preparer() returns trigger
   language plpgsql security definer set search_path = '' as $$
 declare
@@ -264,8 +273,7 @@ begin
     return new;
   end if;
   -- Wait for a concurrent sign-out or account restriction, then read again.
-  perform 1 from core.client_session where id=new.created_by for share;
-  perform 1 from core.payment_session where id=new.created_by for share;
+  perform core.lock_payment_session(new.created_by);
   perform 1 from core.account where id=source for share;
   select * into actor from core.client_payment_access(new.created_by,source);
   if not found then

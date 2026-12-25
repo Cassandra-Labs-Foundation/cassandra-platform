@@ -19,7 +19,7 @@
 
 | | |
 |---|---|
-| migrations | 140 |
+| migrations | 141 |
 | API modules | 68 |
 | e2e harness assertions (`check` calls) | 397 |
 | architecture decisions (D1–D28) | 28 |

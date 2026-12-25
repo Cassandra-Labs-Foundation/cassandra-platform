@@ -14245,10 +14245,12 @@ paths:
     post:
       summary: void the hold and release the funds
       description: Only the authenticated owner can cancel or replay cancellation, including when staff act for the owner.
-        An active administrator's personal session can also cancel a wire on its own business's account. A wire being released
-        gets 409 release_in_progress, and one the ledger already paid gets 409 already_released. For a wire holding placements
-        every hold is voided, also during a freeze or after a request that stopped part way. Once its release has started
-        the answer is release_started.
+        An active administrator's personal session can also cancel a wire on its own business's account. The decision is saved
+        before the hold is voided, and no release can start after it. A wire being released gets 409 release_in_progress,
+        and one the ledger already paid gets 409 already_released. If the answer is lost, repeat the request to finish it.
+        Canceling a wire its approver declined returns money still held, and the wire stays rejected if that was already decided.
+        For a wire holding placements every hold is voided, also during a freeze or after a request that stopped part way.
+        Once its release has started the answer is release_started.
       operationId: post_wire_cancel
       requestBody:
         x-generated-from: handler
@@ -14297,10 +14299,12 @@ paths:
       summary: Commit the inflight hold
       description: Confirmation and replay require the authenticated owner's wire, including for staff. Requires separate
         approval and, for a new or changed payee on a protected wire, a completed callback. A personally prepared wire is
-        released only by an active administrator's personal session at that business. On a protected wire the database records
+        released only by an active administrator's personal session at that business. For every wire the database records
         the release, after checking the approval, the payee and that session, before the ledger is asked to pay. A second
-        request meanwhile gets 409 release_in_progress. If the ledger paid but the record was not saved, repeating the request
-        finishes the record without paying again, and staff or the partner may do that too. Completion evidence uses the canonical
+        request meanwhile gets 409 release_in_progress, and a confirm after a cancel or rejection was decided gets 409 wire_closing.
+        amount_cents, when given, sends less than was held and returns the rest. The first amount is final, so another one
+        gets 409 release_amount_is_final. If the ledger paid but the record was not saved, repeating the request finishes
+        the record without paying again, and staff or the partner may do that too. Completion evidence uses the canonical
         wire UUID regardless of the path spelling. A wire holding placements is sent whole. One linked return per placement
         is posted, anything above the wire amount goes to operating, then the wire leaves. A freeze, sanctions hold or safe
         mode is checked before each posting. If a step fails, repeating the request continues from there and posts nothing
@@ -14456,7 +14460,9 @@ paths:
   /payments/wire/{id}/reject:
     post:
       summary: the network refused the wire (card 38)
-      description: Only the authenticated owner can reject or replay rejection, including when staff act for the owner.
+      description: Only the authenticated owner can reject or replay rejection, including when staff act for the owner. Like
+        a cancel, the decision is saved before the hold is voided. A wire being released gets 409 release_in_progress, one
+        the ledger already paid gets 409 already_released, and one being canceled gets 409 wire_closing.
       operationId: post_wire_reject
       requestBody:
         x-generated-from: handler
@@ -21189,8 +21195,8 @@ components:
           type: string
           nullable: true
           x-internal: true
-          description: The session or token whose release the database allowed before the ledger was asked to pay. Protected
-            wires only.
+          description: The session or token whose release the database allowed before the ledger was asked to pay. Set on
+            every wire that is sent.
         release_person:
           type: string
           nullable: true
@@ -21212,6 +21218,26 @@ components:
           nullable: true
           x-internal: true
           description: The ledger hold being paid, kept after the ledger's payment replaces blnk_transaction_id.
+        closing_as:
+          type: string
+          nullable: true
+          enum:
+          - canceled
+          - rejected
+          x-internal: true
+          description: How the wire was decided to end without being sent, saved before the hold is voided. Final, and no
+            release can start after it.
+        closing_by:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The session, token or job that decided it.
+        closing_at:
+          type: string
+          format: date-time
+          nullable: true
+          x-internal: true
+          description: When it was decided.
         return_settlement_id:
           type: string
           nullable: true
