@@ -110,7 +110,7 @@ export function reservedSplit(sweep) {
   return `${formatCents(placed)} at program banks, ${formatCents(sweep.reserved_cents - placed)} in the operating account`;
 }
 
-function Balances({ sweep }) {
+function Balances({ sweep, suspended }) {
   const transit = sweep.in_transit_cents;
   return (
     <div className="space-y-3 px-5 py-4">
@@ -120,7 +120,7 @@ function Balances({ sweep }) {
         <Fact label="Operating balance" strong>{formatCents(sweep.operating_balance_cents)}</Fact>
         <Fact label="Sweep balance" strong>{formatCents(sweep.sweep_balance_cents)}</Fact>
         <Fact label="Reserved for wires" strong hint={reservedSplit(sweep)}>{reported(sweep.reserved_cents)}</Fact>
-        <Fact label="Available" strong hint="What a new wire could use now">{reported(sweep.available_cents)}</Fact>
+        <Fact label="Available" strong hint={suspended ? 'The freeze stops it leaving now' : 'What a new wire could use now'}>{reported(sweep.available_cents)}</Fact>
         {transit !== 0 && (
           <Fact label="In transit" strong hint="Left the operating account, not yet recorded at a program bank. Counted in the sweep balance.">
             {formatCents(transit)}
@@ -193,21 +193,21 @@ function Placements({ sweep }) {
       <h3 id={headingId} className="px-5 font-semibold">Program bank placements</h3>
       {placements.length === 0 ? <p className="mt-2 px-5 text-ink-muted">No money is recorded at a program bank.</p> : (
         <div className="mt-2 overflow-x-auto">
-          <table aria-labelledby={headingId} className="w-full text-sm">
+          <table aria-labelledby={headingId} className="w-full text-sm [overflow-wrap:normal]">
             <thead className="text-left text-xs text-ink-muted">
               <tr className="border-b border-line">
-                <th scope="col" className="px-5 py-2.5 font-medium">Example program bank</th>
-                <th scope="col" className="px-5 py-2.5 text-right font-medium">Amount</th>
-                {anyReserved && <th scope="col" className="px-5 py-2.5 font-medium">Held for a wire</th>}
+                <th scope="col" className="py-2.5 pl-5 pr-3 font-medium sm:pr-5">Example program bank</th>
+                <th scope="col" className="px-3 py-2.5 text-right sm:px-5 font-medium">Amount</th>
+                {anyReserved && <th scope="col" className="px-3 py-2.5 font-medium sm:px-5">Held for a wire</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line border-b border-line">
               {placements.map((p) => (
                 <tr key={p.program_bank}>
-                  <th scope="row" className="px-5 py-2.5 text-left font-normal">{p.name}</th>
-                  <td className="px-5 py-2.5 text-right tabular-nums">{formatCents(p.amount_cents)}</td>
+                  <th scope="row" className="py-2.5 pl-5 pr-3 text-left font-normal sm:pr-5">{p.name}</th>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right sm:px-5 tabular-nums">{formatCents(p.amount_cents)}</td>
                   {anyReserved && (
-                    <td className="px-5 py-2.5">
+                    <td className="px-3 py-2.5 sm:px-5">
                       {p.reserved_cents > 0 ? (
                         <>
                           <span className="font-medium tabular-nums">{formatCents(p.reserved_cents)} reserved</span>{' '}
@@ -373,7 +373,7 @@ export function SweepPanel({ sweep, accountStatus, onChange }) {
       </div>
       {record.enrollment && !locked && (
         <>
-          <Balances sweep={record} />
+          <Balances sweep={record} suspended={['suspended', 'frozen'].includes(accountStatus)} />
           <Instruction sweep={record} />
           {record.run && <LatestRun run={record.run} />}
           <Placements sweep={record} />

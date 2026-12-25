@@ -1231,6 +1231,21 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - The drill's ledger gives one canned answer, so it can no longer show a wire completing. [RAIL-06](supabase/functions/drill/cases.ts) now checks only that approval by another person ends the dual control refusal. The live wire flow covers the payment.
 - Checked locally only: SQL tests, two-session races, and the real handlers against a private Postgres and a stand-in ledger kept outside the repository. The [live flow](verifier/flows/wires.test.ts) with simultaneous confirms and a confirm racing a cancel has not run.
 
+## 2026-12-25 UTC | Two ways a wire could get stuck, fixed after review, built only
+
+- The Summit payments review failed. A release from placements interrupted after its first return could only be finished by the business's administrator. With the account frozen, or that person disabled, the money was stuck. Reproduced first, on a private Postgres with a local stand-in for the ledger.
+- Lorenzo's rule, relayed by the coordinator: the bank gets a safe exit that never pays out. `POST /payments/wire/{id}/cancel` now takes a `reason`, and a bank reviewer (cu_admin) can use it on an interrupted release. [The migration](supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql) extends the undo every canceled wire takes: what came back goes to the business's operating account in one posting, the rest is voided and the wire closes as canceled, with the reviewer and the reason on the wire and in the event.
+- Undo and pay cannot both happen. A payout is committed only after its hold was saved while the wire was "releasing", and undo ends that state under the same lock. If a payout hold already exists, the ledger decides: undo starts only once that hold is voided, and a paid one answers `already_released`. While the ledger cannot say, nothing changes.
+- The scheduled job finishes an undo the bank began. It still never touches a release nobody decided on.
+- An approved limit exception whose reservation failed stayed in pending_approval and refused everything. It now goes back to in_review and stops counting toward the limit. The same reviewer can approve again, or the bank can decline, reject or cancel. An attempt that died can be taken over after five minutes ([migration](supabase/migrations/20261226050010_reserved_and_unfinished_exceptions.sql)).
+- A partly reserved wire nobody returns to is still undone and canceled by the scheduled job ten minutes after its last attempt, as before.
+- `reserved_cents` also counts wires that operating pays alone. The console shows a freeze on the sweep balances and on a wire's funding sources, and placement amounts no longer break on phones.
+- The client does not see why a wire was canceled, because those may be a bank officer's words.
+- Not built: a console button for the bank's exit. It is an API call for now.
+- Deploy the migrations first, then the function, then the console. The old function keeps working on the new schema.
+- Later migrations that replace `begin_wire_undo`, `finish_wire_undo`, `record_wire_return`, `record_wire_leg`, `wire_reservation_view` or `read_sweep` must start from these versions.
+- Not verified live. [The live check](../walks/summit-payments/undo.ts) needs a deploy, and its second half a real call to Delta.
+
 ## 2026-12-25: Persona checks one person, built and switched off (Claude Code)
 
 - Lorenzo asked for the connection to be written now from Persona's published API (version 2026-09-29, commit cd55ea9). This replaces the same day's decision to leave Persona out. No account, key or template exists, so it stays off.
@@ -1249,3 +1264,16 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - The [flow's](verifier/flows/persona_identity.test.ts) temporary partner is offboarded, so it cannot lock out staff tokens.
 - Checked locally only, against a throwaway responder. [Details and what is unverified](../walks/persona-person/notes.md).
 - For Lorenzo: a simulated approval still shows a green "Verified". A mismatched Sandbox approval can still support a role or release a demo identity hold, because Sandbox always replaces the name. The [console scenario](verifier/scenarios/console_walk.cjs) looks for "Verified" on each owner, which a mismatched approval no longer shows.
+
+## 2026-12-25 UTC | Summit payments, last fix round, built only
+
+- Four findings from the second review, each reproduced first on a private Postgres with a stand-in for the ledger kept outside the repo.
+- **Who reads the bank's reason.** A cancel that finished a failed decline showed the bank's words to the client and the partner. Decided (relayed by the coordinator): they are for bank and operations staff only. The wire now saves who stopped it (`closer`) and, apart, what a partner or client wrote (`customer_reason`), with the decision itself, so whoever finishes it cannot change either. Every wire answer is built in one place that needs the reader, and answers `closed_by_party`. The same holds for cancel, reject, decline, returns, lists, the limit decision, and every event that leaves the core. The shared demo credential counts as a customer here.
+- **What the console offers.** `GET /wire-transfers/{id}` gives dedicated staff `staff_actions`: what the core would accept from that credential now, or why nobody can act yet. It asks the ledger too. The [wire page](../ui/src/components/wires/WireParts.jsx) draws only that. A second bank reviewer can now approve again after a failed approval, and each approval is kept as its own event.
+- **One hold per wire.** The wire's ledger reference is saved before its operating hold is asked for. A repeat asks under the same reference, so it gets the first hold or takes one, never two. While the ledger cannot say, the answer is 503 and nothing else is set aside. Canceling voids that hold before the wire closes, and a wire somebody decided to stop can take no new money. A wire whose prepare never finished can now be canceled by its owner too.
+- **The canceled event** is written by the database in the step that closes the wire, once, for every wire a person cancels. Before, one was missing after a crash.
+- The unpublished [migration](supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql) was edited. Order as before: migrations, then the function, then the console.
+- Wires closed before this have no saved author, so partners and clients see no reason on them, even one they wrote.
+- The Approvals page scrolled sideways on a phone, from before this round. Fixed.
+- Two scenario checks and the invoice walk read the bank's decision reason with the partner's token. They now check that it is absent there and read it as staff.
+- Not verified live: nothing is deployed, and an interrupted release still needs a real call to Delta.

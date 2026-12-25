@@ -150,11 +150,14 @@ function HeldWires() {
   const nextStep = (w) => {
     const ex = w.limit_exception ?? {};
     if (w.status === 'pending_approval') {
-      return { text: 'Bank approved, but the console has no record of the wire being sent. It may not have reached the ledger: raise it with engineering before anyone acts (no console action)', mine: false, action: 'Open' };
+      return { text: 'Bank approved, but the money is not set aside yet. If this lasts more than five minutes, the bank can approve it again, decline it or cancel it', mine: can('wire.decide'), action: 'Decide' };
     }
     if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
+    if (ex.outcome === 'approve') {
+      return { text: 'Bank approved, but setting the money aside did not finish. The bank can approve it again, decline it or cancel it', mine: can('wire.decide'), action: 'Decide' };
+    }
     if (ex.outcome) {
-      return { text: `The bank's ${ex.outcome} is recorded but did not finish`, mine: can('wire.decide'), action: 'Finish' };
+      return { text: "The bank's decline is recorded but did not finish", mine: can('wire.decide'), action: 'Finish' };
     }
     return {
       text: `TFE recommends ${ex.recommendation}; needs the bank's decision`,
@@ -186,7 +189,7 @@ function HeldWires() {
           {partial ? 'No held wire was found, but the check above was incomplete, so some may be missing.' : 'No wire is waiting for a limit exception.'}
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto relative">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>

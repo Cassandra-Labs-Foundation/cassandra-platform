@@ -13,6 +13,7 @@ import {
 import type { PartnerContext } from "./auth.ts";
 import { apiError, internalErrorResponse, serviceUnavailableResponse } from "./lib.ts";
 import { recordMovementArtifacts } from "./transfers.ts";
+import { provenanceFor } from "./bsa.ts";
 
 /** What every step here reads from a wire. */
 export const RELEASE_COLS = "release_by, release_person, release_amount_cents, release_hold_id, release_pending, closing_as";
@@ -39,6 +40,41 @@ export interface ReleaseOutcome {
   state: "none" | "paid" | "voided" | "unclear";
   hold: string | null;
   cents: number;
+}
+
+/** Who stops a wire. Answers show only the party. */
+export interface Closer {
+  party: "bank" | "operations" | "partner" | "client";
+  token: string;
+  person?: string;
+  role?: string;
+}
+
+export function closerOf(ctx: PartnerContext): Closer {
+  if (ctx.client) {
+    return { party: "client", token: ctx.tokenId, person: ctx.client.person_entity_id, role: ctx.client.role };
+  }
+  return {
+    party: ctx.actorType === "cu_admin" ? "bank" : ctx.actorType === "pynthia_ops" ? "operations" : "partner",
+    token: ctx.tokenId,
+  };
+}
+
+/** What a partner or client wrote. The bank's and operations' own words are never copied here. */
+export const customerWords = (ctx: PartnerContext, words: string | undefined): string | null =>
+  words && ["partner", "client"].includes(closerOf(ctx).party) ? words : null;
+
+/** The columns that say who stopped a wire and why. Saved together, once, with the decision. */
+export const closing = (ctx: PartnerContext, reason: string | undefined) => ({
+  closer: closerOf(ctx), return_reason: reason ?? null, customer_reason: customerWords(ctx, reason),
+});
+
+/** The canceled event, from the saved decision. Written before the wire closes, so a repeat after a crash still writes it. */
+export async function recordCanceled(db: SupabaseClient, wireId: string, ctx: PartnerContext): Promise<void> {
+  const { error } = await db.schema("core").rpc("record_wire_canceled", {
+    p_wire: wireId, p_event: { code: "wire_transfer.canceled", provenance: provenanceFor("core", ctx) },
+  });
+  if (error) throw new Error(`canceled event: ${error.message}`);
 }
 
 const CENTS = (t: BlnkTransaction) => Number(t.precise_amount);
@@ -213,7 +249,10 @@ export async function recordRelease(
 
 async function completeWire(db: SupabaseClient, id: string): Promise<void> {
   const table = () => db.schema("core").from("wire_transfer");
-  const { data, error } = await table().update({ status: "completed", synced_at: new Date().toISOString() })
+  // A cancel that lost to the payment left its decision. The wire was sent, so nobody stopped it.
+  const { data, error } = await table().update({
+    status: "completed", synced_at: new Date().toISOString(), closer: null, return_reason: null, customer_reason: null,
+  })
     .eq("id", id).eq("status", "submitted").select("id").maybeSingle();
   if (error) throw new Error(`complete wire: ${error.message}`);
   if (data) return;
@@ -229,7 +268,7 @@ async function completeWire(db: SupabaseClient, id: string): Promise<void> {
  */
 export async function closeWire(
   db: SupabaseClient, cfg: BlnkConfig, wire: ReleaseRow, as: "canceled" | "rejected", requestId: string, ctx: PartnerContext,
-  outcome: ReleaseOutcome, patch: Record<string, unknown> = {},
+  outcome: ReleaseOutcome, reason?: string,
 ): Promise<Response | null> {
   const stop = voidRefused(outcome, wire, requestId);
   if (stop) return stop;
@@ -238,12 +277,16 @@ export async function closeWire(
     title: "Invalid State", detail: `wire_transfer ${wire.id} is ${status}`,
   });
   let decided = wire.closing_as ?? null;
+  let fresh = false;
   if (!decided) {
     const { data, error } = await table()
-      .update({ closing_as: as, closing_by: ctx.tokenId, closing_at: new Date().toISOString() })
+      .update({ closing_as: as, closing_by: ctx.tokenId, closing_at: new Date().toISOString(), ...closing(ctx, reason) })
       .eq("id", wire.id).eq("status", "submitted").is("closing_as", null).select("closing_as").maybeSingle();
     if (error) return refused(error, requestId);
-    if (data) decided = as;
+    if (data) {
+      decided = as;
+      fresh = true;
+    }
     else {
       const now = await table().select("status, closing_as").eq("id", wire.id).single();
       if (now.error) return internalErrorResponse(requestId, now.error);
@@ -259,7 +302,13 @@ export async function closeWire(
     if (end.status === "APPLIED") return voidRefused({ ...outcome, state: "paid" }, wire, requestId);
     if (end.status !== "VOID" || CENTS(end) !== wire.amount) return awaiting(requestId);
   }
-  const { data, error } = await table().update({ ...patch, status: as, synced_at: new Date().toISOString() })
+  // A decision taken before these columns existed has no author yet.
+  if (!fresh) {
+    const named = await table().update(closing(ctx, reason)).eq("id", wire.id).eq("status", "submitted").is("closer", null);
+    if (named.error) return internalErrorResponse(requestId, named.error);
+  }
+  if (as === "canceled") await recordCanceled(db, wire.id, ctx);
+  const { data, error } = await table().update({ status: as, synced_at: new Date().toISOString() })
     .eq("id", wire.id).eq("status", "submitted").select("id").maybeSingle();
   if (error) return refused(error, requestId);
   if (data) return null;

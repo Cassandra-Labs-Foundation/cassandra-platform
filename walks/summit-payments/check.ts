@@ -121,7 +121,7 @@ async function waiting(s: Summit, id: string, keys: Keys) {
   assert(codes.includes("wire_transfer.submitted") && !codes.includes("wire_transfer.completed"), "submitted only");
 }
 
-async function prepare(s: Summit, keys: Keys): Promise<string> {
+export async function prepare(s: Summit, keys: Keys): Promise<string> {
   const ask = (key: string) => prepareWire(key, s.account, invoice, delta, purpose);
   // Lily's payment session, both sweep sessions, TFE's app, TFE and the bank.
   for (const r of await Promise.all([keys.lily, s.dan.key, s.lily.key, s.c.client, s.c.analyst, s.c.bank].map(ask))) {
@@ -176,10 +176,14 @@ async function secondRequest(s: Summit, first: string, keys: Keys) {
 }
 
 /** Leave no order open on this run's account. A clean run finds nothing to do. */
-async function closeOrders(s: Summit) {
+export async function closeOrders(s: Summit) {
   for (const w of await orders(s.account)) {
     const path = "/payments/wire/" + w.id;
-    if (w.status === "submitted") await api("POST", path + "/cancel", {}, { key: s.c.client });
+    if (w.status === "submitted") {
+      const r = await api("POST", path + "/cancel", {}, { key: s.c.client });
+      // Once its release has started only the bank can stop it.
+      if (r.status !== 200) await api("POST", path + "/cancel", { reason: "E2E cleanup" }, { key: s.c.bank });
+    }
     if (w.status === "in_review") {
       const reason = "E2E cleanup";
       await api("POST", path + "/limit-exception", { recommendation: "decline", reason }, { key: s.c.analyst });

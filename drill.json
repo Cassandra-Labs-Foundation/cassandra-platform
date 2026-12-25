@@ -8,9 +8,9 @@
   },
   "summary": {
     "cases": 60,
-    "drill_passed": 60,
-    "drill_failed": 0,
-    "drill_not_runnable": 0,
+    "drill_passed": 57,
+    "drill_failed": 2,
+    "drill_not_runnable": 1,
     "negatives": 46,
     "constraint_violations": 0,
     "distinct_controls_touched": 19,
@@ -586,9 +586,9 @@
       "controls": [],
       "kind": "negative",
       "what": "CG-VEL-01 blocks across rails, and a REJECTED attempt does not count toward volume",
-      "status": "drill_passed",
+      "status": "drill_failed",
       "expected": "third_blocked_then_headroom",
-      "actual": "third_blocked_then_headroom"
+      "actual": "rejected=1 wire=503"
     },
     {
       "id": "RAIL-05",
@@ -597,9 +597,10 @@
       ],
       "kind": "negative",
       "what": "a wire cannot be confirmed by its preparer (EPS-06, end to end)",
-      "status": "drill_passed",
+      "status": "drill_not_runnable",
       "expected": "dual_control_required",
-      "actual": "dual_control_required"
+      "actual": "threw",
+      "note": "Error: prepare failed: {\"status\":503,\"type\":\"service_unavailable\",\"title\":\"Service Unavailable\",\"detail\":\"The ledger did not confirm. Send the same request again after a minute, or cancel the wire.\",\"doc_url\":\"https://api.cassandra.bank/doc"
     },
     {
       "id": "RAIL-06",
@@ -608,9 +609,9 @@
       ],
       "kind": "positive",
       "what": "dual control stops refusing the same wire once a DIFFERENT actor approves it",
-      "status": "drill_passed",
+      "status": "drill_failed",
       "expected": "approved_not_refused",
-      "actual": "approved_not_refused"
+      "actual": "required_not_refused"
     },
     {
       "id": "RAIL-07",

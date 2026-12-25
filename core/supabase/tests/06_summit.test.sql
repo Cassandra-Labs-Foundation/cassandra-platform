@@ -5,7 +5,7 @@
 -- Not covered here: sign-in, the HTTP handlers and the ledger. Ids starting
 -- with bal_ or txn_ stand for what Blnk would report.
 begin;
-select plan(127);
+select plan(172);
 
 -- txn_ stand for what Blnk would report.
 insert into core.partner(id,name,instance_id) values ('t06_p','summit test','t06_i');
@@ -330,12 +330,108 @@ select core.begin_wire_undo((select id from w where k='undoing'),'canceled','000
 select throws_ok($$select core.decide_client_wire('t06_pay_12','t06_p',(select id from w where k='undoing'),'approve',null,'demo','eps.wire.second_approval')$$,
   'P4009','wire_closing','a wire being canceled cannot be approved');
 
+-- --------------------------------- the bank undoes an interrupted release
+create function pg_temp.stop(w text,lease uuid,actor text default 't06_bank',note text default 'Frozen, administrator left',gone text default null) returns text language sql as $$
+  select core.begin_wire_undo((select id from w where k=$1),'interrupted',lease,actor,note,gone,
+    jsonb_build_object('party','bank','token',actor))->>'outcome' $$;
+create function pg_temp.stuck(w text,actor text default 't06_bank') returns jsonb language sql as $$
+  select core.interrupted_release(actor,(select id from w where k=$1)) $$;
+create function pg_temp.minute() returns void language plpgsql as $$ begin
+  alter table core.wire_transfer disable trigger user;
+  update core.wire_transfer set release_at=release_at-interval '11 minutes' where status='submitted' and release_by is not null;
+  alter table core.wire_transfer enable trigger user;
+  update core.wire_funding set lease_until=clock_timestamp()-interval '1 second' where state in ('releasing','undoing');
+end $$;
+select is(pg_temp.undo((select id from w where k='undoing'),'canceled'),'canceled','the canceled wire is closed');
+insert into w select 'small',pg_temp.wire('t06_pay_11',6000000);
+select pg_temp.reserve((select id from w where k='small'),24000000);
+create temp table before_undo as select pg_temp.free() free;
+insert into w select 'cut',pg_temp.wire('t06_pay_11',30000000);
+select ok(pg_temp.reserve((select id from w where k='cut'),24000000),'a wire is reserved from two placements');
+select throws_ok($$select pg_temp.stop('cut','00000000-0000-4000-8000-00000000000a')$$,'P4009','invalid_undo','a wire nobody started to send is canceled the ordinary way');
+select core.decide_client_wire('t06_pay_12','t06_p',(select id from w where k='cut'),'approve',null,'demo','eps.wire.second_approval');
+select pg_temp.release((select id from w where k='cut'))->>'outcome',pg_temp.back((select id from w where k='cut'),'00000000-0000-4000-8000-00000000000a',1);
+insert into core.account_freeze(id,account_ref,authority,precedence,applied_at,applied_by) values ('t06_fz4','t06_acct','fraud_hold',1,now(),'t06_bank');
+select is(pg_temp.stop('cut','00000000-0000-4000-8000-00000000000c'),'busy','the bank waits while the release may still be running');
+select is(pg_temp.stop('cut','00000000-0000-4000-8000-00000000000a'),'busy','whoever asks');
+select ok((pg_temp.stuck('cut')->>'busy_until')::timestamptz>clock_timestamp(),'and the screen can say until when');
+select pg_temp.minute();
+select is(pg_temp.stuck('cut'),'{"undoing":false,"busy_until":null,"reviewer":true,"operating_cents":24000000,"placed_cents":24000000}'::jsonb,
+  'then a bank reviewer reads that an undo is possible and where the money would go');
+select is((pg_temp.stuck('cut','t06_ops')->>'reviewer')||(pg_temp.stuck('cut','t06_pay_11')->>'reviewer'),'falsefalse','operations and the client read that they cannot');
+select ok(pg_temp.stuck('small') is null,'a wire that is only reserved is not stuck');
+select throws_ok($$select pg_temp.stop('cut','00000000-0000-4000-8000-00000000000c','t06_ops')$$,'P4003','bank_reviewer_required','operations cannot undo a release');
+select throws_ok($$select pg_temp.stop('cut','00000000-0000-4000-8000-00000000000c','t06_pay_11')$$,'P4003','bank_reviewer_required','nor can the administrator');
+select throws_ok($$select pg_temp.stop('cut','00000000-0000-4000-8000-00000000000c','t06_bank',' ')$$,'P4009','reason_required','and the bank must say why');
+select is(pg_temp.stop('cut','00000000-0000-4000-8000-00000000000c'),'undo','then the bank takes it over, during the freeze');
+select results_eq($$select closing_as,closing_by,return_reason from core.wire_transfer where id=(select id from w where k='cut')$$,
+  $$values ('canceled','t06_bank','Frozen, administrator left')$$,'who closed it and why are saved before any posting');
+select results_eq($$select closer,customer_reason from core.wire_transfer where id=(select id from w where k='cut')$$,
+  $$values ('{"party":"bank","token":"t06_bank"}'::jsonb,null::text)$$,'the bank''s words are not among those a customer may read');
+select is(pg_temp.stuck('cut')->>'undoing','true','the undo that began is reported');
+update core.account_freeze set released_at=now(),released_by='t06_bank',account_freeze_release_reference='test' where id='t06_fz4';
+select isnt(pg_temp.release((select id from w where k='cut'))->>'outcome','release','the administrator can no longer send it');
+select ok(not core.record_wire_leg((select id from w where k='cut'),'payout','txn_cut'),'and no payment can be saved');
+select ok(core.finish_wire_undo((select id from w where k='cut'),'00000000-0000-4000-8000-00000000000c','{"code":"wire_transfer.reservation.released"}') is null,'not closed while a source is open');
+select ok(core.record_wire_void((select id from w where k='cut'),l.id,'00000000-0000-4000-8000-00000000000c',l.transaction_id,'txn_v_'||l.transaction_id),'the source still held is given back where it is')
+  from core.wire_reservation l where l.wire_id=(select id from w where k='cut') and l.outcome is null;
+select ok(core.finish_wire_undo((select id from w where k='cut'),'00000000-0000-4000-8000-00000000000c','{"code":"wire_transfer.reservation.released"}') is null,'nor while returned money sits outside operating');
+select throws_ok($$select core.record_wire_refund((select id from w where k='cut'),'txn_back','bal_wire_'||(select id from w where k='cut'),'bal_op',30000000)$$,
+  'P4009','wire_refund_mismatch','only what came back can go to operating');
+update core.wire_funding set lease_until=clock_timestamp()-interval '11 minutes' where wire_id=(select id from w where k='cut');
+select is((select reason from core.lapsed_wire_fundings(5) where wire_id=(select id from w where k='cut')),'interrupted','the scheduled job finishes an undo the bank began');
+select ok(core.record_wire_refund((select id from w where k='cut'),'txn_back','bal_wire_'||(select id from w where k='cut'),'bal_op',24000000)
+  and core.record_wire_refund((select id from w where k='cut'),'txn_back','bal_wire_'||(select id from w where k='cut'),'bal_op',24000000),'the returned placement goes to operating, once');
+select is(core.finish_wire_undo((select id from w where k='cut'),'00000000-0000-4000-8000-00000000000c',
+  '{"code":"wire_transfer.reservation.released","canceled":"wire_transfer.canceled"}'),'canceled','and the wire is closed');
+select core.record_wire_canceled((select id from w where k='cut'),'{"code":"wire_transfer.canceled"}');
+select results_eq($$select payload from core.event where resource_id='wire_transfer:'||(select id from w where k='cut') and code='wire_transfer.canceled'$$,
+  $$values ('{"canceled_by":"t06_bank","closed_by_party":"bank","reason":"Frozen, administrator left"}'::jsonb)$$,'its canceled event is written in the same step, once');
+select is((select jsonb_build_object('closed_by',payload->'closed_by','note',payload->'note','reason',payload->'reason','refund_cents',payload->'refund_cents') from core.event
+    where resource_id='wire_transfer:'||(select id from w where k='cut') and code='wire_transfer.reservation.released'),
+  '{"closed_by":"t06_bank","note":"Frozen, administrator left","reason":"interrupted","refund_cents":24000000}'::jsonb,'the event says who, why and how much');
+select is(pg_temp.stop('cut','00000000-0000-4000-8000-00000000000d'),'undone','a repeat does nothing');
+select is((select free from before_undo)-pg_temp.free(),24000000::bigint,'only the placement that came back has left the banks');
+select is((core.wire_reservation_view((select id from w where k='cut'))->>'outcome')||' '||(core.wire_reservation_view((select id from w where k='cut'))->>'returned_cents'),'interrupted 24000000','readable afterwards');
+
+insert into w select 'hold',pg_temp.wire('t06_pay_11',30000000);
+select ok(pg_temp.reserve((select id from w where k='hold'),24000000),'another one gets as far as its payout hold');
+select core.decide_client_wire('t06_pay_12','t06_p',(select id from w where k='hold'),'approve',null,'demo','eps.wire.second_approval');
+select pg_temp.release((select id from w where k='hold'))->>'outcome',pg_temp.back((select id from w where k='hold'),'00000000-0000-4000-8000-00000000000a',9);
+select ok(core.record_wire_leg((select id from w where k='hold'),'remainder','txn_rest2') and core.record_wire_leg((select id from w where k='hold'),'payout','txn_p4'),'which is saved');
+select pg_temp.minute();
+select is(pg_temp.stop('hold','00000000-0000-4000-8000-00000000000c'),'payout','the ledger must void that hold first');
+select is((select state from core.wire_funding where wire_id=(select id from w where k='hold')),'releasing','until then nothing is undone');
+select throws_ok($$select core.record_wire_refund((select id from w where k='hold'),'txn_x','bal_wire_'||(select id from w where k='hold'),'bal_op',30000000)$$,
+  'P4009','wire_refund_mismatch','and no money goes back');
+select is(pg_temp.stop('hold','00000000-0000-4000-8000-00000000000d','t06_bank','x','txn_pv'),'busy','another driver cannot claim the void');
+select is(pg_temp.stop('hold','00000000-0000-4000-8000-00000000000c','t06_bank','Unclear payout','txn_pv'),'undo','with the void the undo starts');
+select ok(not core.finish_wire_release((select id from w where k='hold'),'{"code":"wire_transfer.reservation.released"}'),'and the wire can never be recorded as sent');
+select ok(core.record_wire_refund((select id from w where k='hold'),'txn_back2','bal_wire_'||(select id from w where k='hold'),'bal_op',30000000),'the wire amount goes back, without the overshoot that already had');
+select is(core.finish_wire_undo((select id from w where k='hold'),'00000000-0000-4000-8000-00000000000c','{"code":"wire_transfer.reservation.released"}'),'canceled','closed');
+
+-- A wire operating pays alone is reserved too, from its submission on.
+create temp table seen as select (core.read_sweep('t06_bank',null,'t06_i','t06_acct')->>'operating_reserved_cents')::bigint cents;
+insert into w select 'plain',pg_temp.wire('t06_pay_11',1100);
+select is((core.read_sweep('t06_bank',null,'t06_i','t06_acct')->>'operating_reserved_cents')::bigint-(select cents from seen),0::bigint,'nothing is held for a wire that is only prepared');
+update core.wire_transfer set status='submitted',blnk_transaction_id='txn_plain' where id=(select id from w where k='plain');
+select is((core.read_sweep('t06_bank',null,'t06_i','t06_acct')->>'operating_reserved_cents')::bigint-(select cents from seen),1100::bigint,'its hold counts as reserved once submitted');
+
+-- A person's own words are kept for them, and a stopped wire takes no money.
+update core.wire_transfer set closer='{"party":"client","token":"t06_pay_11","person":"p"}',return_reason='Wrong payee',customer_reason='Wrong payee' where id=(select id from w where k='plain');
+select core.record_wire_canceled((select id from w where k='plain'),'{"code":"wire_transfer.canceled"}');
+select is((select payload->>'customer_reason' from core.event where id='evt_'||(select id from w where k='plain')||'_canceled'),'Wrong payee','the event says which words the customer wrote');
+select throws_ok($$update core.wire_transfer set closer='{"party":"someone","token":"x"}' where id=(select id from w where k='plain')$$,'23514',null,'only a known party can stop a wire');
+insert into w select 'stopped',pg_temp.wire('t06_pay_11',30000000);
+update core.wire_transfer set closer='{"party":"bank","token":"t06_bank"}' where id=(select id from w where k='stopped');
+select throws_ok($$select pg_temp.reserve((select id from w where k='stopped'),24000000)$$,'P4009','wire_closing','no placement is held for a wire the bank decided to stop');
+
 -- ------------------------------------------------------------------ access
 select ok(bool_and(relrowsecurity) and not bool_or(has_table_privilege('anon',c.oid,'select') or has_table_privilege('authenticated',c.oid,'select')
     or has_table_privilege('service_role',c.oid,'insert,update,delete')),'new tables: row security, nothing for guests, no direct writes')
   from pg_class c where c.oid in ('core.payment_mandate'::regclass,'core.payment_signer'::regclass,'core.payment_session'::regclass,
     'core.wire_funding'::regclass,'core.wire_reservation'::regclass);
-select is((select count(*)::int from pg_proc p where p.pronamespace='core'::regnamespace and p.proname ~ 'payment_(access|mandate|session|scope)|wire_(funding|reservation|undo|release|hold|void|return|leg|payer|capacity|balance|posting)|lapsed_wire|free_placements|refused_sweep'
+select is((select count(*)::int from pg_proc p where p.pronamespace='core'::regnamespace and p.proname ~ 'interrupted_release|payment_(access|mandate|session|scope)|wire_(refund|funding|reservation|undo|release|hold|void|return|leg|payer|capacity|balance|posting)|lapsed_wire|free_placements|refused_sweep'
   and (has_function_privilege('anon',p.oid,'execute') or has_function_privilege('authenticated',p.oid,'execute'))),0,'nor may guests call any new function');
 select * from finish();
 rollback;

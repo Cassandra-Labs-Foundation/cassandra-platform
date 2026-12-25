@@ -26,6 +26,8 @@ Quotations come from Nichol and Steff's *Built-out scenarios 3*, 2026-11-29, sce
 7. **The bank officer looks.** On the wire: who prepared it, the screening, the limit, what it waits for, and where each dollar comes from. On the Sweep panel: the same totals, with the reserved placements marked and a link to the wire. The officer cannot choose the banks or approve for Lily.
 8. **Dan withdraws the test order.** Every reserved placement comes back. Available is $6,000,000 again. The officer sees the wire canceled, its sources released and no placement still marked. The record of what was set aside stays readable.
 
+9. **The account is frozen while the wire is open (assumed).** The bank's counsel places a fraud hold. Dan can do nothing. If DR-77 is only waiting, the bank stops it and says why. If Dan had already sent it and only some of the program banks had returned their money, the bank undoes that release, also when Dan has lost access. Nobody is paid. What had come back goes to Summit's own operating account, and the rest stays at its program banks. Summit still owns $6,000,000 and nothing is reserved. TFE and Dan cannot do this. Once Delta has been paid, or while the ledger cannot say, nobody can.
+
 Steps 1 to 8 end before the client's own ending. **Lily's approval, the wire going out, the five returns, reconciliation and Delta's receipt are not walked here.** They wait for a real callback to Delta, and must never be filled in by the test.
 
 ## Checks
@@ -33,5 +35,6 @@ Steps 1 to 8 end before the client's own ending. **Lily's approval, the wire goi
 - [access.ts](access.ts) covers step 2, including the freeze. It funds nothing.
 - [check.ts](check.ts) covers steps 3 to 6 and 8 on a newly funded E2E business.
 - [staff.cjs](staff.cjs) covers step 7, before and after step 8, as the signed-in bank reviewer.
+- [undo.ts](undo.ts) covers step 9 in two tests: a waiting wire, and a release the freeze interrupts. The second starts a real release in the demo ledger, so it needs a real call to Delta (`SUMMIT_CALLBACK_REFERENCE`) and is blocked without one.
 
-`SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-payments` runs the first two. `--summit-payments-staff` runs the third against its own local console. None has ever been run.
+`SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-payments` runs the first two. `--summit-payments-staff` runs the third against its own local console. The [scenarios README](../../core/verifier/scenarios/README.md) records the walk and its bank officer part as passed live on v163, before step 9 was built. They have not run on the code with step 9. `--summit-payments-undo` runs the last one, which has never run.

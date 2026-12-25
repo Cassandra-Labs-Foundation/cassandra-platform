@@ -67,6 +67,7 @@ const STAFF_WRITES = {
   followUpSavings: (id) => `account-openings/${id}/savings-follow-up`,
   wireRecommend: (id) => `payments/wire/${id}/limit-exception`,
   wireDecide: (id) => `payments/wire/${id}/limit-exception/decision`,
+  wireCancel: (id) => `payments/wire/${id}/cancel`,
   sweepApprove: (id) => `sweep-access/${id}/approve`,
   paymentApprove: (id) => `payment-access/${id}/approve`,
   sweepRun: () => "sweep/runs",
