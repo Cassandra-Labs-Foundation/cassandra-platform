@@ -132,3 +132,11 @@ and [reservation](supabase/migrations/20261225130000_wire_return_settlement.sql)
 The [staff register](verifier/scenarios/README.md#incoming-wire-register-2026-12-25-utc)
 separates credited, held and returned receipts on a single demo account.
 The [provisional walk](../walks/bright-inbound-staff/walk.md) checks both staff roles.
+
+The [Harbor request walk](../walks/harbor-request/walk.md) covers a bank
+BSA officer filing a 90-day request and TFE compliance reopening it.
+The [API](supabase/functions/api/exam_requests.ts) limits each read to one
+business and the [migration](supabase/migrations/20261225150000_exam_requests.sql)
+records an immutable pending receipt and audit event together. No export or
+release is implemented here. See [the scenario log](verifier/scenarios/discussion-log.md)
+for demo verification and outstanding decisions.

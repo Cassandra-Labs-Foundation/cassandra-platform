@@ -60,6 +60,12 @@ interface OutboxRow {
   created_at: string;
 }
 
+// Only the internal audit trail may link a request to a case. Outbound
+// consumers get an independent event reference and no staff information.
+function publicResource(row: OutboxRow) {
+  return row.code === "exam_request.requested" ? row.id : row.resource_id;
+}
+
 export async function deliverEvents(
   db: SupabaseClient,
   deps: DeliverDeps,
@@ -96,7 +102,7 @@ export async function deliverEvents(
           ...await publicEventFields(row, "webhook"),
           code: row.code,
           type: row.type,
-          resource_id: row.resource_id,
+          resource_id: publicResource(row),
           created_at: row.created_at,
         }),
       });
@@ -155,6 +161,7 @@ export async function publicEventFields(
     const { wire_id, amount_cents, limit_cents, hold_reason, outcome } = data ?? {};
     return { id, payload: { wire_id, amount_cents, limit_cents, hold_reason, outcome } };
   }
+  if (code === "exam_request.requested") return { id, payload: {} };
   if (code === "connection.sharing.proposed" || code === "connection.sharing.revoked") {
     return { id, payload: {} };
   }
@@ -183,7 +190,7 @@ async function deliverBatchToAggregator(
         events: await Promise.all(rows.map(async (r) => ({
           ...await publicEventFields(r, "aggregator"),
           code: r.code,
-          resource_id: r.resource_id,
+          resource_id: publicResource(r),
           entity_hash: r.entity_hash ?? null,
           schema_version: 1,
         }))),

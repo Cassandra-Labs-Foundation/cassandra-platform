@@ -1643,6 +1643,10 @@
       "source": "core/supabase/functions/api/cash_ops.ts:1510"
     },
     {
+      "code": "exam_request.requested",
+      "source": "core/supabase/functions/api/exam_requests.ts:58"
+    },
+    {
       "code": "exception.expiring",
       "source": "core/supabase/functions/api/risk_exceptions.ts:636"
     },

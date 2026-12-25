@@ -1126,3 +1126,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Incoming wire register
 
 - The [scenario record](verifier/scenarios/discussion-log.md) covers the provisional incoming wire check for analysts and reviewers. The account-scoped cursor resolves one receipt's original review time inside the authenticated owner's register. Updated the repository citation count after documenting this pagination decision. No schema change.
+
+## 2026-12-25 UTC | Harbor intake
+
+- The [independent provisional walk](../walks/harbor-request/walk.md) reproduced a 404 for filing on demo v152. The first implementation binds the request to the active partner, business and authenticated officer. It measures 90 elapsed days ending at server receipt and records no completion. Both staff duties need to reopen the same private filing. Public dashboard traces exclude these events. Outbox deliveries use the independent event reference and omit the audit payload. See [the scenario log](verifier/scenarios/discussion-log.md) for deployment status and unresolved policy.

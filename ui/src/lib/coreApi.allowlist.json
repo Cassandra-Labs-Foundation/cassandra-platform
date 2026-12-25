@@ -78,6 +78,14 @@
       "pattern": "^eps/pending\\-approvals$"
     },
     {
+      "path": "/exam-requests",
+      "pattern": "^exam\\-requests$"
+    },
+    {
+      "path": "/exam-requests/{id}",
+      "pattern": "^exam\\-requests/[A-Za-z0-9_:-]+$"
+    },
+    {
       "path": "/governance/obligations",
       "pattern": "^governance/obligations$"
     },

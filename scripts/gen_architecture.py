@@ -57,7 +57,7 @@ DOMAINS = [
     ("risk", "Risk, security & resilience", "Security operations, incidents, exceptions and recovery planning",
      ["ops_security", "incidents", "risk_exceptions", "resolution", "tail"]),
     ("governance", "Governance & records", "Board and audit oversight, people, records and the control record itself",
-     ["governance", "audit", "hr", "records_admin", "retention", "controls", "dashboard"]),
+     ["governance", "audit", "hr", "records_admin", "exam_requests", "retention", "controls", "dashboard"]),
     ("platform", "Platform & request path", "Routing, authentication, ownership, the event outbox and shared helpers",
      ["index", "auth", "client_sessions", "ownership", "lib", "events", "primitives", "platform", "sandbox", "simulate", "test_helpers"]),
     ("lending", "Lending (deliberately unrouted)", "Credit origination kept out of the router: Pynthia is a narrow bank",

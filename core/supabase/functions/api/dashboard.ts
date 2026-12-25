@@ -59,9 +59,9 @@ function provenanceParam(req: Request): string {
   return (PROVENANCES as readonly string[]).includes(p) ? p : "all";
 }
 
-// deno-lint-ignore no-explicit-any
 function scoped<T>(q: T, prov: string): T {
-  return prov === "all" ? q : (q as any).eq("provenance", prov);
+  const query = q as T & { eq(column: string, value: string): T };
+  return prov === "all" ? q : query.eq("provenance", prov);
 }
 
 async function capped(
@@ -481,7 +481,8 @@ const EVENT_COLS =
   "id, code, type, resource_id, payload, provenance, created_at, delivered_at";
 
 function redactRows(rows: Row[], src: string): Promise<Row[]> {
-  return Promise.all(rows.map(async (row) => ({
+  // Even a masked event would confirm a filing in the public resource trace.
+  return Promise.all(rows.filter(row => row.code !== "exam_request.requested").map(async (row) => ({
     ...row, ...await publicEventFields(row, "dashboard"), src,
   })));
 }
@@ -509,6 +510,7 @@ export async function getDashboardEvents(
       let q = db.schema(schema).from("event")
         .select(EVENT_COLS)
         .in("code", codes)
+        .neq("code", "exam_request.requested")
         .order("created_at", { ascending: false })
         .limit(limit);
       if (before) q = q.lt("created_at", before);

@@ -166,6 +166,7 @@ import {
   postPospayDecision,
   postPospayException,
 } from "./eps_controls.ts";
+import { getExamRequest, getExamRequests, postExamRequest } from "./exam_requests.ts";
 import {
   getObligations,
   postCalendarSweep,
@@ -1626,6 +1627,30 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await postWireRelease(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/exam-requests\/?$/,
+    endpoint: "GET /exam-requests", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getExamRequests(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/?$/,
+    endpoint: "POST /exam-requests", tier: "write", paramNames: [],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await postExamRequest(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/exam-requests\/([^\/]+)\/?$/,
+    endpoint: "GET /exam-requests/{id}", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getExamRequest(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/expulsions\/([^\/]+)\/hearing\/?$/,

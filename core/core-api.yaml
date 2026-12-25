@@ -7828,6 +7828,126 @@ paths:
       x-tier: write
       x-actors:
       - pynthia_ops
+  /exam-requests:
+    post:
+      operationId: create_exam_request
+      x-operation-id: create_exam_request
+      summary: File a bank request for a business record
+      description: Only a bank BSA officer can file. The server records the officer credential and fixes the preceding 90
+        elapsed days at filing. A request does not assemble, release or deliver any records. Retrying with the same key and
+        arguments returns the original receipt.
+      x-handler: exam_requests.postExamRequest
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      tags:
+      - Compliance
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                subject_ref:
+                  type: string
+                  description: Business entity on the current instance.
+                requested_for:
+                  type: string
+                  description: Written purpose of the review.
+                  maxLength: 2000
+                window_days:
+                  type: integer
+                  enum:
+                  - 90
+              required:
+              - subject_ref
+              - requested_for
+              - window_days
+      responses:
+        '201':
+          description: The original pending request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamRequest'
+        '409':
+          description: The officer used this key for a different request.
+      x-emits:
+      - exam_request.requested
+    get:
+      operationId: list_exam_requests
+      x-operation-id: list_exam_requests
+      summary: List one business's record requests, newest first
+      description: Restricted to bank BSA officers and TFE compliance investigators on this instance.
+      x-handler: exam_requests.getExamRequests
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Compliance
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/After'
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Request receipts for this business. The cursor is the last filing timestamp on the page.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExamRequest'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+  /exam-requests/{id}:
+    get:
+      operationId: get_exam_request
+      x-operation-id: get_exam_request
+      summary: Reopen a business record request
+      description: Restricted to bank BSA officers and TFE compliance investigators on this instance.
+      x-handler: exam_requests.getExamRequest
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Compliance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The request receipt for the specified business.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamRequest'
   /expulsions/{id}/close:
     post:
       summary: files the board report and sends the payout
@@ -17378,6 +17498,55 @@ components:
       - action: requested
         properties:
         - update
+    ExamRequest:
+      type: object
+      description: The private intake record. The filing time fixes both bounds in UTC. No export exists at this stage.
+      properties:
+        id:
+          type: string
+        subject_ref:
+          type: string
+        requested_for:
+          type: string
+        requested_by:
+          type: string
+          description: Authenticated bank officer credential identifier.
+        requested_at:
+          type: string
+          format: date-time
+        window_days:
+          type: integer
+          minimum: 90
+          maximum: 90
+        window_start:
+          type: string
+          format: date-time
+        window_end:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - pending
+        fulfilled_at:
+          type: string
+          format: date-time
+          nullable: true
+        code:
+          type: string
+          x-internal: true
+        instance_id:
+          type: string
+          x-internal: true
+        partner_id:
+          type: string
+          x-internal: true
+        provenance:
+          type: string
+          x-internal: true
+        request_key:
+          type: string
+          x-internal: true
     Event:
       type: object
       x-kind: banking-core
@@ -70102,6 +70271,9 @@ x-events:
   exam.export.delivered:
     subject: exam
     type: delivered
+  exam_request.requested:
+    subject: exam_request
+    type: requested
   exception.expiring:
     subject: exception
     type: recorded

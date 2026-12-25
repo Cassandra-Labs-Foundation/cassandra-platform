@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 796,
+    "total": 799,
     "inputs": {
-      "core_api_resources": 75,
-      "endpoints": 398,
+      "core_api_resources": 76,
+      "endpoints": 401,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -457,6 +457,38 @@
         "method": "GET",
         "path": "/eps/pending-approvals",
         "operation": "get_pending_approvals"
+      }
+    },
+    {
+      "target_id": "contract:GET:/exam-requests",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /exam-requests",
+      "payload": {
+        "method": "GET",
+        "path": "/exam-requests",
+        "operation": "list_exam_requests"
+      }
+    },
+    {
+      "target_id": "contract:GET:/exam-requests/{id}",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /exam-requests/{id}",
+      "payload": {
+        "method": "GET",
+        "path": "/exam-requests/{id}",
+        "operation": "get_exam_request"
       }
     },
     {
@@ -3113,6 +3145,22 @@
         "method": "POST",
         "path": "/events/deliver",
         "operation": "post_deliver_events"
+      }
+    },
+    {
+      "target_id": "contract:POST:/exam-requests",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests",
+        "operation": "create_exam_request"
       }
     },
     {
