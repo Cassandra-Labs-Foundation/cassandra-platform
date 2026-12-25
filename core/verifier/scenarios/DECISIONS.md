@@ -92,7 +92,7 @@ This was "setup only" before because the test asked for one export route that do
 - *Recommendation:* the bank approves a default table by risk tier, which TFE applies at account opening, and an exception changes one client's numbers. That keeps every limit traceable to a bank decision.
 
 **Q2. Who opens an account (G3).** When this was written, `POST /accounts` opened immediately.
-- *Status 2026-12-25:* built as recommended. An application waits, and the bank first releases the identity hold on current provider results, then opens the account. Any owner or role filed after a check makes that check out of date. No provider is chosen, so Bright Labs cannot open yet. Provisional: either bank seat may release the hold. A savings request filed after checking needs its own signed savings terms, which nothing can record.
+- *Status 2026-12-25:* built as recommended. An application waits, and the bank first releases the identity hold on current provider results, then opens the account. Any owner or role filed after a check makes that check out of date. No identity provider is connected, by decision (Lorenzo, 2026-12-25; Persona is the intended one, Middesk was never selected), so Bright Labs cannot open yet. Provisional: either bank seat may release the hold. A savings request filed after checking needs its own signed savings terms, which nothing can record.
 - Does every pilot account wait for a bank reviewer, or only some (by risk tier or ownership complexity)?
 - Is opening refused until beneficial ownership is complete (scenario 2 step 1)?
 - *Recommendation:* every pilot account waits for the bank, and opening is refused while ownership is incomplete. The pilot volume is small, and it gives the bank the approval record scenario 4 asks for.
@@ -130,9 +130,14 @@ This was "setup only" before because the test asked for one export route that do
 
 *Built 2026-12-25, not deployed:* the personal cash view, demo only. [The rules it chose](../../../walks/bright-cash-view/notes.md) need confirming, and step 5 of scenario 1 asks for the grant before Ana can be active.
 
+*Order question, open for Lorenzo and RiverBank (2026-12-25).* The test keeps the written order: Ana grants at step 5, the bank opens the account and activates her at step 9. The source file says the scenario records Ana's permission at the start, and it also says nobody gets access before the account opens. Step 8 checks the second half: Kate sees nothing while the application waits. The product refuses any grant before step 9, so checks 5, 17, 17b and 5b cannot pass as built. Moving the grant after step 9 would hide that. Choose one:
+- the core files Ana's permission before opening and it takes effect when the bank activates her and Kate, which is what the source describes, or
+- RiverBank agrees that the permission is given after opening, and then the step moves.
+
 **Q11. Eligibility (G12).** Who supplies the restricted business types (the bank)? Is a match a hard refusal, or a referral to review?
 
 **Q12. Sweep (G13).** Confirm it stays post-pilot. Nothing is to be built now; the tests stay as the acceptance test for later.
+- *Added 2026-12-25:* which placements come back first? The source leaves it to the agreement ("first in last out or equivalent share"). The core returns the last placed first, and the terms Dan signs do not say so. The returns check stays blocked until they do.
 
 **Q13. The bank's record request (G14, G16).** This decides the shape of scenario 4.
 - *Status 2026-12-25:* built for the demo close to the recommendation. TFE compliance inspects, reviews and releases one file, and only the bank officer who asked can download it. While a request is pending that officer can also list the client's wires, alerts, referrals and support contacts. No full request can be released yet, because every full file reports Win history as unavailable and older activity as unchecked. Lorenzo asked for Win to stay disabled and those checks to stay open.

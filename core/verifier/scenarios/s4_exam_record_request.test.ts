@@ -20,8 +20,8 @@
 // recorded as a decision, not measured.
 import { API } from "../contract/helpers.ts";
 import {
-  type Any, api, assert, assertEq, Blocked, business, cast, core, dollars, eventCodes, prepareWire, rowById, scenario, type Scenario,
-  settledBalance, show, uid,
+  type Any, api, assert, assertEq, Blocked, business, cast, core, dollars, eventCodes, identityCheck, NO_PROVIDER, prepareWire,
+  realResult, rowById, scenario, type Scenario, settledBalance, show, uid,
 } from "./support.ts";
 import {
   audit, demoOnly, type Filing, officerId, pending, reopen, requestPath,
@@ -234,13 +234,11 @@ async function examineHarbor(s: Scenario) {
     await s.step("0", "fixture: Harbor Analytics with an account, a payment and a flagged movement over $10,000", [], async (x) => {
       await x.check("Harbor is verified and its account opened", {}, async () => {
         harbor = await business(c.client, name);
-        const v = await api("POST", `/entities/${harbor}/verifications`, { provider: "middesk" }, { key: c.client });
+        const v = await identityCheck(c.client, harbor);
         assertEq(v.status, 201, "verification recorded");
         const row = await rowById("verification", v.body.id);
         assertEq(row?.entity_id, harbor, "Harbor verification");
-        const proof = typeof row.provider_result === "string" ? JSON.parse(row.provider_result) : row.provider_result;
-        x.require(proof?.id && !("simulated" in proof) && !proof.attested_by && row.screening_reference,
-          "independent company verification and screening receipt");
+        realResult(row, "Harbor");
         assertEq(row.status, "approved", "company verification approved");
         assertEq(row.ofac_result, "clear", "company screening clear");
         verification = row.id;
@@ -326,7 +324,7 @@ async function examineHarbor(s: Scenario) {
         x.require(harbor, "Harbor entity");
         const r = await api("GET", `/entities/${harbor}/verifications`, undefined, { key: c.bankBsa });
         assertEq(r.status, 200, `verifications (${show(r)})`);
-        x.require(verification, "independent provider receipt");
+        x.require(verification, `a real provider result for Harbor: ${NO_PROVIDER}`);
         assertEq(r.body.entity_id, harbor, "Harbor history");
         assert(r.body.verifications?.some((v: Any) => v.id === verification), "actual verification");
       });

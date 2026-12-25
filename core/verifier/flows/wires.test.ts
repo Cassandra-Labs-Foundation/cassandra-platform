@@ -776,7 +776,7 @@ flow("wires: concurrent acceptance returns only the amount settled from a partia
 /** assertEq for lists, which it compares by identity. */
 const same = (actual: unknown, expected: unknown, msg: string) => assertEq(JSON.stringify(actual), JSON.stringify(expected), msg);
 
-/** One reading of a wire's hold in the ledger: what was paid from it and what was given back. */
+/** One reading of a wire's hold in the ledger: what was paid from it, what was given back, and every other entry under it. */
 async function holdLines(wireId: string, held: number) {
   const url = (Deno.env.get("BLNK_API_URL") ?? "").replace(/\/$/, ""), key = Deno.env.get("BLNK_API_KEY") ?? "";
   assert(url && key, "this flow reads the ledger: BLNK_API_URL + BLNK_API_KEY must be set");
@@ -786,7 +786,8 @@ async function holdLines(wireId: string, held: number) {
       body: JSON.stringify({ query_by: "reference", per_page: 20, ...query }), signal: AbortSignal.timeout(15_000),
     });
     const found = await r.json();
-    assertEq(r.status, 200, `ledger search (${JSON.stringify(found).slice(0, 200)})`);
+    // The deployed ledger answers a search with 201.
+    assert(r.ok, `ledger search: HTTP ${r.status} (${JSON.stringify(found).slice(0, 200)})`);
     return (found.hits ?? []).map((h: Any) => h.document);
   };
   const reference = `wire_transfer:${wireId}`;
@@ -795,15 +796,15 @@ async function holdLines(wireId: string, held: number) {
   // accounted for, then look once more so a second payment cannot hide.
   for (let i = 0, whole = 0; i < 25 && whole < 2; i++) {
     const hold = (await search({ q: reference })).find((t) => t.reference === reference);
-    lines = hold
-      ? (await search({ q: "*", filter_by: `parent_transaction:=${hold.transaction_id}` }))
-        .filter((t) => t.status === "APPLIED" || t.status === "VOID")
-      : [];
+    lines = hold ? await search({ q: "*", filter_by: `parent_transaction:=${hold.transaction_id}` }) : [];
     whole = lines.reduce((sum, t) => sum + Number(t.precise_amount), 0) >= held ? whole + 1 : 0;
     await new Promise((r) => setTimeout(r, whole ? 3000 : 1000));
   }
   const cents = (status: string) => lines.filter((t) => t.status === status).map((t) => Number(t.precise_amount));
-  return { paid: cents("APPLIED"), back: cents("VOID"), references: lines.map((t) => String(t.reference)).sort() };
+  return {
+    paid: cents("APPLIED"), back: cents("VOID"), ids: lines.map((t) => String(t.transaction_id)),
+    other: lines.map((t) => String(t.status)).filter((status) => status !== "APPLIED" && status !== "VOID"),
+  };
 }
 
 /** The ledger, the wire's row and its completion event must tell the same story. */
@@ -811,6 +812,7 @@ async function oneStory(wireId: string, held: number, sent: number, label: strin
   const lines = await holdLines(wireId, held);
   same(lines.paid, sent ? [sent] : [], `${label}: the ledger paid once, and only that amount`);
   same(lines.back, sent === held ? [] : [held - sent], `${label}: the rest of the hold went back`);
+  same(lines.other, [], `${label}: nothing else under the hold`);
   const row = await core().from("wire_transfer").select("status, release_amount_cents, closing_as").eq("id", wireId).single();
   assertEq(row.error, null, `${label}: row`);
   assertEq(row.data!.status, sent ? "completed" : "canceled", `${label}: status`);
@@ -847,7 +849,8 @@ flow("wires: simultaneous partial confirms pay once, and a cancel never hides a 
         else same([r.status, r.body.type], [409, "release_in_progress"], `round ${round}: the others wait`);
       }
       const lines = await oneStory(id, HELD, PART, `round ${round}`);
-      same(lines.references, [`wire_transfer:${id}:commit`, `wire_transfer:${id}:void`], `round ${round}: fixed ledger references`);
+      // The ledger names these entries itself, so count them instead.
+      assertEq(new Set(lines.ids).size, 2, `round ${round}: one payment and one return, two separate entries`);
       const again = await confirm(id);
       same([again.status, again.headers.get("Idempotent-Replayed")], [200, "true"], `round ${round}: a repeat replays`);
       const other = await confirm(id, PART * 2);

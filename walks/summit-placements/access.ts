@@ -3,7 +3,8 @@ import { TOTP } from "npm:otpauth@9.3.6";
 import { ENABLED, flow } from "../../core/verifier/flows/helpers.ts";
 import { brightLogin, brightProject } from "../../core/verifier/scenarios/bright_clients.ts";
 import {
-  actor, addOwner, type Any, api, assert, assertEq, business, cast, core, dollars, person, rowById, settledBalance, uid,
+  actor, addOwner, type Any, api, assert, assertEq, business, cast, core, dollars, identityCheck, person,
+  providerConnected, rowById, settledBalance, uid,
 } from "../../core/verifier/scenarios/support.ts";
 
 export function demo() {
@@ -62,6 +63,9 @@ export async function access(withStaff = false) {
     expected_activity: { funding_round_cents: dollars(6_000_000), monthly_payroll_cents: dollars(45_000), vendors: "domestic" },
   };
   assertEq((await api("POST", "/records/cdd-profiles", profile, { key: c.analyst })).status, 201, "expected round");
+  // The scored scenario needs a real company check saved before the approval.
+  // With no provider connected, ask for nothing and simulate nothing.
+  if (providerConnected()) assertEq((await identityCheck(c.client, summit)).status, 201, "company check before the bank decides");
   const request = await api("POST", "/accounts", { entity_id: summit, account_type: "checking" }, { key: c.client });
   assertEq(request.status, 201, "apply for business checking");
   assertEq(request.body.status, "pending", "bank approval required");

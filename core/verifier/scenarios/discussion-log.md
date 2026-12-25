@@ -532,3 +532,10 @@ The provisional opening, sharing and wire records are in b/walks/bright-*/. The 
 - Steps 5, 5b, 17 and 17b now have code behind them. [What can run today](../../../walks/bright-cash-view/walk.md): only the refusals before opening, once deployed.
 - Finding for the owner: scenario 1 has Ana grant at step 5, before the bank makes her active at step 9, and pending people cannot grant. Those steps stay blocked in that order. The scenario was not edited.
 - Details and checks: [core log](../../discussion-log.md), same date.
+
+## 2026-12-25: scored checks made to prove their own steps (Claude Code)
+
+- Lorenzo's decision, relayed by the coordinator: Middesk was never selected and Persona, the intended provider, will not be connected for now. Checks that need a real identity result now take any connected provider and are blocked "by decision".
+- Scenario 3 steps 6 and 7, the wires flow and one console condition were changed. Scenario 1 step 5 keeps its order, now a question under Q10. [Every change, and what still cannot pass](../../../walks/scenario-alignment.md).
+- Read-only look at the demo: the last Summit wire has five ledger holds of $240,000 and no hold of its own. The ledger answers a search with 201 and names its own payment and void entries.
+- No scenario or flow was run. The Summit step 6 hold check and the step 7 limit check were run read-only against the last demo wire and passed. They refused a different run, a partly paid wire and a wire held at its limit. Type checks and the offline repo checks passed. Counts stay 106 core and 52 staff.

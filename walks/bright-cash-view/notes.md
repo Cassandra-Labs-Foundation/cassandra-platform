@@ -8,6 +8,10 @@ expects the same refusal on the same operation. So step 5, and with it 17, 17b a
 scored order even after a provider is configured. Either the scenario asks again after step 9, or the owner lets a
 pending administrator grant a permission that starts at opening. The scenario was not edited.
 
+Reviewed again on 2026-12-25 by the maintainer of the scored checks: the order stays. The source file records the
+permission at the start and gives no access before opening, so the written order is the client's, not a slip in the
+test. The choice is recorded under Q10 in [DECISIONS](../../core/verifier/scenarios/DECISIONS.md).
+
 ## Rules chosen here, for the owner to confirm
 
 - **Who grants and removes.** Only an administrator the bank has activated. Any active administrator of the business can remove a permission, not only the one who gave it.

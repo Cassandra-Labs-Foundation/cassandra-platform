@@ -1,14 +1,19 @@
 // Provisional. See walks/summit-acceptance.
 // Use this run's own company, sessions, receipt and postings. Never import
-// evidence from the separate placements walk or issue an approval or payment.
-// The prepared DR-77 order stays reserved for the staff review of this run.
+// evidence from the separate placements walk. Lily approves and Dan sends only
+// once a person has really called Delta (SUMMIT_CALLBACK_REFERENCE). Until then
+// the prepared DR-77 order stays reserved for the staff review of this run.
 import {
-  type Any, api, assert, assertEq, Blocked, core, dollars, eventCodes, prepareWire, rowById, scenario, settledBalance,
+  type Any, api, assert, assertEq, Blocked, core, dollars, eventCodes, prepareWire, realResult, rowById, scenario,
+  settledBalance,
 } from "./support.ts";
 import { brightProject } from "./bright_clients.ts";
 import { exclude, makeSummit, placeOnce, read, signed, unsigned } from "../../../walks/summit-placements/check.ts";
 import { paymentAccess } from "../../../walks/summit-payments/access.ts";
 import { reservation } from "../../../walks/summit-payments/check.ts";
+import {
+  agreedOrder, approveAndSend, type Hold, ledger, returned, savedHolds, submittedDirectly,
+} from "../../../walks/summit-payments/release.ts";
 
 // The sweep-only mandate supplies no payment sessions. Step 6 obtains them
 // separately for the same two identities, after proving sweep access fails.
@@ -89,16 +94,13 @@ async function funded(a: Case) {
 // simulated adapter or interpret the sweep mandate as a KYB decision.
 async function companyReceipt(summit: string, approved: string) {
   const { data: row, error } = await core().from("verification").select("*")
-    .eq("entity_id", summit).eq("provider", "middesk").lte("created_at", approved)
+    .eq("entity_id", summit).lte("created_at", approved)
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
   assert(!error, "read Summit's corporate verification history");
-  const proof = typeof row?.provider_result === "string" ? JSON.parse(row.provider_result) : row?.provider_result;
-  if (!row?.id || !proof?.id || "simulated" in proof || "attested_by" in proof || !row.screening_reference) {
-    throw new Blocked("No independent company verification and screening receipt before approval");
-  }
+  realResult(row, "Summit, before the bank's approval,");
   assertEq(row.status, "approved", "company verification");
   assertEq(row.ofac_result, "clear", "company screening");
-  return row.id;
+  return row!.id;
 }
 
 function positions(body: Any, count: number) {
@@ -146,6 +148,7 @@ scenario("s3", "scenario 3 (post-pilot): Summit Bio sweeps above $240,000 across
   let a!: Case;
   let enrollment = "", runId = "", wire = "";
   let before = new Set<string>();
+  let holds: Hold[] = [];
   let fundingVerified = false, routed = false;
   try {
     await s.step("0", "existing approved Summit Bio operating account funded separately", [], async (x) => {
@@ -255,49 +258,49 @@ scenario("s3", "scenario 3 (post-pilot): Summit Bio sweeps above $240,000 across
       });
       await x.check("the $1.2M reservation actually draws on this sweep", { gap: "G13" }, async () => {
         x.require(waiting, "screened order prepared by Dan");
-        const { saved } = await pending(a, wire);
-        assert(saved.blnk_transaction_id, "saved reservation");
+        await pending(a, wire);
         x.require(a.paymentSessions, "separate payment sessions");
         const held = await reservation(a, runId, wire, a.paymentSessions!);
-        assert(held.placements.length > 0, "beyond the $240,000 operating balance");
+        // A wire paid from placements has one ledger hold per source and none
+        // of its own until it is sent.
+        const books = await ledger();
+        holds = await savedHolds(a, runId, wire, books);
         s.fact("reservation", held);
+        s.fact("holdsReadInLedger", books !== null);
       });
     });
     await s.step("7", "Lily approves, the wire goes out and five placements return", ["PAY-2"], async (x) => {
       const direct = await x.check("no limit hold or release override in the submitted wire history", {}, async () => {
         x.require(routed && wire, "Dan's order routed directly under the applicable limit");
-        const { codes } = await pending(a, wire);
-        assert(!codes.some((e) => /held|limit_exception/.test(e)), "unexpected hold or override");
-        assertEq(await rowById("event", "evt_" + wire + "_held"), null, "no held event");
+        await pending(a, wire);
+        await submittedDirectly(wire);
       });
-      const paid = await x.check("Lily independently approves before release and Delta receives $1.2M", {}, async () => {
+      const paid = await x.check("Lily independently approves before release and Delta receives $1.2M", {
+        assume: "Received means paid out to the demo Fedwire settlement account. No rail confirms that Delta's own bank got it.",
+      }, async () => {
         x.need("6");
         x.require(direct, "direct submission without a limit override");
-        const approval = await rowById("payment_approval", "appr_wire_transfer_" + wire);
-        if (!approval?.approved_at) {
-          const order = await api("GET", "/wire-transfers/" + wire, undefined, { key: a.paymentSessions!.lily });
-          if (order.body.callback_required) {
-            throw new Blocked("Lily cannot approve a first wire to Delta until operations file a real callback. None exists");
-          }
-        }
-        x.require(approval?.approved_at, "independent demo approval by Lily");
-        assertEq(approval.prepared_by_person, a.dan.person, "Dan prepared");
-        assertEq(approval.approved_by_person, a.lily.person, "Lily approved");
-        assert(dated(approval.approved_at), "approval time");
-        const saved = await rowById("wire_transfer", wire);
-        assertEq(saved?.status, "completed", "completed wire");
-        assertEq(saved.beneficiary?.name, delta.name, "Delta beneficiary");
-        assertEq(saved.amount, invoice, "amount sent");
-        throw new Blocked("No independent demo release, ordered posting and recipient settlement evidence. No dispatch permitted here");
+        x.require(holds.length && a.paymentSessions, "the five saved holds and both payment sessions");
+        await pending(a, wire);
+        s.fact("sent", await approveAndSend(a, wire, a.paymentSessions!, holds, await ledger()));
       });
       await x.check("five linked $240,000 returns leave $4.8M and 19 eligible positions", { gap: "G13" }, async () => {
         x.require(paid, "Lily's approval and Delta settlement");
-        const after = await api("GET", "/accounts/" + a.account + "/sweep", undefined, { key: a.dan.key });
-        assertEq(after.status, 200, "Dan reopens sweep");
-        assertEq(after.body.account_id, a.account, "Debited Summit account");
-        const remaining = positions(after.body, 19);
-        assertEq([...before].filter((bank) => !remaining.has(bank)).length, 5, "five original placements returned");
-        throw new Blocked("Need five individually linked return postings under the signed allocation convention");
+        const books = await ledger();
+        x.require(books, "ledger access");
+        await returned(a, runId, wire, holds, books!);
+        const gone = holds.map((h) => h.bank).sort().join();
+        let terms: Any;
+        for (const key of [a.dan.key, a.c.bank]) {
+          const after = await api("GET", "/accounts/" + a.account + "/sweep", undefined, { key });
+          assertEq(after.status, 200, "reopen sweep");
+          assertEq(after.body.account_id, a.account, "Debited Summit account");
+          const remaining = positions(after.body, 19);
+          assertEq([...before].filter((bank) => !remaining.has(bank)).sort().join(), gone, "the five placements held in step 6 returned");
+          assert([...remaining].every((bank) => before.has(bank)), "the other 19 are original placements");
+          terms ??= after.body;
+        }
+        agreedOrder(terms, holds, before);
       });
     });
     await s.step("8", "credited interest and issued statement", ["MKT-3"], async (x) => {

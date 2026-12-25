@@ -236,7 +236,37 @@ export async function trust(key: string, name: string): Promise<string> {
   return String(r.body.id);
 }
 
-/** KYC/KYB through the adapter; returns the verification row id. */
+// Lorenzo decided on 2026-12-25 that no identity provider is connected for now.
+// Persona is the intended one. When that changes, IDENTITY_PROVIDER names the
+// connected provider, so no scored check depends on a vendor's name.
+const connectedProvider = () => Deno.env.get("IDENTITY_PROVIDER")?.trim() || null;
+export const NO_PROVIDER = "no identity provider is connected, by decision (Lorenzo, 2026-12-25)";
+
+/**
+ * Ask for an identity or business check. With a provider connected this is a
+ * real check or a refusal, never a simulation. With none, the core records its
+ * default simulation, which realResult() never accepts.
+ */
+export function identityCheck(key: string, subject: string) {
+  const provider = connectedProvider();
+  return api("POST", `/entities/${subject}/verifications`, provider ? { provider, independent: true } : {}, { key });
+}
+
+/** Stop unless this saved check is a real result, with its own reference and sanctions screen. */
+export function realResult(row: Any, what: string) {
+  const proof = typeof row?.provider_result === "string" ? JSON.parse(row.provider_result) : row?.provider_result;
+  const provider = connectedProvider();
+  const real = proof && !("simulated" in proof) && !("attested_by" in proof) && proof.id && row.screening_reference;
+  if (!provider || !real) {
+    throw new Blocked(`${what} needs a real, saved provider result and sanctions screen: ${provider ? `none on file from ${provider}` : NO_PROVIDER}`);
+  }
+  assertEq(row.provider, provider, `${what}: checked by the connected provider`);
+}
+
+/** True when a real check can be asked for at all. */
+export const providerConnected = () => connectedProvider() !== null;
+
+/** Scenario 2 only: a simulated KYC/KYB result, reported as simulated. */
 export async function verify(key: string, entityId: string, provider?: string): Promise<Any> {
   const r = await api("POST", `/entities/${entityId}/verifications`,
     { simulate: "approve", ...(provider ? { provider } : {}) }, { key });

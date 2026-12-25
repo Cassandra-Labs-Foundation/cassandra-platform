@@ -144,3 +144,19 @@ control or obligation was removed. These edits have never run.
 - Staff position 1 subtracts the operating cash reserved for this run's own
   pending wire from the expected available funds. The amount is exact.
 - The order stays reserved after the run because staff position 3 reads it.
+
+## Release and returns, 2026-12-25
+
+Positions 10 to 13 were rewritten by the maintainer of the scored checks,
+who built none of the product. The evidence is in
+[release.ts](../summit-payments/release.ts). The release has never run.
+
+- Position 10 reads one saved hold per source and confirms each in the
+  ledger when it can. A wire paid from placements has no hold of its own.
+- Positions 12 and 13 no longer end blocked whatever happens. They need a
+  real call to Delta in SUMMIT_CALLBACK_REFERENCE and access to the ledger.
+  With both, Lily approves and Dan sends, in the demo ledger only.
+- Position 13 also needs signed terms that say which placements return
+  first. The current terms do not.
+- Without a call the order stays reserved for staff position 3, as before.
+  After a release, staff position 2 cannot find its 24 placements.

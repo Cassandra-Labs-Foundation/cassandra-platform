@@ -23,8 +23,8 @@
 
 import { brightLogin } from "./bright_clients.ts";
 import {
-  Blocked, type Any, addOwner, api, assert, assertEq, business, cast, core, dollars, eventCodes, person, prepareWire,
-  rowById, scenario, settledBalance, show, uid,
+  Blocked, type Any, addOwner, api, assert, assertEq, business, cast, core, dollars, eventCodes, identityCheck, NO_PROVIDER,
+  person, prepareWire, realResult, rowById, scenario, settledBalance, show, uid,
 } from "./support.ts";
 
 const MAPLE = { name: "Maple Parts Co.", country: "US", routing_number: "021000021", account_number: "4401229911" };
@@ -57,8 +57,8 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     assertEq(r.status, status, label);
     assertEq(r.body?.type, type, `${label}, stated reason`);
   };
-  const verify = async (key: string, subject: string, provider = "alloy") => {
-    const r = await api("POST", `/entities/${subject}/verifications`, { provider }, { key });
+  const verify = async (key: string, subject: string) => {
+    const r = await identityCheck(key, subject);
     assertEq(r.status, 201, "provider verification");
     const row = await rowById("verification", r.body.id);
     assertEq(row?.entity_id, subject, "verified subject");
@@ -69,9 +69,8 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
     return row;
   };
   const requireProvider = (row: Any) => {
-    const proof = typeof row.provider_result === "string" ? JSON.parse(row.provider_result) : row.provider_result;
-    if (!proof || "simulated" in proof || proof.attested_by || !proof.id) throw new Blocked("real provider receipt required");
-    if (!row.screening_reference) throw new Blocked("real screening reference required");
+    const who = { [bright]: "Bright Labs", [ana]: "Ana", [ben]: "Ben", [kate]: "Kate" }[row?.entity_id];
+    realResult(row, who ?? "this check");
   };
   const document = async (type: string, text: string, extra: Any = {}, receipt?: Any) => {
     const key = c.client;
@@ -142,7 +141,7 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
   // once the last role is on file.
   const releaseIdentity = async (stillClosed: (label: string) => Promise<void>) => {
     if (Object.keys(keys).length !== 3) {
-      throw new Blocked("needs all three client roles on file with their own logins. Kate's waits for a real provider result on her");
+      throw new Blocked(`needs all three client roles on file with their own logins. Kate's waits for a real result on her: ${NO_PROVIDER}`);
     }
     const subjects = [bright, ana, ben, kate];
     // Stop before asking the provider again when it has never given a real result.
@@ -160,7 +159,7 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
 
     const current: Record<string, string> = {};
     for (const id of subjects) {
-      const row = await verify(c.client, id, id === bright ? "middesk" : "alloy");
+      const row = await verify(c.client, id);
       requireProvider(row);
       assert(row.id !== earlier[id], "a new check, not the earlier one");
       current[id] = row.id;
@@ -221,7 +220,7 @@ scenario("s1", "scenario 1: Bright Labs opens an account, takes its round and pa
       bright = await business(c.client, `Bright Labs Inc. ${run}`);
       let v: Any = null;
       await x.check("KYB verification is recorded against Bright Labs", {}, async () => {
-        v = await verify(c.client, bright, "middesk");
+        v = await verify(c.client, bright);
         requireProvider(v);
         s.fact("companyReceipt", true);
         assertEq((await rowById("verification", v.id))?.entity_id, bright, "verification names Bright Labs");

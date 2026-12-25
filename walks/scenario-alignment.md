@@ -69,9 +69,40 @@ Checks 7 and 8 stay blocked until the API run has really delivered a full file. 
 
 ## What a run needs
 
-- **Bright steps 2 to 4 and 9 onward:** a chosen provider with its adapter and a test key, giving real results for Bright Labs, Ana, Ben and Kate. If it is not called `alloy` or `middesk`, change the names in the test.
+- **Bright steps 2 to 4 and 9 onward:** a connected provider giving real results for Bright Labs, Ana, Ben and Kate. None is connected, by Lorenzo's decision on 2026-12-25. Persona is the intended one. Set `IDENTITY_PROVIDER` to its name when it is connected. No scored check names a vendor.
 - **Bright steps 11b, 12, 15b and the end state:** a real call, before each run. A person verifies Maple Parts Co.'s number and files it with `POST /beneficiary-contacts`. They then make the call and file it with `POST /beneficiary-contacts/{id}/calls`, giving routing number 021000021, account number 4401229911 and what was said. Last, they set `BRIGHT_CALLBACK_REFERENCE` to that reference. One call serves one run. Nobody may file another Maple Parts contact in between.
 - **Bright console step 9:** a way to record signed savings terms.
 - **Bright steps 5, 17, 17b and 5b:** the cash view and permission.
 - **Harbor step 0 and its dependents:** a real provider result for Harbor.
 - **Harbor steps 1, 3, 4 and 5, and console steps 3 and 4:** Win history and a real check of older activity. Win stays off, so these stay open.
+
+## Second pass, 2026-12-25
+
+A second author, who also built none of the product, settled the points below. Labels, positions and counts are unchanged: 106 core and 52 staff. **No scenario has run live with these changes.** The Summit step 6 hold check and the step 7 limit check were run read-only against the last demo wire and passed. They refused a different run, a partly paid wire and a wire held at its limit.
+
+| Check | Before | Now | Effect |
+|---|---|---|---|
+| Bright steps 2, 3, 4 and 9, Harbor step 0, Summit step 0 | A real result, asked for as `middesk` or `alloy` | A real result from the connected provider, whatever its name: not simulated, not attested, saved, with its sanctions screen. Blocked "by decision" while none is connected | Same strictness, no vendor name |
+| Summit step 0 | Looked for a company check that nothing ever requested | Asks for one before the bank's approval once a provider is connected. Asks for nothing until then | Can now pass one day |
+| Summit step 6, the reservation draws on this sweep | One ledger hold on the wire, plus the named sources | No hold on the wire before release. Five saved holds, each with its own ledger ID and its own placement of this run, exactly $1,200,000. Each is read in the ledger when the run can reach it | Stricter. The single hold does not exist by design |
+| Summit step 7, no limit hold or override | No event code containing "held" or "limit_exception" | None of six named codes, no code outside the three ordinary ones, no override filed about the wire, and no alert but the large-payment one | Stricter, and no longer fails on money set aside |
+| Summit step 7, Lily approves and Delta receives | Always blocked at the end | Blocked until a real call. Then: the call attached, every wrong person refused, Lily then Dan, one $1,200,000 payment in the order, funding, events, books and ledger | Can pass. "Received" means paid out to the demo Fedwire account |
+| Summit step 7, five returns | Always blocked at the end | Each step 6 hold ended in one $240,000 return, matched in the saved rows and the ledger, the same five banks gone for Dan and the bank | Can pass once the signed terms say which placements return first |
+| Summit console step 6 | Expected "completed" only when all of step 7 passed | Follows the payment itself | Equal |
+| Wires flow, simultaneous partial confirms | Two fixed ledger references, HTTP 200 only | One payment of the named amount, one void of the exact rest, two separate entries and nothing else of any status under the hold. Any 2xx | Stricter |
+
+Kept as they were: the order of Bright step 5 ([Q10](../core/verifier/scenarios/DECISIONS.md)), and both console checks of the cash view. The member page shows what those two look for: the permission by its ID, scope, firm, grantor, viewer, both dates, and one dated line per view.
+
+**What the Summit release needs.** A person verifies Delta Research LLC's number, files it with `POST /beneficiary-contacts`, calls, and files the call with `POST /beneficiary-contacts/{id}/calls` (routing 021000021, account 9900112233). This happens before the run. Then set `SUMMIT_CALLBACK_REFERENCE`. One call serves one run. The run must also be allowed to reach the ledger. The "scenario 3" command in [scenarios.sh](../scripts/scenarios.sh) does not allow it, and without it the check stops before sending.
+
+**Still cannot pass, and why**
+
+- Summit step 5: no network report and no TFE source to compare.
+- Both checks of Summit step 8: no bank rate, no per-bank interest and no bank-sourced statement. Each run also makes a new customer, which cannot have a closed month. These two still end blocked whatever happens.
+- Summit console step 4 expects 24 placements, so after a real release it fails on the 19 that remain. It can only pass on a run that has not sent the wire. It needs a view of the sweep before the payment.
+- Summit console step 8 needs statement details that no API check records.
+- Bright console step 9 needs signed savings terms, which nothing can record.
+- Harbor's full file needs Win history, off by decision, and a check of older activity.
+- Bright's client sessions last 15 minutes and cannot be renewed. A slow run could outlive them.
+
+**Simulated on purpose.** Scenario 2 checks Hill Holdings and Ridge Capital under the vendor name `middesk`, and John Park, Sam Reed and Maria Stone under the default, `alloy`. Both are simulations with a forced approval. Its results are unchanged.

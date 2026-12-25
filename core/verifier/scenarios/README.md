@@ -23,6 +23,13 @@ The console walk runs after a full run (not with `-f`) when Playwright is found:
 
 The runner never deploys, and rebuilds COVERAGE.md at the end of every run (it exits non-zero while any gap is open; the report is the result). Each run writes labelled test data (`cass_test` tokens, `demo` provenance) to the demo core, as the flows do.
 
+## Before a run (2026-12-25)
+
+- `IDENTITY_PROVIDER`: name of the connected identity provider. None is connected, by Lorenzo's decision, so leave it unset. Checks that need a real result then stay blocked and say so. No scored check names a vendor.
+- `BRIGHT_CALLBACK_REFERENCE` and `SUMMIT_CALLBACK_REFERENCE`: a real call to Maple Parts and to Delta Research that a person filed before the run. With the second, scenario 3 approves and sends its $1.2M wire in the demo ledger.
+- `BLNK_API_URL` and `BLNK_API_KEY`: scenario 3 reads the ledger with these and will not send without them. The "scenario 3" filter in `scripts/scenarios.sh` does not allow the ledger's host yet.
+- [What changed in the checks, and which cannot pass](../../../walks/scenario-alignment.md).
+
 ## Sources
 
 | File | Scenario | Source |
