@@ -12,6 +12,7 @@
 #   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-access  limited existing signers on demo only
 #   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-access-staff  bank signs in to review each claim
 #   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-placements  fund, sign and place one demo sweep
+#   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-placements-staff  bank signs in to run that sweep
 #   scripts/scenarios.sh --harbor-bundle-staff  signed-in source checks on both retained incomplete filings
 #   scripts/scenarios.sh --harbor-full-inspection-staff  isolated duty checks on an existing pending filing
 #   scripts/scenarios.sh --harbor-bundle  inspect both retained incomplete filings without new payments
@@ -49,6 +50,7 @@ while [ $# -gt 0 ]; do
     --summit-access) FOCUSED=summit_access; shift ;;
     --summit-access-staff) FOCUSED=summit_access_staff; shift ;;
     --summit-placements) FOCUSED=summit_placements; shift ;;
+    --summit-placements-staff) FOCUSED=summit_placements_staff; shift ;;
     --harbor-bundle-staff) FOCUSED=harbor_bundle_staff; shift ;;
     --harbor-full-inspection-staff) FOCUSED=harbor_full_inspection_staff; shift ;;
     --harbor-bundle) FOCUSED=harbor_bundle; shift ;;
@@ -81,7 +83,7 @@ set -a; source "${ENV_FILE:-.env.local}"; set +a
 if [[ "$FOCUSED" == summit_acceptance_staff ]]; then
   exec node scripts/bright-wire-staff.mjs "$FOCUSED"
 fi
-if [[ "$FOCUSED" == summit_access || "$FOCUSED" == summit_access_staff || "$FOCUSED" == summit_placements ]]; then
+if [[ "$FOCUSED" == summit_access || "$FOCUSED" == summit_access_staff || "$FOCUSED" == summit_placements || "$FOCUSED" == summit_placements_staff ]]; then
   [[ "${SUMMIT_POST_PILOT_DEMO:-}" == 1 ]] || { echo "Summit requires SUMMIT_POST_PILOT_DEMO=1" >&2; exit 2; }
 fi
 if [[ "$FOCUSED" == harbor_full_inspection || "$FOCUSED" == harbor_bundle_staff || "$FOCUSED" == harbor_bundle ]]; then
@@ -122,10 +124,10 @@ if [[ -n "$FOCUSED" || -z "$FILTER" || "$FILTER" == *"scenario 1"* || "$FILTER" 
 fi
 if [[ -n "$FOCUSED" ]]; then
   : "${SUPABASE_ANON_KEY:?Missing demo public key}" "${SUPABASE_SERVICE_ROLE_KEY:?Missing demo service key}" "${DEMO_API_KEY:?Missing core credential}"
-  if [[ "$FOCUSED" == summit_access || "$FOCUSED" == summit_access_staff || "$FOCUSED" == summit_placements ]]; then
+  if [[ "$FOCUSED" == summit_access || "$FOCUSED" == summit_access_staff || "$FOCUSED" == summit_placements || "$FOCUSED" == summit_placements_staff ]]; then
     export CONTRACT_SINGLE_SEND=1
     unset SUMMIT_STAFF SUPABASE_ACCESS_TOKEN
-    if [[ "$FOCUSED" == summit_access_staff ]]; then
+    if [[ "$FOCUSED" == *_staff ]]; then
       exec node scripts/bright-wire-staff.mjs "$FOCUSED"
     fi
     walk=access.ts
