@@ -429,3 +429,9 @@ check the file ID and digest before the separate **Release to bank**
 action. The requesting officer’s download checks the original filing
 and released digest before saving the file. The positive full workflow
 is unverified. Keep Win disabled and those checks open.
+
+On 2026-12-25 UTC the isolated signed-in console with demo v157 and
+[migration 20261225210000](../core/supabase/migrations/20261225210000_exam_payment_scope.sql)
+reopened both pending copies. The earlier inspection, staff restrictions
+and the separate written-support release also passed. See
+[discussion-log.md](discussion-log.md) for what remains unverified.
