@@ -7,6 +7,7 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   scripts/scenarios.sh --harbor-review  independent demo exam review and delivery only
 #   scripts/scenarios.sh --harbor-contacts-staff  isolated signed-in analyst referrals and exam history only
 #   scripts/scenarios.sh --harbor-contacts   independent demo support and referral records only
 #   scripts/scenarios.sh --harbor-records-staff  isolated signed-in exam wires and alerts only
@@ -34,6 +35,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --harbor-review) FOCUSED=harbor_review; shift ;;
     --harbor-contacts-staff) FOCUSED=harbor_contacts_staff; shift ;;
     --harbor-contacts) FOCUSED=harbor_contacts; shift ;;
     --harbor-records-staff) FOCUSED=harbor_records_staff; shift ;;
@@ -57,7 +59,7 @@ while [ $# -gt 0 ]; do
 done
 
 set -a; source "${ENV_FILE:-.env.local}"; set +a
-if [[ "$FOCUSED" == harbor_records || "$FOCUSED" == harbor_contacts ]]; then
+if [[ "$FOCUSED" == harbor_records || "$FOCUSED" == harbor_contacts || "$FOCUSED" == harbor_review ]]; then
   export CONTRACT_SINGLE_SEND=1
   exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read "walks/${FOCUSED/_/-}/check.ts"
 fi
