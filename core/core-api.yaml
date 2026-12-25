@@ -8285,7 +8285,9 @@ paths:
       x-operation-id: inspect_exam_file
       summary: Inspect completeness on one demo filing
       description: Returns the exact UTF-8 JSON text when complete. Otherwise records the missing or unverified sections without
-        a document. The optional manifest_id must match a prior inspection.
+        a document. New full inspections preserve a private source inventory at the original cutoff. Presence of a record
+        does not establish coverage. The optional manifest_id must match a prior inspection. Opening an earlier summary by
+        ID or replaying its key preserves that summary.
       x-handler: exam_requests.inspectExamFile
       x-tier: write
       x-audience: internal
@@ -8335,6 +8337,30 @@ paths:
                     type: object
                     additionalProperties:
                       type: string
+                  sources:
+                    type: object
+                    description: Full inspection only. Counts refer to eligible evidence in the identified source. Unavailable
+                      and unchecked sources have no count. Earlier summaries omit this field.
+                    additionalProperties:
+                      type: object
+                      required:
+                      - status
+                      - count
+                      - detail
+                      properties:
+                        status:
+                          type: string
+                          enum:
+                          - available
+                          - missing
+                          - unavailable
+                          - unchecked
+                        count:
+                          type: integer
+                          minimum: 0
+                          nullable: true
+                        detail:
+                          type: string
                   missing:
                     type: array
                     items:

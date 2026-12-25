@@ -153,3 +153,9 @@ questions and their in-period referrals. [The review transaction](supabase/migra
 saves an inspection, requires the reviewing investigator to release the
 same document and audits each retrieval by the requesting credential.
 See [scope limits](../walks/harbor-review/notes.md) and [the verification record](verifier/scenarios/discussion-log.md).
+
+The [Harbor full inspection walk](../walks/harbor-full-inspection/walk.md)
+keeps the original full case pending. The [source inventory](supabase/migrations/20261225190000_exam_sources.sql)
+preserves earlier summaries and records what TFE could check by the
+filing cutoff. See [the limits](../walks/harbor-full-inspection/notes.md)
+and [verification log](verifier/scenarios/discussion-log.md).

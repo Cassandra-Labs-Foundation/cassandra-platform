@@ -5,7 +5,7 @@ import { privateOnly } from "../harbor-review/cases.ts";
 // Provisional adapter. Preserve the distinctions even if the contract groups
 // identity and screening under client_file or uses different names.
 export function findings(body: Any) {
-  const rows = body.findings;
+  const rows = body.sources;
   assert(rows && typeof rows === "object", "need source findings, not just missing section names");
   const entries: [string, Any][] = Array.isArray(rows)
     ? rows.map((row: Any) => [row.section, row])
@@ -124,8 +124,14 @@ export async function verify(test: Awaited<ReturnType<typeof original>>, investi
   }
   assert(copy.id && copy.id === entry.manifest_id && (entry.sha256 ?? null) === (copy.sha256 ?? null),
     "log identifies the saved inspection");
-  findings(copy);
+  // The API keeps its original findings strings for earlier readers.
+  // The private snapshot stores the inventory itself and derives
+  // completeness from document presence, constrained by missing[].
+  assert(copy.revision === 2 && copy.document === null && copy.missing.length > 0, "private inventory only");
+  findings({ ...copy, sources: copy.findings, complete: copy.document !== null });
   if (response) {
+    assertEq(JSON.stringify(response.sources), JSON.stringify(copy.findings), "exact persisted source inventory");
+    assertEq(JSON.stringify(response.missing), JSON.stringify(copy.missing), "exact saved gaps");
     assert(response.request_id === receipt.id && response.manifest_id === copy.id && (response.sha256 ?? null) === (copy.sha256 ?? null),
       "logged the exact returned inspection");
   }

@@ -23,7 +23,7 @@ flow("Harbor: identify missing sources and withhold the original full file", asy
       !r.body.completeness_checked && r.body.elapsed_ms == null, "full case still pending");
     if (key === c.bankBsa) {
       privateOnly(r.body, hidden);
-      assert(!r.body.findings && !r.body.missing && !r.body.sha256, "private investigator findings withheld");
+      assert(!r.body.sources && !r.body.findings && !r.body.missing && !r.body.sha256, "private investigator findings withheld");
     }
   }
   await reopen(c.bankBsa);
