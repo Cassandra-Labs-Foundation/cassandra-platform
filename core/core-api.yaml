@@ -13730,6 +13730,7 @@ paths:
       x-emits:
       - eps.dual_control.decided
       - eps.wire.second_approval
+      - wire_transfer.canceled
   /payments/ach/{id}/noc:
     post:
       summary: record a notification of change
@@ -14068,6 +14069,7 @@ paths:
                   amount_cents: {}
                   beneficiary: {}
                   blnk_transaction_id: {}
+                  closed_by_party: {}
                   control_results: {}
                   created_at: {}
                   id: {}
@@ -14159,6 +14161,7 @@ paths:
       x-emits:
       - eps.dual_control.decided
       - eps.wire.second_approval
+      - wire_transfer.canceled
   /beneficiary-contacts:
     get:
       operationId: list_beneficiary_contact
@@ -14447,6 +14450,7 @@ paths:
                   amount_cents: {}
                   beneficiary: {}
                   blnk_transaction_id: {}
+                  closed_by_party: {}
                   control_results: {}
                   created_at: {}
                   id: {}
@@ -14506,6 +14510,7 @@ paths:
                   amount_cents: {}
                   beneficiary: {}
                   blnk_transaction_id: {}
+                  closed_by_party: {}
                   control_results: {}
                   created_at: {}
                   id: {}
@@ -14585,11 +14590,11 @@ paths:
         funds check still apply, then holds the funds and submits the wire with dual control required, exactly as an under-limit
         wire. Approver, limit and reason are kept as an event. If the money cannot be held, the wire goes back to in_review
         and stops counting toward the limit. The approval stays on record. Any bank reviewer other than the wire's preparer
-        and recommender can approve it again, and a new approver or reason is kept as a further event. The bank can also
-        decline, cancel or reject the wire, and a decline after an approval is kept as its own event. Once the bank has started
-        to cancel or decline it, an approval is refused with 409 wire_closing.
-        If the ledger took the hold but its answer was lost, approving again finds that hold and uses it. While the ledger
-        cannot say, the answer is 503 and nothing more is set aside.
+        and recommender can approve it again, and a new approver or reason is kept as a further event. The bank can also decline,
+        cancel or reject the wire, and a decline after an approval is kept as its own event. Once the bank has started to
+        cancel or decline it, an approval is refused with 409 wire_closing. If the ledger took the hold but its answer was
+        lost, approving again finds that hold and uses it. While the ledger cannot say, the answer is 503 and nothing more
+        is set aside.
       operationId: post_wire_limit_exception_decision
       requestBody:
         x-generated-from: handler
@@ -14615,6 +14620,7 @@ paths:
                   amount_cents: {}
                   beneficiary: {}
                   blnk_transaction_id: {}
+                  closed_by_party: {}
                   control_results: {}
                   created_at: {}
                   id: {}
@@ -14672,6 +14678,7 @@ paths:
                   amount_cents: {}
                   beneficiary: {}
                   blnk_transaction_id: {}
+                  closed_by_party: {}
                   control_results: {}
                   created_at: {}
                   id: {}
@@ -14716,6 +14723,7 @@ paths:
                   amount_cents: {}
                   beneficiary: {}
                   blnk_transaction_id: {}
+                  closed_by_party: {}
                   control_results: {}
                   created_at: {}
                   id: {}
@@ -14760,6 +14768,7 @@ paths:
                   amount_cents: {}
                   beneficiary: {}
                   blnk_transaction_id: {}
+                  closed_by_party: {}
                   control_results: {}
                   created_at: {}
                   id: {}
@@ -19008,9 +19017,8 @@ paths:
         or not the analyst cited it. With request_ref, only the bank BSA officer and TFE compliance investigator can read
         a pending exam request. The account must belong to the requested business on this instance. Only orders created within
         the filing window are included, with id, account_id, amount_cents, current status and created_at. These pages use
-        ascending wire IDs. Status and dual control filters are unavailable for this review.
-        return_reason and limit_exception.decision_reason hold what the bank wrote only for dedicated staff, and closed_by_party
-        says who stopped a canceled or rejected wire.
+        ascending wire IDs. Status and dual control filters are unavailable for this review. return_reason and limit_exception.decision_reason
+        hold what the bank wrote only for dedicated staff, and closed_by_party says who stopped a canceled or rejected wire.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -19043,8 +19051,8 @@ paths:
                         limit_exception: {}
                         per_wire_limit_cents: {}
                         purpose: {}
-                        return_reason: {}
                         status: {}
+                      x-incomplete: true
                   pagination:
                     type: object
                     properties:
@@ -19116,10 +19124,9 @@ paths:
         wires, without staff records. For the owner's wires, dedicated staff credentials also receive client_approval (who
         prepared and who decided, with role, session and time) and payee_callback (the completed call, its contact and when
         that contact was verified). reservation names the sweep run and program banks whose money is set aside for the wire,
-        the same for the client's people and the bank. It is null for a wire paid from operating alone.
-        closed_by_party says who stopped a canceled or rejected wire, null when the core did or it is not known. return_reason
-        and limit_exception.decision_reason hold what the bank wrote only for dedicated staff. For everyone else return_reason
-        is what the partner or client wrote.
+        the same for the client's people and the bank. It is null for a wire paid from operating alone. closed_by_party says
+        who stopped a canceled or rejected wire, null when the core did or it is not known. return_reason and limit_exception.decision_reason
+        hold what the bank wrote only for dedicated staff. For everyone else return_reason is what the partner or client wrote.
         staff_actions is for dedicated staff and names a wire that stopped part way. situation is approval_unfinished, closing_unfinished
         or release_interrupted. allowed lists what the core would accept from this credential now, out of approve, decline,
         cancel and undo. If nobody can act yet, wait says why (running, unknown or paid) and retry_at when to look again.
@@ -19145,6 +19152,7 @@ paths:
                   callback: {}
                   callback_required: {}
                   client_approval: {}
+                  closed_by_party: {}
                   control_results: {}
                   created_at: {}
                   dual_control_status: {}
@@ -19176,6 +19184,7 @@ paths:
                       run_id: {}
                       status: {}
                   return_reason: {}
+                  staff_actions: {}
                   status: {}
         '404':
           description: WireTransfer not found.

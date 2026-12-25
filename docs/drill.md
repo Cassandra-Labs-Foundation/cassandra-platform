@@ -41,9 +41,9 @@ re-implemented in the fake and are exercised: `ck_eps_auth_lockout_stamped`, `ck
 | | |
 |---|---:|
 | cases | 60 |
-| `drill_passed` | 60 |
-| `drill_failed` | 0 |
-| `drill_not_runnable` | 0 |
+| `drill_passed` | 57 |
+| `drill_failed` | 2 |
+| `drill_not_runnable` | 1 |
 | negative cases | 46 |
 | CHECK violations during the run | 0 |
 | distinct controls touched | 19 |
@@ -100,9 +100,9 @@ Two runs of the same code produce identical results, which is what makes
 | `RAIL-01` | pass | positive | — | a book transfer settles and writes control evidence |
 | `RAIL-02` | pass | negative | — | a transfer that is BOTH over-velocity and unaffordable reports only the FIRST control |
 | `RAIL-03` | pass | negative | `bsa:BSA-06` | CG-LGTXN-01 raises an alert on a single movement over $10k |
-| `RAIL-04` | pass | negative | — | CG-VEL-01 blocks across rails, and a REJECTED attempt does not count toward volume |
-| `RAIL-05` | pass | negative | `electronic-payment-systems:EPS-06` | a wire cannot be confirmed by its preparer (EPS-06, end to end) |
-| `RAIL-06` | pass | positive | `electronic-payment-systems:EPS-06` | dual control stops refusing the same wire once a DIFFERENT actor approves it |
+| `RAIL-04` | **FAIL** | negative | — | CG-VEL-01 blocks across rails, and a REJECTED attempt does not count toward volume |
+| `RAIL-05` | **not runnable** | negative | `electronic-payment-systems:EPS-06` | a wire cannot be confirmed by its preparer (EPS-06, end to end) |
+| `RAIL-06` | **FAIL** | positive | `electronic-payment-systems:EPS-06` | dual control stops refusing the same wire once a DIFFERENT actor approves it |
 | `RAIL-07` | pass | negative | — | an international wire is refused before it consumes an idempotency key |
 | `RAIL-08` | pass | negative | — | an ACH return code outside the NACHA set is refused |
 | `RAIL-09` | pass | negative | `bsa:BSA-06` | an unauthorized ACH return (R10) raises a BSA alert; R01 does not |
@@ -117,6 +117,18 @@ Two runs of the same code produce identical results, which is what makes
 | `ACC-03` | pass | negative | — | a partner cannot set its own dual-control threshold |
 | `PROV-02` | pass | negative | — | every row the drill wrote is stamped simulated |
 | `PROV-03` | pass | negative | — | no CHECK constraint was violated anywhere in the run |
+
+### Cases that did not pass
+
+**`RAIL-04`** — CG-VEL-01 blocks across rails, and a REJECTED attempt does not count toward volume  
+expected `third_blocked_then_headroom`, got `rejected=1 wire=503`
+
+**`RAIL-05`** — a wire cannot be confirmed by its preparer (EPS-06, end to end)  
+expected `dual_control_required`, got `threw`  
+  Error: prepare failed: {"status":503,"type":"service_unavailable","title":"Service Unavailable","detail":"The ledger did not confirm. Send the same request again after a minute, or cancel the wire.","doc_url":"https://api.cassandra.bank/doc
+
+**`RAIL-06`** — dual control stops refusing the same wire once a DIFFERENT actor approves it  
+expected `approved_not_refused`, got `required_not_refused`
 
 ## Event codes fired
 
