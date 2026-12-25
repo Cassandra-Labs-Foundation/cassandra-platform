@@ -108,3 +108,8 @@ The 2026-12-25 [return reservation](../../core/supabase/migrations/2026122513000
 binds an accepted return to the original settlement. The [wire return](../../core/supabase/functions/api/wires.ts)
 and its [provisional checks](../../walks/wire-return/walk.md) sit outside the
 outbound BSA-06 trace. See the [review](discussion-log.md).
+
+On 2026-12-25 the [return handler](../../core/supabase/functions/api/wires.ts)
+bound requests, decisions and replays to the authenticated owner. Historical
+confirmation identifiers remain readable across case differences. See the
+[source review](discussion-log.md) and [demo checks](../../core/verifier/scenarios/discussion-log.md).

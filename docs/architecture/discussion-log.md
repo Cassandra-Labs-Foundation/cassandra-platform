@@ -46,3 +46,7 @@
 ## 2026-12-25 UTC | Wire return review at 352d278
 
 - Compared wires.ts to 698e217. Rechecked BSA-06, runGate, the default account and profiled business checks, callback and second approval, the business reservation trigger and unchanged complete-wire flow. The exception still reruns the gate and cannot lift the callback hold. Its source moved to line 1417. A return compensates a settled debit and remains outside the traced outbound path. The reservation does not change how prior volume is counted. Updated the manual snapshot, exception link and generated inventory. No navigation or visual changes.
+
+## 2026-12-25 UTC | Confirmation and return review at 8db5293
+
+- Compared the traced inputs to 352d278. Only wires.ts changed. Rechecked BSA-06, the large movement flow, runGate, the business reservation trigger, beneficiary screening, limit and callback requirements, separate approval and confirmation. The bank exception retries the outbound gate at line 1416. Callback and separate approval still apply. The canonical completion evidence and the return owner checks fall outside that outbound decision. Updated the manual snapshot, source link and inventory. No topology or navigation change, browser check or Pages deployment.

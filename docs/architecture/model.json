@@ -424,9 +424,9 @@
     ]
   },
   "snapshot": {
-    "revision": "352d2780a619526b079c04e85e1c32eb2ec7c919",
+    "revision": "8db5293977e23b2b688fa964ed4d42f646ce3280",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 at 352d278. Compared with 698e217. Rechecked the BSA-06 payment entry points, business limit exception and callback hold. The settlement reservation and accepted return are outside the traced outbound decision. Source references describe implementation. Test links identify assertions only.",
+    "method": "Manual source trace on 2026-12-25 at 8db5293. Compared with 352d278. Rechecked the BSA-06 wire gate, bank exception retry, callback and second approval. The completion identifier and return owner checks fall outside the outbound decision. Source references describe implementation. Test links identify assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "1c6dc5a9c7b047fa17209d3ec1667ad62d662ab71b7930b5e90dd4ff76f2fbfb",
       "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
@@ -437,7 +437,7 @@
       "core/supabase/functions/api/index.ts": "867961c9bfba86d4408ff404e88f72bd19a09093aa7fce48277ff714f71f9500",
       "core/supabase/functions/api/auth.ts": "f87f03748ac5f649906f4d6ee4e6a9e29aa2a8be5d4e2f3d91ee83b7cb175484",
       "core/supabase/functions/api/ach.ts": "44c81aebae50fb3568f6b8adf14e0c8a7d0f8a10974bbeccf52edea8bdfb2287",
-      "core/supabase/functions/api/wires.ts": "6b7a79016aec80fd3b4b2a4a7bd2fbd25afa30602b99fb898f897f787451e12f",
+      "core/supabase/functions/api/wires.ts": "dc705c7f371d29ca6ff87e1a1b8177031ca753f34023b24a2b1422d55745ced1",
       "core/supabase/functions/api/cards.ts": "8aa99996cd74671a89a59878e295f4c290cb4cf6d06b04d781c9df64b07a9c69",
       "core/supabase/functions/api/cda.ts": "1b9c725c7e39949e409a3204d92fa0f3cc4084a5bd942939d746528d6f7d9e0a",
       "scripts/rebuild_artifacts.sh": "1c931a23095fe3a15e5e9c18e7580bbfc9c6306c8e545737f0d85df35b5f2d07",
