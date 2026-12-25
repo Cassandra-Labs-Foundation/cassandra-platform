@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:db390affaea987fc4cbbc9d212f2e019bf81f373dee9cd372003649028498001",
+ "rule_set": "sha256:0050ffc5688935481f33cbdae8d6bd7dfa3c5f6cb59f67f529083ed2adbfbc92",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
@@ -359,12 +359,12 @@
   "wire_beneficiary": {
    "title": "Business wire beneficiary screening and callback",
    "handler": "wire_callback.beneficiaryDecision",
-   "description": "Applies to each wire under a bank-approved business limit. No verified callback source is available, so no beneficiary qualifies for a callback exemption or release.",
+   "description": "Applies to each wire under a bank-approved business limit and to each wire a client prepared personally. Second approval and release need a completed callback to a contact verified before the wire existed, for this exact payee, routing number and account number. A repeat payment by the same business to a payee already confirmed and paid is not new. A later call that did not confirm the details ends that exemption.",
    "limits": {},
    "inputs": {
     "profiled": {
      "type": "bool",
-     "meaning": "A bank-approved business limit governed preparation"
+     "meaning": "A bank-approved business limit governed preparation, or a client prepared it personally"
     },
     "screened": {
      "type": "bool",
@@ -374,6 +374,14 @@
      "type": "bool",
      "meaning": "Exact normalized match on a primary name or alias"
     },
+    "confirmed": {
+     "type": "bool",
+     "meaning": "A completed callback for these exact payee details is linked to this wire"
+    },
+    "known_payee": {
+     "type": "bool",
+     "meaning": "The same business already paid these exact, confirmed payee details"
+    },
     "releasing": {
      "type": "bool",
      "meaning": "A second approval or ledger commit is requested"
@@ -382,8 +390,8 @@
    "rules": [
     {
      "id": "callback_required",
-     "name": "Refuse second approval and release without a verified callback source",
-     "when": "profiled and releasing",
+     "name": "Refuse second approval and release to a new or changed payee without a completed callback",
+     "when": "profiled and releasing and not confirmed and not known_payee",
      "effect": "refuse",
      "records": [
       "PAY-2"
@@ -402,9 +410,9 @@
    "properties": [
     {
      "id": "beneficiary_protected",
-     "statement": "A bank-profiled wire may only be prepared with a clear check and cannot be released.",
+     "statement": "A protected wire needs a clear name check, and its release needs a confirmed payee.",
      "given": "profiled and accepted",
-     "then": "screened and not matched and not releasing",
+     "then": "screened and not matched and (not releasing or confirmed or known_payee)",
      "expect": "holds"
     },
     {

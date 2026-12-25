@@ -408,7 +408,12 @@ import {
   postSodRule,
   postWireRelease,
 } from "./tail.ts";
-import { postWireCallback } from "./wire_callback.ts";
+import {
+  getBeneficiaryContacts,
+  postBeneficiaryCall,
+  postBeneficiaryContact,
+  postWireCallback,
+} from "./wire_callback.ts";
 import { getWireTransfer, getWireTransfers } from "./wires.ts";
 
 export const generatedRoutes: Route[] = [
@@ -621,6 +626,30 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await postCorrectiveAction(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/beneficiary-contacts\/?$/,
+    endpoint: "GET /beneficiary-contacts", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getBeneficiaryContacts(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/beneficiary-contacts\/?$/,
+    endpoint: "POST /beneficiary-contacts", tier: "write", paramNames: [],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await postBeneficiaryContact(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/beneficiary-contacts\/([^\/]+)\/calls\/?$/,
+    endpoint: "POST /beneficiary-contacts/{id}/calls", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await postBeneficiaryCall(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/bsa\/314a\/?$/,
@@ -3176,6 +3205,7 @@ export const generatedRoutes: Route[] = [
   {
     method: "GET", pattern: /^\/wire-transfers\/([^\/]+)\/?$/,
     endpoint: "GET /wire-transfers/{id}", tier: "read", paramNames: ["id"],
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await getWireTransfer(req, params.id, createDb(), requestId, ctx),

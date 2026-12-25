@@ -7,7 +7,7 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:db390affaea987fc4cbbc9d212f2e019bf81f373dee9cd372003649028498001";
+export const GATE_RULE_SET = "sha256:0050ffc5688935481f33cbdae8d6bd7dfa3c5f6cb59f67f529083ed2adbfbc92";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
@@ -105,8 +105,8 @@ export const WIRE_BENEFICIARY = {
     screening_required: ["CG-OFAC-01"],
   },
   when: {
-    /** Refuse second approval and release without a verified callback source: profiled and releasing -> refuse */
-    callback_required: (i: { profiled: boolean; releasing: boolean }): boolean => (i.profiled && i.releasing),
+    /** Refuse second approval and release to a new or changed payee without a completed callback: profiled and releasing and not confirmed and not known_payee -> refuse */
+    callback_required: (i: { profiled: boolean; releasing: boolean; confirmed: boolean; known_payee: boolean }): boolean => (i.profiled && i.releasing && !(i.confirmed) && !(i.known_payee)),
     /** Refuse preparation without a clear name comparison: profiled and (not screened or matched) -> refuse */
     screening_required: (i: { profiled: boolean; matched: boolean; screened: boolean }): boolean => (i.profiled && (!(i.screened) || i.matched)),
   },

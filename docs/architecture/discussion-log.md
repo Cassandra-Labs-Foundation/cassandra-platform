@@ -93,3 +93,10 @@
 ## 2026-12-25 UTC | Freeze suspends sweep access at a9349bf
 
 - Compared with b3b90b0. An independent review found that [sweep eligibility](../../core/supabase/migrations/20261225220000_sweep_access.sql) ignored account freezes. The [replacement](../../core/supabase/migrations/20261225221000_sweep_freeze.sql) checks account and institution freezes. Reviewed the [session exchange](../../core/supabase/functions/api/client_sessions.ts) and the claims that cite it. They describe which routes a session reaches and did not change.
+
+## 2026-12-25 | Personal wire authority and payee callback at a4ec413
+
+- Compared with a9349bf. In the [dispatcher](../../core/supabase/functions/api/auth.ts), an active administrator or approver session now reaches wire preparation, approval, confirmation, cancellation and the single wire read. It still receives 403 before BSA triage or an officer decision, as do pending, viewer and sweep sessions. The agreement and sharing handlers still require a pending role to sign or file. An active administrator can read, and can withdraw a sharing instruction.
+- [Wire preparation](../../core/supabase/functions/api/wires.ts) checks personal authority before it claims a key, then reaches the same gate at line 322. The bank retry at line 1586 is unchanged and keeps the original preparer. The new preparer trigger fires before the volume reservation and changes neither amounts nor limits. The large movement alert is unchanged.
+- The callback condition at [second approval](../../core/supabase/functions/api/eps.ts) line 278 and confirmation at wires.ts line 566 now accepts a filed call or a payee the same business already confirmed and paid. A client's approval runs in [one database transaction](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql) with the same condition. Corrected the claims that said no callback evidence can exist. The [database test](../../core/supabase/tests/05_client_wires.test.sql) uses synthetic calls.
+- Source review only. No live run, browser review of the explorer or Pages publication.

@@ -307,6 +307,37 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "GET /beneficiary-contacts",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /beneficiary-contacts",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /beneficiary-contacts/{id}/calls",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /bsa/314a",
    "audience": "internal",
    "actors": null,
@@ -2616,7 +2647,11 @@
   {
    "endpoint": "POST /payments/wire/prepare",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2624,7 +2659,11 @@
   {
    "endpoint": "POST /payments/wire/{id}/approve",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2642,7 +2681,11 @@
   {
    "endpoint": "POST /payments/wire/{id}/cancel",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2650,7 +2693,11 @@
   {
    "endpoint": "POST /payments/wire/{id}/confirm",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -3751,7 +3798,11 @@
   {
    "endpoint": "GET /wire-transfers/{id}",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "read",
    "wiring": "generated",
    "partner_kept_out_by": null

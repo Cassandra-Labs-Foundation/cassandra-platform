@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 814,
+    "total": 817,
     "inputs": {
-      "core_api_resources": 84,
-      "endpoints": 416,
+      "core_api_resources": 86,
+      "endpoints": 419,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -137,6 +137,22 @@
         "method": "GET",
         "path": "/ach-transfers/{id}",
         "operation": "get_ach_transfer"
+      }
+    },
+    {
+      "target_id": "contract:GET:/beneficiary-contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /beneficiary-contacts",
+      "payload": {
+        "method": "GET",
+        "path": "/beneficiary-contacts",
+        "operation": "list_beneficiary_contact"
       }
     },
     {
@@ -1113,6 +1129,38 @@
         "method": "POST",
         "path": "/bcp/pirs/{id}/actions",
         "operation": "post_corrective_action"
+      }
+    },
+    {
+      "target_id": "contract:POST:/beneficiary-contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /beneficiary-contacts",
+      "payload": {
+        "method": "POST",
+        "path": "/beneficiary-contacts",
+        "operation": "post_beneficiary_contact"
+      }
+    },
+    {
+      "target_id": "contract:POST:/beneficiary-contacts/{id}/calls",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /beneficiary-contacts/{id}/calls",
+      "payload": {
+        "method": "POST",
+        "path": "/beneficiary-contacts/{id}/calls",
+        "operation": "post_beneficiary_call"
       }
     },
     {
