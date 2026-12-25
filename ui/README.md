@@ -419,3 +419,13 @@ On 2026-12-25 UTC the [source copy walk](../walks/harbor-bundle/staff.ts),
 [written-support release](../walks/harbor-review/walk.md) passed on an
 isolated local production build with demo v157. The hosted console remains
 unverified. See [discussion-log.md](discussion-log.md).
+
+For a future complete full request, the [console](src/lib/api.js) checks
+the filing, coverage, linked records and digest. An unresolved payment
+status blocks review. The investigator must open the private copy.
+**Mark complete** appears only if it matches the inspection byte for byte.
+Check all sections before confirming. After review, reopen the receipt to
+check the file ID and digest before the separate **Release to bank**
+action. The requesting officer’s download checks the original filing
+and released digest before saving the file. The positive full workflow
+is unverified. Keep Win disabled and those checks open.

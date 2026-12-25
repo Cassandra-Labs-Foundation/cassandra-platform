@@ -1345,13 +1345,114 @@ async function checkedExamDocument({ document, sha256 }) {
   return JSON.parse(document);
 }
 
-// A private copy has its own digest. The inspection digest only covers the
-// inventory. Never use the copy to authorize a review or reconstruct it from
-// current histories, which can include records added after filing.
-export async function readExamCopy(request, manifest_id) {
+const examText = value => typeof value === "string" && value.trim().length > 0;
+const examVersion = ({ manifest_id, sha256 }) =>
+  examText(manifest_id) && /^[A-Za-z0-9_:-]{1,200}$/.test(manifest_id) &&
+  typeof sha256 === "string" && /^[a-f0-9]{64}$/.test(sha256);
+
+function fixedFiling(request) {
+  const end = Date.parse(request.window_end);
+  return [request.id, request.subject_ref, request.requested_by, request.requested_for].every(examText) &&
+    request.window_days === 90 && end === Date.parse(request.requested_at) &&
+    end - Date.parse(request.window_start) === 90 * 86400000;
+}
+
+// Reopened receipts carry the server's own reviewer and requester permissions.
+// Only the reviewer and, after release, the requester receive a file reference.
+export function hasExamProof(request) {
+  const reviewed = Date.parse(request.reviewed_at);
+  if (!["full", "written_support"].includes(request.scope) || !fixedFiling(request) ||
+      !examVersion(request) || !examText(request.reviewed_by) || request.reviewed_by === request.requested_by ||
+      !(reviewed >= Date.parse(request.requested_at))) return false;
+  if (request.status === "reviewed") {
+    return request.can_release === true && request.can_download === false &&
+      [request.released_by, request.released_at, request.fulfilled_at, request.elapsed_ms].every(v => v === null);
+  }
+  const released = Date.parse(request.released_at);
+  return request.status === "released" && request.can_release === false &&
+    request.released_by === request.reviewed_by && released >= reviewed &&
+    Date.parse(request.fulfilled_at) === released && request.elapsed_ms === released - Date.parse(request.requested_at);
+}
+
+// Coverage comes from the inspection, never from the number of records alone.
+// Reconcile the inventory with the original document, including older links.
+function checkFullFile(file, request, sources) {
+  const { client_file: client, account_decisions, payments, alerts, support_contacts, referrals, ai_conversations } = file;
+  const start = Date.parse(request.window_start);
+  const end = Date.parse(request.window_end);
+  const byFiling = row => Date.parse(row.created_at) <= end;
+  const inPeriod = row => byFiling(row) && Date.parse(row.created_at) >= start;
+  const sections = {
+    identity: client?.verifications, screening: client?.screening,
+    account_decisions, payments, alerts, support_contacts, referrals, ai_conversations,
+  };
+  if (!sameFiling(file.request, request) || file.complete !== true || !Array.isArray(file.missing) || file.missing.length ||
+      client?.entity_id !== request.subject_ref || !examText(client.name)) throw new Error("Unconfirmed full filing");
+
+  for (const [section, rows] of Object.entries(sections)) {
+    const ids = new Set();
+    if (!Array.isArray(rows) || !rows.length) throw new Error("Missing " + section);
+    for (const row of rows) {
+      const id = section === "account_decisions" ? row.account_id : row.id;
+      const key = section === "payments" ? JSON.stringify([row.kind, id, row.account_id]) : id;
+      if (!examText(id) || ids.has(key) || (row.subject_ref !== undefined && row.subject_ref !== request.subject_ref)) {
+        throw new Error("Unconfirmed " + section);
+      }
+      ids.add(key);
+    }
+  }
+  if (sources) {
+    for (const { key, count, status } of sources) {
+      if (status !== "available" || (key !== "older_activity" && count !== (key === "entity" ? 1 : sections[key].length))) {
+        throw new Error("Unconfirmed coverage for " + key);
+      }
+    }
+  }
+  if (!client.verifications.every(row => byFiling(row) && row.status === "approved" && examText(row.provider_reference)) ||
+      !client.screening.every(row => byFiling(row) && row.ofac_result === "clear" && examText(row.screening_ref)) ||
+      !account_decisions.every(row => examText(row.approved_by) && examText(row.reason) && Date.parse(row.approved_at) <= end)) {
+    throw new Error("Unconfirmed client evidence");
+  }
+  const accounts = new Set(account_decisions.map(row => row.account_id));
+  const movements = new Set();
+  for (const row of payments) {
+    if (!accounts.has(row.account_id) || !examText(row.kind) || !byFiling(row) ||
+        !Number.isSafeInteger(row.amount_cents) || row.amount_cents <= 0 ||
+        !examText(row.status) || (row.status_uncertain !== undefined && row.status_uncertain !== false)) {
+      throw new Error("Unconfirmed payment at filing");
+    }
+    movements.add(JSON.stringify([row.kind, row.id]));
+  }
+  if (!alerts.every(row => byFiling(row) && examText(row.status) && examText(row.alert_type) &&
+      movements.has(JSON.stringify([row.kind, row.payment_id])) &&
+      (!["wire_transfer", "inbound_wire"].includes(row.kind) || row.wire_id === row.payment_id))) {
+    throw new Error("Unconfirmed alert linkage");
+  }
+
+  const contacts = new Map(support_contacts.map(row => [row.id, row]));
+  const referred = new Set();
+  for (const row of referrals) {
+    const contact = contacts.get(row.contact_id);
+    if (!contact || !inPeriod(row) || Date.parse(contact.created_at) > Date.parse(row.created_at) ||
+        row.subject_ref !== request.subject_ref || !examText(row.created_by) || !examText(row.reason) ||
+        row.destination !== "tfe_compliance") throw new Error("Unconfirmed referral");
+    referred.add(row.contact_id);
+  }
+  if (!support_contacts.every(row => row.subject_ref === request.subject_ref && examText(row.created_by) &&
+      examText(row.message) && row.channel === "in_app" && byFiling(row) && (inPeriod(row) || referred.has(row.id))) ||
+      !ai_conversations.every(row => row.subject_ref === request.subject_ref && inPeriod(row) &&
+        !contacts.has(row.id) && !referrals.some(referral => referral.id === row.id))) {
+    throw new Error("Unconfirmed support or Win history");
+  }
+}
+
+// On incomplete requests the inspection digest only covers the inventory.
+// On complete requests the two private reads must agree byte for byte.
+export async function readExamCopy(request, inspection) {
   const { id, subject_ref } = request;
-  if (request.scope !== "full" || request.status !== "pending" || !manifest_id) {
-    throw new Error("Choose a pending full request.");
+  const manifest_id = inspection.workingCopyId;
+  if (request.scope !== "full" || request.status !== "pending" || !manifest_id || inspection.manifest_id !== manifest_id) {
+    throw new Error("Choose an inspected full request.");
   }
   const copy = await staffPost("exam-review", {
     action: "working-copy", id, subject_ref, manifest_id, action_key: crypto.randomUUID(),
@@ -1359,32 +1460,39 @@ export async function readExamCopy(request, manifest_id) {
   if (copy.request_id !== id || copy.manifest_id !== manifest_id) throw new Error("Unconfirmed copy");
   const file = await checkedExamDocument(copy);
   if (!sameFiling(file.request, request) || file.client_file?.entity_id !== subject_ref ||
-      file.complete !== false || !Array.isArray(file.missing) || !file.missing.length ||
+      file.complete !== inspection.complete || !Array.isArray(file.missing) ||
+      JSON.stringify(file.missing) !== JSON.stringify(inspection.originalMissing) ||
       ![file.account_decisions, file.payments, file.alerts, file.support_contacts, file.referrals].every(Array.isArray) ||
       [...file.support_contacts, ...file.referrals].some(row => row.subject_ref !== subject_ref)) {
     throw new Error("Unconfirmed source records");
   }
+  if (file.complete && (copy.sha256 !== inspection.sha256 || copy.document !== inspection.document)) {
+    throw new Error("The copy differs from the inspection");
+  }
   return { manifest_id, sha256: copy.sha256, document: copy.document, file };
 }
 
-// Parse the actual attachment only after checking its digest. An open inbox
-// or a fresh history request would not prove what the officer will receive.
 export async function inspectExamFile(request) {
   const { id, subject_ref } = request;
+  if (request.status !== "pending" || !fixedFiling(request)) throw new Error("Choose a pending filing.");
   const result = await staffPost("exam-review", { action: "inspect", id, subject_ref, action_key: crypto.randomUUID() });
   const { request_id, manifest_id, sha256, complete, missing, findings, document } = result;
-  if (request_id !== id || !manifest_id || !/^[a-f0-9]{64}$/.test(sha256) || !Array.isArray(missing)) {
-    throw new Error("Unconfirmed inspection");
-  }
-  if (complete === false && !document && missing.length && missing.every(key => typeof findings[key] === "string")) {
-    if (request.scope === "full" && result.sources) {
-      const sources = inspectionRows(result);
-      const remaining = missing.filter(key => !Object.hasOwn(examSources, key));
-      return { complete, missing: remaining, findings, sources,
-        workingCopyId: result.has_working_copy === true ? manifest_id : null };
+  if (request_id !== id || !examVersion(result) || !Array.isArray(missing)) throw new Error("Unconfirmed inspection");
+  const incomplete = complete === false && document === null && missing.length && missing.every(key => examText(findings[key]));
+  if (request.scope === "full" && result.sources) {
+    const sources = inspectionRows(result);
+    const workingCopyId = result.has_working_copy === true ? manifest_id : null;
+    const inspection = { complete, manifest_id, sources, workingCopyId, originalMissing: missing };
+    if (incomplete) {
+      return { ...inspection, missing: missing.filter(key => !Object.hasOwn(examSources, key)), findings };
     }
-    return { complete, missing, findings };
+    if (!workingCopyId || complete !== true || missing.length || Object.keys(result.sources).length !== sources.length) {
+      throw new Error("Unconfirmed full inspection");
+    }
+    checkFullFile(await checkedExamDocument(result), request, sources);
+    return { ...inspection, document, sha256 };
   }
+  if (incomplete) return { complete, missing, findings };
   if (request.scope !== "written_support" || complete !== true || missing.length || typeof document !== "string") {
     throw new Error("Unconfirmed file scope");
   }
@@ -1400,17 +1508,51 @@ export async function inspectExamFile(request) {
   return { complete, manifest_id, sha256, contacts, referrals, document };
 }
 
-export async function confirmExamFile(request, action, { manifest_id, sha256 }) {
+export async function confirmExamFile(request, action, inspection, copy) {
   const { id, subject_ref } = request;
-  const status = action === "review" ? "reviewed" : "released";
+  const review = action === "review";
+  const { manifest_id, sha256 } = review ? inspection : request;
+  if (review) {
+    if (request.status !== "pending" || !inspection.complete || !examVersion(inspection) ||
+        (request.scope === "full" && (copy?.manifest_id !== manifest_id || copy.sha256 !== sha256 ||
+          copy.document !== inspection.document || !copy.file.complete || !sameFiling(copy.file.request, request)))) {
+      throw new Error("Open the exact inspected file before review.");
+    }
+  } else if (action !== "release" || request.status !== "reviewed" || !hasExamProof(request)) {
+    throw new Error("Choose a reviewed file.");
+  }
+  const status = review ? "reviewed" : "released";
   const result = await staffPost("exam-review", {
     action, id, subject_ref, manifest_id, sha256, action_key: crypto.randomUUID(),
   });
   const matches = row => row.status === status && row.manifest_id === manifest_id && row.sha256 === sha256;
   if (result.request_id !== id || !matches(result)) throw new Error("Unconfirmed file action");
   const saved = await get(`exam-requests/${encodeURIComponent(id)}`, { subject_ref });
-  if (!sameFiling(saved, request) || !matches(saved)) throw new Error("Unconfirmed receipt");
+  if (!sameFiling(saved, request) || !matches(saved) || !hasExamProof(saved) ||
+      Date.parse(result.created_at) !== Date.parse(review ? saved.reviewed_at : saved.released_at) ||
+      (!review && (saved.reviewed_by !== request.reviewed_by || saved.reviewed_at !== request.reviewed_at))) {
+    throw new Error("Unconfirmed receipt");
+  }
   return saved;
+}
+
+// Keep the original UTF-8 bytes intact. Do not offer a save if the authenticated
+// download and the released receipt disagree, even on a newly opened page.
+export async function downloadExamFile(request) {
+  if (!hasExamProof(request) || request.status !== "released" || request.can_download !== true) {
+    throw new Error("Choose a released file.");
+  }
+  const params = new URLSearchParams({ id: request.id, subject_ref: request.subject_ref });
+  const result = await fetch(`/api/staff/exam-download?${params}`, { cache: "no-store", redirect: "error" });
+  if (result.status !== 200 || result.headers.get("content-disposition") !== `attachment; filename="${request.id}.json"`) {
+    throw new Error("Unconfirmed download");
+  }
+  const bytes = await result.arrayBuffer();
+  const document = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  const file = await checkedExamDocument({ document, sha256: request.sha256 });
+  if (!sameFiling(file.request, request)) throw new Error("Wrong filing");
+  if (request.scope === "full") checkFullFile(file, request);
+  return new Blob([bytes], { type: "application/json" });
 }
 
 export async function fetchExamRequests(subject_ref) {

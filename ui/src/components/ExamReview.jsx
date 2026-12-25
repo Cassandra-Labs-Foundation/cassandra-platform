@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { confirmExamFile, formatCents, inspectExamFile, readExamCopy } from '../lib/api';
+import { confirmExamFile, downloadExamFile, formatCents, hasExamProof, inspectExamFile, readExamCopy } from '../lib/api';
 import { useSession } from '../lib/context/SessionContext';
 import { SupportHistory } from './Support';
 import { Banner, Field, Pill, buttonClass } from './ui/Console';
@@ -45,16 +45,40 @@ const paymentTypes = {
   transfer: 'Transfer', card_authorization: 'Card authorization',
 };
 
+function SourceReceipts({ title, records }) {
+  if (!records?.length) return null;
+  return (
+    <div className="space-y-2">
+      <h5 className="font-medium">{title}</h5>
+      {records.map(record => (
+        <details key={record.id}>
+          <summary className="cursor-pointer break-words">
+            <code className="break-all text-xs">{record.id}</code>
+            {' · '}<time dateTime={record.created_at}>{new Date(record.created_at).toUTCString()}</time>
+          </summary>
+          <code className="mt-1 block whitespace-pre-wrap break-all rounded-lg bg-canvas p-3 text-xs">
+            {JSON.stringify(record, null, 2)}
+          </code>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 function SourceCopy({ copy }) {
-  const { client_file, account_decisions, payments, alerts, support_contacts, referrals } = copy.file;
+  const { client_file, account_decisions, payments, alerts, support_contacts, referrals, ai_conversations, complete } = copy.file;
   return (
     <section aria-label="Source copy" className="space-y-4">
       <div>
-        <h4 className="font-semibold">Private source copy · Incomplete</h4>
-        <p className="break-words">{client_file.name || client_file.entity_id}</p>
-        <p className="text-ink-muted">These records are for your inspection only. The bank request stays pending.</p>
+        <h4 className="font-semibold">Private source copy · {complete ? 'Matches inspected file' : 'Incomplete'}</h4>
+        <p className="break-words">{client_file.name} <code className="break-all text-xs">{client_file.entity_id}</code></p>
+        <p className="text-ink-muted">{complete
+          ? 'Review every section before marking this file complete. Release is a separate step.'
+          : 'These records are for your inspection only. The bank request stays pending.'}</p>
       </div>
       <FileReference file={copy} />
+      <SourceReceipts title="Company verification" records={client_file.verifications} />
+      <SourceReceipts title="Screening" records={client_file.screening} />
       {account_decisions.map(item => (
         <div className="space-y-1" key={item.account_id}>
           <h5 className="font-medium">Account opening · <code className="break-all text-xs">{item.account_id}</code></h5>
@@ -71,7 +95,9 @@ function SourceCopy({ copy }) {
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="tabular-nums">{formatCents(item.amount_cents)}</strong>
                 <span>{paymentTypes[item.kind] || item.kind}</span>
-                <Pill>{item.status || 'Status unknown at filing'}</Pill>
+                {!item.status || item.status_uncertain
+                  ? <Pill tone="warn">Status unknown at filing</Pill>
+                  : <Pill>{item.status}</Pill>}
                 {item.older && <Pill>Before the requested period</Pill>}
               </div>
               <p className="text-xs text-ink-muted"><time dateTime={item.created_at}>{new Date(item.created_at).toUTCString()}</time>
@@ -90,6 +116,7 @@ function SourceCopy({ copy }) {
       </div>}
       {support_contacts.length > 0 && <SupportHistory title="Support contacts" items={support_contacts} />}
       {referrals.length > 0 && <SupportHistory title="Referrals" items={referrals} />}
+      <SourceReceipts title="Win history" records={ai_conversations} />
       <div>
         <h5 className="font-medium">Original JSON · SHA-256 verified</h5>
         <pre tabIndex={0} aria-label="Original JSON" className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-canvas p-3 text-xs leading-relaxed">{copy.document}</pre>
@@ -108,6 +135,12 @@ function Inspection({ file, disabled, onReview }) {
         </ul>}
       </Banner>
       {file.sources && <InspectionFindings sources={file.sources} />}
+    </>
+  );
+  if (file.workingCopyId) return (
+    <>
+      <InspectionFindings sources={file.sources} />
+      <p>Open the source copy to check the full record against this inspection.</p>
     </>
   );
   return (
@@ -142,8 +175,7 @@ export function ExamReview({ request, onChange }) {
   const pending = request.status === 'pending';
   const reviewed = request.status === 'reviewed';
   const released = request.status === 'released';
-  const limited = request.scope === 'written_support';
-  const proof = limited && request.manifest_id && /^[a-f0-9]{64}$/.test(request.sha256);
+  const proof = hasExamProof(request);
   const download = new URLSearchParams({ id: request.id, subject_ref: request.subject_ref });
 
   async function act(action) {
@@ -151,10 +183,18 @@ export function ExamReview({ request, onChange }) {
     setBusy(true);
     try {
       if (action === 'inspect') setFile(await inspectExamFile(request));
-      else if (action === 'working-copy') setCopy(await readExamCopy(request, file.workingCopyId));
-      else {
-        const receipt = await confirmExamFile(request, action, action === 'review' ? file : request);
+      else if (action === 'working-copy') setCopy(await readExamCopy(request, file));
+      else if (action === 'download') {
+        const data = await downloadExamFile(request);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(data);
+        link.download = `${request.id}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      } else {
+        const receipt = await confirmExamFile(request, action, file, copy);
         setFile(null);
+        setCopy(null);
         onChange(receipt);
       }
     } catch {
@@ -179,10 +219,14 @@ export function ExamReview({ request, onChange }) {
           <p className="text-ink-muted">Each time you open the copy, the system logs your access.</p>
         </div>
         {copy && <SourceCopy copy={copy} />}
+        {file.complete && copy?.file.complete && (
+          <button type="button" className={buttonClass.primary} disabled={disabled}
+            onClick={() => act('review')}>Mark complete</button>
+        )}
       </>}
       {!pending && <dl className="grid gap-3 sm:grid-cols-2">
         <Decision label="Reviewed by" by={request.reviewed_by} at={request.reviewed_at} />
-        {released && <>
+        {released && proof && <>
           <Decision label="Released by" by={request.released_by} at={request.released_at} />
           <Field label="Fulfilled at" value={<time aria-label="Fulfilled at" dateTime={request.fulfilled_at}>
             {new Date(request.fulfilled_at).toUTCString()}
@@ -199,7 +243,11 @@ export function ExamReview({ request, onChange }) {
           onClick={() => act('release')}>Release to bank</button>
       </> : <p className="text-ink-muted">Awaiting release by the reviewer.</p>)}
       {released && proof && can('exam.download') && request.can_download === true &&
-        <a className={buttonClass.primary} href={`/api/staff/exam-download?${download}`} download rel="noreferrer">
+        <a className={buttonClass.primary} href={`/api/staff/exam-download?${download}`} download rel="noreferrer"
+          aria-disabled={disabled} onClick={event => {
+            event.preventDefault();
+            act('download');
+          }}>
           Download export (JSON)
         </a>}
       {busy && <p role="status">Checking the request…</p>}
