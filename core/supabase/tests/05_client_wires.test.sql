@@ -7,7 +7,7 @@
 -- hold refusing approval, then disables that one trigger to reach the code
 -- behind it. Every callback row below is synthetic: no call was placed.
 begin;
-select plan(101);
+select plan(109);
 
 insert into core.partner(id,name,instance_id) values ('t05_p','client wire test','t05_i');
 insert into core.api_token(id,token_hash,token_prefix,actor_type,partner_id,instance_id) values
@@ -297,15 +297,36 @@ select throws_ok($$insert into core.card_authorization(id,partner_id,originator,
   values ('t05_card','t05_p2','{"account_id":"t05_acct_p"}',100,'authorized')$$,'P4004','account not found',
   'nor can a card authorization');
 
+-- ------------------------- other rails have no personal approval, so are shut
+create function pg_temp.pay(rail text,actor text,source text,dest text default null) returns void language plpgsql as $$ begin
+  if rail='ach' then
+    insert into core.ach_transfer(id,partner_id,originator,amount,status,created_by)
+      values (gen_random_uuid(),'t05_p',jsonb_build_object('account_id',source),100,'pending_approval',actor);
+  else
+    insert into core.transfer(id,partner_id,originator,beneficiary,amount,status,created_by)
+      values ('t05_'||gen_random_uuid(),'t05_p',jsonb_build_object('account_id',source),jsonb_build_object('account_id',dest),100,'pending_approval',actor);
+  end if; end $$;
+insert into core.account(id,partner_id,entity_id,status,account_type,balance) values ('t05_acct_own','t05_p','t05_bright','open','checking',0);
+select throws_ok($$select pg_temp.pay('ach','t05_partner','t05_acct')$$,'P4003','personal_approval_required','a partner cannot send Bright''s money by ACH');
+select throws_ok($$select pg_temp.pay('ach',null,'t05_acct')$$,'P4003','personal_approval_required','nor without saying who it is');
+select throws_ok($$select pg_temp.pay('ach','t05_cs_1','t05_acct')$$,'P4003','personal_approval_required','nor by naming a client session');
+select throws_ok($$select pg_temp.pay('book','t05_partner','t05_acct','t05_acct_p')$$,'P4003','personal_approval_required','nor to another business by transfer');
+select lives_ok($$select pg_temp.pay('book','t05_partner','t05_acct','t05_acct_own')$$,'moving it between Bright''s own accounts is allowed');
+select throws_ok($$update core.transfer set beneficiary='{"account_id":"t05_acct_p"}' where beneficiary->>'account_id'='t05_acct_own'$$,
+  'P4003','personal_approval_required','and cannot be redirected afterwards');
+select lives_ok($$select pg_temp.pay(rail,'t05_ops','t05_acct','t05_acct_p') from (values ('ach'),('book')) v(rail)$$,'staff entries are unchanged');
+select lives_ok($$select pg_temp.pay(rail,'t05_partner','t05_acct_p','t05_acct') from (values ('ach'),('book')) v(rail)$$,
+  'and so is a business without personal roles');
+
 select is((select count(*)::int from pg_class c where relname in ('beneficiary_contact','beneficiary_callback') and relrowsecurity
   and not has_table_privilege('anon',c.oid,'select') and not has_table_privilege('authenticated',c.oid,'select')
   and not has_table_privilege('service_role',c.oid,'insert,update,delete')),2,'new tables have row security and no direct writes');
 select is((select count(*)::int from pg_proc p where p.pronamespace='core'::regnamespace
   and p.proname in ('personal_payments_required','client_payment_access','verify_beneficiary_contact','record_beneficiary_call',
     'payee_check','link_wire_callback','decide_client_wire','activate_client_roles','guard_wire_preparer','guard_wire_approval',
-    'guard_wire_release')
+    'guard_wire_release','guard_personal_rails')
   and p.prosecdef and 'search_path=""' = any(p.proconfig)
-  and not has_function_privilege('anon',p.oid,'execute') and not has_function_privilege('authenticated',p.oid,'execute')),11,
+  and not has_function_privilege('anon',p.oid,'execute') and not has_function_privilege('authenticated',p.oid,'execute')),12,
   'definer functions pin the search path and are closed to clients');
 select * from finish();
 rollback;

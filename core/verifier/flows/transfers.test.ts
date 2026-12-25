@@ -51,7 +51,7 @@ async function persisted(eventId: string): Promise<{ control_id: string; decisio
 }
 
 async function transferRow(id: string): Promise<Any> {
-  const r = await core().from("transfer").select("id, status, amount, partner_id, blnk_transaction_id")
+  const r = await core().from("transfer").select("id, status, amount, partner_id, created_by, blnk_transaction_id")
     .eq("id", id).maybeSingle();
   assert(!r.error, `transfer read: ${r.error?.message}`);
   return r.data;
@@ -108,6 +108,7 @@ flow("transfers: book transfer — clean, NSF, exact balance, $10k line, velocit
     const row = await transferRow(okId);
     assertEq(row?.status, "settled", "transfer row settled");
     assert(row?.blnk_transaction_id, "the Blnk mirror is on the row");
+    assert(row?.created_by, "the row says who submitted it");
     assertEq(await balanceOf(partner, m.richA), $(50_000 - 250), "source debited");
     assertEq(await balanceOf(partner, m.richB), $(50_000 + 250), "destination credited");
   });

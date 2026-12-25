@@ -64,6 +64,7 @@ export interface Transfer {
   blnk_reference?: string | null;
   blnk_transaction_id?: string | null;
   counterparty?: Record<string, unknown> | null;
+  created_by?: string | null;
   created_at?: string | null;
   partner_id?: string | null;
   synced_at?: string | null;

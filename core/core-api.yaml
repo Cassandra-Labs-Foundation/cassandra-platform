@@ -13140,6 +13140,13 @@ paths:
                   return_reason: {}
                   status: {}
                   window: {}
+        '403':
+          description: personal_approval_required. The bank has activated an administrator or approver on this business, and
+            ACH has no personal approval yet, so a partner token cannot submit one. Nothing is recorded or held.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         4XX:
           description: Validation, authorization, or not-found per the standard error envelope.
       x-route: hand
@@ -18167,6 +18174,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '403':
+          description: personal_approval_required. The bank has activated an administrator or approver on the source business,
+            and a partner token cannot send its money to anyone else by book transfer. Transfers between its own accounts
+            are unaffected. Nothing is recorded or moved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: Idempotency-Key reused with a different body (D6), or the first request with that key is still in progress.
           content:
@@ -20146,6 +20161,11 @@ components:
           type: string
         counterparty:
           type: object
+        created_by:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The token that submitted it. Null on transfers recorded before 2026-12-26.
         created_at:
           type: string
           format: date-time

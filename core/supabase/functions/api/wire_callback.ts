@@ -280,6 +280,18 @@ export async function personalPayments(db: SupabaseClient, entityId: string | nu
   return !!data?.length;
 }
 
+/** ACH and book transfers have no personal approval, so a partner token cannot send such a business's money to others. */
+export async function partnerRailRefused(
+  db: SupabaseClient, requestId: string, ctx: PartnerContext, payer: string | null, payee?: string | null,
+): Promise<Response | null> {
+  if (ctx.actorType !== "partner" || payer && payer === payee || !await personalPayments(db, payer)) return null;
+  return apiError(403, "personal_approval_required", requestId, {
+    title: "Personal Approval Required",
+    detail: "This business approves its own payments, which ACH and transfers to others do not support yet. " +
+      "Its administrator can prepare a wire.",
+  });
+}
+
 /** An approver's decision, committed with its evidence under the wire's lock. */
 export async function decideClientWire(
   db: SupabaseClient, wireId: string, outcome: string, note: unknown, requestId: string, ctx: PartnerContext,

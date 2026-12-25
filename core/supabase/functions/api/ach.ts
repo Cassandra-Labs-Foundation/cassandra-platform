@@ -29,6 +29,7 @@ import {
   idempotencyInProgressResponse,
 } from "./lib.ts";
 import { scopeToPartner } from "./ownership.ts";
+import { partnerRailRefused } from "./wire_callback.ts";
 import { provenanceFor, raiseAlert } from "./bsa.ts";
 import { achDualControl, clientLimitFor, DUAL_CONTROL_STATUSES, openApproval } from "./eps.ts";
 import { type PartnerContext } from "./auth.ts";
@@ -237,12 +238,21 @@ export async function postAch(
   // Another partner's account answers exactly like a missing one.
   const { data: account, error: acctErr } = await scopeToPartner(
     db.schema("core").from("account")
-      .select("id, partner_id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+      .select("id, partner_id, entity_id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
       .eq("id", sourceId),
     ctx,
   ).maybeSingle();
   if (acctErr) return internalErrorResponse(requestId, acctErr);
   if (!account) return notFoundResponse(requestId, "account", sourceId);
+  try {
+    const refused = await partnerRailRefused(db, requestId, ctx, account.entity_id);
+    if (refused) {
+      await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 403, await refused.clone().json());
+      return refused;
+    }
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
   if (!account.blnk_balance_id) {
     return apiError(409, "account_not_provisioned", requestId, {
       title: "Account Not Provisioned",
@@ -273,6 +283,7 @@ export async function postAch(
     dual_control_status: dualControl.status,
     created_by: ctx.tokenId,
   });
+  if (insErr?.code === "P4003") return apiError(403, insErr.message, requestId);
   if (insErr) return internalErrorResponse(requestId, insErr);
 
   // EPS-06: only OPEN an approval when one is actually required. An unassessed

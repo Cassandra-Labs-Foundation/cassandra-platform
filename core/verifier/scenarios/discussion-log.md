@@ -495,3 +495,11 @@ The provisional opening, sharing and wire records are in b/walks/bright-*/. The 
 - Also closed: a protected wire starts unapproved, decisions need their approval row, the database sets its time, and no wire can move to another account. A client's retry now gets the original response instead of a 409.
 - Checked on a private Postgres: the reviewer's attack script succeeds before the migration and is refused after; 101 SQL checks pass. The real handlers were run against that database with a local stand-in ledger that lost replies: every paid wire was paid once and could be finished. Nothing has run on the demo.
 - Deploy the function before the migration, or make sure nobody confirms a protected wire in between: the old function would pay and then be refused.
+
+## 2026-12-25 UTC. Repairs after the client wire review: ACH and book transfers
+
+- Decided by the coordinator for safety: once the bank has activated an administrator or approver on a business, a partner token cannot send its money by ACH, or by book transfer to someone else, because those rails have no personal approval. The API refuses with 403 `personal_approval_required` before a row or hold, and migration 20261226021200 refuses the row too. Transfers between the business's own accounts and staff entries are unchanged. No walk, scenario or flow uses partner ACH or transfers on such a business.
+- Book transfers now record who submitted them (`created_by`), so the database can tell staff from a partner. A row that names nobody counts as the partner's.
+- Not covered by the decision: card authorizations, which still accept the partner token on such a business.
+- Checked on a private Postgres: 109 SQL checks pass, and the new ones fail without the migration. The real handlers refused with no row, event or ledger call, and Ana's retry from a new sign-in got her original response. Nothing has run on the demo, and no business there can have active roles yet.
+- Correction to the deploy note above, now for all three migrations: the function first is the safe order, with the migrations straight after. Until they are in, wire confirmation and cancellation and book transfers fail before any ledger call. The other order lets the old function pay a protected wire that the database then refuses to complete.
