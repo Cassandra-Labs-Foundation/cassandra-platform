@@ -97,3 +97,10 @@ checked all 3,629 matching SAR candidates and found coverage for 73 of 73
 due entities. This resolves the current coverage check. It cannot establish
 the cause of the 2026-11-10 finding or prove the timing of each candidate.
 See [walk limits](../walks/reporting-completeness/notes.md) and [the log](discussion-log.md).
+
+The [dashboard and disposal walk](../walks/heartbeat-and-disposal/walk.md)
+and [coverage notes](../walks/heartbeat-and-disposal/notes.md) cover the
+two timeout regressions verified on the live demo on 2026-12-25 UTC.
+[Event table maintenance](supabase/migrations/20261225001500_event_visibility.sql)
+keeps the existing exact census index useful. [Reconciliation](supabase/functions/api/records_admin.ts)
+pages disposed IDs and batches findings and their audit records.

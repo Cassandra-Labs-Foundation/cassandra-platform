@@ -116,5 +116,5 @@ and 20/28, Harbor 10/19 and 4/8, Summit 5/15 and 2/4. The independent review
 passed. The release remains local until live regression failures are resolved.
 
 The [reporting regressions](../../../walks/reporting-completeness/walk.md) passed
-on the demo on 2026-12-25 UTC. Records reconciliation, dashboard heartbeat and
-the unnamed parallel failure remain to be checked before release.
+on the demo on 2026-12-25 UTC. The [dashboard and disposal walk](../../../walks/heartbeat-and-disposal/walk.md)
+also passed against the deployed demo. Full regression confirmation remains open.
