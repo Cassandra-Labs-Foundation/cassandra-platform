@@ -227,7 +227,33 @@ a run, and the core picks the amounts. Money leaves operating in one ledger
 debit to the account's own clearing balance, then moves to one ledger balance
 per example program bank. Submitting the same date again finishes an
 interrupted run. A freeze stops the next posting and leaves the rest in
-clearing. The [tables and functions](supabase/migrations/20261225230000_sweep_placements.sql)
+clearing. The operating debit is a ledger hold first, committed only if what
+is left still covers the target. If a refused run's debit reaches the ledger
+late, the next run [returns it](supabase/migrations/20261226030000_sweep_recovery.sql). The [tables and functions](supabase/migrations/20261225230000_sweep_placements.sql)
 hold the plan and each confirmed posting. The program banks are invented.
-Returns, reconciliation and interest are not built.
+Money returns only to pay a wire, below. Reconciliation and interest are not built.
 See the [walk](../walks/summit-placements/walk.md).
+
+Two more parts for the same demo customer are built but not deployed or
+verified live. The bank can grant [payment access](supabase/migrations/20261226031000_payment_access.sql)
+to the same two people, separately from the sweep. One may prepare,
+cancel and release wires, the other may approve or decline them. Each signs in with
+MFA for a 15 minute session that cannot use the sweep. Once a business has
+an approved payment grant, only those people can prepare, approve and release its wires.
+
+A wire above what operating can give and still cover its signed target is
+[paid from whole placements](supabase/functions/api/wire_funding.ts), newest
+first. Preparing it places one ledger hold for each source, so the total stays the
+same and what is available falls. Cancel, decline and expiry after seven days void
+every hold. After approval, release commits each hold as a return linked to its
+placement, sends any excess back to operating, then pays the wire. Repeating
+the request continues an interrupted one. The [tables and functions](supabase/migrations/20261226032000_wire_funding.sql)
+decide the sources and refuse a second claim on the same money.
+
+Every wire leaves "submitted" through one saved decision, taken before the
+ledger is asked: [who sends how much from which hold, or that it is canceled or
+rejected](supabase/migrations/20261226029000_wire_release_every_wire.sql). The
+database allows only one of the two and refuses any other status change. A repeat
+[reads the ledger](supabase/functions/api/wire_release.ts) and finishes the record
+without paying again. Built, not deployed or verified live.
+See the [payments walk](../walks/summit-payments/walk.md).

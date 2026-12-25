@@ -48,47 +48,63 @@ export async function clientProof(req: Request, db: SupabaseClient, requestId: s
   return { user, sessionId, expires: claims.exp * 1000 };
 }
 
+/** A session for one bank-approved grant. A refusal leaves the sign-in unused. */
+async function grantSession(
+  db: SupabaseClient, requestId: string, ctx: PartnerContext, entity: string,
+  proof: { user: string; sessionId: string; expires: number }, scope: "sweep" | "wire_prepare" | "wire_approve",
+): Promise<Response> {
+  if (!sweepDemo(ctx)) return apiError(403, "client_role_required", requestId);
+  const sweep = scope === "sweep";
+  const token = `${sweep ? "cass_cs_sw_" : "cass_cs_pay_"}${crypto.randomUUID()}${crypto.randomUUID()}`;
+  // The database caps these sessions at 15 minutes on its own clock. Stay a
+  // minute inside it so ordinary clock drift cannot reject the sign-in.
+  const expires = new Date(Math.min(proof.expires, Date.now() + 14 * 60_000)).toISOString();
+  const id = `cs_${crypto.randomUUID()}`;
+  const request = {
+    p_actor: ctx.tokenId, p_instance: ctx.instanceId, p_business: entity, p_user: proof.user,
+    p_session: proof.sessionId, p_id: id, p_hash: await sha256Hex(token), p_expires: expires,
+  };
+  const { data, error } = sweep
+    ? await db.schema("core").rpc("issue_sweep_session", request)
+    : await db.schema("core").rpc("issue_payment_session", { ...request, p_scope: scope });
+  if (error?.code === "23505") return apiError(409, "fresh_sign_in_required", requestId);
+  if (error) return internalErrorResponse(requestId, error);
+  if (!data) return apiError(403, "client_role_required", requestId);
+  return jsonResponse({
+    token, session_id: id, entity_id: entity, person_entity_id: data.person_entity_id,
+    role: data.role, status: "active", account_id: data.account_id, scope, expires_at: expires,
+  }, 201, requestId, privateHeaders);
+}
+
 export async function postClientSession(
   req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
   const raw = await parseJsonBody(req);
   const body = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
-  if (!isNonEmptyString(body.entity_id) || Object.keys(body).length !== 1) {
-    return validationError(requestId, [{ type: "invalid_value", field: "entity_id", message: "Supply only the business ID." }]);
+  const { entity_id, scope } = body;
+  if (!isNonEmptyString(entity_id) || Object.keys(body).some((k) => k !== "entity_id" && k !== "scope")) {
+    return validationError(requestId, [{ type: "invalid_value", field: "entity_id", message: "Supply only the business ID and, for payments, the scope." }]);
+  }
+  if (scope !== undefined && scope !== "wire_prepare" && scope !== "wire_approve") {
+    return validationError(requestId, [{ type: "invalid_value", field: "scope", message: "Use wire_prepare or wire_approve, or leave it out." }]);
   }
   const proof = await clientProof(req, db, requestId);
   if (proof instanceof Response) return proof;
+  // Payment access is asked for by name. It never falls back to another grant.
+  if (scope) return await grantSession(db, requestId, ctx, entity_id, proof, scope);
   const { data: role, error } = await db.schema("core").from("entity_role")
     .select("id,entity_id,person_entity_id,role,status,business:entity!entity_id!inner(id),person:entity!person_entity_id!inner(id)")
-    .eq("partner_id", ctx.partnerId).eq("entity_id", body.entity_id)
+    .eq("partner_id", ctx.partnerId).eq("entity_id", entity_id)
     .eq("business.partner_id", ctx.partnerId).eq("person.partner_id", ctx.partnerId)
     .in("business.status", ["pending", "active"]).in("person.status", ["pending", "active"])
     .eq("auth_user_id", proof.user).in("status", ["pending", "active"]).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
-  const prefix = role ? "cass_cs_" : "cass_cs_sw_";
-  const token = `${prefix}${crypto.randomUUID()}${crypto.randomUUID()}`;
-  // The database caps a sweep session at 15 minutes on its own clock. Stay a
-  // minute inside it so ordinary clock drift cannot reject the sign-in.
-  const minutes = role ? 15 : 14;
-  const expires = new Date(Math.min(proof.expires, Date.now() + minutes * 60_000)).toISOString();
+  // The bank-approved sweep scope is independent of every pending role. Do not
+  // exchange a production credential or synthesize an application role.
+  if (!role) return await grantSession(db, requestId, ctx, entity_id, proof, "sweep");
+  const token = `cass_cs_${crypto.randomUUID()}${crypto.randomUUID()}`;
+  const expires = new Date(Math.min(proof.expires, Date.now() + 15 * 60_000)).toISOString();
   const id = `cs_${crypto.randomUUID()}`;
-  if (!role) {
-    // The bank-approved scope is independent of every pending role. Do not
-    // exchange a production credential or synthesize an application role.
-    if (!sweepDemo(ctx)) return apiError(403, "client_role_required", requestId);
-    const { data, error } = await db.schema("core").rpc("issue_sweep_session", {
-      p_actor: ctx.tokenId, p_instance: ctx.instanceId, p_business: body.entity_id,
-      p_user: proof.user, p_session: proof.sessionId, p_id: id,
-      p_hash: await sha256Hex(token), p_expires: expires,
-    });
-    if (error?.code === "23505") return apiError(409, "fresh_sign_in_required", requestId);
-    if (error) return internalErrorResponse(requestId, error);
-    if (!data) return apiError(403, "client_role_required", requestId);
-    return jsonResponse({
-      token, session_id: id, entity_id: body.entity_id, person_entity_id: data.person_entity_id,
-      role: data.role, status: "active", account_id: data.account_id, scope: "sweep", expires_at: expires,
-    }, 201, requestId, privateHeaders);
-  }
   const saved = await db.schema("core").from("client_session").insert({
     id, token_hash: await sha256Hex(token), role_id: role.id, issuer_token_id: ctx.tokenId,
     auth_session_id: proof.sessionId, expires_at: expires,
@@ -123,8 +139,8 @@ export async function revokeClientSession(
     (body.session_id !== undefined && body.session_id !== ctx.client.session_id)) {
     return validationError(requestId, [{ type: "invalid_value", field: "session_id", message: "Only the current session can be ended." }]);
   }
-  if (ctx.client.scope === "sweep") {
-    const { data, error } = await db.schema("core").rpc("revoke_sweep_session", {
+  if (ctx.client.scope) {
+    const { data, error } = await db.schema("core").rpc(ctx.client.scope === "sweep" ? "revoke_sweep_session" : "revoke_payment_session", {
       p_id: ctx.client.session_id, p_hash: await sha256Hex(extractToken(req)!),
     });
     if (error) return internalErrorResponse(requestId, error);

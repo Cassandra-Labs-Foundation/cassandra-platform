@@ -149,6 +149,26 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /accounts/{id}/payment-access",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /accounts/{id}/payment-mandates",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "GET /accounts/{id}/sweep",
    "audience": "partner",
    "actors": [
@@ -2623,6 +2643,26 @@
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": "handler"
+  },
+  {
+   "endpoint": "POST /payment-access/{id}/approve",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /payment-mandates/{id}/claims",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
   },
   {
    "endpoint": "POST /payments/ach",

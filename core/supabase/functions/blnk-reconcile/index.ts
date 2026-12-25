@@ -10,6 +10,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { blnkConfigFromEnv } from "../_shared/blnk.ts";
+import { sweepWireFundings } from "../api/wire_funding.ts";
 import {
   errMsg,
   sweepBalances,
@@ -26,6 +27,7 @@ interface SweptCounts {
   blnk_transactions: number;
   stuck_rows: number;
   inbox: number;
+  wire_fundings: number;
 }
 
 function json(body: unknown, status = 200): Response {
@@ -78,6 +80,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       blnk_transactions: 0,
       stuck_rows: 0,
       inbox: 0,
+      wire_fundings: 0,
     };
     let advanced = 0;
     let drifts = 0;
@@ -108,6 +111,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
       (n) => { swept.stuck_rows += n; },
       () => { recovered++; },
     );
+
+    // Reservations that expired, were declined or were left half done.
+    try {
+      swept.wire_fundings = await sweepWireFundings(db, cfg, (id, e) => {
+        errors.push({ table: "wire_funding", id, error: errMsg(e) });
+      });
+    } catch (e) {
+      errors.push({ table: "wire_funding", id: "list", error: errMsg(e) });
+    }
 
     await sweepMissingMirrors(
       db,

@@ -11,6 +11,8 @@ import {
   parseJsonBody, parsePageParams, serviceUnavailableResponse, sha256Hex, validationError,
 } from "./lib.ts";
 import { screenSender as screenName } from "./sdn.ts";
+import { blnkConfigFromEnv } from "../_shared/blnk.ts";
+import { releaseDeclinedWire } from "./wire_funding.ts";
 
 interface Inputs {
   profiled: boolean;
@@ -241,7 +243,7 @@ export async function postBeneficiaryCall(
 export async function ownsWireAccount(
   db: SupabaseClient, ctx: PartnerContext, accountId: string | undefined,
 ): Promise<boolean> {
-  if (!ctx.client || !accountId) return false;
+  if (!ctx.client || !accountId || ctx.client.account_id && ctx.client.account_id !== accountId) return false;
   const { data, error } = await db.schema("core").from("account").select("id").eq("id", accountId)
     .eq("partner_id", ctx.ownerPartnerId).eq("entity_id", ctx.client.entity_id).maybeSingle();
   if (error) throw new Error(`client account lookup: ${error.message}`);
@@ -274,10 +276,9 @@ export async function administratorRequired(
 
 export async function personalPayments(db: SupabaseClient, entityId: string | null): Promise<boolean> {
   if (!entityId) return false;
-  const { data, error } = await db.schema("core").from("entity_role").select("id").eq("entity_id", entityId)
-    .eq("status", "active").in("role", ["administrator", "approver"]).limit(1);
-  if (error) throw new Error(`payment role lookup: ${error.message}`);
-  return !!data?.length;
+  const { data, error } = await db.schema("core").rpc("personal_payments_required", { p_entity: entityId });
+  if (error) throw new Error(`payment authority lookup: ${error.message}`);
+  return data === true;
 }
 
 /** ACH and book transfers have no personal approval, so a partner token cannot send such a business's money to others. */
@@ -309,6 +310,10 @@ export async function decideClientWire(
     p_note: note ?? null, p_provenance: ctx.evidenceProvenance, code: "eps.wire.second_approval",
   });
   if (error) return refusal(error, requestId, "wire_transfer", wireId);
+  if (outcome === "reject") {
+    const pending = await releaseDeclinedWire(db, blnkConfigFromEnv(), wireId, requestId, ctx);
+    if (pending) return pending;
+  }
   return jsonResponse({
     id: data.approval_id, resource_type: "wire_transfer", resource_id: wireId, outcome,
     originator_person: data.originator_person, approver_person: data.approver_person, decided_at: data.decided_at,

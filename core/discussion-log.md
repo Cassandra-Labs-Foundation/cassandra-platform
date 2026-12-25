@@ -1182,3 +1182,34 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - The release path could deadlock before this when two businesses owned part of each other (2 deadlocks in 40 rounds on a private Postgres, none after). Both decisions now take the same locks in id order.
 - Not decided here: no owners on file (Q4), the age limits (Q16) and screening owning companies and trusts (Q17), all in [the decisions](verifier/scenarios/DECISIONS.md).
 - Verified on a private Postgres only, on synthetic evidence. No deploy, no live call, and no provider exists to give a real answer.
+
+## 2026-12-25 UTC | Four reviewed sweep findings fixed, built only
+
+- From the placement review in the [scenario log](verifier/scenarios/discussion-log.md). The [handler](supabase/functions/api/sweep_placements.ts) and [migration](supabase/migrations/20261226030000_sweep_recovery.sql) are not deployed and their ledger calls have not run anywhere.
+- The operating debit is now a Blnk hold. The run reads what is left with the hold in place, then commits it or voids it, so a payment in between cannot take operating below the signed target. The saved debit is the entry that commit creates.
+- A refused run stays open until the ledger has been checked ten minutes later. A hold it left is voided. A debit that landed in clearing goes back to operating, both entries are saved and the run stays refused. The next run for the account does this before it reads a balance.
+- The sweep view reads again when clearing appears between its two reads.
+- GET /accounts and GET /accounts/{id} return held to bank and operations staff only. Partners get no field, and nobody gets the reason.
+- Checked on a private local Postgres: every migration and the sweep checks in [the Summit test](supabase/tests/06_summit.test.sql).
+
+## 2026-12-25 UTC | Payment access and wires paid from placements, built only
+
+- For the provisional [Summit payments walk](../walks/summit-payments/walk.md): Dan pays Delta $1,200,000 while $240,000 sits in operating and $5,760,000 is placed. Nothing is deployed or migrated, and no ledger call below has run anywhere.
+- [Payment access](supabase/migrations/20261226031000_payment_access.sql) copies the sweep access pattern into its own tables: a mandate the bank holds, a claim with live MFA, the bank's approval and a 15 minute session with a scope. An approved grant counts as an activated role in the existing wire triggers. The person still comes from the session, never from the caller.
+- [Wire funding](supabase/migrations/20261226032000_wire_funding.sql) plans under the lock a starting sweep takes. Each source gets one Blnk hold to a balance that belongs to that wire. The wire is submitted only when every hold is saved. A unique index stops two wires from claiming one placement, and the ledger refuses an overdrawn hold.
+- Undo voids every hold. Where a request got no answer from the ledger, it first claims that reference, so nothing can land later. The scheduled job undoes declined, expired and abandoned reservations. Once a release has started only the administrator can finish it, by sending the same request again.
+- Found on the way: answers to a client's wire request were stored under a different key from the claim, so a repeat never replayed them. Fixed. A declined client wire also kept its ledger hold. The decline now voids it and closes the wire as rejected.
+- Two sessions raced on a private local Postgres: two plans, plan and sweep, cancel and approve, cancel and release, two releases, freeze and posting. It showed that a wire could be approved while its cancel was unfinished. That is now refused. The [database test](supabase/tests/06_summit.test.sql) covers the rest with synthetic callback rows.
+- Provisional: newest placements first, seven days to expiry, whole amounts only on release, excess back to operating. The signed sweep terms do not say any of this yet.
+- Open: sandbox_reset already fails on a fresh local database, at inbound_wire. It would also need these tables.
+
+## 2026-12-25 UTC | Every wire is sent, canceled or rejected once, built only
+
+- A review of the deployed code (v162) sent $20 from a $10 partial confirm when two arrived together, and got "canceled" for a wire that had paid. The release claim of [021100](supabase/migrations/20261226021100_wire_release.sql) covered protected wires only.
+- [029000](supabase/migrations/20261226029000_wire_release_every_wire.sql) makes every wire take that claim. An ordinary partner wire keeps its approval rule (approved or not_required) and needs nothing new. Cancel and reject now save their own decision first. Each blocks the other, under the row's lock. The database also refuses every status change outside prepare, send, close and return, so completed can no longer become canceled or submitted.
+- [One module](supabase/functions/api/wire_release.ts) reads the ledger, takes the claim, pays, closes and finishes records, for confirm, cancel, reject and a decline. The payment has a fixed ledger reference. It reads the ledger directly before the search index, and accepts a transaction id the webhook replaced. If the ledger cannot say what happened, it neither pays nor closes.
+- A wire paid from placements takes the same claim inside begin_wire_release, before its first posting. The separate approval and administrator checks there are gone, because the claim's guard makes them. The release hold is added once the payout hold exists.
+- Wires submitted before this deploys carry no decision and take one like any other. One the old code paid without recording is claimed for the amount the ledger shows.
+- Deploy the functions first, then the migrations at once. In between, confirm, cancel and prepare fail before any money moves. The other way round, the old code can pay a partner wire and then be refused the record. For the same reason the functions cannot go back to v162 after the migrations.
+- The drill's ledger gives one canned answer, so it can no longer show a wire completing. [RAIL-06](supabase/functions/drill/cases.ts) now checks only that approval by another person ends the dual control refusal. The live wire flow covers the payment.
+- Checked locally only: SQL tests, two-session races, and the real handlers against a private Postgres and a stand-in ledger kept outside the repository. The [live flow](verifier/flows/wires.test.ts) with simultaneous confirms and a confirm racing a cancel has not run.

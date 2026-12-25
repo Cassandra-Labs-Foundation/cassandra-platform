@@ -3232,6 +3232,18 @@
     {
       "code": "sweep_run.started",
       "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.returned",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "wire_transfer.reservation.held",
+      "source": "core/supabase/functions/api/wire_funding.ts"
+    },
+    {
+      "code": "wire_transfer.reservation.released",
+      "source": "core/supabase/functions/api/wire_funding.ts"
     }
   ],
   "templated": [

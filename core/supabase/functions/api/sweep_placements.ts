@@ -5,13 +5,15 @@
 //
 // Recovery: every posting has a reference fixed by its saved row, so Blnk
 // refuses a repeat. The one operating debit goes to the account's clearing
-// balance, then one posting per program bank leaves it. Submitting the same
-// account and date again finishes an interrupted run from whatever Blnk
-// already holds. A new driver waits for the last one's 60 second lease.
+// balance, then one posting per program bank leaves it. That debit is a hold
+// first: it is committed only if what is left still covers the signed target.
+// Submitting the same account and date again finishes an interrupted run from
+// whatever Blnk already holds. A new driver waits for the last one's 60 second
+// lease. Before a new run, anything a refused run left behind is returned.
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
-  blnkConfigFromEnv, BlnkError, blnkReference, type BlnkTransaction, createCustomerBalance, getBalance,
-  getTransaction, getTransactionByReference, recordTransaction,
+  type BlnkConfig, blnkConfigFromEnv, blnkReference, type BlnkTransaction, createCustomerBalance, getBalance,
+  getTransaction, holdOutcome, insufficientFunds, lookupReference, recordOnce, settleHold,
 } from "../_shared/blnk.ts";
 import { extractToken, type PartnerContext } from "./auth.ts";
 import { sweepDemo, sweepSession } from "./client_sessions.ts";
@@ -49,17 +51,20 @@ interface Placement {
 interface Saved {
   account_id: string; entity_id: string; operating_ref: string; balances: Record<string, string>;
   run: Run | null; credited_cents: number;
-  placements: { program_bank: string; name: string; amount_cents: number }[];
+  placements: { program_bank: string; name: string; amount_cents: number; reserved_cents: number; wires: string[] }[];
+  operating_reserved_cents: number; releasing: string[];
   enrollment: Record<string, unknown> | null; disclosure: Record<string, unknown>;
 }
 
-function ledger() {
+export function bounded(cfg: BlnkConfig): BlnkConfig {
   return {
-    ...blnkConfigFromEnv(),
+    ...cfg,
     fetchFn: ((url: string | URL | Request, init?: RequestInit) =>
       fetch(url, { ...init, signal: AbortSignal.timeout(LEDGER_TIMEOUT_MS) })) as typeof fetch,
   };
 }
+
+const ledger = () => bounded(blnkConfigFromEnv());
 
 async function ledgerCents(balanceId: string): Promise<number> {
   const found = await getBalance(ledger(), balanceId);
@@ -140,8 +145,8 @@ export async function getSweep(
 ): Promise<Response> {
   const hash = await sessionHash(req, ctx);
   if (!hash && !(sweepDemo(ctx) && ctx.actorType === "cu_admin")) return unavailable(requestId);
-  // Two systems hold this picture. Accept it only when no debit could have
-  // landed between the reads, so money is never missing or counted twice.
+  // Two systems hold this picture. Accept it only when nothing that moves the
+  // total changed between the reads, so money is never missing or counted twice.
   for (let attempt = 0; attempt < 3; attempt++) {
     const first = await readSweep(db, ctx, hash, account);
     if (first.error) return internalErrorResponse(requestId, first.error);
@@ -149,22 +154,41 @@ export async function getSweep(
     const saved = first.data as Saved;
     const debited = saved.run?.status === "posting" && !!saved.run.transaction_id;
     const clearing = debited ? null : saved.balances.clearing;
-    let operating: number, before = 0, after = 0;
+    // While a wire is being sent, a return reaches the ledger just before it
+    // is saved. Then the ledger alone answers for every balance.
+    const moving = saved.releasing.length > 0;
+    const refs = moving
+      ? [saved.balances.clearing, ...saved.releasing.map((k) => saved.balances[k]), ...saved.placements.map((p) => saved.balances[p.program_bank])]
+      : [clearing];
+    const read = () => Promise.all(refs.map((ref) => ref ? ledgerCents(ref) : 0));
+    let operating: number, spendable: number | null, before: number[], after: number[];
     try {
-      if (clearing) before = await ledgerCents(clearing);
-      operating = await ledgerCents(saved.operating_ref);
-      if (clearing) after = await ledgerCents(clearing);
+      before = await read();
+      [operating, spendable] = await Promise.all([ledgerCents(saved.operating_ref), availableCents(saved.operating_ref)]);
+      after = await read();
+      if (moving && operating !== await ledgerCents(saved.operating_ref)) continue;
     } catch {
       return serviceUnavailableResponse(requestId, "The ledger balance is unavailable.");
     }
+    if (spendable === null) return serviceUnavailableResponse(requestId, "The ledger balance is unavailable.");
     const second = await readSweep(db, ctx, hash, account);
     if (second.error) return internalErrorResponse(requestId, second.error);
     if (!second.data) return unavailable(requestId);
-    const next = (second.data as Saved).run;
-    if (next?.id !== saved.run?.id ||
-      !debited && (next?.transaction_id !== saved.run?.transaction_id || before !== after)) continue;
-    const transit = debited ? saved.run!.amount_cents - saved.credited_cents : before;
-    const swept = saved.placements.reduce((sum, p) => sum + p.amount_cents, 0) + transit;
+    // A first run can create clearing and debit into it between the reads, and
+    // a wire can reserve or return a placement.
+    // Placements of a run already debited only move money within the total.
+    const key = (v: Saved) => JSON.stringify([
+      v.balances.clearing, v.run?.id, debited || v.run?.transaction_id, v.releasing, v.operating_reserved_cents,
+      v.placements.filter((p) => p.reserved_cents).map((p) => [p.program_bank, p.reserved_cents]),
+    ]);
+    if (key(saved) !== key(second.data as Saved) || before.join() !== after.join()) continue;
+    const banks = moving ? before.length - saved.placements.length : 0;
+    const placements = saved.placements.map((p, i) => ({ ...p, amount_cents: moving ? before[banks + i] : p.amount_cents }));
+    const transit = moving ? before.slice(0, banks).reduce((sum, cents) => sum + cents, 0)
+      : debited ? saved.run!.amount_cents - saved.credited_cents : before[0];
+    const placed = placements.reduce((sum, p) => sum + p.amount_cents, 0);
+    const reserved = saved.placements.reduce((sum, p) => sum + p.reserved_cents, 0);
+    const swept = placed + transit;
     const run = saved.run && {
       id: saved.run.id, as_of: saved.run.as_of, status: saved.run.status,
       amount_cents: saved.run.amount_cents, posted_at: saved.run.posted_at,
@@ -172,7 +196,11 @@ export async function getSweep(
     return jsonResponse({
       account_id: saved.account_id, entity_id: saved.entity_id, total_balance_cents: operating + swept,
       operating_balance_cents: operating, sweep_balance_cents: swept, in_transit_cents: transit,
-      run_id: run?.id ?? null, run, placements: saved.placements,
+      reserved_cents: reserved + saved.operating_reserved_cents,
+      // What a new wire could use now: operating less every hold on it, and
+      // placements no wire has reserved. Money in transit is neither.
+      available_cents: Math.max(spendable, 0) + Math.max(placed - reserved, 0),
+      run_id: run?.id ?? null, run, placements,
       enrollment: saved.enrollment, disclosure: saved.disclosure,
     }, 200, requestId, privateHeaders);
   }
@@ -217,6 +245,12 @@ export async function runSweep(
   if (seen.error) return internalErrorResponse(requestId, seen.error);
   if (!seen.data) return unavailable(requestId);
   const saved = seen.data as Saved;
+  try {
+    await recoverRefused(db, ctx, saved);
+  } catch (e) {
+    console.error(`[${requestId}] sweep recovery ${account}: ${e instanceof Error ? e.message : String(e)}`);
+    return serviceUnavailableResponse(requestId, RETRY);
+  }
   const available = await availableCents(saved.operating_ref);
   if (available === null) return serviceUnavailableResponse(requestId, "The ledger balance is unavailable.");
   const lease = crypto.randomUUID();
@@ -259,6 +293,69 @@ function runBody(run: Run) {
   };
 }
 
+export function matchesPosting(
+  t: BlnkTransaction, source: string | undefined, destination: string | undefined, amount: number,
+): boolean {
+  return !!source && !!destination && t.source === source && t.destination === destination &&
+    Number(t.precise_amount) === amount && t.precision === 100 && t.currency === "USD";
+}
+
+/**
+ * A refused run took no money, but a slow request of its own can still land
+ * afterwards. Void its hold, or bring its debit back from clearing, before
+ * any new run counts the money. Throws until the ledger is certain.
+ */
+async function recoverRefused(db: SupabaseClient, ctx: PartnerContext, saved: Saved): Promise<void> {
+  const core = db.schema("core");
+  const actor = { p_actor: ctx.tokenId, p_instance: ctx.instanceId };
+  const { data, error } = await core.rpc("refused_sweep_runs", { ...actor, p_account: saved.account_id });
+  if (error) throw new Error(`refused runs: ${error.message}`);
+  const cfg = ledger();
+  const resource = { table: "account", id: saved.account_id };
+  const { operating_ref: operating, balances: { clearing } } = saved;
+  for (const run of data as { id: string; amount_cents: number; settled: boolean }[]) {
+    const reference = blnkReference(resource, run.id);
+    let debit = await lookupReference(cfg, reference);
+    if (debit && !matchesPosting(debit, operating, clearing, run.amount_cents)) throw new Error(`${reference} does not match its run`);
+    if (debit?.status === "INFLIGHT") {
+      debit = await holdOutcome(cfg, debit.transaction_id, reference) ??
+        await settleHold(cfg, { id: debit.transaction_id, reference }, "void");
+    }
+    let back: BlnkTransaction | null = null;
+    if (debit?.status === "APPLIED") {
+      back = await recordOnce(cfg, {
+        coreResource: resource, leg: `${run.id}:return`, amountCents: run.amount_cents, currency: "USD",
+        source: clearing, destination: operating, description: "Demo sweep debit returned, run was refused",
+        metaData: { sweep_run_id: run.id },
+      });
+      if (back.status !== "APPLIED" || !matchesPosting(back, clearing, operating, run.amount_cents)) {
+        throw new Error(`return for ${run.id} is not applied`);
+      }
+    } else if (debit && debit.status !== "VOID") {
+      throw new Error(`${reference} is ${debit.status}`);
+    } else if (!debit && !run.settled) {
+      continue; // A late request can still arrive. Look again on the next run.
+    }
+    const closed = await core.rpc("close_refused_sweep_run", {
+      ...actor, p_run: run.id, p_debit: back ? debit!.transaction_id : null, p_return: back?.transaction_id ?? null,
+      p_operating: operating, p_clearing: clearing ?? null, p_amount: back ? run.amount_cents : null,
+      p_event: { code: "sweep_run.returned" },
+    });
+    if (closed.error || !closed.data) throw new Error(`refused run ${run.id} not closed: ${closed.error?.message ?? "refused"}`);
+    if (back) await refreshOperating(db, saved.account_id, operating);
+  }
+}
+
+/** Blnk applies a posting before it answers, but a queue can delay it. */
+export async function appliedPosting(cfg: BlnkConfig, id: string): Promise<BlnkTransaction> {
+  for (const wait of [0, 500, 1000, 2000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    const actual = await getTransaction(cfg, id);
+    if (actual.status === "APPLIED") return actual;
+  }
+  throw new Error(`ledger posting ${id} is not applied`);
+}
+
 interface Stop { stop: string; final?: true }
 
 /** Drive one run to posted. Throws whenever the ledger or database is unsure. */
@@ -293,12 +390,12 @@ async function post(
     return data as { outcome: string; target_cents: number; placements: Placement[] };
   };
   // Read back by ID and save only what the ledger itself reports as applied.
-  const confirm = async (id: string, leg: string, bank: string | null, amount: number): Promise<Run> => {
-    const actual: BlnkTransaction = await getTransaction(cfg, id);
+  // The operating debit is the child of the hold with this run's reference.
+  const confirm = async (id: string, leg: string, bank: string | null, amount: number, hold?: string): Promise<Run> => {
+    const actual = await appliedPosting(cfg, id);
     const [source, destination] = bank ? [refs.clearing, refs[bank]] : [saved.operating_ref, refs.clearing];
-    if (actual.status !== "APPLIED" || actual.reference !== blnkReference(resource, leg) || actual.source !== source ||
-      actual.destination !== destination || Number(actual.precise_amount) !== amount || actual.precision !== 100 ||
-      actual.currency !== "USD") throw new Error(`ledger posting ${id} does not match ${leg}`);
+    const linked = hold ? actual.parent_transaction === hold : actual.reference === blnkReference(resource, leg);
+    if (!linked || !matchesPosting(actual, source, destination, amount)) throw new Error(`ledger posting ${id} does not match ${leg}`);
     const { data, error } = await core.rpc("record_sweep_posting", {
       ...actor, p_run: run.id, p_bank: bank, p_transaction: actual.transaction_id, p_source: source,
       p_destination: destination, p_amount: amount, p_event: { code: "sweep_run.posted" },
@@ -315,8 +412,6 @@ async function post(
       debited, operating_after, target,
     });
   const abandon = async (type: string): Promise<Stop> => {
-    // A late debit from an earlier attempt also lowers the operating balance.
-    if (await ledgerCents(refs.clearing) !== 0) throw new Error("a debit reached clearing");
     const { data, error } = await core.rpc("refuse_sweep_run", {
       ...actor, p_run: run.id, p_lease: lease, p_event: { code: "sweep_run.refused" },
     });
@@ -326,41 +421,37 @@ async function post(
 
   if (!run.transaction_id) {
     await balanceFor("clearing");
-    const inClearing = await ledgerCents(refs.clearing);
-    let debit: BlnkTransaction | null = null;
-    if (inClearing !== 0) {
-      // An earlier attempt's debit landed without being saved. Never post
-      // another one. The search index can lag, in which case a retry finds it.
-      debit = await getTransactionByReference(cfg, blnkReference(resource, run.id));
-      if (!debit || inClearing !== run.amount_cents) throw new Error(`clearing holds ${inClearing} without a known debit`);
-    } else {
-      const available = await availableCents(saved.operating_ref);
-      if (available === null) throw new Error("operating balance unavailable");
+    const reference = blnkReference(resource, run.id);
+    let hold = await lookupReference(cfg, reference);
+    let debit = hold?.status === "APPLIED" ? hold : hold && await holdOutcome(cfg, hold.transaction_id, reference);
+    if (!debit) {
       const allowed = await authorize(null);
-      if (allowed.outcome === "lost") return stopped("lost");
-      const refusals = allowed.placements.flatMap((p) =>
-        decide(p, allowed.outcome === "ready", false, available - run.amount_cents, allowed.target_cents).fires);
       if (allowed.outcome !== "ready") return stopped(allowed.outcome);
-      if (refusals.length) {
-        // Before giving the date back, make sure no debit exists after all.
-        if (await getTransactionByReference(cfg, blnkReference(resource, run.id))) throw new Error("debit found late");
-        return await abandon("sweep_balance_changed");
-      }
       try {
-        debit = (await recordTransaction(cfg, {
-          coreResource: resource, leg: run.id, amountCents: run.amount_cents, currency: "USD",
+        hold ??= await recordOnce(cfg, {
+          coreResource: resource, leg: run.id, amountCents: run.amount_cents, currency: "USD", inflight: true,
           source: saved.operating_ref, destination: refs.clearing, description: "Demo end-of-day sweep",
           metaData: { sweep_run_id: run.id },
-        })).transaction;
+        });
       } catch (e) {
-        // Clearing was empty, and Blnk records nothing for this refusal.
-        if (e instanceof BlnkError && e.status === 400 && /insufficient/i.test(JSON.stringify(e.body))) {
-          return await abandon("sweep_balance_changed");
-        }
+        // Blnk records nothing for this refusal. If an earlier request still
+        // lands, the next run finds it through recoverRefused.
+        if (insufficientFunds(e)) return await abandon("sweep_balance_changed");
         throw e;
       }
+      if (hold.status !== "INFLIGHT" || !matchesPosting(hold, saved.operating_ref, refs.clearing, run.amount_cents)) {
+        throw new Error(`ledger hold ${hold.transaction_id} does not match ${run.id}`);
+      }
+      // The hold is already out of this figure, and so is every payment that
+      // got there first. Later ones cannot use the held money.
+      const left = await availableCents(saved.operating_ref);
+      if (left === null) throw new Error("operating balance unavailable");
+      const refused = allowed.placements.some((p) => decide(p, true, false, left, allowed.target_cents).refused);
+      debit = await settleHold(cfg, { id: hold.transaction_id, reference }, refused ? "void" : "commit");
     }
-    run = await confirm(debit.transaction_id, run.id, null, run.amount_cents);
+    if (debit.status === "VOID") return await abandon("sweep_balance_changed");
+    run = await confirm(debit.transaction_id, run.id, null, run.amount_cents,
+      debit.transaction_id === hold!.transaction_id ? undefined : hold!.transaction_id);
   }
   await refreshOperating(db, run.account_id, saved.operating_ref);
 
@@ -377,7 +468,7 @@ async function post(
     const decision = decide(placement, allowed.outcome === "ready", true, 0, allowed.target_cents);
     if (allowed.outcome !== "ready") return stopped(allowed.outcome);
     if (decision.refused) throw new Error(`${bank} refused by ${decision.fires[0]}`);
-    const { transaction } = await recordTransaction(cfg, {
+    const transaction = await recordOnce(cfg, {
       coreResource: resource, leg: placement.id, amountCents: placement.amount_cents, currency: "USD",
       source: refs.clearing, destination: refs[bank], description: "Demo sweep placement, example program bank",
       metaData: { sweep_run_id: run.id, program_bank: bank },
@@ -390,7 +481,7 @@ async function post(
 
 // The money has moved. A failed refresh leaves the mirror to the webhook and
 // the reconciler, and must not stop the placements.
-async function refreshOperating(db: SupabaseClient, account: string, balanceId: string) {
+export async function refreshOperating(db: SupabaseClient, account: string, balanceId: string) {
   try {
     const asOf = new Date().toISOString();
     const balance = await ledgerCents(balanceId);

@@ -23,7 +23,7 @@ export function getOpeningDisclosure(
 // Signing needs a pending application. The signer can still read their own
 // receipt once the bank has opened the account.
 function applicant(ctx: PartnerContext, id: string, signing = false) {
-  return ctx.client?.role === "administrator" && (!signing || ctx.client.status === "pending") && ctx.client.scope !== "sweep" &&
+  return ctx.client?.role === "administrator" && (!signing || ctx.client.status === "pending") && !ctx.client.scope &&
     ctx.client.entity_id === id && ctx.partnerId && ctx.evidenceProvenance === "demo" ? ctx.client : null;
 }
 
