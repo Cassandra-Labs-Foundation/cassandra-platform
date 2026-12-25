@@ -499,4 +499,10 @@ reason. The [two-return companion](bright_inbound_returns.test.ts) passed on
 2026-12-25 UTC alongside the original walk via `scripts/scenarios.sh --bright-inbound`.
 A changed target stayed held. Concurrent retries produced one return event.
 The [review record](discussion-log.md) includes the private evidence location.
-Fresh independent review is pending. No push.
+
+Fresh review passed the return change at dfdcf10 and found a second issue
+with intake retries. The demo now replays a finalized reference conflict
+or a new destination refusal with its original body and replay header.
+The independent probe and both focused walks passed on 2026-12-25 UTC.
+A request still running or an interrupted posting keeps its recovery path.
+See the [review record](discussion-log.md). Fresh review pending. No push.

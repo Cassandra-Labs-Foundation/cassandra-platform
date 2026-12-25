@@ -140,4 +140,54 @@ flow("Review bank return retry on two independent unposted demo exceptions", asy
   }
   assertEq(again.status, 200, "same argument replay");
   assertEq(again.headers.get("Idempotent-Replayed"), "true", "recovered header");
+
+  // The reviewer reproduced this on an already returned receipt. Reuse
+  // this run's first return so that no pre-existing test records are needed.
+  const receive = (idem: string | null, delta = 0) =>
+    api("POST", wire, {
+      ...first.body,
+      amount_cents: first.body.amount_cents + delta,
+    }, { key: c.bank, idem });
+  assertEq((await receive(null)).status, 400, "intake header required");
+  const successKey = uid(), badKey = uid();
+  const original = await receive(successKey), duplicate = await receive(successKey);
+  assertEq(original.status, 201, "existing reference");
+  assertEq(original.body.id, first.receipt.id, "same receipt");
+  assertEq(original.body.status, "returned", "original return remains final");
+  deepStrictEqual(duplicate.body, original.body);
+  assertEq(duplicate.headers.get("Idempotent-Replayed"), "true", "cached intake success");
+  const refused = await receive(badKey, 1), repeated = await receive(badKey, 1);
+  console.log({
+    first: refused.body.type,
+    repeated: repeated.body.type,
+    replay: repeated.headers.get("Idempotent-Replayed"),
+  });
+  assertEq(refused.status, 409, "intake conflict");
+  assertEq(refused.body.type, "wire_reference_conflict", "same reference and different amount");
+  assertEq(repeated.status, 409, "repeated conflict");
+  assertEq(repeated.body.type, "wire_reference_conflict", "same refusal on retry");
+  deepStrictEqual(repeated.body, refused.body, "cached conflict including the original request id");
+  assertEq(repeated.headers.get("Idempotent-Replayed"), "true", "cached intake refusal");
+  const changed = await receive(badKey);
+  assertEq(changed.status, 409, "cannot reuse refused key with a different amount");
+  assertEq(changed.body.type, "idempotency_key_reused", "changed arguments preserve the original claim");
+  const events = await core().from("event").select("code").eq("resource_id", "inbound_wire:" + first.receipt.id);
+  deepStrictEqual(events.data?.map((e) => e.code).sort(), [
+    "bsa_alert.created",
+    "inbound_wire.held",
+    "inbound_wire.returned",
+  ]);
+  const pendingKey = uid();
+  const unavailable = () =>
+    api("POST", wire, {
+      ...first.body,
+      account_id: "unopened_" + run,
+      reference: "E2E-unopened-" + run,
+    }, { key: c.bank, idem: pendingKey });
+  const denied = await unavailable(), retryDenied = await unavailable();
+  assertEq(denied.status, 409, "unopened destination");
+  assertEq(denied.body.type, "ineligible_destination", "declined before posting");
+  deepStrictEqual(retryDenied.body, denied.body, "same completed refusal");
+  assertEq(retryDenied.headers.get("Idempotent-Replayed"), "true", "cached destination refusal");
+  await settledBalance(c.client, account_id, 0, "intake conflicts leave the balance unchanged");
 });

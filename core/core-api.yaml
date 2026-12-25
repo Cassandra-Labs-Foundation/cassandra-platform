@@ -8395,7 +8395,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/InboundWire'
         '409':
-          description: Conflicting instruction or ineligible account.
+          description: Conflicting instruction or ineligible account. Retry of a final reference conflict or rejected new
+            destination replays the original refusal. An active claim is still in progress.
+          headers:
+            Idempotent-Replayed:
+              description: True when replaying a saved refusal.
+              schema:
+                type: boolean
         '503':
           description: Sender data or confirmation unavailable. Retry with the original key and reference.
       x-emits:

@@ -45,6 +45,18 @@ function invalid(requestId: string, field: string, message: string) {
   return validationError(requestId, [{ field, type: "invalid_value", message }]);
 }
 
+// Save only final business refusals after this request owns the claim.
+// Never overwrite a concurrent writer's claim or close a posting that
+// still needs reconciliation after a lost response.
+async function finalRefusal(
+  db: SupabaseClient, ctx: PartnerContext, key: string, requestId: string,
+  type: "wire_reference_conflict" | "ineligible_destination" | "wire_not_returnable",
+): Promise<Response> {
+  const refusal = apiError(409, type, requestId);
+  await storeIdempotencyResponse(db, ctx.idempotencyScope, key, 409, await refusal.clone().json());
+  return refusal;
+}
+
 export async function receiveInboundWire(
   req: Request, db: SupabaseClient, requestId: string, ctx: PartnerContext,
 ): Promise<Response> {
@@ -79,7 +91,9 @@ export async function receiveInboundWire(
   if (existing.error) return internalErrorResponse(requestId);
   let row = existing.data;
   if (row && (row.account_id !== account || row.amount_cents !== amount || row.originator.name !== originator.name ||
-    row.originator.country !== originator.country)) return apiError(409, "wire_reference_conflict", requestId);
+    row.originator.country !== originator.country)) {
+    return await finalRefusal(db, ctx, key, requestId, "wire_reference_conflict");
+  }
 
   if (!row || row.status === "posting") {
     const { data: context, error } = await core.rpc("inbound_context", { p_account: account, p_partner: ctx.ownerPartnerId });
@@ -106,8 +120,9 @@ export async function receiveInboundWire(
       const expected = eligible ? context.round_cents : 0;
       const decision = fundingDecision({ eligible, screened: !!screening, matched, amount, prior, expected });
       if (decision.refused || !screening) {
-        return !eligible ? apiError(409, "ineligible_destination", requestId)
-          : serviceUnavailableResponse(requestId, "Current Treasury SDN names and aliases are required.");
+        if (!eligible && !row) return await finalRefusal(db, ctx, key, requestId, "ineligible_destination");
+        if (!eligible) return apiError(409, "ineligible_destination", requestId);
+        return serviceUnavailableResponse(requestId, "Current Treasury SDN names and aliases are required.");
       }
       const screeningReference = "OFAC-SDN:" + screening.primary.sha256 + ":" + screening.aliases.sha256;
       if (!row) {
@@ -215,11 +230,7 @@ export async function returnInboundWire(
     if (retry.error) return internalErrorResponse(requestId);
     saved = retry.data;
   }
-  if (!saved) {
-    const refusal = apiError(409, "wire_not_returnable", requestId);
-    await storeIdempotencyResponse(db, ctx.idempotencyScope, key, 409, await refusal.clone().json());
-    return refusal;
-  }
+  if (!saved) return await finalRefusal(db, ctx, key, requestId, "wire_not_returnable");
   await storeIdempotencyResponse(db, ctx.idempotencyScope, key, 200, saved);
   return jsonResponse(saved, 200, requestId);
 }
