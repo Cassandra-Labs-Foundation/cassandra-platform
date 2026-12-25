@@ -8,6 +8,7 @@
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
 #   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-access  limited existing signers on demo only
+#   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-access-staff  bank signs in to review each claim
 #   scripts/scenarios.sh --harbor-bundle-staff  signed-in source checks on both retained incomplete filings
 #   scripts/scenarios.sh --harbor-full-inspection-staff  isolated duty checks on an existing pending filing
 #   scripts/scenarios.sh --harbor-bundle  inspect both retained incomplete filings without new payments
@@ -42,6 +43,7 @@ FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --summit-access) FOCUSED=summit_access; shift ;;
+    --summit-access-staff) FOCUSED=summit_access_staff; shift ;;
     --harbor-bundle-staff) FOCUSED=harbor_bundle_staff; shift ;;
     --harbor-full-inspection-staff) FOCUSED=harbor_full_inspection_staff; shift ;;
     --harbor-bundle) FOCUSED=harbor_bundle; shift ;;
@@ -71,6 +73,9 @@ while [ $# -gt 0 ]; do
 done
 
 set -a; source "${ENV_FILE:-.env.local}"; set +a
+if [[ "$FOCUSED" == summit_access || "$FOCUSED" == summit_access_staff ]]; then
+  [[ "${SUMMIT_POST_PILOT_DEMO:-}" == 1 ]] || { echo "Summit requires SUMMIT_POST_PILOT_DEMO=1" >&2; exit 2; }
+fi
 if [[ "$FOCUSED" == harbor_full_inspection || "$FOCUSED" == harbor_bundle_staff || "$FOCUSED" == harbor_bundle ]]; then
   export CONTRACT_SINGLE_SEND=1
   facts=${HARBOR_FACTS:-.cache/harbor-acceptance-api/scored/s4.json}
@@ -109,9 +114,12 @@ if [[ -n "$FOCUSED" || -z "$FILTER" || "$FILTER" == *"scenario 1"* || "$FILTER" 
 fi
 if [[ -n "$FOCUSED" ]]; then
   : "${SUPABASE_ANON_KEY:?Missing demo public key}" "${SUPABASE_SERVICE_ROLE_KEY:?Missing demo service key}" "${DEMO_API_KEY:?Missing core credential}"
-  if [[ "$FOCUSED" == summit_access ]]; then
+  if [[ "$FOCUSED" == summit_access || "$FOCUSED" == summit_access_staff ]]; then
     export CONTRACT_SINGLE_SEND=1
     unset SUMMIT_STAFF SUPABASE_ACCESS_TOKEN
+    if [[ "$FOCUSED" == summit_access_staff ]]; then
+      exec node scripts/bright-wire-staff.mjs "$FOCUSED"
+    fi
     exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read walks/summit-placements/access.ts
   fi
   focused_tests=("core/verifier/scenarios/$FOCUSED.test.ts")

@@ -10,6 +10,7 @@ import { createInterface } from "node:readline";
 import { parseEnv } from "node:util";
 
 const targets = new Map([
+  ["summit_access_staff", "walks/summit-placements/access.ts"],
   ["harbor_bundle_staff", "walks/harbor-bundle/staff.ts"],
   ["harbor_full_inspection_staff", "walks/harbor-full-inspection/staff.ts"],
   ["harbor_review_staff", "walks/harbor-review/staff.ts"],
@@ -32,20 +33,30 @@ assert.equal(ui.CORE_API_URL, api);
 assert.equal(ui.CONSOLE_SIGN_IN, "required");
 assert(env.DEMO_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY && ui.CONSOLE_SESSION_SECRET && ui.CONSOLE_STAFF);
 const staff = {};
+const summit = process.argv[2] === "summit_access_staff";
+if (summit) {
+  assert.equal(env.SUMMIT_POST_PILOT_DEMO, "1", "explicit post-pilot demo opt-in required");
+  assert(env.SUPABASE_ANON_KEY, "missing demo public key");
+  staff.SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY;
+  staff.SUMMIT_POST_PILOT_DEMO = env.SUMMIT_POST_PILOT_DEMO;
+  staff.SUMMIT_STAFF = "1";
+  staff.CONTRACT_SINGLE_SEND = "1";
+}
 const bundle = process.argv[2] === "harbor_bundle_staff";
 const fullInspection = bundle || process.argv[2] === "harbor_full_inspection_staff";
 const review = fullInspection || process.argv[2] === "harbor_review_staff";
 if (bundle && env.HARBOR_RECORDS) staff.HARBOR_RECORDS = env.HARBOR_RECORDS;
 if (fullInspection && env.HARBOR_FACTS) staff.HARBOR_FACTS = env.HARBOR_FACTS;
 if (review || ["harbor_contacts_staff", "harbor_records_staff"].includes(process.argv[2])) staff.CONTRACT_SINGLE_SEND = "1";
-if (review || ["harbor_request_staff", "harbor_records_staff", "harbor_contacts_staff"].includes(process.argv[2])) {
+if (summit || review || ["harbor_request_staff", "harbor_records_staff", "harbor_contacts_staff"].includes(process.argv[2])) {
   const login = parseEnv(readFileSync("ui/.env.e2e", "utf8"));
   const roster = JSON.parse(ui.CONSOLE_STAFF);
-  for (const seat of ["bank_bsa", "tfe_compliance", "bank_reviewer", "tfe_analyst"]) {
+  const seats = summit ? ["bank_reviewer", "tfe_analyst"] : ["bank_bsa", "tfe_compliance", "bank_reviewer", "tfe_analyst"];
+  for (const seat of seats) {
     const email = login["CONSOLE_E2E_" + seat.toUpperCase() + "_EMAIL"];
     const person = roster.find((p) => p.email === email && p.seat === seat);
     assert(email && person?.core_token?.startsWith("cass_test_"), "need labeled demo login for " + seat);
-    if (review) {
+    if (summit || review) {
       assert(login["CONSOLE_E2E_" + seat.toUpperCase() + "_PASSWORD"], "missing staff login for " + seat);
       assert(person.core_token_id?.startsWith("tok_staff_" + seat + "_"), "unexpected credential for " + seat);
     }
@@ -91,7 +102,8 @@ try {
   }
   assert(ready && server.exitCode === null, "isolated staff console failed to start");
   server.stdout.resume();
-  const test = spawn("deno", ["test", "--no-check", "--allow-net", "--allow-env", "--allow-read", "--allow-run=node",
+  const network = summit ? `--allow-net=${ref}.supabase.co,${ref}.functions.supabase.co` : "--allow-net";
+  const test = spawn("deno", ["test", "--no-check", network, "--allow-env", "--allow-read", "--allow-run=node",
     target], {
     stdio: "inherit",
     env: {
