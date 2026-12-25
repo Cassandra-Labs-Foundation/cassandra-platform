@@ -7,21 +7,22 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:e927900c9c385b175702ca98c9cb8ef5dcedbc3363d1f262bd5f64e02299aa16";
+export const GATE_RULE_SET = "sha256:a18791dcbb3c736f93d5938089a176e82e20dc2b8dd04a2162be8d4d3ad9e69c";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
   limits: {
-    /** the most one account may send in a UTC day, all rails together (cents) */
+    /** the default UTC daily account cap across rails, replaced for wires with an approved business limit (cents) */
     daily_outbound_limit: 2500000,
     /** the $10,000 line above which a movement, or a day of movements, is brought to the BSA Officer (cents) */
     reporting_line: 1000000,
   },
-  order: ["safe_mode", "sanctions_hold", "freeze", "daily_limit_review", "daily_limit", "large_movement", "outbound_structuring", "inbound_structuring", "enough_money"],
+  order: ["safe_mode", "sanctions_hold", "freeze", "per_wire_limit", "daily_limit_review", "daily_limit", "large_movement", "outbound_structuring", "inbound_structuring", "enough_money"],
   effect: {
     safe_mode: "refuse",
     sanctions_hold: "refuse",
     freeze: "refuse",
+    per_wire_limit: "hold",
     daily_limit_review: "hold",
     daily_limit: "refuse",
     large_movement: "alert",
@@ -33,6 +34,7 @@ export const MONEY_MOVEMENT = {
     safe_mode: ["RS-03"],
     sanctions_hold: ["CG-OFAC-01"],
     freeze: ["RS-05", "RS-04"],
+    per_wire_limit: ["CG-VEL-01"],
     daily_limit_review: ["CG-VEL-01"],
     daily_limit: ["CG-VEL-01"],
     large_movement: ["CG-LGTXN-01"],
@@ -47,8 +49,10 @@ export const MONEY_MOVEMENT = {
     sanctions_hold: (i: { ofac_hold: boolean }): boolean => i.ofac_hold,
     /** Freeze: frozen -> refuse */
     freeze: (i: { frozen: boolean }): boolean => i.frozen,
-    /** Daily sending limit, held for review: reviewable and not limit_exception and prior_out + amount > daily_outbound_limit -> hold */
-    daily_limit_review: (i: { reviewable: boolean; limit_exception: boolean; prior_out: number; amount: number }): boolean => (i.reviewable && !(i.limit_exception) && ((i.prior_out + i.amount) > 2500000)),
+    /** Single wire over the approved business limit: reviewable and not limit_exception and wire_limit > 0 and amount > wire_limit -> hold */
+    per_wire_limit: (i: { reviewable: boolean; limit_exception: boolean; wire_limit: number; amount: number }): boolean => (i.reviewable && !(i.limit_exception) && (i.wire_limit > 0) && (i.amount > i.wire_limit)),
+    /** Daily sending limit, held for review: reviewable and not limit_exception and ((wire_limit > 0 and business_prior + amount > wire_limit) or (wire_limit == 0 and prior_out + amount > daily_outbound_limit)) -> hold */
+    daily_limit_review: (i: { reviewable: boolean; limit_exception: boolean; wire_limit: number; business_prior: number; amount: number; prior_out: number }): boolean => (i.reviewable && !(i.limit_exception) && (((i.wire_limit > 0) && ((i.business_prior + i.amount) > i.wire_limit)) || ((i.wire_limit === 0) && ((i.prior_out + i.amount) > 2500000)))),
     /** Daily sending limit: not reviewable and prior_out + amount > daily_outbound_limit -> refuse */
     daily_limit: (i: { reviewable: boolean; prior_out: number; amount: number }): boolean => (!(i.reviewable) && ((i.prior_out + i.amount) > 2500000)),
     /** Large movement: amount > reporting_line -> alert */

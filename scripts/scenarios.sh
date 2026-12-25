@@ -7,6 +7,7 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   scripts/scenarios.sh --bright-limits  independent demo wire limits only
 #   scripts/scenarios.sh --bright-pending-sharing  independent pending instruction walk only
 #   scripts/scenarios.sh --bright-inbound  independent demo inbound funding walk only
 #   scripts/scenarios.sh --bright-sessions  independent demo login and revocation walk only
@@ -23,6 +24,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --bright-limits) FOCUSED=bright_limits; shift ;;
     --bright-pending-sharing) FOCUSED=bright_pending_sharing; shift ;;
     --bright-inbound) FOCUSED=bright_inbound; shift ;;
     --bright-sessions) FOCUSED=bright_sessions; shift ;;

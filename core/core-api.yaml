@@ -11560,7 +11560,12 @@ paths:
     post:
       operationId: post__payments_wire_prepare
       x-operation-id: post__payments_wire_prepare
-      summary: Reserve funds for a large wire
+      summary: Prepare a domestic wire for separate approval
+      description: Only the source account's partner or authorized staff can prepare a wire. The first bank approval for a
+        business snapshots its staff assessment. A recorded limit applies per wire and to the business's combined UTC daily
+        volume, including outstanding reservations. Per-wire excess takes precedence. Without an approved limit the default
+        daily account limit applies. A hold reserves no funds. Only a separate bank decision after an analyst recommendation
+        can waive the limit for that instruction. All other checks still apply.
       requestBody:
         x-generated-from: handler
         content:
@@ -11633,6 +11638,7 @@ paths:
       - wire_transfer.submitted
   /payments/wire/{id}/approve:
     post:
+      description: Partner credentials can act only on their own wires. An over-limit wire needs the bank decision first.
       summary: The second pair of eyes. Refused if the approver is the originator — checked
       operationId: post_payment_approval
       requestBody:
@@ -11751,10 +11757,10 @@ paths:
       - wire_transfer.completed
   /payments/wire/{id}/limit-exception:
     post:
-      summary: A TFE analyst reviews a wire held over the daily limit and recommends release or decline
-      description: Step 1 of a limit exception (PAY-3). A wire whose day's outbound total would pass the daily sending limit
-        is held `in_review` at prepare instead of refused (x-gates money_movement.daily_limit_review). The analyst's recommendation
-        and reason are kept on the wire as an event; the bank decides next. Once per wire.
+      summary: A TFE analyst reviews an over-limit wire and recommends release or decline
+      description: Step 1 of a limit exception (PAY-3). An over-limit wire is held `in_review` at prepare for either a per-wire
+        or daily excess (x-gates money_movement). The analyst's recommendation and reason are kept on the wire as an event;
+        the bank decides next. Once per wire.
       operationId: post_wire_limit_exception
       requestBody:
         x-generated-from: handler
@@ -11777,13 +11783,14 @@ paths:
               schema:
                 type: object
                 properties:
-                  wire_id: {}
-                  recommendation: {}
-                  reason: {}
-                  recommended_by: {}
-                  recommended_at: {}
                   amount_cents: {}
+                  hold_reason: {}
                   limit_cents: {}
+                  reason: {}
+                  recommendation: {}
+                  recommended_at: {}
+                  recommended_by: {}
+                  wire_id: {}
         4XX:
           description: Validation, authorization, not-found, or a wire that is not held / already reviewed (409).
       x-route: hand
@@ -16107,6 +16114,8 @@ paths:
       operationId: list_wire_transfer
       x-operation-id: list_wire_transfer
       summary: List wire-transfers
+      description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
+        policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -16131,6 +16140,7 @@ paths:
                         id: {}
                         imad: {}
                         limit_exception: {}
+                        per_wire_limit_cents: {}
                         purpose: {}
                         return_reason: {}
                         status: {}
@@ -16158,7 +16168,7 @@ paths:
       - name: status
         in: query
         required: false
-        description: Only wires in this status; `in_review` is the staff review queue of wires held over the daily limit.
+        description: Only wires in this status. The `in_review` queue includes both per-wire and daily excesses.
         schema:
           type: string
           enum:
@@ -16186,6 +16196,8 @@ paths:
       operationId: get_wire_transfer
       x-operation-id: get_wire_transfer
       summary: Get WireTransfer
+      description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
+        policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit.
       responses:
         '200':
           description: The requested WireTransfer.
@@ -16205,6 +16217,7 @@ paths:
                   id: {}
                   imad: {}
                   limit_exception: {}
+                  per_wire_limit_cents: {}
                   purpose: {}
                   return_reason: {}
                   status: {}
@@ -16290,6 +16303,11 @@ components:
       description: Application and staff decision. Partner responses omit all recommendation, bank reason and reviewer fields.
         Internal storage fields are omitted for every caller.
       properties:
+        wire_limit_cents:
+          type: integer
+          nullable: true
+          x-internal: true
+          description: The staff limit fixed at first bank approval, shared with later openings for this business.
         partner_id:
           type: string
           x-internal: true
@@ -17548,6 +17566,22 @@ components:
       - rejected
       - canceled
       properties:
+        limit_cents:
+          type: integer
+          nullable: true
+          description: Limit in effect at preparation, preserved for a later recommendation and decision.
+        business_prior_cents:
+          type: integer
+          nullable: true
+          x-internal: true
+          description: Prior volume under the business lock. Null for the default account policy.
+        hold_reason:
+          type: string
+          enum:
+          - per_wire_limit
+          - daily_outbound_limit
+          nullable: true
+          description: Binding rule when held, retained on later release or refusal.
         amount:
           type: integer
           x-bound-controls:
@@ -79912,7 +79946,7 @@ x-gates:
       daily_outbound_limit:
         value: 2500000
         unit: cents
-        meaning: the most one account may send in a UTC day, all rails together
+        meaning: the default UTC daily account cap across rails, replaced for wires with an approved business limit
       reporting_line:
         value: 1000000
         unit: cents
@@ -79928,6 +79962,16 @@ x-gates:
         unit: cents
         meaning: today's other outbound from the source account, all four rails
         assume: prior_out >= 0
+      wire_limit:
+        type: int
+        unit: cents
+        meaning: approved business cap per wire and per UTC day, zero for the default account policy
+        assume: wire_limit >= 0
+      business_prior:
+        type: int
+        unit: cents
+        meaning: prior volume across the approved business's accounts, including outstanding wire reservations
+        assume: business_prior >= 0
       prior_in:
         type: int
         unit: cents
@@ -79977,9 +80021,16 @@ x-gates:
       records:
       - RS-05
       - RS-04
+    - id: per_wire_limit
+      name: Single wire over the approved business limit
+      when: reviewable and not limit_exception and wire_limit > 0 and amount > wire_limit
+      effect: hold
+      records:
+      - CG-VEL-01
     - id: daily_limit_review
       name: Daily sending limit, held for review
-      when: reviewable and not limit_exception and prior_out + amount > daily_outbound_limit
+      when: reviewable and not limit_exception and ((wire_limit > 0 and business_prior + amount > wire_limit) or (wire_limit
+        == 0 and prior_out + amount > daily_outbound_limit))
       effect: hold
       records:
       - CG-VEL-01
@@ -80025,15 +80076,24 @@ x-gates:
       then: refused
       expect: holds
     - id: daily_total_capped
-      statement: After an accepted movement the day's outbound total is at most the daily sending limit, unless the bank approved
-        a limit exception for it.
-      given: accepted and not limit_exception
+      statement: Without an approved business wire limit or an exception the default account daily limit always applies.
+      given: accepted and not limit_exception and (not reviewable or wire_limit == 0)
       then: prior_out + amount <= daily_outbound_limit
       expect: holds
     - id: over_limit_waits_or_refused
-      statement: A movement over the daily sending limit without an approved exception never goes ahead; a wire waits for
-        review and every other rail is refused.
-      given: not limit_exception and prior_out + amount > daily_outbound_limit
+      statement: A movement exceeding its applicable daily limit without a bank exception never proceeds.
+      given: not limit_exception and (((not reviewable or wire_limit == 0) and prior_out + amount > daily_outbound_limit)
+        or (reviewable and wire_limit > 0 and business_prior + amount > wire_limit))
+      then: not accepted
+      expect: holds
+    - id: business_wire_capped
+      statement: An ordinary business wire fits both the single and cumulative limits.
+      given: accepted and reviewable and wire_limit > 0 and not limit_exception
+      then: amount <= wire_limit and business_prior + amount <= wire_limit
+      expect: holds
+    - id: per_wire_excess
+      statement: A wire above the business threshold needs an explicit bank exception.
+      given: reviewable and wire_limit > 0 and amount > wire_limit and not limit_exception
       then: not accepted
       expect: holds
     - id: hold_only_reviewable

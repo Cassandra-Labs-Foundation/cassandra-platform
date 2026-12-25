@@ -218,6 +218,16 @@ export async function postPaymentApproval(
     }]);
   }
 
+  if (resourceType === "wire_transfer" && ctx.actorType === "partner") {
+    const wire = await db.schema(scope).from("wire_transfer").select("id, status")
+      .eq("id", resourceId).eq("partner_id", ctx.partnerId).maybeSingle();
+    if (wire.error) return internalErrorResponse(requestId, wire.error);
+    if (!wire.data) return notFoundResponse(requestId, "wire_transfer", resourceId);
+    if (wire.data.status === "in_review") {
+      return apiError(409, "review_required", requestId, { detail: "The bank must first decide the exception." });
+    }
+  }
+
   const apprId = `appr_${resourceType}_${resourceId}`;
   const { data, error: selErr } = await db.schema(scope).from("payment_approval")
     .select("id, resource_type, resource_id, created_by, approved_by, approved_at, rejected_at, basis")

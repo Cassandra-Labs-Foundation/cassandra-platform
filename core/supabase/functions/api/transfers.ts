@@ -57,7 +57,13 @@ export interface ControlResultRef {
  * (only for a rail that passed `reviewable`). Nothing is held or moved in the
  * ledger; the gate runs again, with `limitException`, if the bank approves.
  */
-type GateBlocked = { blocked: true; held?: boolean; status: number; body: Record<string, unknown> };
+type GateBlocked = {
+  blocked: true;
+  held?: boolean;
+  holdReason?: "per_wire_limit" | "daily_outbound_limit";
+  status: number;
+  body: Record<string, unknown>;
+};
 type GatePassed = { blocked: false; controlResults: ControlResultRef[] };
 
 export type GateOutcome = GateBlocked | GatePassed;
@@ -68,6 +74,9 @@ export interface GateOptions {
   reviewable?: boolean;
   /** the bank approved a limit exception for this movement; default false */
   limitException?: boolean;
+  /** Server-side reservation snapshot. The default policy has no business cap. */
+  wireLimit?: number;
+  businessPrior?: number;
 }
 
 /**
@@ -350,11 +359,16 @@ export async function runGate(
     (sum, row) => sum + (row as { amount: number }).amount,
     0,
   );
-  // CG-VEL-01, first form: a rail that can wait (an outbound wire) is held for
-  // review instead of refused. The row is parked, nothing is held in the
-  // ledger, and the gate stops here; the alerts and the funds check run when
-  // the bank's limit exception sends the movement through the gate again.
-  if (G.when.daily_limit_review({ reviewable, limit_exception: limitException, prior_out: priorSum, amount: amountCents })) {
+  // Keep the account sweep for structuring, even when the bank has
+  // authorized a different outbound wire limit for the business.
+  const inputs = {
+    reviewable, limit_exception: limitException, prior_out: priorSum, amount: amountCents,
+    wire_limit: opts.wireLimit ?? 0, business_prior: opts.businessPrior ?? 0,
+  };
+  const perWire = G.when.per_wire_limit(inputs);
+  if (perWire || G.when.daily_limit_review(inputs)) {
+    const reason = perWire ? "per_wire_limit" : "daily_outbound_limit";
+    const limit = inputs.wire_limit || G.limits.daily_outbound_limit;
     const { error: crErr } = await db.schema("core").from("control_result").insert({
       id: `cr_${crypto.randomUUID()}`,
       provenance: provenanceFor("core", ctx),
@@ -368,16 +382,17 @@ export async function runGate(
     if (crErr) throw new Error(`control_result insert (CG-VEL-01 hold): ${crErr.message}`);
     if (!resource.heldStatus) throw new Error(`${resource.table} has no review status to hold a movement in`);
     const { error: holdErr } = await db.schema("core").from(resource.table)
-      .update({ status: resource.heldStatus })
-      .eq("id", transferId);
+      .update({ status: resource.heldStatus, hold_reason: reason })
+      .eq("id", transferId).eq("status", "pending_approval").select("id").single();
     if (holdErr) throw new Error(`${resource.table} hold update (velocity): ${holdErr.message}`);
     return {
       blocked: true,
       held: true,
+      holdReason: reason,
       status: 201,
       body: {
         type: "held_for_review",
-        detail: `Daily outbound volume would exceed ${usd(G.limits.daily_outbound_limit)}; ` +
+        detail: `${perWire ? "Wire amount" : "Daily outbound volume"} would exceed ${usd(limit)}; ` +
           `held for a limit exception (a TFE analyst recommends, the bank decides)`,
         control_results: [{ control_id: "CG-VEL-01", decision: "hold" }],
       },

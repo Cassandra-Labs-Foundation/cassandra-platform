@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:e927900c9c385b175702ca98c9cb8ef5dcedbc3363d1f262bd5f64e02299aa16",
+ "rule_set": "sha256:a18791dcbb3c736f93d5938089a176e82e20dc2b8dd04a2162be8d4d3ad9e69c",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
@@ -10,7 +10,7 @@
     "daily_outbound_limit": {
      "value": 2500000,
      "unit": "cents",
-     "meaning": "the most one account may send in a UTC day, all rails together"
+     "meaning": "the default UTC daily account cap across rails, replaced for wires with an approved business limit"
     },
     "reporting_line": {
      "value": 1000000,
@@ -30,6 +30,18 @@
      "unit": "cents",
      "meaning": "today's other outbound from the source account, all four rails",
      "assume": "prior_out >= 0"
+    },
+    "wire_limit": {
+     "type": "int",
+     "unit": "cents",
+     "meaning": "approved business cap per wire and per UTC day, zero for the default account policy",
+     "assume": "wire_limit >= 0"
+    },
+    "business_prior": {
+     "type": "int",
+     "unit": "cents",
+     "meaning": "prior volume across the approved business's accounts, including outstanding wire reservations",
+     "assume": "business_prior >= 0"
     },
     "prior_in": {
      "type": "int",
@@ -97,9 +109,18 @@
      ]
     },
     {
+     "id": "per_wire_limit",
+     "name": "Single wire over the approved business limit",
+     "when": "reviewable and not limit_exception and wire_limit > 0 and amount > wire_limit",
+     "effect": "hold",
+     "records": [
+      "CG-VEL-01"
+     ]
+    },
+    {
      "id": "daily_limit_review",
      "name": "Daily sending limit, held for review",
-     "when": "reviewable and not limit_exception and prior_out + amount > daily_outbound_limit",
+     "when": "reviewable and not limit_exception and ((wire_limit > 0 and business_prior + amount > wire_limit) or (wire_limit == 0 and prior_out + amount > daily_outbound_limit))",
      "effect": "hold",
      "records": [
       "CG-VEL-01"
@@ -168,15 +189,29 @@
     },
     {
      "id": "daily_total_capped",
-     "statement": "After an accepted movement the day's outbound total is at most the daily sending limit, unless the bank approved a limit exception for it.",
-     "given": "accepted and not limit_exception",
+     "statement": "Without an approved business wire limit or an exception the default account daily limit always applies.",
+     "given": "accepted and not limit_exception and (not reviewable or wire_limit == 0)",
      "then": "prior_out + amount <= daily_outbound_limit",
      "expect": "holds"
     },
     {
      "id": "over_limit_waits_or_refused",
-     "statement": "A movement over the daily sending limit without an approved exception never goes ahead; a wire waits for review and every other rail is refused.",
-     "given": "not limit_exception and prior_out + amount > daily_outbound_limit",
+     "statement": "A movement exceeding its applicable daily limit without a bank exception never proceeds.",
+     "given": "not limit_exception and (((not reviewable or wire_limit == 0) and prior_out + amount > daily_outbound_limit) or (reviewable and wire_limit > 0 and business_prior + amount > wire_limit))",
+     "then": "not accepted",
+     "expect": "holds"
+    },
+    {
+     "id": "business_wire_capped",
+     "statement": "An ordinary business wire fits both the single and cumulative limits.",
+     "given": "accepted and reviewable and wire_limit > 0 and not limit_exception",
+     "then": "amount <= wire_limit and business_prior + amount <= wire_limit",
+     "expect": "holds"
+    },
+    {
+     "id": "per_wire_excess",
+     "statement": "A wire above the business threshold needs an explicit bank exception.",
+     "given": "reviewable and wire_limit > 0 and amount > wire_limit and not limit_exception",
      "then": "not accepted",
      "expect": "holds"
     },

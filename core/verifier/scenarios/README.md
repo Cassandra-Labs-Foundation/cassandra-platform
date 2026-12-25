@@ -63,7 +63,7 @@ Each gap names its step, what the core does today, and the build that closes it.
 
 | # | Step(s) | Core today | Build that closes it |
 |---|---|---|---|
-| G1 | S1 11; S3 6 | **Partly closed 2026-12-08 (deployed and verified live 2026-12-08).** Over the daily limit, a wire is now held `in_review` instead of refused (Lorenzo's decision 2026-12-08: hold for review). Still open: the limit is one fixed $25,000 a day for every client, so the $38k wire under Bright Labs' $50,000 per-wire limit is held instead of going straight to the second approver | Make the limit a per-client value by risk rating and account age (PAY-3, PAY-7) in `x-gates` |
+| G1 | S1 11, S3 6 | On 2026-12-25 the [provisional API walk](../../../walks/bright-limits/walk.md) passed for separately approved demo companies. Wires use a bank snapshot per business, with a default $25,000 account cap when absent. | Confirm Q1, exercise the actual client flow and verify staff reads. |
 | G2 | S1 13–15 | **Closed 2026-12-08 (deployed and verified live 2026-12-08).** `POST /payments/wire/{id}/limit-exception` (TFE analyst, `pynthia_ops`) and `/limit-exception/decision` (bank, `cu_admin`, someone other than the recommender). Approval re-runs the gate with the exception, then the normal two-approver path | — |
 | G3 | S1 8–9, S2 8 | Business applications stay off the ledger until a bank reviewer approves. Incomplete ownership and outstanding EDD block release. | Verify each scenario with its own facts. |
 | G4 | S1 3b, 4 and S2 3, end | The owning partner can record a verified trustee or control person. The focused sign-in walk also verified three pending client roles on 2026-12-25 UTC. | Verify each identity independently, then activate roles on approval and enforce wire authority (PAY-1, ONB-8). |
@@ -505,7 +505,7 @@ with intake retries. The demo now replays a finalized reference conflict
 or a new destination refusal with its original body and replay header.
 The independent probe and both focused walks passed on 2026-12-25 UTC.
 A request still running or an interrupted posting keeps its recovery path.
-See the [review record](discussion-log.md). Fresh review pending. No push.
+Independent review passed at 3dc78fb. See the [review record](discussion-log.md). No push.
 
 ## Pending Bright sharing, 2026-12-25 UTC
 
@@ -527,4 +527,55 @@ The original 106 API checks and 52 console checks remain unchanged. No
 successful cash view, legal authority, identity or Oak affiliation has
 been established. G11 remains open for effective permission, use and
 revocation after genuine clearance. This demo check covers no client UI,
-hosted console, production or pilot. Independent review is next.
+hosted console, production or pilot. Independent review passed at 9e533b1.
+
+## Coordinator handoff at 9e533b1, 2026-12-25 UTC
+
+Codex should continue in /private/tmp/tfe-scenarios-full on
+codex/tfe-scenarios-full. GitHub last checked at 29122e1. All 58 downloaded
+demo API files matched 9e533b1. Independent reviews passed the focused
+[inbound receipt](bright_inbound.test.ts), [return](bright_inbound_returns.test.ts)
+and [pending proposal](bright_pending_sharing.test.ts) checks. None grants
+Bright authority. Exact Treasury SDN name and alias matching on demo
+receipts cannot establish comprehensive screening or legal clearance.
+The separate account and pending proposal add no scored passes.
+
+The last combined evaluation was on 35a87e8. It yielded 51/106 API
+including two flagged substitutes, and 26/52 signed-in local UI checks.
+The [release and review history](discussion-log.md) covers the timeouts,
+independent evidence and known limitations. No newer release, production
+deployment or push. Vercel returned HTTP 402. External identity and KYB
+verification, hosted screens and genuine callback evidence remain open.
+
+Next, continue Bright's [outgoing payments](../../../walks/bright-wires/walk.md)
+with the existing scenario and independently tested real controls. Keep the
+[sharing](../../../walks/bright-sharing/walk.md) and provider acceptance
+steps open until verified. Then Harbor and Summit. Before pushing, run a new
+independent release review and all gates for the exact outgoing range.
+Reserve the demo for the full regression run without overlapping scenario
+loads. Keep the default workers, both lanes, timeouts and all assertions.
+
+## Bright wire limits, 2026-12-25 UTC
+
+Run `scripts/scenarios.sh --bright-limits` for the independent [provisional
+limit walk](../../../walks/bright-limits/walk.md), [assumptions](../../../walks/bright-limits/notes.md)
+and [script](bright_limits.test.ts) by limit_walk. The [opening and reservation
+migration](../../supabase/migrations/20261225100000_wire_limits.sql) fixes the
+staff limit at first bank approval. The [wire API](../../supabase/functions/api/wires.ts)
+checks the approved limit across accounts under the same business ID. An
+over-limit request can receive a bank exception only after an analyst
+recommendation. Other [movement checks](../../supabase/functions/api/transfers.ts)
+and the second approval still apply.
+
+The demo passed the focused API walk and a separate concurrent check.
+[Evidence](discussion-log.md) covers the exact daily boundary, two companies,
+holds, competing decisions, cancellation and unchanged posted balances.
+Q1, independent person-level authorization, callback and the scored account
+remain open. This test never sent the two wires in the full scenario.
+The bank detail and analyst list matched all six saved instructions after
+cleanup. Staff can read the original limit on ordinary wires too. The
+signed-in screens are a separate check. Independent API review is pending.
+
+The independent [callback supplement](../../../walks/bright-callback/walk.md) by callback_walk and its [limits](../../../walks/bright-callback/notes.md) and [script](bright_callback.test.ts) are provisional. A missing verified contact must prevent release. Demo run pending.
+
+The [provisional wire staff walk](../../../walks/bright-wire-staff/walk.md), [assumptions](../../../walks/bright-wire-staff/notes.md) and its [setup](bright_wire_staff.ts) and [UI checks](bright_wire_staff.cjs) await a signed-in run with the deployed demo API.
