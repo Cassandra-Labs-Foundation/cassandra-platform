@@ -1134,3 +1134,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Written support and compliance referrals
 
 - Demo API v154 returned 404 for the first question in the [provisional walk](../walks/harbor-contacts/walk.md). The partner submits a question in the app. A separate analyst can refer it once. Both receipts keep the writer, text and time. Exam reads require a pending case, the same business and records within its fixed bounds. Public dashboard traces exclude these events. Outbox projections use independent event IDs. No external message, reply, acceptance or release. See the [scenario log](verifier/scenarios/discussion-log.md) for deployment and live verification.
+
+## 2026-12-25 UTC | Exam review and internal retrieval
+
+- In the [independent provisional walk](../walks/harbor-review/walk.md) by review_walk, “the bank's BSA officer” requests records and “TFE's compliance analyst checks completeness and releases it, without removing anything”. The acceptance criterion includes “the bank seat sees the full export and how long it took”. The demo assumption is a separate, express filing for written support questions and related referrals. A limited filing cannot establish a full export. At v155 the first limited request returned HTTP 400. Design for the demo only. Staff identities are credentials, elapsed time ends at internal availability and each file access is recorded privately. See [the scenario log](verifier/scenarios/discussion-log.md) for deployment and live status.

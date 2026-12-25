@@ -90,6 +90,10 @@
       "pattern": "^exam\\-requests/[A-Za-z0-9_:-]+$"
     },
     {
+      "path": "/exam-requests/{id}/download",
+      "pattern": "^exam\\-requests/[A-Za-z0-9_:-]+/download$"
+    },
+    {
       "path": "/governance/obligations",
       "pattern": "^governance/obligations$"
     },

@@ -167,10 +167,14 @@ import {
   postPospayException,
 } from "./eps_controls.ts";
 import {
+  downloadExamFile,
   getExamRequest,
   getExamRequests,
   getExamWireAlerts,
+  inspectExamFile,
   postExamRequest,
+  releaseExamFile,
+  reviewExamFile,
 } from "./exam_requests.ts";
 import {
   getObligations,
@@ -1671,6 +1675,38 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await getExamRequest(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/exam-requests\/([^\/]+)\/download\/?$/,
+    endpoint: "GET /exam-requests/{id}/download", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await downloadExamFile(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/([^\/]+)\/inspect\/?$/,
+    endpoint: "POST /exam-requests/{id}/inspect", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await inspectExamFile(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/([^\/]+)\/release\/?$/,
+    endpoint: "POST /exam-requests/{id}/release", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await releaseExamFile(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/([^\/]+)\/review\/?$/,
+    endpoint: "POST /exam-requests/{id}/review", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await reviewExamFile(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/expulsions\/([^\/]+)\/hearing\/?$/,

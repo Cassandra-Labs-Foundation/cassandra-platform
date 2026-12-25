@@ -8139,7 +8139,7 @@ paths:
       summary: File a bank request for a business record
       description: Only a bank BSA officer can file. The server records the officer credential and fixes the preceding 90
         elapsed days at filing. A request does not assemble, release or deliver any records. Retrying with the same key and
-        arguments returns the original receipt.
+        arguments returns the receipt. The demo also permits a separate written support and referrals filing.
       x-handler: exam_requests.postExamRequest
       x-tier: write
       x-audience: internal
@@ -8164,6 +8164,12 @@ paths:
                   type: string
                   description: Written purpose of the review.
                   maxLength: 2000
+                scope:
+                  type: string
+                  default: full
+                  enum:
+                  - full
+                  - written_support
                 window_days:
                   type: integer
                   enum:
@@ -8178,7 +8184,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExamRequest'
+                allOf:
+                - $ref: '#/components/schemas/ExamRequest'
+                - type: object
+                  properties:
+                    can_release:
+                      type: boolean
+                    can_download:
+                      type: boolean
         '409':
           description: The officer used this key for a different request.
       x-emits:
@@ -8216,7 +8229,14 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/ExamRequest'
+                      allOf:
+                      - $ref: '#/components/schemas/ExamRequest'
+                      - type: object
+                        properties:
+                          can_release:
+                            type: boolean
+                          can_download:
+                            type: boolean
                   pagination:
                     $ref: '#/components/schemas/Pagination'
   /exam-requests/{id}:
@@ -8251,7 +8271,249 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExamRequest'
+                allOf:
+                - $ref: '#/components/schemas/ExamRequest'
+                - type: object
+                  properties:
+                    can_release:
+                      type: boolean
+                    can_download:
+                      type: boolean
+  /exam-requests/{id}/inspect:
+    post:
+      operationId: inspect_exam_file
+      x-operation-id: inspect_exam_file
+      summary: Inspect completeness on one demo filing
+      description: Returns the exact UTF-8 JSON text when complete. Otherwise records the missing or unverified sections without
+        a document. The optional manifest_id must match a prior inspection.
+      x-handler: exam_requests.inspectExamFile
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      tags:
+      - Compliance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                manifest_id:
+                  type: string
+      responses:
+        '200':
+          description: Private case receipt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request_id:
+                    type: string
+                  manifest_id:
+                    type: string
+                  sha256:
+                    type: string
+                  complete:
+                    type: boolean
+                  findings:
+                    type: object
+                    additionalProperties:
+                      type: string
+                  missing:
+                    type: array
+                    items:
+                      type: string
+                  document:
+                    type: string
+                    nullable: true
+        '409':
+          description: This filing, file or state does not permit the action.
+  /exam-requests/{id}/review:
+    post:
+      operationId: review_exam_file
+      x-operation-id: review_exam_file
+      summary: Confirm completeness of the exact file inspected
+      description: Only a TFE investigator who inspected this complete file may review it. This does not release it.
+      x-handler: exam_requests.reviewExamFile
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      tags:
+      - Compliance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                manifest_id:
+                  type: string
+                sha256:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+              required:
+              - manifest_id
+              - sha256
+      responses:
+        '200':
+          description: Private case receipt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request_id:
+                    type: string
+                  manifest_id:
+                    type: string
+                  sha256:
+                    type: string
+                  status:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: This filing, file or state does not permit the action.
+  /exam-requests/{id}/release:
+    post:
+      operationId: release_exam_file
+      x-operation-id: release_exam_file
+      summary: Release the reviewed file to its requesting officer
+      description: Only the investigator who marked this exact copy complete may release it. No external delivery.
+      x-handler: exam_requests.releaseExamFile
+      x-tier: write
+      x-audience: internal
+      x-actors:
+      - pynthia_ops
+      tags:
+      - Compliance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                manifest_id:
+                  type: string
+                sha256:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+              required:
+              - manifest_id
+              - sha256
+      responses:
+        '200':
+          description: Private case receipt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request_id:
+                    type: string
+                  manifest_id:
+                    type: string
+                  sha256:
+                    type: string
+                  status:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+        '409':
+          description: This filing, file or state does not permit the action.
+  /exam-requests/{id}/download:
+    get:
+      operationId: download_exam_file
+      x-operation-id: download_exam_file
+      summary: Download the original released JSON file
+      description: Only the requesting bank BSA officer can retrieve these bytes. Each retrieval is logged privately.
+      x-handler: exam_requests.downloadExamFile
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      x-ui-surface: true
+      tags:
+      - Compliance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: subject_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Private JSON attachment.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request:
+                    type: object
+                    description: Original identity, period, purpose, scope and requester.
+                  support_contacts:
+                    type: array
+                    items:
+                      type: object
+                  referrals:
+                    type: array
+                    items:
+                      type: object
+        '409':
+          description: This filing, file or state does not permit the action.
   /expulsions/{id}/close:
     post:
       summary: files the board report and sends the payout
@@ -17881,7 +18143,8 @@ components:
           x-internal: true
     ExamRequest:
       type: object
-      description: The private intake record. The filing time fixes both bounds in UTC. No export exists at this stage.
+      description: The private intake record. The filing time fixes both bounds in UTC. Only the reviewer and released recipient
+        receive file references.
       properties:
         id:
           type: string
@@ -17905,10 +18168,40 @@ components:
         window_end:
           type: string
           format: date-time
+        scope:
+          type: string
+          enum:
+          - full
+          - written_support
         status:
           type: string
           enum:
           - pending
+          - reviewed
+          - released
+        manifest_id:
+          type: string
+          nullable: true
+        sha256:
+          type: string
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+        reviewed_by:
+          type: string
+          nullable: true
+        released_at:
+          type: string
+          format: date-time
+          nullable: true
+        released_by:
+          type: string
+          nullable: true
+        elapsed_ms:
+          type: integer
+          nullable: true
         fulfilled_at:
           type: string
           format: date-time
@@ -17928,6 +18221,73 @@ components:
         request_key:
           type: string
           x-internal: true
+    ExamManifest:
+      type: object
+      description: Immutable private case inspection with exact text only for a complete file.
+      properties:
+        id:
+          type: string
+        instance_id:
+          type: string
+        partner_id:
+          type: string
+        subject_ref:
+          type: string
+        provenance:
+          type: string
+        request_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        sha256:
+          type: string
+          nullable: true
+        findings:
+          type: object
+        missing:
+          type: array
+          items:
+            type: string
+        document:
+          type: string
+          nullable: true
+    ExamAccess:
+      type: object
+      description: One private inspection, review, release or retrieval. No public event or dispatch.
+      properties:
+        id:
+          type: string
+        instance_id:
+          type: string
+        partner_id:
+          type: string
+        subject_ref:
+          type: string
+        provenance:
+          type: string
+        request_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        sha256:
+          type: string
+          nullable: true
+        action:
+          type: string
+        actor_id:
+          type: string
+        manifest_id:
+          type: string
+          nullable: true
+        requested_by:
+          type: string
+        purpose:
+          type: string
+        request_key:
+          type: string
+          nullable: true
     Event:
       type: object
       x-kind: banking-core

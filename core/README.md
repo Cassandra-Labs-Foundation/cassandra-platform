@@ -137,8 +137,7 @@ The [Harbor request walk](../walks/harbor-request/walk.md) covers a bank
 BSA officer filing a 90-day request and TFE compliance reopening it.
 The [API](supabase/functions/api/exam_requests.ts) limits each read to one
 business and the [migration](supabase/migrations/20261225150000_exam_requests.sql)
-records an immutable pending receipt and audit event together. No export or
-release is implemented here. See [the scenario log](verifier/scenarios/discussion-log.md)
+records the original filing and audit event together. See [the scenario log](verifier/scenarios/discussion-log.md)
 for demo verification and outstanding decisions.
 
 The [Harbor support walk](../walks/harbor-contacts/walk.md) covers a partner’s
@@ -147,3 +146,10 @@ The [support API](supabase/functions/api/support.ts) and
 [receipt storage](supabase/migrations/20261225170000_support_history.sql)
 separate the operating inbox from case-bound reads. See [the limits](../walks/harbor-contacts/notes.md)
 and [verification log](verifier/scenarios/discussion-log.md).
+
+The [provisional review walk](../walks/harbor-review/walk.md) keeps full
+requests pending. A separate demo filing can cover only written support
+questions and their in-period referrals. [The review transaction](supabase/migrations/20261225180000_exam_release.sql)
+saves an inspection, requires the reviewing investigator to release the
+same document and audits each retrieval by the requesting credential.
+See [scope limits](../walks/harbor-review/notes.md) and [the verification record](verifier/scenarios/discussion-log.md).

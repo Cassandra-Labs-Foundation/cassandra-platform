@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 805,
+    "total": 809,
     "inputs": {
-      "core_api_resources": 78,
-      "endpoints": 407,
+      "core_api_resources": 80,
+      "endpoints": 411,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -505,6 +505,22 @@
         "method": "GET",
         "path": "/exam-requests/{id}",
         "operation": "get_exam_request"
+      }
+    },
+    {
+      "target_id": "contract:GET:/exam-requests/{id}/download",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /exam-requests/{id}/download",
+      "payload": {
+        "method": "GET",
+        "path": "/exam-requests/{id}/download",
+        "operation": "download_exam_file"
       }
     },
     {
@@ -3225,6 +3241,54 @@
         "method": "POST",
         "path": "/exam-requests",
         "operation": "create_exam_request"
+      }
+    },
+    {
+      "target_id": "contract:POST:/exam-requests/{id}/inspect",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests/{id}/inspect",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests/{id}/inspect",
+        "operation": "inspect_exam_file"
+      }
+    },
+    {
+      "target_id": "contract:POST:/exam-requests/{id}/release",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests/{id}/release",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests/{id}/release",
+        "operation": "release_exam_file"
+      }
+    },
+    {
+      "target_id": "contract:POST:/exam-requests/{id}/review",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests/{id}/review",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests/{id}/review",
+        "operation": "review_exam_file"
       }
     },
     {
