@@ -42,3 +42,7 @@
 ## 2026-12-25 UTC | BSA timer review at 698e217
 
 - Compared all traced inputs with 2428a70. Only the body of postTimerSweep changed. Reviewed the [policy](../../compliance/policies/bsa/bsa.md#bsa-06-transaction-monitoring--case-management), partner refusal, alert and timer records, investigator authority, deadline from detection, separate officer check, outcomes and event error handling against the linked [flow](../../core/verifier/flows/bsa.test.ts). All nine bsa.ts source and flow anchors remain accurate. The separate sweep now writes a nonempty pair of bounded pages together and reports write failure. No change to decision authority or deadline calculation. Regenerated the inventory for the file length and getCase location. No navigation or diagram change, browser check or Pages deployment.
+
+## 2026-12-25 UTC | Wire return review at 352d278
+
+- Compared wires.ts to 698e217. Rechecked BSA-06, runGate, the default account and profiled business checks, callback and second approval, the business reservation trigger and unchanged complete-wire flow. The exception still reruns the gate and cannot lift the callback hold. Its source moved to line 1417. A return compensates a settled debit and remains outside the traced outbound path. The reservation does not change how prior volume is counted. Updated the manual snapshot, exception link and generated inventory. No navigation or visual changes.

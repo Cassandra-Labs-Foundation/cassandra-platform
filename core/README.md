@@ -124,3 +124,7 @@ checks that a signed checking agreement cannot be used in its place.
 [bank receipts](supabase/functions/api/inbound.ts) and an [atomic register](supabase/migrations/20261225080000_inbound_wires.sql).
 The separate [funding gate](verifier/gates/README.md) limits cumulative business receipts.
 The demo does not establish legal clearance or external settlement.
+
+[Demo wire returns](verifier/scenarios/README.md#demo-return-repair-at-352d278-2026-12-25-utc)
+reserve the settled debit before crediting the member. See the [API](supabase/functions/api/wires.ts)
+and [reservation](supabase/migrations/20261225130000_wire_return_settlement.sql).

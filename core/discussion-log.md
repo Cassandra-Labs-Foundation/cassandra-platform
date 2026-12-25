@@ -1118,3 +1118,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 ## 2026-12-25 UTC | Independent inbound funding
 
 - The [scenario log](verifier/scenarios/discussion-log.md) covers the provisional bank receipt assumptions, real Treasury data, screening limits, audit records and Blnk reconciliation. The inbound gate has its own [comparison adapter](verifier/gates/inbound_funding.ts). This is separate from the scored application and any external wire service.
+
+## 2026-12-25 UTC | Demo returns on negative clearing
+
+- The [scenario record](verifier/scenarios/discussion-log.md) covers the provisional wire return walk, two original pending claims, the APPLIED settlement check and verified fresh demo acceptance, partial concurrent acceptance and rejection at 352d278. The [architecture log](../docs/architecture/discussion-log.md) explains the unchanged BSA-06 review boundary.

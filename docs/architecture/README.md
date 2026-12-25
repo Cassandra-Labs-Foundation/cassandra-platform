@@ -103,3 +103,8 @@ The 2026-12-25 [timer sweep](../../core/supabase/functions/api/bsa.ts)
 groups overdue evidence in a single write. It remains outside the manual
 BSA-06 decision trace. See the [review](discussion-log.md) and
 [provisional verification scope](../../walks/bsa-timers/notes.md).
+
+The 2026-12-25 [return reservation](../../core/supabase/migrations/20261225130000_wire_return_settlement.sql)
+binds an accepted return to the original settlement. The [wire return](../../core/supabase/functions/api/wires.ts)
+and its [provisional checks](../../walks/wire-return/walk.md) sit outside the
+outbound BSA-06 trace. See the [review](discussion-log.md).

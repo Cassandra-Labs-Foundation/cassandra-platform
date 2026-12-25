@@ -835,3 +835,92 @@ Independent focused review passed both repairs on demo v145 at 08:19 UTC.
 See [the replay record](discussion-log.md). Separate processes can still
 overlap MFA challenges. Simultaneous restatements remain unverified. Next,
 run a fresh release review and all gates with exclusive access to the demo.
+
+## Release review at 6ead2e8, 2026-12-25 UTC
+
+Codex reserved the demo for the review and release checks on
+29122e1..6ead2e8. The intended remote is origin/codex/tfe-scenarios-full.
+The demo v145 deployment fingerprint matched the archived source check.
+Both staff seats signed in to the isolated base and candidate builds.
+Vercel still returned HTTP 402. No new acceptance or release result yet.
+See [the log](discussion-log.md).
+
+The archived local build, policy and architecture checks passed. The
+private local database applied 113 migrations and passed 27 constraint
+checks. The full demo regression and combined run follow independent review.
+
+Independent review returned READY for the partial Bright milestone.
+Lorenzo can decide whether to add the beneficiary confirmation reminder
+after a limit exception and feedback for modified Enter shortcuts on
+savings advice. Both are minor. Use the candidate console for structured
+Bright records. The old UI failed to render this record against the new
+demo API. The release gates remain separate.
+
+The exclusive demo regression passed all 216 enabled tests and the
+contract suite passed all 46 enabled checks. The combined evaluation,
+interruption replay and release decision remain open.
+
+Codex recorded READY at 09:20 UTC for the partial milestone. All supplemental
+checks, including the signed-in wire review and interruption replay, passed.
+The original 106 API and 52 UI positions remain. Combined API 51/106 with
+two flagged substitutes and signed-in local UI 27/52. Provider simulation
+and hosted console limitations still prevent final acceptance.
+
+GitHub confirmed 6ead2e8 on codex/tfe-scenarios-full. Main remained
+d31cb42. Post-push replay began at 09:20 UTC against the unchanged demo.
+
+Post-push verification identified a pending $2,000 test wire return.
+The unchanged resolution handler returned HTTP 502 twice. The original
+test account remained at $48,000 with no compensating entry. Preserve
+this failure separately from the scenario scores. See [the log](discussion-log.md).
+
+### Post-push FAIL at 6ead2e8, 2026-12-25 UTC
+
+GitHub has 6ead2e8 on codex/tfe-scenarios-full. Main was unchanged and
+demo API v145 still matched. Do not treat this partial milestone as
+verified after push. The separate $2,000 wire return failed twice on
+fresh demo accounts. Each retained $48,000 of $50,000, with no reversal.
+The shared test clearing account had a negative $3,832,240 balance when
+checked. The [inbound handler](../../supabase/functions/api/inbound.ts)
+can debit @FedWire with an overdraft. The [wire return handler](../../supabase/functions/api/wires.ts)
+uses the same source without requesting an overdraft. Codex should trace
+the actual Blnk rejection and review the intended funding and settlement
+rules. Preserve these pending fixtures and resolve them safely. No more
+return retries without a diagnosis. No implementation repair or rollback
+in this release pass.
+
+Post-push Bright remained 14/50 API and 9/28 local UI. Cedar retained
+22/22 and 12/12 with the known provider limitation. The separate staff
+wire walk had an initial HTTP 503 and passed once rerun in isolation.
+The combined pre-push evaluation also included Summit 5/15 with two
+substitutes and 2/4, and Harbor 10/19 and 4/8. No new credit. Read the
+[log](discussion-log.md) and the private review folder
+`~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-25-review-6ead2e8/`
+including report.md and builder/summary.md. The sibling
+`2026-12-25-walk-check-6ead2e8/` holds the scored records.
+
+## Accepted wire return investigation, 2026-12-25 UTC
+
+Codex is tracing the two prior failures under the [provisional return walk](../../../walks/wire-return/walk.md)
+and [readback instructions](../../../walks/wire-return/notes.md). Preserve the
+two original demo cases. This investigation adds no scenario credit.
+
+### Demo return repair at 352d278, 2026-12-25 UTC
+
+The [API](../../supabase/functions/api/wires.ts) and [reservation](../../supabase/migrations/20261225130000_wire_return_settlement.sql)
+are deployed to demo v146. The [fresh flows](../flows/wires.test.ts) passed on
+negative clearing. The member recovered one $2,000 payment after acceptance
+and replay. Two simultaneous acceptances of a partial settlement credited
+$800 once, leaving the other $1,700 of the hold untouched. A rejected
+$1,500 claim kept its debit. Both accepted returns reproduced a definitive
+Blnk insufficient funds response. The demo then posted the verified
+opposite movement to the net external position using the original return
+reference. No customer overdraft was enabled. See [the evidence and
+limitations](discussion-log.md).
+
+The two earlier claims remain pending at $48,000 each. Codex should review
+the repair independently before recovering them one at a time with the
+owning demo partner. Recheck the exact debit and absence of a return, then
+reconcile each response and ledger record. Never post directly to Blnk.
+The original release result remains FAIL until the required release checks.
+No new score, production change or push.
