@@ -901,9 +901,9 @@ including report.md and builder/summary.md. The sibling
 
 ## Accepted wire return investigation, 2026-12-25 UTC
 
-Codex is tracing the two prior failures under the [provisional return walk](../../../walks/wire-return/walk.md)
-and [readback instructions](../../../walks/wire-return/notes.md). Preserve the
-two original demo cases. This investigation adds no scenario credit.
+Codex traced the two prior failures under the [provisional return walk](../../../walks/wire-return/walk.md)
+and [readback instructions](../../../walks/wire-return/notes.md). The original claims were
+recovered separately below. This investigation adds no scenario credit.
 
 ### Demo return repair at 352d278, 2026-12-25 UTC
 
@@ -918,10 +918,8 @@ opposite movement to the net external position using the original return
 reference. No customer overdraft was enabled. See [the evidence and
 limitations](discussion-log.md).
 
-The two earlier claims remain pending at $48,000 each. Codex should review
-the repair independently before recovering them one at a time with the
-owning demo partner. Recheck the exact debit and absence of a return, then
-reconcile each response and ledger record. Never post directly to Blnk.
+At v146 the earlier claims remained pending at $48,000 each while awaiting
+independent review. Never post directly to Blnk.
 The original release result remains FAIL until the required release checks.
 No new score, production change or push.
 
@@ -940,12 +938,25 @@ The separately staged v146 uppercase payment returned once and kept its
 original event and bookkeeping references. On fresh v147 cases the demo API
 refused all three seats outside the owner, preserved local staff filing and
 rejection, and issued one refund per accepted claim. See [the log](discussion-log.md).
-Keep both historical $2,000 claims pending until fresh review passes.
+Both historical $2,000 claims stayed pending during review.
 
 The original [return flows](../flows/wires.test.ts) passed on v147 under
 negative clearing. Fresh acceptance and replay restored $50,000. Rejection
 kept $48,500. Competing acceptance of a partial settlement credited $800
 once. The [evidence](discussion-log.md) covers seven fresh test payments
-and teardown. Codex needs a new independent review before recovery and
-a separate full release run. The post-push failure and original scenario
+and teardown. The separate full release run remains open. The post-push failure and original scenario
 results remain in force. No external settlement or production verification.
+
+### Original return recovery, 2026-12-25 UTC
+
+**Both original demo returns settled. Do not retry either decision.**
+Independent review of 4d37d78 passed the [return walk](../../../walks/wire-return/walk.md).
+The owning partner accepted each existing claim once on demo v147.
+Each account returned to $50,000 with no hold. The original debit and
+completion evidence remain. Each return has one compensating $2,000
+transfer, one event and one bookkeeping entry. Readback confirmed all
+temporary credentials were revoked. See [the reconciliation](discussion-log.md).
+
+The post-push failure at 6ead2e8 remains part of the release record.
+Codex still needs a fresh independent release review and full checks
+before another push. No new scenario credit or external settlement.
