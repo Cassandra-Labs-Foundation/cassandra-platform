@@ -8384,7 +8384,9 @@ paths:
         repeated keys. The digest covers the UTF-8 bytes of the stored JSON text, separate from the inspection summary. The
         text identifies the original request, client file, account decisions, payments, alerts, referrals, support contacts,
         unavailable Win history and unresolved coverage. Includes older open and directly linked evidence on supported sources.
-        This copy grants no right to review, release or retrieve an incomplete file.
+        Open holds include partially captured card authorizations. When a later change obscures the status at filing, new
+        copies retain the eligible payment with null status and status_uncertain set to true. Unresolved payments prevent
+        full review. This copy grants no right to review, release or retrieve an incomplete file.
       x-handler: exam_requests.getExamWorkingCopy
       x-tier: write
       x-audience: internal

@@ -165,3 +165,9 @@ two pending requests. Only TFE compliance can open the private text
 after inspecting that version. See [the assumptions](../walks/harbor-bundle/notes.md),
 [private assembly](supabase/migrations/20261225200000_exam_bundle.sql)
 and [verification log](verifier/scenarios/discussion-log.md).
+
+The [older payment selector](supabase/migrations/20261225210000_exam_payment_scope.sql)
+recognizes partially captured holds and flags payment states obscured
+by later updates. See the [wire cutoff](../walks/harbor-bundle/older-wire.sql)
+and [card attribution check](../walks/harbor-bundle/older-card.sql).
+These checks use real demo records without altering their dates.
