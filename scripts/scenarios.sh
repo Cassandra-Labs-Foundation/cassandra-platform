@@ -7,6 +7,8 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   scripts/scenarios.sh --harbor-full-inspection-staff  isolated duty checks on an existing pending filing
+#   scripts/scenarios.sh --harbor-full-inspection  inspect the original incomplete Harbor case only
 #   scripts/scenarios.sh --harbor-review-staff  isolated signed-in request, review and delivery only
 #   scripts/scenarios.sh --harbor-review  independent demo exam review and delivery only
 #   scripts/scenarios.sh --harbor-contacts-staff  isolated signed-in analyst referrals and exam history only
@@ -36,6 +38,8 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --harbor-full-inspection-staff) FOCUSED=harbor_full_inspection_staff; shift ;;
+    --harbor-full-inspection) FOCUSED=harbor_full_inspection; shift ;;
     --harbor-review-staff) FOCUSED=harbor_review_staff; shift ;;
     --harbor-review) FOCUSED=harbor_review; shift ;;
     --harbor-contacts-staff) FOCUSED=harbor_contacts_staff; shift ;;
@@ -61,6 +65,12 @@ while [ $# -gt 0 ]; do
 done
 
 set -a; source "${ENV_FILE:-.env.local}"; set +a
+if [[ "$FOCUSED" == harbor_full_inspection ]]; then
+  export CONTRACT_SINGLE_SEND=1
+  facts=${HARBOR_FACTS:-.cache/harbor-acceptance-api/scored/s4.json}
+  [[ -f "$facts" ]] || { echo "Missing Harbor scenario 4 receipt" >&2; exit 2; }
+  exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read="$facts" walks/harbor-full-inspection/check.ts
+fi
 if [[ "$FOCUSED" == harbor_records || "$FOCUSED" == harbor_contacts || "$FOCUSED" == harbor_review ]]; then
   export CONTRACT_SINGLE_SEND=1
   exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read "walks/${FOCUSED/_/-}/check.ts"
@@ -68,7 +78,7 @@ fi
 if [[ "$FOCUSED" == harbor_request ]]; then
   exec deno test --no-check --allow-net --allow-env --allow-read walks/harbor-request/check.ts
 fi
-if [[ "$FOCUSED" == harbor_review_staff || "$FOCUSED" == harbor_contacts_staff || "$FOCUSED" == harbor_records_staff || "$FOCUSED" == harbor_request_staff || "$FOCUSED" == bright_wire_staff || "$FOCUSED" == bright_inbound_staff || "$FOCUSED" == bright_wire_invoice ]]; then
+if [[ "$FOCUSED" == harbor_full_inspection_staff || "$FOCUSED" == harbor_review_staff || "$FOCUSED" == harbor_contacts_staff || "$FOCUSED" == harbor_records_staff || "$FOCUSED" == harbor_request_staff || "$FOCUSED" == bright_wire_staff || "$FOCUSED" == bright_inbound_staff || "$FOCUSED" == bright_wire_invoice ]]; then
   exec node scripts/bright-wire-staff.mjs "$FOCUSED"
 fi
 args=(--no-check --allow-net --allow-env --allow-read --allow-write=.cache/scenario-coverage)
