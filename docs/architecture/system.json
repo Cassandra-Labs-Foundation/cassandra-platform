@@ -51736,7 +51736,7 @@
   },
   "accounts/[id].jsx": {
    "file": "ui/src/pages/accounts/[id].jsx",
-   "lines": 264,
+   "lines": 325,
    "about": "src/pages/accounts/[id].jsx One account: holder, standing, balance, and every transfer it touched. This page exists because most journal rows have nowhere else to go. The Member column links to a member profile when the account names a holder — but 1,794 of this instance's 1,829 accounts carry entity_id null, so for them the account itself is the deepest thing the core can show. Clicking an account id lands here rather than nowhere. Read-only, like everything the browser reaches; see pages/api/core/. Wires (from GET /wire-transfers?account_id=) have their own section: they are a separate core ",
    "ops": [
     "GET /accounts",
@@ -51823,8 +51823,8 @@
   },
   "members/[id].jsx": {
    "file": "ui/src/pages/members/[id].jsx",
-   "lines": 745,
-   "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Reads go through the proxy in pages/api/core/ (GETs against an allowlist). Due diligence sits on the Overview: ownership traced through every layer, the risk rating with its reasons, and EDD files. The bank BSA officer can sign off an EDD review or file an exam request. Filing produces no export. The bank reviewer can approve a signer's claim to sweep access, and run and check",
+   "lines": 769,
+   "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Reads go through the proxy in pages/api/core/ (GETs against an allowlist). Due diligence sits on the Overview: ownership traced through every layer, the risk rating with its reasons, and EDD files. The bank BSA officer can sign off an EDD review or file an exam request. Filing produces no export. The bank reviewer can approve a signer's claim to sweep or payment access, and ru",
    "ops": [
     "GET /accounts/{id}",
     "GET /entities"
@@ -51852,8 +51852,8 @@
   },
   "wires/[id].jsx": {
    "file": "ui/src/pages/wires/[id].jsx",
-   "lines": 111,
-   "about": "One wire: who sent it, to whom, how much, where it stands, the second approver, the client's own people and the payee callback, and, when it was held for review, the limit exception with the staff decisions on it.",
+   "lines": 116,
+   "about": "One wire: who sent it, to whom, how much, where it stands, the second approver, the swept money set aside for it, the payee's screening, the client's own people and the payee callback, and, when it was held for review, the limit exception with the staff decisions on it.",
    "ops": [
     "GET /accounts/{id}"
    ]
