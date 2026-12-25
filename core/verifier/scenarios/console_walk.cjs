@@ -48,8 +48,15 @@ const Q = "charter=bank";
 
 const facts = {};
 const coreChecks = {};
+let summitRun;
 for (const f of fs.readdirSync(OUT).filter((f) => /^s\d+\.json$/.test(f))) {
   const d = JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"));
+  if (d.slug === "s3") {
+    summitRun = d.ran_at;
+    if (process.argv[2] === "s3" && process.env.SUMMIT_API_RUN && summitRun !== process.env.SUMMIT_API_RUN) {
+      throw new Error("Summit evaluation changed while starting the console");
+    }
+  }
   facts[d.slug] = d.facts || {};
   coreChecks[d.slug] = d.checks || [];
 }
@@ -69,6 +76,7 @@ async function as(seat) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const p = await ctx.newPage();
     await p.goto(`${BASE}/login`, { waitUntil: "networkidle", timeout: 90000 });
+    if (new URL(p.url()).origin !== new URL(BASE).origin) throw new Error("unexpected sign-in origin");
     await p.fill("#email", email);
     await p.fill("#password", password);
     await Promise.all([p.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 }), p.click("button[type=submit]")]);
@@ -710,24 +718,14 @@ async function s2() {
 }
 
 async function s3() {
-  const f = facts.s3 || {};
-  const S = "s3";
-  await check(S, "1", "Summit's account and balance are shown", { needs: [f.account] }, async () => {
-    const t = await open(`/accounts/${f.account}`);
-    must(/\$[\d,]+\.\d\d/.test(t) && /open/i.test(t), "account not shown");
-  });
-  await check(S, "4", "the sweep enrollment and program-bank allocations are shown", { item: "T12", core: "G13" }, async () => {
-    const t = await open(`/accounts/${f.account}`);
-    must(/sweep|program bank/i.test(t), "no sweep section");
-  });
-  await check(S, "6", "the $1,200,000 wire held over the limit shows its limit exception", { item: "K1", needs: [f.wire] }, async () => {
-    const t = await open(`/wires/${f.wire}`);
-    must(/Limit exception/.test(t) && t.includes(money(1200000)), "no limit exception on the wire");
-  });
-  await check(S, "8", "staff can open the month's statement", { item: "K9", core: "no read" }, async () => {
-    await open(`/accounts/${f.account}`);
-    must(await control(/statement/i), "no statement on the account");
-  });
+  const prior = page;
+  try {
+    await require("../../../walks/summit-acceptance/staff.cjs")({
+      check, as, open, base: BASE, facts: facts.s3 || {}, checks: coreChecks.s3 || [],
+    });
+  } finally {
+    page = prior;
+  }
 }
 
 async function s4() {
@@ -824,7 +822,10 @@ async function s4() {
     for (const run of runs) await run();
   } finally {
     await browser.close();
-    fs.writeFileSync(path.join(OUT, process.argv[2] ? "console-focused.json" : "console.json"), JSON.stringify({ base: BASE, ran_at: new Date().toISOString(), checks }, null, 1));
+    fs.writeFileSync(path.join(OUT, process.argv[2] ? "console-focused.json" : "console.json"), JSON.stringify({
+      base: BASE, ran_at: new Date().toISOString(), checks,
+      summit_api_run: !process.argv[2] || process.argv[2] === "s3" ? summitRun : undefined,
+    }, null, 1));
     const gaps = checks.filter((c) => c.result !== "pass").length;
     console.log(`console walk: ${checks.length} checks, ${checks.length - gaps} pass, ${gaps} gap`);
   }

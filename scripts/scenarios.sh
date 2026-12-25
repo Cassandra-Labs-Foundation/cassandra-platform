@@ -7,6 +7,8 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh -f "scenario 3"  original Summit API positions only
+#   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-acceptance-staff  inspect the original Summit run
 #   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-access  limited existing signers on demo only
 #   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-access-staff  bank signs in to review each claim
 #   scripts/scenarios.sh --harbor-bundle-staff  signed-in source checks on both retained incomplete filings
@@ -42,6 +44,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --summit-acceptance-staff) FOCUSED=summit_acceptance_staff; shift ;;
     --summit-access) FOCUSED=summit_access; shift ;;
     --summit-access-staff) FOCUSED=summit_access_staff; shift ;;
     --harbor-bundle-staff) FOCUSED=harbor_bundle_staff; shift ;;
@@ -73,6 +76,9 @@ while [ $# -gt 0 ]; do
 done
 
 set -a; source "${ENV_FILE:-.env.local}"; set +a
+if [[ "$FOCUSED" == summit_acceptance_staff ]]; then
+  exec node scripts/bright-wire-staff.mjs "$FOCUSED"
+fi
 if [[ "$FOCUSED" == summit_access || "$FOCUSED" == summit_access_staff ]]; then
   [[ "${SUMMIT_POST_PILOT_DEMO:-}" == 1 ]] || { echo "Summit requires SUMMIT_POST_PILOT_DEMO=1" >&2; exit 2; }
 fi
@@ -104,7 +110,7 @@ fi
 args=(--no-check --allow-net --allow-env --allow-read --allow-write=.cache/scenario-coverage)
 # The temporary users sign in with the project's public key. If the demo
 # operator already has the CLI configured, select only that key in memory.
-if [[ -n "$FOCUSED" || -z "$FILTER" || "$FILTER" == *"scenario 1"* || "$FILTER" == *Bright* ]]; then
+if [[ -n "$FOCUSED" || -z "$FILTER" || "$FILTER" == *"scenario 1"* || "$FILTER" == *"scenario 3"* || "$FILTER" == *Summit* || "$FILTER" == *Bright* ]]; then
   if [[ -z "${SUPABASE_ANON_KEY:-}" && "${SUPABASE_URL:-}" == https://jynsipdvrgqdkeqrlzcv.supabase.co ]] &&
      [[ -n "${SUPABASE_ACCESS_TOKEN:-}" ]] && command -v supabase >/dev/null; then
     SUPABASE_ANON_KEY=$(supabase projects api-keys --project-ref jynsipdvrgqdkeqrlzcv -o json |
@@ -127,6 +133,14 @@ if [[ -n "$FOCUSED" ]]; then
     focused_tests+=(core/verifier/scenarios/bright_inbound_returns.test.ts)
   fi
   exec deno test "${args[@]}" "${focused_tests[@]}"
+fi
+# Keep filtered Summit evidence separate from the shared generated reports.
+if [[ "$FILTER" == "scenario 3" ]]; then
+  : "${SUPABASE_URL:?Missing demo URL}" "${SUPABASE_SERVICE_ROLE_KEY:?Missing demo service key}" "${DEMO_API_KEY:?Missing core credential}"
+  export NO_COLOR=1 CONTRACT_SINGLE_SEND=1
+  unset SUPABASE_ACCESS_TOKEN SUMMIT_STAFF
+  exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co \
+    --allow-env --allow-read --allow-write=.cache/scenario-coverage core/verifier/scenarios/s3_sweep.test.ts
 fi
 [ -n "$FILTER" ] && args+=(--filter "$FILTER")
 [ -z "$FILTER" ] && rm -rf .cache/scenario-coverage
