@@ -62,6 +62,7 @@ export async function recommendAccountOpening(
     recommended_by: ctx.tokenId, code: "account.opening.reviewed",
   }).eq("id", id).eq("status", "pending").is("recommended_by", null)
     .neq("submitted_by", ctx.tokenId).select(DECISION).maybeSingle();
+  if (error?.code === "P4009") return apiError(409, error.message, requestId);
   if (error) return internalErrorResponse(requestId, error);
   if (data) return jsonResponse(data, 201, requestId);
   const existing = await openings().select("id").eq("id", id).maybeSingle();

@@ -135,6 +135,7 @@ export async function postDocument(
     partner_id: ctx.partnerId, recorded_by: ctx.tokenId, request_key: requestKey,
     code: "document.onboarding.recorded", entity_hash: await sha256Hex(subject), provenance: ctx.evidenceProvenance,
   }).select(COLUMNS).single();
+  if (error?.code === "P4009") return apiError(409, error.message, requestId);
   if (error?.code === "23505") return await replay() ?? apiError(409, "document_conflict", requestId);
   if (error && ["P4001", "P4002", "P4003", "P4004", "P4005"].includes(error.code)) return apiError(409, error.message, requestId);
   if (error) return internalErrorResponse(requestId, error);

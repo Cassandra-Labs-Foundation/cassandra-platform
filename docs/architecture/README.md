@@ -72,3 +72,7 @@ The 2026-12-25 generated [inventory](system.json) also includes the
 The public review event contains no staff note or author. See [the
 application walk](../../walks/bright-opening/recommendation.md) for what
 has been verified separately from the BSA-06 trace.
+
+[The provisioning guard](../../core/supabase/migrations/20261225061000_opening_provisioning_guard.sql)
+reserves the business across a bank decision and its ledger retry. The
+[demo run](../../core/verifier/scenarios/discussion-log.md) tested an interruption.

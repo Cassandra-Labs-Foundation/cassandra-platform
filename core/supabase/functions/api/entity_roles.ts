@@ -108,6 +108,7 @@ export async function postEntityRole(
     // The trigger uses these for the same-transaction audit event.
     code: "entity.role.added", entity_hash: await sha256Hex(entityId),
   }).select(COLUMNS).single();
+  if (error?.code === "P4009") return apiError(409, error.message, requestId);
   if (error?.code === "23505") return await replay() ?? apiError(409, "role_already_recorded", requestId);
   if (error) return internalErrorResponse(requestId, error);
   return jsonResponse(data, 201, requestId);

@@ -318,3 +318,15 @@ Seven affected live regression files passed, including the post-approval
 refusal check. The [evidence index](discussion-log.md) lists the deployment,
 concurrent submission, scored scenario, demo readback and regression results.
 Independent review remains pending.
+
+Independent review of 8220d44 identified a provisioning retry race.
+[The provisioning guard](../../supabase/migrations/20261225061000_opening_provisioning_guard.sql)
+now blocks late recommendations, nominations, checking consent and signing
+exhibits throughout approval, provisioning, retries and after opening. This
+conservative rule also prevents a later initial filing through a different
+product. The bank needs a separate process for subsequent changes to a
+business that already has an account. General privacy consent is separate
+from checking consent. See the [provisional companion](../../../walks/bright-opening/recommendation.md)
+and [evidence index](discussion-log.md). Demo verification on 2026-12-25 UTC
+included a real interruption and retry on an unfunded legacy application.
+Bright and Cedar scores stayed unchanged. A fresh review is pending.

@@ -40,6 +40,30 @@ the bank waits for evidence. The following safeguards are also assumptions.
    recommendation. Neither has a decision, an account or active access.
    Leave the file for follow-up and end Ana’s session.
 
+## After a decision
+
+The independent review found a gap between the bank’s decision and account
+provisioning. Assume that decision closes the entire business to new
+opening evidence, including evidence submitted for another product.
+
+1. In a separate legacy demo case, submit checking and savings. The bank
+   officer completes enhanced diligence and the reviewer approves unfunded
+   checking. Retain the decision, time, reviewer and reason.
+2. Try to add advice to both files, nominate a new administrator with a
+   real second factor, and file formation and signing exhibits. Require
+   HTTP 409 for each. The sibling and evidence requests must identify the
+   prior decision. A missing controller would be a different refusal.
+3. Check that no advice, review event, role, agreement or exhibit appeared.
+   The bank cannot change the reason. Retrying the original decision must
+   recover the same checking account with zero balance, one approval and
+   the original reviewer and time. Savings remains pending.
+
+The automated companion exercises the open account. Repeat the same
+attempts separately during interrupted provisioning, after bank approval
+and before retry. The completed case cannot establish that earlier timing.
+The refused nomination leaves no client session for consent. Checking that
+no agreement exists does not exercise a previously authorized session.
+
 ## Assumptions and limits
 
 The [script](../../core/verifier/scenarios/bright_recommendation.test.ts)

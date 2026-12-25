@@ -190,7 +190,7 @@ paths:
                   recommended_by: {}
                   status: {}
         '409':
-          description: An analyst already recommended, the applicant is the analyst or a bank decision exists.
+          description: An analyst already recommended, the applicant is the analyst or a bank decision exists on this business.
       x-emits:
       - account.opening.reviewed
   /account-openings/{id}/approve:
@@ -199,9 +199,10 @@ paths:
       x-operation-id: approve_account_opening
       summary: Approve a pending application as the bank and provision its account
       description: Requires complete ownership, no outstanding enhanced diligence and a different reviewer from the analyst.
-        All applications of a business with a recommendation, client nomination or signing exhibit stay pending until independent
-        identity release is supported. The approval and event persist before ledger provisioning. A retry by the same reviewer
-        with the same reason resumes the original decision.
+        Opening recommendations, client nominations, formation or signing exhibits and checking consent hold the business
+        for independent identity confirmation. These initial filings cannot start after a bank decision on any sibling. The
+        approval and event persist before ledger provisioning. Every retry by the original reviewer with the same reason rechecks
+        the hold before proceeding. A completed decision can be read again.
       x-handler: openings.approveAccountOpening
       x-tier: write
       x-audience: internal
@@ -6388,7 +6389,7 @@ paths:
         A board resolution supplies a signed text copy, the signing controller, the stated signing time and the list of authorized
         direct owners including that controller. This preserves partner evidence without granting access or authenticating
         the signature. Ownership exhibits identify direct relationships. A certification binds the recorded controller to
-        the supporting exhibits at submission time.
+        the supporting exhibits at submission time. Formation and board exhibits must precede bank approval for this business.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -6844,7 +6845,8 @@ paths:
       summary: Record consent, deliver the checking agreement or sign the delivered version
       description: Requires a pending administrator session for this business. Consent requires demonstrated_access true and
         the access_reference from the notice. Delivery requires consent. Signing requires the exact delivered version and
-        content_text. The applicant remains pending. Retry with the original idempotency key.
+        content_text. The applicant remains pending. Record checking consent before bank approval for this business. Retry
+        with the original idempotency key.
       x-handler: agreements.postOpeningAgreement
       x-tier: write
       x-audience: partner
@@ -6957,7 +6959,8 @@ paths:
       description: An owning partner records a trustee on a trust or a controlling person on a business. The latest KYC verification
         must be approved and screening clear for those roles. For a pending administrator, approver or viewer, the partner
         must also present that user's current Supabase MFA bearer token and matching auth_user_id. Each person and login can
-        hold only one client role per business. A pending role grants no account access.
+        hold only one client role per business. A pending role grants no account access. Client nominations must precede any
+        bank approval for the business.
       x-handler: entity_roles.postEntityRole
       x-audience: partner
       x-tier: write

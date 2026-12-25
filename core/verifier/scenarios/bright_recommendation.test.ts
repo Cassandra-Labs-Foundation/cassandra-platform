@@ -2,7 +2,7 @@
 import { flow } from "../flows/helpers.ts";
 import { brightLogin, brightProject } from "./bright_clients.ts";
 import {
-  actor, addOwner, type Any, api, assert, assertEq, business, core, eventCodes, person, rowById, uid,
+  actor, addOwner, type Any, api, assert, assertEq, business, cast, core, eventCodes, person, rowById, uid,
 } from "./support.ts";
 
 function refused(r: { status: number }, why: string, codes = [403, 404]) {
@@ -148,5 +148,96 @@ flow("Bright recommendation: staff retrieve one written reason and wait for evid
     } finally {
       await login.close();
     }
+  }
+});
+
+// Separate, unfunded legacy case. This is not a successful Bright identity check.
+flow("Bright recommendation: a bank decision closes the business to later opening evidence", async () => {
+  brightProject();
+  const { client: key, analyst, compliance, bankBsa, bank } = await cast();
+  const run = uid();
+  const entity = await business(key, `E2E legacy opening ${run}`);
+  const owner = await person(key, `E2E first owner ${run}`);
+  const second = await person(key, `E2E second owner ${run}`);
+  await addOwner(key, entity, owner, 60);
+  await addOwner(key, entity, second, 40);
+  const apply = async (account_type: string) => {
+    const r = await api("POST", "/accounts", { entity_id: entity, account_type }, { key });
+    assertEq(r.status, 201, `submit ${account_type}`);
+    assertEq(r.body.status, "pending", "no decision yet");
+    assert(r.body.id && r.body.entity_id === entity, "same business");
+    return String(r.body.id);
+  };
+  const first = await apply("checking");
+  const sibling = await apply("savings");
+  assert(first !== sibling, "two distinct applications");
+  const file = await api("POST", "/bsa/edd", {
+    entity_ref: entity, category: "pep", trigger_reason: "E2E legacy account review",
+  }, { key: compliance });
+  assertEq(file.status, 201, "diligence opened");
+  const completed = await api("POST", `/bsa/edd/${file.body.data.id}/complete`, {
+    findings: "E2E documented review", approved_by: "Bank officer",
+  }, { key: bankBsa });
+  assertEq(completed.status, 200, "bank officer completes review");
+  const decide = (reason: string) => api("POST", `/account-openings/${first}/approve`, { reason }, { key: bank });
+  const reason = `E2E legacy review completed ${run}`;
+  const approved = await decide(reason);
+  assertEq(approved.status, 200, "approve checking");
+  assertEq(approved.body.status, "open", "checking provisioned");
+  assert(approved.body.approved_by && approved.body.approved_at, "dated bank decision");
+  const conflict = (r: { status: number; body: Any }, why: string, type = "opening_already_decided") => {
+    assertEq(r.status, 409, why);
+    assertEq(r.body.type, type, why);
+  };
+  const late = (id: string) => api("POST", `/account-openings/${id}/recommend`, {
+    recommendation: "approve", reason: "E2E attempt to add late advice",
+  }, { key: analyst });
+  conflict(await late(first), "no review of open checking", "opening_conflict");
+  conflict(await late(sibling), "no new review through pending savings");
+  const login = await brightLogin("LateOwner");
+  try {
+    conflict(await api("POST", `/entities/${entity}/roles`, {
+      person_entity_id: owner, role: "administrator", auth_user_id: login.user,
+    }, { key, headers: { "X-Client-Authorization": `Bearer ${login.bearer}` } }), "no late nomination");
+  } finally {
+    await login.close();
+  }
+  const exhibit = (type: string, fields: Any) => api("POST", "/documents", {
+    subject_ref: entity, type, attached: `${type}-${run}.txt`, ...fields,
+  }, { key });
+  conflict(await exhibit("formation_document", {
+    content_text: `E2E Delaware certificate for legacy opening ${run}`,
+  }), "no late formation certificate");
+  conflict(await exhibit("board_resolution", {
+    content_text: `E2E board resolution naming both owners as signers for ${run}`,
+    signed_by: owner, signed_at: new Date(Date.now() - 60000).toISOString(), signer_ids: [owner, second],
+  }), "decision bars late signing evidence before signer validation");
+
+  for (const [table, column] of [
+    ["entity_role", "entity_id"], ["opening_agreement", "entity_id"], ["onboarding_document", "subject_ref"],
+  ]) {
+    const rows = await core().from(table).select(column).eq(column, entity);
+    assert(!rows.error && rows.data?.length === 0, `no new records in ${table}`);
+  }
+  assertEq((await decide("replacement")).status, 409, "reviewer cannot change the reason");
+  const retried = await decide(reason);
+  assertEq(retried.status, 200, "original decision remains usable");
+  for (const field of ["id", "status", "reason", "approved_by", "approved_at"]) {
+    assertEq(retried.body[field], approved.body[field], `same decision ${field}`);
+  }
+  const account = await api("GET", `/accounts/${first}`, undefined, { key: bank });
+  assertEq(account.status, 200, "bank can reopen checking");
+  assertEq(account.body.balance, 0, "still unfunded");
+  assertEq(account.body.decision?.reason, reason, "original decision on account");
+  assertEq(await rowById("account", sibling), null, "savings remains off ledger");
+  for (const id of [first, sibling]) {
+    const row = await rowById("account_opening", id);
+    assertEq(row?.status, id === first ? "open" : "pending", "unchanged application state");
+    assert(row.recommended_by == null && row.recommended_at == null && row.recommendation == null &&
+      row.recommendation_reason == null, "no late advice");
+    const codes = await eventCodes(id);
+    assert(!codes.includes("account.opening.reviewed"), "no review event");
+    assertEq(codes.filter((code) => code === "account.opening.approved").length,
+      id === first ? 1 : 0, "only the original bank approval");
   }
 });

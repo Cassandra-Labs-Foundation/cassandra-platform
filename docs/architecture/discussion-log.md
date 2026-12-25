@@ -29,3 +29,4 @@
 ## 2026-12-25 UTC | Business account recommendation
 
 - Regenerated the inventory for the staff recommendation operation, event, application columns and late refusal flow. The [database guard](../../core/supabase/migrations/20261225052000_opening_recommendations.sql) keeps the staff note out of the public event. No BSA-06 traced source changed. Kept the inspected revision for that separate trace. No diagram, navigation or hosted Pages change.
+- 2026-12-25 UTC. Rebuilt the inventory after [the provisioning guard](../../core/supabase/migrations/20261225061000_opening_provisioning_guard.sql) and associated HTTP conflict handling. The BSA-06 trace was unchanged.
