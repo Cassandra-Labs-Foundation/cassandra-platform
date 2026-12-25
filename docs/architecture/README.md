@@ -137,3 +137,12 @@ check for a filed invoice even when the analyst leaves the citation blank.
 The staff review stays in the original events. See the [source review](discussion-log.md)
 and [provisional decline check](../../walks/bright-wire-invoice/guest-traces.md).
 The updated read still needs live verification.
+
+At e09a09a, the [wire list and detail](../../core/supabase/functions/api/wires.ts)
+give dedicated operations and bank credentials a limited history of other
+partners on the same instance. The shared demo credential and partner
+credentials stay with their owner. The [payment commands](../../core/supabase/functions/api/eps.ts)
+require the active owner's wire even when staff can see a historical order.
+The [source review](discussion-log.md) covers the payment gate and the
+limits of this review. The [provisional D23 walk](../../walks/d23-operations/walk.md)
+still needs a live run on the revised API.
