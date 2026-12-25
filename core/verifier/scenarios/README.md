@@ -1923,6 +1923,11 @@ bank screen on a local build. Funding and placements are live at df42f55
 (v160, migration 20261225230000). Summit scores 5/15 API and 2/4 staff with
 no substitutes. The API placements passed independent review with four minor
 findings in the log; the sweep screen has not had an independent review.
+The demo now runs bad2748 (v161, migration 20261226020200), which adds the
+identity release, savings review and personal wire authority. Regression walks
+and two independent reviews are in progress, so treat those as unverified. No
+Bright account can open yet, because no identity provider is configured. The
+Summit payment walk is being written in the summit-payments worktree.
 
 The signed-in [access check](../../../walks/summit-placements/access.ts)
 at 22e6a82 failed on v157 because no mandate route existed. The staff
