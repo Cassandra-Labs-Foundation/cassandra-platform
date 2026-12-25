@@ -7,6 +7,7 @@
 // The partner onboards fresh people and accounts. For D23 only, two
 // temporary archives let us read another partner's rejected instructions
 // without picking up unrelated data or changing the active partner.
+import { API } from "../contract/helpers.ts";
 import { actor, type Any, api, assert, assertEq, core, flow, personaName, uid } from "./helpers.ts";
 
 const RICH = 5_000_000; // $50,000
@@ -54,8 +55,8 @@ const idsOf = (r: { body: Any }): string[] => (r.body.data ?? []).map((x: Any) =
 
 // D18 permits one active partner per instance. Seed retained records for
 // this read-only exercise, never a second active owner or a ledger movement.
-async function withRailArchive(instance: string, local: boolean, read: (archive: {
-  wire: string; ach: string; account: string; purpose: string;
+async function withRailArchive(instance: string, includeAch: boolean, read: (archive: {
+  wire: string; ach: string; account: string; purpose: string; run: string;
 }) => Promise<void>) {
   const run = uid();
   const owner = `ptnr_d23_${run}`, entity = `ent_d23_${run}`, account = `acct_d23_${run}`;
@@ -74,7 +75,7 @@ async function withRailArchive(instance: string, local: boolean, read: (archive:
       status: "rejected", dual_control_status: "rejected",
     }],
   ];
-  if (local) rows.push(["ach_transfer", {
+  if (includeAch) rows.push(["ach_transfer", {
     id: ach, partner_id: owner, amount: 500_000, originator: { account_id: account },
     counterparty: COUNTERPARTY, status: "rejected", dual_control_status: "unassessed",
   }]);
@@ -85,7 +86,7 @@ async function withRailArchive(instance: string, local: boolean, read: (archive:
       assert(!result.error && result.data?.id === row.id, `seed D23 ${table} for ${owner} (${result.error?.message})`);
       created.push([table, row.id]);
     }
-    await read({ wire, ach, account, purpose });
+    await read({ wire, ach, account, purpose, run });
   } finally {
     const failures: string[] = [];
     for (const [table, id] of created.reverse()) {
@@ -303,6 +304,102 @@ flow("reads: rail lists are confined to the partner, check each rail's own vocab
     assertEq(saved.status, 200, "reopen withdrawn test order");
     assertEq(saved.body.account_id, rich, "this run's sending account");
     assertEq(saved.body.status, "canceled", "test hold stayed canceled");
+  });
+});
+
+// Keep preparation separate. A baseline run of the other commands must
+// never reserve a request key on an older deployment.
+async function withRejectedArchive(check: (wire: string, account: string, staff: Record<string, string>) => Promise<void>) {
+  assert(API === "https://jynsipdvrgqdkeqrlzcv.functions.supabase.co/api" &&
+    Deno.env.get("SUPABASE_URL") === "https://jynsipdvrgqdkeqrlzcv.supabase.co", "D23 commands are demo only");
+  const home = await homePartner();
+  const owner = await core().from("partner").select("instance_id").eq("id", home).single();
+  assert(!owner.error && owner.data?.instance_id, "active partner's instance");
+  const instance = String(owner.data!.instance_id);
+  const staff = { operations: await actor("pynthia_ops"), bank: await actor("cu_admin") };
+  await withRailArchive(instance, false, async ({ wire, account, purpose, run }) => {
+    const archive = `ptnr_d23_${run}`;
+    const partner = await core().from("partner").select("id").eq("id", archive)
+      .eq("name", `E2E D23 archive ${run}`).eq("status", "offboarded").eq("instance_id", instance).single();
+    assert(archive !== home && !partner.error && partner.data?.id === archive, "only this run's offboarded test partner");
+
+    async function snapshot() {
+      const db = core();
+      const [source, orders, approvals, events, records] = await Promise.all([
+        db.from("account").select("*").eq("id", account).eq("partner_id", archive).single(),
+        db.from("wire_transfer").select("*").eq("originator->>account_id", account).single(),
+        db.from("payment_approval").select("id").eq("resource_id", wire),
+        db.from("event").select("id").in("resource_id", [wire, `wire_transfer:${wire}`]),
+        db.from("originator").select("id").eq("wire_ref", wire),
+      ]);
+      for (const result of [source, orders, approvals, events, records]) {
+        assert(!result.error, `D23 fixture read (${result.error?.message})`);
+      }
+      const a = source.data!, w = orders.data!;
+      assert(a.status === "closed" && a.balance === 0 && a.blnk_balance_id == null && a.blnk_ledger_id == null,
+        "closed, unprovisioned test account");
+      assert(w.id === wire && w.partner_id === archive && w.purpose === purpose && w.amount === 500_000 &&
+        w.status === "rejected" && w.dual_control_status === "rejected" && w.business_prior_cents == null &&
+        w.blnk_transaction_id == null && w.blnk_reference == null && w.callback == null, "one inert rejected test wire");
+      assertEq(approvals.data?.length, 0, "no approval");
+      assertEq(events.data?.length, 0, "no wire event");
+      assertEq(records.data?.length, 0, "no retained originator");
+      return JSON.stringify([a, w]);
+    }
+
+    const before = await snapshot();
+    try {
+      await check(wire, account, staff);
+    } finally {
+      assert((await snapshot()) === before, "the archived wire and account stayed unchanged");
+    }
+  });
+}
+
+async function refusedCommand(key: string, path: string, body: Any, kind: string, id: string, idem?: string) {
+  const result = await api("POST", path, body, { key, idem });
+  assertEq(result.status, 404, `archive command ${path}`);
+  assertEq(result.body.type, "not_found", `archive refusal ${path}`);
+  assertEq(result.body.resource_type, kind, `refuse the resource before resolving state or approvals ${path}`);
+  assertEq(result.body.resource_id, id, `refused reference ${path}`);
+}
+
+flow("reads: rail commands cannot change another partner's retained wire", async () => {
+  await withRejectedArchive(async (wire, _account, staff) => {
+    for (const [role, key] of Object.entries(staff)) {
+      const refuse = (path: string, body: Any) => refusedCommand(key, path, body, "wire_transfer", wire);
+      for (const base of ["/payments/wire", "/sandbox/simulate/wire"]) {
+        await refuse(`${base}/${wire}/confirm`, {});
+        await refuse(`${base}/${wire}/cancel`, {});
+        await refuse(`${base}/${wire}/reject`, { reason: "E2E D23 archived order" });
+      }
+      for (const outcome of ["approve", "reject"]) {
+        await refuse(`/payments/wire/${wire}/approve`, { outcome });
+      }
+      if (role === "operations") await refuse(`/payments/wire/${wire}/callback`, { outcome: "not_attempted" });
+      // Mismatched even before the scope change, so no filing can result.
+      await refuse("/bsa/travel-rule", { wire_ref: wire, amount_cents: 500_001 });
+    }
+  });
+});
+
+flow("reads: archived wire preparation is refused before a reservation", async () => {
+  await withRejectedArchive(async (_wire, account, staff) => {
+    const keys: string[] = [];
+    try {
+      for (const key of Object.values(staff)) {
+        for (const base of ["/payments/wire", "/sandbox/simulate/wire"]) {
+          const idem = `d23_${crypto.randomUUID()}`;
+          keys.push(idem);
+          await refusedCommand(key, `${base}/prepare`, {
+            source_account_id: account, amount_cents: 500_000, beneficiary: US_BENEFICIARY, purpose: "E2E D23",
+          }, "account", account, idem);
+        }
+      }
+    } finally {
+      const reserved = await core().from("idempotency_keys").select("idempotency_key").in("idempotency_key", keys);
+      assert(!reserved.error && reserved.data?.length === 0, "no preparation key reserved for a denied source");
+    }
   });
 });
 

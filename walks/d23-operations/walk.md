@@ -57,3 +57,25 @@ invoice walks check the hold independently.
 The [scripted reads](../../core/verifier/flows/reads.test.ts) exercise
 steps 1 through 4 at the API. Step 5 uses the independent staff and guest
 walks. See [notes and limits](notes.md) before treating this as evidence.
+
+## A history reference grants no payment authority
+
+Independent extension on 2026-12-25 UTC. The release requirement was
+“New visibility of historical IDs makes read-only status a requirement.”
+Assume staff should receive the same refusal as for a missing instruction,
+even when the old order's status would ordinarily permit a harmless replay.
+
+1. The analyst and reviewer have a rejected order reference from their
+   history check. On a new labeled copy only, verify that neither person
+   can confirm, cancel, reject, approve or refuse it as a second approver.
+   The equivalent demo commands must enforce the same restriction.
+2. The analyst cannot add a missing-contact receipt. Neither seat can
+   attach a Travel Rule record. Use an amount that differs by one cent
+   from the test instruction so even the older amount check prevents
+   filing. Neither request should reveal a different reason for refusal.
+3. On a separate test copy, neither staff member can initiate a new wire
+   using the archived account reference. No new reservation is allowed.
+4. Compare the filed instruction and account with their originals.
+   Neither changes. No approval, new instruction, originator record or
+   wire event appears. Remove only this run's archive and revoke the test
+   credentials. No actual callback, payment, claim or filing occurs.

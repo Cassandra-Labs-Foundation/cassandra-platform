@@ -41,3 +41,27 @@ Run `scripts/flow.sh --no-deploy -f 'reads: rail lists'` in the approved
 demo environment. Verify cleanup even on failure. Run the independent
 [staff and guest checks](../bright-wire-invoice/guest-traces.md#run)
 using one fresh log. Keep the evidence outside Git.
+
+## Read-only extension
+
+Use `scripts/flow.sh --no-deploy -f 'reads: rail commands'` for the
+first baseline. Run `scripts/flow.sh --no-deploy -f 'reads: archived wire preparation'`
+only after confirming the deployed source checks account ownership
+before reserving a request key. Older code reserves a key on a refused
+request. The full regression includes both flows automatically.
+
+Both flows require the demo project, a new offboarded partner from this
+run, a closed account without a ledger balance identifier and one
+rejected order without an approval, hold, ledger reference or bank
+profile. The expected refusal identifies the missing wire or source
+account. A missing approval alone is insufficient. Assertions compare
+the entire order and account and check the associated records before
+cleanup, including on failure.
+
+The missing profile alone also prevents a callback receipt, so its
+refusal cannot establish which check ran first. Review the owner check
+separately. The Travel Rule amount is deliberately inconsistent. This
+exercises access before amount validation without creating a compliance
+record. The simulation routes share the ordinary payment handlers.
+No free-form release log, historical return, real filing, profile change
+or live funds movement belongs to this extension.
