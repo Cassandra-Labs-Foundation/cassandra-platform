@@ -1066,19 +1066,36 @@ async function attachLimitExceptions(db: SupabaseClient, rows: WireReadRow[]): P
   });
 }
 
+// Read the archive after the review events. A staff note can discuss an
+// invoice without citing it. Only the shared demo needs this extra lookup.
+async function filedInvoices(db: SupabaseClient, rows: WireReadRow[], ctx: PartnerContext) {
+  if (ctx.tokenId !== "tok_demo_bootstrap") return;
+  const ids = rows.filter((row) => row.limit_exception).map((row) => row.id);
+  const filed = new Set<string>();
+  for (let i = 0; i < ids.length; i += 80) {
+    const { data, error } = await db.schema("core").from("onboarding_document").select("wire_id")
+      .eq("partner_id", ctx.ownerPartnerId).eq("type", "invoice").in("wire_id", ids.slice(i, i + 80));
+    if (error || !data) throw new Error("invoice lookup failed");
+    for (const invoice of data) filed.add(invoice.wire_id);
+  }
+  return filed;
+}
+
 /**
  * Reuses wireResponse so a wire has ONE shape whether it arrives from a POST
  * or a GET, then adds the two fields only a reader needs. Divergent read and
  * write shapes for the same resource is the drift this avoids.
  */
-function wireReadResponse(row: WireReadRow, ctx: PartnerContext): Record<string, unknown> {
+function wireReadResponse(row: WireReadRow, ctx: PartnerContext, filed?: ReadonlySet<string>): Record<string, unknown> {
   const staff = ctx.actorType === "cu_admin" || ctx.actorType === "pynthia_ops";
+  const hideReview = ctx.tokenId === "tok_demo_bootstrap" &&
+    (!filed || filed.has(row.id) || row.limit_exception?.document_id != null);
   return {
     ...wireResponse(row, row.control_results ?? []),
     dual_control_status: row.dual_control_status,
     account_id: (row.originator as { account_id?: string } | null)?.account_id ?? null,
     per_wire_limit_cents: row.business_prior_cents == null ? null : row.limit_cents,
-    limit_exception: ctx.tokenId === "tok_demo_bootstrap" && row.limit_exception?.document_id ? null : row.limit_exception ?? null,
+    limit_exception: hideReview ? null : row.limit_exception ?? null,
     callback_required: callbackRequired(row),
     callback: staff ? row.callback : undefined,
     beneficiary_screening: staff ? row.beneficiary_screening : undefined,
@@ -1132,13 +1149,15 @@ export async function getWireTransfers(
     limit,
   );
   let rows;
+  let filed;
   try {
     rows = await attachLimitExceptions(db, await attachControlResults(db, page as unknown as WireReadRow[]));
+    filed = await filedInvoices(db, rows, ctx);
   } catch (err) {
     return internalErrorResponse(requestId, err);
   }
   return jsonResponse(
-    pageEnvelope(rows.map((row) => wireReadResponse(row, ctx)), {
+    pageEnvelope(rows.map((row) => wireReadResponse(row, ctx, filed)), {
       limit,
       has_more,
       next_after,
@@ -1173,12 +1192,14 @@ export async function getWireTransfer(
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "wire_transfer", wireId);
   let row;
+  let filed;
   try {
     [row] = await attachLimitExceptions(db, await attachControlResults(db, [data as unknown as WireReadRow]));
+    filed = await filedInvoices(db, [row], ctx);
   } catch (err) {
     return internalErrorResponse(requestId, err);
   }
-  return jsonResponse(wireReadResponse(row, ctx), 200, requestId, { "Cache-Control": "private, no-store" });
+  return jsonResponse(wireReadResponse(row, ctx, filed), 200, requestId, { "Cache-Control": "private, no-store" });
 }
 
 // ------------------------------------------------------------- limit exceptions
