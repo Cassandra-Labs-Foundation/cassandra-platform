@@ -13104,6 +13104,9 @@ paths:
   /payments/ach:
     post:
       summary: 'Submits an outbound ACH debit. Like wires this is two-phase on Blnk inflight:'
+      description: A partner may debit only its own members' accounts. Another partner's account is answered exactly like
+        a missing one (404), before any row, hold or event. The entry belongs to the account's partner, also when staff submit
+        it.
       operationId: post_ach
       requestBody:
         x-generated-from: handler
@@ -13150,6 +13153,8 @@ paths:
   /payments/ach/{id}/approve:
     post:
       summary: The second pair of eyes. Refused if the approver is the originator — checked
+      description: A partner may decide only its own entries. Another partner's entry is answered exactly like a missing one
+        (404).
       operationId: post_payment_approval
       requestBody:
         x-generated-from: handler
@@ -13318,6 +13323,8 @@ paths:
   /payments/card/authorize:
     post:
       summary: Places an authorization hold. Unlike wires/ACH this hold is routinely settled
+      description: A partner may authorize only against its own members' accounts. Another partner's account is answered exactly
+        like a missing one (404), before any row or hold.
       operationId: post_card_authorize
       requestBody:
         x-generated-from: handler

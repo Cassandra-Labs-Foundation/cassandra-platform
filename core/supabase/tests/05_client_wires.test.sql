@@ -7,7 +7,7 @@
 -- hold refusing approval, then disables that one trigger to reach the code
 -- behind it. Every callback row below is synthetic: no call was placed.
 begin;
-select plan(62);
+select plan(66);
 
 insert into core.partner(id,name,instance_id) values ('t05_p','client wire test','t05_i');
 insert into core.api_token(id,token_hash,token_prefix,actor_type,partner_id,instance_id) values
@@ -198,6 +198,20 @@ select is(pg_temp.d('t05_cs_2','w3','reject')->>'approver_person','t05_ben','Ben
 select lives_ok($$select pg_temp.call((select id from made where k='late'),'r-no','44','not_confirmed')$$,'synthetic refusal');
 select is((select core.payee_check(w) from core.wire_transfer w where id=(select id::uuid from made where k='w2')),'unconfirmed',
   'a contact who later rejects the details stops the known payee');
+-- ------------------------------------- an entry belongs to the account's owner
+insert into core.partner(id,name,instance_id,status) values ('t05_p2','other partner test','t05_i','offboarded');
+create function pg_temp.ach(partner text, acct text) returns uuid language sql as $$
+  insert into core.ach_transfer(id,partner_id,originator,amount,status,created_by)
+    values (gen_random_uuid(),partner,jsonb_build_object('account_id',acct),100,'pending_approval','t05_ops') returning id $$;
+select throws_ok($$select pg_temp.ach('t05_p2','t05_acct_p')$$,'P4004','account not found',
+  'a partner cannot record an ACH from an account another partner owns');
+select lives_ok($$select pg_temp.ach('t05_p','t05_acct_p')$$,'the owner''s entry is accepted, also from staff');
+select throws_ok($$update core.ach_transfer set partner_id='t05_p2' where partner_id='t05_p'$$,'P4004','account not found',
+  'and it cannot be handed to another partner');
+select throws_ok($$insert into core.card_authorization(id,partner_id,originator,amount,status)
+  values ('t05_card','t05_p2','{"account_id":"t05_acct_p"}',100,'authorized')$$,'P4004','account not found',
+  'nor can a card authorization');
+
 select is((select count(*)::int from pg_class c where relname in ('beneficiary_contact','beneficiary_callback') and relrowsecurity
   and not has_table_privilege('anon',c.oid,'select') and not has_table_privilege('authenticated',c.oid,'select')
   and not has_table_privilege('service_role',c.oid,'insert,update,delete')),2,'new tables have row security and no direct writes');

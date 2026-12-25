@@ -234,10 +234,13 @@ export async function postAch(
   // stays stable and the same entry cannot be double-held.
   const achId = claim.kind === "resume" ? claim.transferId : freshAchId;
 
-  const { data: account, error: acctErr } = await db.schema("core").from("account")
-    .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
-    .eq("id", sourceId)
-    .maybeSingle();
+  // Another partner's account answers exactly like a missing one.
+  const { data: account, error: acctErr } = await scopeToPartner(
+    db.schema("core").from("account")
+      .select("id, partner_id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+      .eq("id", sourceId),
+    ctx,
+  ).maybeSingle();
   if (acctErr) return internalErrorResponse(requestId, acctErr);
   if (!account) return notFoundResponse(requestId, "account", sourceId);
   if (!account.blnk_balance_id) {
@@ -251,7 +254,7 @@ export async function postAch(
   // recorded at creation rather than patched on afterwards.
   let dualControl;
   try {
-    dualControl = achDualControl(amount, await clientLimitFor(db, ctx.ownerPartnerId));
+    dualControl = achDualControl(amount, await clientLimitFor(db, account.partner_id));
   } catch (limitErr) {
     return internalErrorResponse(requestId, limitErr);
   }
@@ -265,7 +268,8 @@ export async function postAch(
     counterparty,
     window: windowText,
     status: "pending_approval",
-    partner_id: ctx.ownerPartnerId,
+    // The account's owner, also when staff originate. The database requires it.
+    partner_id: account.partner_id,
     dual_control_status: dualControl.status,
     created_by: ctx.tokenId,
   });
