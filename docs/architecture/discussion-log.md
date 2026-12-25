@@ -119,3 +119,8 @@
 ## 2026-12-25 UTC | Every wire claimed before the ledger call
 
 - [Confirm, cancel and reject](../../core/supabase/functions/api/wires.ts) now share [one release module](../../core/supabase/functions/api/wire_release.ts), and the claim applies to every wire. The conditions for approval, confirmation and the payee call are unchanged, as are movement limits, alerts and BSA decisions. Line references were moved and the changed handlers reread. Source review only. Not deployed.
+
+## 2026-12-25 UTC | The bank can end two stuck wires
+
+- Reread [wires.ts](../../core/supabase/functions/api/wires.ts) and [wire_funding.ts](../../core/supabase/functions/api/wire_funding.ts) after the fixes to the Summit payments review. The limit exception node said a gate error leaves the wire in pending_approval. It now goes back to in_review, so the text was corrected.
+- Approving again runs the same movement gate with the same exception. A decline after an unfinished approval is a second event. Undoing an interrupted release posts only between the customer's own balances, passes no movement gate and raises no alert. Limits, alerts, triage and officer decisions are unchanged. Source review only. Not deployed.

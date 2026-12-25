@@ -31,6 +31,7 @@ export default function WireDetail({ demoEnabled }) {
   const [wire, setWire] = useState(null);
   const [holder, setHolder] = useState(null);
   const [holderRead, setHolderRead] = useState(false);
+  const [frozen, setFrozen] = useState(undefined);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -49,6 +50,7 @@ export default function WireDetail({ demoEnabled }) {
       setError('');
       setHolder(owner);
       setHolderRead(true);
+      setFrozen(p?.raw ? p.raw.held === true || p.raw.status === 'frozen' : undefined);
       return true;
     } catch (err) {
       setError(err.message);
@@ -85,6 +87,7 @@ export default function WireDetail({ demoEnabled }) {
               />
               <Field label="From account" value={wire.account_id ? <Link href={`/accounts/${wire.account_id}`} className="font-mono text-accent">{wire.account_id}</Link> : null} />
               <Field label="Prepared" value={formatWhen(wire.created_at)} />
+              {['canceled', 'rejected'].includes(wire.status) && wire.return_reason && <Field label="Why it was stopped" value={wire.return_reason} />}
               {!wire.limit_exception && wire.per_wire_limit_cents != null && (
                 <Field label="Per-wire limit" value={formatCents(wire.per_wire_limit_cents)} />
               )}
@@ -94,7 +97,7 @@ export default function WireDetail({ demoEnabled }) {
               <Field label="Fed reference (IMAD)" value={wire.imad} empty={['completed', 'returned', 'return_requested'].includes(wire.status) ? 'Not recorded' : ['rejected', 'canceled'].includes(wire.status) ? 'None: the wire was not sent' : 'Not sent yet'} />
             </dl>
           </Panel>
-          <FundingSources wire={wire} />
+          <FundingSources wire={wire} frozen={frozen} />
           <ClientApproval wire={wire} />
           <PayeeCallback wire={wire} />
           <WireReconciliation wire={wire} showSample={demoEnabled && wire.id === id && wire.status === 'completed'} />

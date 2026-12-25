@@ -186,9 +186,12 @@ function WireActionsBody({ wire, onDone, onFailed }) {
   const ex = wire.limit_exception ?? {};
   if (wire.status === 'pending_approval' && ex.outcome === 'approve') {
     return (
-      <p className="text-sm text-ink-muted" data-testid="wire-next-step">
-        The bank approved the exception, but the core still shows the wire as prepared: it may not have reached the ledger, or the ledger write landed and the core was not updated. Nothing retries it automatically. There is no console action for this: raise it with engineering. It stays listed in Approvals until it is resolved.
-      </p>
+      <div className="space-y-3">
+        <p className="text-sm text-ink-muted" data-testid="wire-next-step">
+          The bank approved the exception, but the core does not show the money as set aside yet. An attempt can still be running for up to five minutes. After that the approval can be finished here.
+        </p>
+        <FinishDecision wire={wire} onDone={onDone} onFailed={onFailed} />
+      </div>
     );
   }
   if (wire.status !== 'in_review') return null;
@@ -281,7 +284,7 @@ function FinishDecision({ wire, onDone, onFailed }) {
   }
   return (
     <div className="space-y-2 rounded-lg border border-line px-4 py-3 text-sm">
-      <p>The bank&rsquo;s {word} is recorded, but the wire is still held: a step after it did not finish.</p>
+      <p>The bank&rsquo;s {word} is recorded, but the wire has not moved on: a step after it did not finish.</p>
       <button type="button" onClick={finish} disabled={busy} className={buttonClass.primary}>
         {busy ? 'Finishing…' : `Finish the ${word}`}
       </button>

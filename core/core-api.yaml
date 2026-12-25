@@ -7441,7 +7441,8 @@ paths:
         bank. Balances come from the ledger. The program banks are examples. No bank relationship, external settlement or
         insurance coverage is claimed. During a run the money that has left operating but is not yet recorded at a bank is
         in_transit_cents, so the total never drops. Money set aside for a wire stays at its program bank and in the total
-        until the wire is released. reserved_cents says how much, and available_cents leaves it out.
+        until the wire is released. reserved_cents says how much, operating money held for a submitted wire included, and
+        available_cents leaves it out.
       x-handler: sweep_placements.getSweep
       x-tier: read
       x-audience: partner
@@ -14352,7 +14353,13 @@ paths:
         and one the ledger already paid gets 409 already_released. If the answer is lost, repeat the request to finish it.
         Canceling a wire its approver declined returns money still held, and the wire stays rejected if that was already decided.
         For a wire holding placements every hold is voided, also during a freeze or after a request that stopped part way.
-        Once its release has started the answer is release_started.
+        Once its release has started the answer is release_started, except for a bank reviewer (cu_admin), who can undo a
+        release that stopped part way and must say why in reason. That pays nobody. What had already come back goes to the
+        business's own operating account, every source still held is given back where it is, and the wire closes as canceled
+        with the reviewer and the reason on record. It works during a freeze and without the business's administrator. It
+        is refused with 409 release_in_progress while the release may still be running, with 409 already_released once the
+        ledger has paid, and with 503 while the ledger cannot say. A bank reviewer can also cancel a wire whose limit exception
+        was approved but which never got submitted.
       operationId: post_wire_cancel
       requestBody:
         x-generated-from: handler
@@ -14362,6 +14369,7 @@ paths:
               type: object
               properties:
                 amount_cents: {}
+                reason: {}
       responses:
         '200':
           description: Success.
@@ -14420,6 +14428,7 @@ paths:
               type: object
               properties:
                 amount_cents: {}
+                reason: {}
       responses:
         '200':
           description: Success.
@@ -14509,7 +14518,9 @@ paths:
       description: Step 2 of a limit exception (PAY-3), after the analyst's recommendation and by someone else. Decline rejects
         the wire. Approve runs the money movement gate again with `limit_exception` set, so the large-movement alert and the
         funds check still apply, then holds the funds and submits the wire with dual control required, exactly as an under-limit
-        wire. Approver, limit and reason are kept as an event.
+        wire. Approver, limit and reason are kept as an event. If the money cannot be held, the wire goes back to in_review
+        and stops counting toward the limit. The approval stays on record, and the same reviewer can send it again with the
+        same reason, or the bank can decline, cancel or reject the wire. A decline after an approval is kept as a second event.
       operationId: post_wire_limit_exception_decision
       requestBody:
         x-generated-from: handler
@@ -14543,6 +14554,7 @@ paths:
                   purpose: {}
                   return_reason: {}
                   status: {}
+                x-incomplete: true
         4XX:
           description: Validation, authorization, not-found, no recommendation yet, the recommender deciding, or already decided
             (409); a gate refusal on the re-run (for example insufficient funds, 422).
@@ -14555,6 +14567,7 @@ paths:
       x-emits:
       - bsa_alert.created
       - bsa_alert.triage.timer
+      - wire_transfer.canceled
       - wire_transfer.limit_exception.decided
       - wire_transfer.reservation.held
       - wire_transfer.reservation.released
@@ -14564,7 +14577,8 @@ paths:
       summary: the network refused the wire (card 38)
       description: Only the authenticated owner can reject or replay rejection, including when staff act for the owner. Like
         a cancel, the decision is saved before the hold is voided. A wire being released gets 409 release_in_progress, one
-        the ledger already paid gets 409 already_released, and one being canceled gets 409 wire_closing.
+        the ledger already paid gets 409 already_released, and one being canceled gets 409 wire_closing. A bank reviewer can
+        also reject a wire whose limit exception was approved but which never got submitted.
       operationId: post_wire_reject
       requestBody:
         x-generated-from: handler
@@ -14602,6 +14616,7 @@ paths:
       x-handler: wires.postWireReject
       x-tier: write
       x-emits:
+      - wire_transfer.canceled
       - wire_transfer.rejected
   /payments/wire/{id}/return:
     post:
@@ -19075,6 +19090,7 @@ paths:
                       released_at: {}
                       remainder_cents: {}
                       reserved_at: {}
+                      returned_cents: {}
                       run_id: {}
                       status: {}
                   return_reason: {}
@@ -20340,7 +20356,9 @@ components:
           - expired
           - refused
           - abandoned
+          - interrupted
           nullable: true
+          description: Why the money went back. interrupted means the bank undid a release that had stopped part way.
         lease:
           type: string
           format: uuid
@@ -20363,6 +20381,17 @@ components:
           type: string
           nullable: true
         payout_hold_id:
+          type: string
+          nullable: true
+        payout_void_id:
+          type: string
+          nullable: true
+          description: The ledger void of the payout hold. Only on an undone release, and proof that it can never be paid.
+        refund_cents:
+          type: integer
+          nullable: true
+          description: What had come back from the sources of an undone release and went on to operating.
+        refund_transaction_id:
           type: string
           nullable: true
         provenance:
@@ -21502,6 +21531,13 @@ components:
           - daily_outbound_limit
           nullable: true
           description: Binding rule when held, retained on later release or refusal.
+        exception_attempt_at:
+          type: string
+          format: date-time
+          nullable: true
+          x-internal: true
+          description: When the bank's decision on the limit exception was last being carried out. Another request can take
+            over an attempt older than five minutes.
         amount:
           type: integer
           x-bound-controls:

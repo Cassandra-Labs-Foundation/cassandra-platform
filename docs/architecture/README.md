@@ -184,3 +184,5 @@ The [payments walk](../../walks/summit-payments/walk.md) adds separate
 [payment sessions](../../core/supabase/migrations/20261226031000_payment_access.sql) and
 [wires paid from placements](../../core/supabase/functions/api/wire_funding.ts).
 These sessions reach five wire operations and no sweep or BSA operation.
+A bank reviewer can [undo a release that stopped part way](../../core/supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql).
+Nobody is paid, and what had come back goes to the business's operating account.

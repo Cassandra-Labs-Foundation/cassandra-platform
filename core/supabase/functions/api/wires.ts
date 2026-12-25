@@ -3,9 +3,9 @@ import { type AccountRow } from "./accounts.ts";
 import { attachControlResults, type GateResource, recordMovementArtifacts, refuseForFunds, runGate } from "./transfers.ts";
 import {
   type BlnkConfig,
-  BlnkError,
+  BlnkError, blnkReference,
   customerLedgerId, getBalance, getTransaction, getTransactionByReference, searchTransactions,
-  recordTransaction,
+  insufficientFunds, lookupReference, recordOnce, recordTransaction, settleHold,
 } from "../_shared/blnk.ts";
 import {
   apiError,
@@ -412,6 +412,16 @@ async function emitWireEvent(
   }
 }
 
+/** Who withdrew the wire, when a person of the business did or somebody gave a reason. */
+async function emitCanceled(db: SupabaseClient, wireId: string, reason: string | undefined, ctx: PartnerContext): Promise<void> {
+  if (!ctx.client && !reason) return;
+  await emitWireEvent(db, wireId, "canceled", "wire_transfer.canceled", {
+    canceled_by: ctx.tokenId,
+    ...(ctx.client ? { canceled_by_person: ctx.client.person_entity_id, role: ctx.client.role } : {}),
+    ...(reason ? { reason } : {}),
+  }, ctx);
+}
+
 /**
  * The second half of prepare, once the gate has let the wire through: hold the
  * funds inflight in Blnk, mark the row submitted, and open the maker-checker
@@ -554,7 +564,13 @@ export async function postWireConfirm(
   return await resolveInflight(req, wireId, db, cfg, requestId, ctx, "confirm");
 }
 
-/** POST /payments/wire/{id}/cancel — void the hold and release the funds. */
+/**
+ * POST /payments/wire/{id}/cancel — void the hold and release the funds.
+ *
+ * For the bank it also ends two states nobody else can leave: a release from
+ * placements that stopped part way (a reason is required, and nobody is paid),
+ * and an approved limit exception that was never submitted.
+ */
 export async function postWireCancel(
   req: Request,
   wireId: string,
@@ -563,7 +579,12 @@ export async function postWireCancel(
   requestId: string,
   ctx: PartnerContext,
 ): Promise<Response> {
-  return await resolveInflight(req, wireId, db, cfg, requestId, ctx, "cancel");
+  const body = await parseJsonBody(req).catch(() => null);
+  const reason = body && typeof body === "object" ? (body as Record<string, unknown>).reason : undefined;
+  if (reason !== undefined && (!isNonEmptyString(reason) || !reason.trim() || reason.length > 500)) {
+    return validationError(requestId, [{ type: "invalid_value", field: "reason", message: "must be 1 to 500 characters" }]);
+  }
+  return await resolveInflight(req, wireId, db, cfg, requestId, ctx, "cancel", reason);
 }
 
 async function resolveInflight(
@@ -574,6 +595,7 @@ async function resolveInflight(
   requestId: string,
   ctx: PartnerContext,
   action: "confirm" | "cancel",
+  reason?: string,
 ): Promise<Response> {
   const { data: wire, error: selErr } = await db.schema("core").from("wire_transfer")
     // dual_control_status is load-bearing: the EPS-06 check below reads it,
@@ -620,8 +642,21 @@ async function resolveInflight(
       "Idempotent-Replayed": "true",
     });
   }
+  const bank = !ctx.client && ctx.actorType === "cu_admin";
+  const unsubmitted = action === "cancel" && ["pending_approval", "in_review"].includes(wire.status);
+  if (unsubmitted && bank) {
+    try {
+      const { approved, declined } = await limitDecision(db, wire.id);
+      // A cancel also finishes a decline that stopped part way, as a decline.
+      if (approved || declined) {
+        return await closeUnsubmitted(db, cfg, wire, declined ? "rejected" : "canceled", reason, requestId, ctx);
+      }
+    } catch (err) {
+      return internalErrorResponse(requestId, err);
+    }
+  }
   // A wire whose money was only partly set aside can still be canceled.
-  const partlyReserved = action === "cancel" && funding !== null && wire.status === "pending_approval";
+  const partlyReserved = unsubmitted && funding !== null;
   if (wire.status !== "submitted" && !partlyReserved) {
     return apiError(409, "invalid_state", requestId, {
       title: "Invalid State",
@@ -651,10 +686,13 @@ async function resolveInflight(
     return internalErrorResponse(requestId, err);
   }
   const paid = action === "confirm" && outcome.state === "paid";
+  // Only the bank ends a release that started, so for it the ledger's answer
+  // about the payout counts as it does for any wire.
+  const interrupted = action === "cancel" && bank && funding === "releasing";
   if (!paid) {
     if (refused) return refused;
     // A wire paid from placements has its own lease and answers in resolveFunded.
-    const wait = funding ? null : voidRefused(outcome, wire as ReleaseRow, requestId);
+    const wait = funding && !interrupted ? null : voidRefused(outcome, wire as ReleaseRow, requestId);
     if (wait) return wait;
     if (action === "confirm" && outcome.state === "voided") {
       return apiError(409, "not_held", requestId, { title: "Not Held", detail: "The hold was released. Cancel this wire." });
@@ -681,20 +719,25 @@ async function resolveInflight(
     if (!paid && asked !== null) cents = asked;
   }
 
-  if (funding) return await resolveFunded(db, cfg, requestId, ctx, wire as WireRow & ReleaseRow, action, paid ? outcome.hold : null);
+  if (interrupted && !reason) {
+    return validationError(requestId, [{
+      type: "invalid_value", field: "reason", message: "required to undo a release that already started: say why",
+    }]);
+  }
+  if (funding) {
+    return await resolveFunded(db, cfg, requestId, ctx, wire as WireRow & ReleaseRow, action, paid ? outcome.hold : null,
+      { interrupted, reason });
+  }
 
   try {
     if (action === "cancel") {
       // A cancel also finishes a decline whose money did not go back. The wire
       // stays rejected, and the answer says so.
       const declined = wire.closing_as === "rejected" && wire.dual_control_status === "rejected";
-      const stop = await closeWire(db, cfg, wire as ReleaseRow, declined ? "rejected" : "canceled", requestId, ctx, outcome);
+      const stop = await closeWire(db, cfg, wire as ReleaseRow, declined ? "rejected" : "canceled", requestId, ctx, outcome,
+        reason && !declined ? { return_reason: reason } : {});
       if (stop) return stop;
-      if (ctx.client && !declined) {
-        await emitWireEvent(db, wire.id, "canceled", "wire_transfer.canceled", {
-          canceled_by: ctx.tokenId, canceled_by_person: ctx.client.person_entity_id, role: ctx.client.role,
-        }, ctx);
-      }
+      if (!declined) await emitCanceled(db, wire.id, reason, ctx);
     } else {
       // The database takes the decision now, before any money moves. A payment
       // made before claims existed takes its claim here, for what was paid.
@@ -764,29 +807,29 @@ const otherAmount = (requestId: string, sent: number) => apiError(409, "release_
 
 async function resolvedWire(db: SupabaseClient, id: string, requestId: string, ctx: PartnerContext): Promise<Response> {
   const { data, error } = await db.schema("core").from("wire_transfer")
-    .select("id, amount, status, beneficiary, purpose, imad, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
+    .select("id, amount, status, beneficiary, purpose, imad, return_reason, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at")
     .eq("id", id).eq("partner_id", ctx.ownerPartnerId).single();
   if (error) return internalErrorResponse(requestId, error);
-  return jsonResponse(wireResponse(data as WireRow), 200, requestId);
+  return jsonResponse(wireResponse({ ...(data as WireRow), ...(ctx.client ? { return_reason: null } : {}) }), 200, requestId);
 }
 
 /** Cancel or send a wire whose money was set aside from placements. */
 async function resolveFunded(
   db: SupabaseClient, cfg: BlnkConfig, requestId: string, ctx: PartnerContext, wire: WireRow & ReleaseRow, action: "confirm" | "cancel",
-  paidHold: string | null,
+  paidHold: string | null, undo: { interrupted: boolean; reason?: string },
 ): Promise<Response> {
   const conflict = (type: string, detail: string) => apiError(409, type, requestId, { detail, resourceId: wire.id });
   try {
     if (action === "cancel") {
-      const undone = await undoWire(db, cfg, wire.id, "canceled", { actor: ctx.tokenId });
+      const undone = await undoWire(db, cfg, wire.id, undo.interrupted ? "interrupted" : "canceled",
+        { actor: ctx.tokenId, note: undo.reason });
       if (undone.outcome === "busy") return idempotencyInProgressResponse(requestId);
-      if (undone.outcome === "releasing") return conflict("release_started", "The wire is being sent and can no longer be canceled.");
-      if (undone.status !== "canceled") return conflict("invalid_state", `The wire is already ${undone.status}. Its money is released.`);
-      if (ctx.client) {
-        await emitWireEvent(db, wire.id, "canceled", "wire_transfer.canceled", {
-          canceled_by: ctx.tokenId, canceled_by_person: ctx.client.person_entity_id, role: ctx.client.role,
-        }, ctx);
+      if (undone.outcome === "paid") return voidRefused({ state: "paid", hold: null, cents: 0 }, wire, requestId)!;
+      if (undone.outcome === "releasing") {
+        return conflict("release_started", "The wire is being sent and can no longer be canceled. If sending it stopped part way, only the bank can undo it.");
       }
+      if (undone.status !== "canceled") return conflict("invalid_state", `The wire is already ${undone.status}. Its money is released.`);
+      await emitCanceled(db, wire.id, undo.reason, ctx);
     } else if (paidHold) {
       await recordRelease(db, cfg, wire, paidHold, ctx, () => finishRelease(db, wire.id));
     } else {
@@ -855,6 +898,33 @@ export async function postWireReject(
   // Only an in-flight submission can be rejected. A completed wire that comes
   // back is a RETURN — it needs a compensating reversal, not a void, because
   // the funds already left.
+  const body = await parseJsonBody(req).catch(() => null);
+  const rawReason = body && typeof body === "object"
+    ? (body as Record<string, unknown>).reason
+    : undefined;
+  const missingReason = () => validationError(requestId, [{
+    type: "missing_field",
+    field: "reason",
+    message: "a rejection reason is required (e.g. beneficiary account closed)",
+  }]);
+  // The bank approved this wire over its limit, but it never got submitted.
+  if (!ctx.client && ctx.actorType === "cu_admin" && ["pending_approval", "in_review"].includes(wire.status)) {
+    try {
+      const { approved, declined } = await limitDecision(db, wire.id);
+      if (approved || declined) {
+        if (!isNonEmptyString(rawReason)) return missingReason();
+        const closed = await closeUnsubmitted(db, cfg, wire, "rejected", rawReason, requestId, ctx);
+        if (closed.ok) {
+          await emitWireEvent(db, wire.id, "rejected", "wire_transfer.rejected", {
+            reason: rawReason, rejected_by: ctx.tokenId, released_cents: 0,
+          }, ctx);
+        }
+        return closed;
+      }
+    } catch (err) {
+      return internalErrorResponse(requestId, err);
+    }
+  }
   if (wire.status !== "submitted") {
     return apiError(409, "invalid_state", requestId, {
       title: "Invalid State",
@@ -876,17 +946,7 @@ export async function postWireReject(
     });
   }
 
-  const body = await parseJsonBody(req).catch(() => null);
-  const rawReason = body && typeof body === "object"
-    ? (body as Record<string, unknown>).reason
-    : undefined;
-  if (!isNonEmptyString(rawReason)) {
-    return validationError(requestId, [{
-      type: "missing_field",
-      field: "reason",
-      message: "a rejection reason is required (e.g. beneficiary account closed)",
-    }]);
-  }
+  if (!isNonEmptyString(rawReason)) return missingReason();
 
   try {
     if (funding) {
@@ -1240,6 +1300,7 @@ async function attachLimitExceptions(db: SupabaseClient, rows: WireReadRow[]): P
   const ids = rows.flatMap((r) => [
     `evt_${r.id}_limit_exception_reviewed`,
     `evt_${r.id}_limit_exception_decided`,
+    `evt_${r.id}_limit_exception_withdrawn`,
   ]);
   // In batches: a full page is 400 event ids, too long for one request's URL.
   const byId = new Map<string, Record<string, unknown>>();
@@ -1250,7 +1311,8 @@ async function attachLimitExceptions(db: SupabaseClient, rows: WireReadRow[]): P
   }
   return rows.map((r) => {
     const review = byId.get(`evt_${r.id}_limit_exception_reviewed`);
-    const decision = byId.get(`evt_${r.id}_limit_exception_decided`);
+    // The bank can decline a wire it approved while nothing was submitted.
+    const decision = byId.get(`evt_${r.id}_limit_exception_withdrawn`) ?? byId.get(`evt_${r.id}_limit_exception_decided`);
     if (!review && !decision && r.status !== "in_review") return { ...r, limit_exception: null };
     return {
       ...r,
@@ -1319,6 +1381,8 @@ function wireReadResponse(row: WireReadRow, ctx: PartnerContext, filed?: Readonl
     const review = row.limit_exception;
     return {
       ...wireResponse(row),
+      // Why a wire was canceled may be a bank officer's words.
+      return_reason: row.status === "canceled" ? null : row.return_reason ?? null,
       dual_control_status: row.dual_control_status,
       account_id: row.originator?.account_id ?? null,
       per_wire_limit_cents: row.business_prior_cents == null ? null : row.limit_cents,
@@ -1351,6 +1415,7 @@ function reservationResponse(r: Awaited<ReturnType<typeof wireReservation>>) {
     outcome: r.outcome,
     operating_cents: r.operating_cents,
     remainder_cents: r.remainder_cents,
+    returned_cents: r.returned_cents,
     placements: r.placements.map((p) => ({
       program_bank: p.program_bank, name: p.name, run_id: p.run_id, amount_cents: p.amount_cents,
     })),
@@ -1515,15 +1580,126 @@ export async function getWireTransfer(
 // approvals alone can never send it. Both steps are kept as events on the wire
 // (who, when, the limit, the reason).
 
+// Longer than any request can run, so an attempt this old is over.
+const ATTEMPT_MS = 5 * 60_000;
+
+/** The bank's decision on record, and whether it is an approval, or an approval it then declined. */
+async function limitDecision(db: SupabaseClient, wireId: string) {
+  const [first, withdrawn] = await Promise.all([
+    readEvent(db, `evt_${wireId}_limit_exception_decided`), readEvent(db, `evt_${wireId}_limit_exception_withdrawn`),
+  ]);
+  return { recorded: !!first, approved: !withdrawn && first?.payload.outcome === "approve", declined: !!withdrawn };
+}
+
+/**
+ * Take a held wire to act on the bank's decision. The move out of in_review
+ * is the lock: only one request changes the row. An attempt that died keeps
+ * the wire in pending_approval, and can be taken over once it must have ended.
+ * Null when another request has it.
+ */
+async function claimAttempt(db: SupabaseClient, wireId: string, ctx: PartnerContext) {
+  const at = new Date().toISOString();
+  const take = () => db.schema("core").from("wire_transfer").update({ status: "pending_approval", exception_attempt_at: at })
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId);
+  let taken = await take().eq("status", "in_review").select("id").maybeSingle();
+  if (!taken.error && !taken.data) {
+    const ended = new Date(Date.now() - ATTEMPT_MS).toISOString();
+    taken = await take().eq("status", "pending_approval")
+      .or(`exception_attempt_at.is.null,exception_attempt_at.lt.${ended}`).select("id").maybeSingle();
+  }
+  if (taken.error) throw new Error(`limit exception attempt: ${taken.error.message}`);
+  if (!taken.data) return null;
+  return {
+    /** Nothing was submitted: back to review, where the bank can approve again, decline or cancel. */
+    giveBack: async () => {
+      const { error } = await db.schema("core").from("wire_transfer").update({ status: "in_review" })
+        .eq("id", wireId).eq("status", "pending_approval").eq("exception_attempt_at", at);
+      if (error) console.error(`wire ${wireId} not returned to review: ${error.message}`);
+    },
+  };
+}
+
+const attemptInProgress = (wireId: string, requestId: string) =>
+  apiError(409, "already_decided", requestId, {
+    title: "Already Decided",
+    detail: `another request is already completing the bank's decision for wire_transfer ${wireId}; reload the wire`,
+  });
+
+/**
+ * End a wire whose limit exception the bank approved but which was never
+ * submitted. A failed attempt may have left money on hold, so that is given
+ * back first. A failure here leaves the wire in review again.
+ */
+async function closeUnsubmitted(
+  db: SupabaseClient, cfg: BlnkConfig, wire: { id: string; amount: number; originator?: unknown }, as: "canceled" | "rejected",
+  reason: string | undefined, requestId: string, ctx: PartnerContext, decided?: () => Promise<Response | null>,
+): Promise<Response> {
+  const { id: wireId, amount } = wire;
+  const accountId = (wire.originator as { account_id?: string } | null)?.account_id;
+  const attempt = await claimAttempt(db, wireId, ctx);
+  if (!attempt) return attemptInProgress(wireId, requestId);
+  try {
+    const refused = await decided?.();
+    if (refused) {
+      await attempt.giveBack();
+      return refused;
+    }
+    if (await fundingState(db, wireId)) {
+      const undone = await undoWire(db, cfg, wireId, as === "canceled" ? "canceled" : "refused", { actor: ctx.tokenId, note: reason });
+      if (undone.outcome !== "undone") {
+        await attempt.giveBack();
+        return idempotencyInProgressResponse(requestId);
+      }
+    } else {
+      const { data: account, error: found } = await db.schema("core").from("account").select("blnk_balance_id")
+        .eq("id", accountId).maybeSingle();
+      if (found) throw found;
+      const source = account?.blnk_balance_id as string | null | undefined;
+      if (!source) throw new Error(`account ${accountId} has no ledger balance`);
+      // A failed attempt may have sent its hold without hearing back. Own that
+      // reference first, so nothing can land after the wire is closed.
+      const coreResource = { table: "wire_transfer", id: wireId };
+      const reference = blnkReference(coreResource);
+      let hold = await lookupReference(cfg, reference);
+      if (!hold) {
+        try {
+          hold = await recordOnce(cfg, {
+            coreResource, amountCents: amount, currency: CURRENCY, source, destination: FEDWIRE_BALANCE,
+            description: "outbound wire, not sent", inflight: true,
+          });
+        } catch (err) {
+          if (!insufficientFunds(err)) throw err; // The ledger recorded nothing.
+        }
+      }
+      if (hold) {
+        const end = await settleHold(cfg, { id: hold.transaction_id, reference }, "void");
+        if (end.status !== "VOID" || Number(end.precise_amount) !== amount) throw new Error(`hold ${hold.transaction_id} is ${end.status}`);
+      }
+      const { data, error } = await db.schema("core").from("wire_transfer")
+        .update({ status: as, ...(reason ? { return_reason: reason } : {}) })
+        .eq("id", wireId).eq("status", "pending_approval").select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "the wire changed");
+    }
+  } catch (err) {
+    console.error(`[${requestId}] unsubmitted wire ${wireId}: ${err instanceof Error ? err.message : String(err)}`);
+    await attempt.giveBack();
+    return serviceUnavailableResponse(requestId, "The ledger did not confirm that nothing is held. Send the same request again after a minute.");
+  }
+  if (as === "canceled") await emitCanceled(db, wireId, reason, ctx);
+  return await resolvedWire(db, wireId, requestId, ctx);
+}
+
 const LIMIT_SELECT =
   "id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at, limit_cents, hold_reason";
 
-async function heldWire(db: SupabaseClient, wireId: string, requestId: string, ctx: PartnerContext) {
+/** `unfinished` also accepts one whose decision is recorded but was not carried out. */
+async function heldWire(db: SupabaseClient, wireId: string, requestId: string, ctx: PartnerContext, unfinished = false) {
   const { data, error } = await db.schema("core").from("wire_transfer").select(LIMIT_SELECT)
     .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "wire_transfer", wireId);
-  if (data.status !== "in_review") {
+  if (data.status !== "in_review" && !(unfinished && data.status === "pending_approval" &&
+    (await limitDecision(db, data.id)).recorded)) {
     return apiError(409, "invalid_state", requestId, {
       title: "Invalid State",
       detail: `wire_transfer ${wireId} is ${data.status}; only a wire held 'in_review' has a limit exception`,
@@ -1647,7 +1823,12 @@ export async function postWireLimitExceptionDecision(
   const parsed = choiceWithReason("outcome", b.outcome, b.reason, ["approve", "decline"]);
   if (parsed.errors.length) return validationError(requestId, parsed.errors);
   if (!isUuid(wireId)) return notFoundResponse(requestId, "wire_transfer", wireId);
-  const wire = await heldWire(db, wireId, requestId, ctx);
+  let wire;
+  try {
+    wire = await heldWire(db, wireId, requestId, ctx, true);
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
   if (wire instanceof Response) return wire;
   wireId = wire.id;
 
@@ -1675,7 +1856,9 @@ export async function postWireLimitExceptionDecision(
   // that stops two bank decisions racing. Events are append-only (Decision 4),
   // so if a later step fails the event stays and the wire stays held. A retry
   // with the same outcome then finishes the work from the recorded decision
-  // instead of being refused; a different outcome is refused.
+  // instead of being refused. A different outcome is refused, except that an
+  // approval which never submitted the wire can be followed by one decline,
+  // kept as its own event.
   let decision: Record<string, unknown> = {
     wire_id: wireId,
     outcome: parsed.value,
@@ -1688,49 +1871,56 @@ export async function postWireLimitExceptionDecision(
     limit_cents: wire.limit_cents ?? MONEY_MOVEMENT.limits.daily_outbound_limit,
     hold_reason: wire.hold_reason ?? "daily_outbound_limit",
   };
-  const { error: evtErr } = await db.schema("core").from("event").insert({
-    id: `evt_${wireId}_limit_exception_decided`,
-    code: "wire_transfer.limit_exception.decided",
-    resource_type: "wire_transfer",
-    resource_id: `wire_transfer:${wireId}`,
-    payload: decision,
-    provenance: provenanceFor("core", ctx),
-  });
-  if (evtErr) {
-    if ((evtErr as { code?: string }).code !== "23505") return internalErrorResponse(requestId, evtErr);
-    let prior;
-    try {
-      prior = await readEvent(db, `evt_${wireId}_limit_exception_decided`);
-    } catch (err) {
-      return internalErrorResponse(requestId, err);
+  // Null when it is recorded, now or by an earlier try of the same decision.
+  const record = async (suffix: "decided" | "withdrawn"): Promise<Response | null> => {
+    const id = `evt_${wireId}_limit_exception_${suffix}`;
+    const { error } = await db.schema("core").from("event").insert({
+      id,
+      code: "wire_transfer.limit_exception.decided",
+      resource_type: "wire_transfer",
+      resource_id: `wire_transfer:${wireId}`,
+      payload: decision,
+      provenance: provenanceFor("core", ctx),
+    });
+    if (!error) return null;
+    if ((error as { code?: string }).code !== "23505") return internalErrorResponse(requestId, error);
+    const prior = await readEvent(db, id);
+    if (prior && prior.payload.outcome === parsed.value && prior.payload.decided_by === ctx.tokenId &&
+      prior.payload.reason === parsed.reason) {
+      decision = prior.payload;
+      return null;
     }
-    if (!prior || prior.payload.outcome !== parsed.value || prior.payload.decided_by !== ctx.tokenId ||
-      prior.payload.reason !== parsed.reason) {
+    return apiError(409, "already_decided", requestId, {
+      title: "Already Decided",
+      detail: `the bank already decided the limit exception for wire_transfer ${wireId}` +
+        (prior ? ` (${prior.payload.outcome})` : ""),
+    });
+  };
+  try {
+    const { approved, declined } = await limitDecision(db, wireId);
+    if (parsed.value === "decline" && (approved || declined)) {
+      const closed = await closeUnsubmitted(db, cfg, wire, "rejected", undefined, requestId, ctx,
+        () => record("withdrawn")); // Its reason stays in the decision, which the client never sees.
+      if (!closed.ok) return closed;
+      return jsonResponse({ ...await closed.json(), limit_exception: decision }, 200, requestId);
+    }
+    if (declined) {
       return apiError(409, "already_decided", requestId, {
-        title: "Already Decided",
-        detail: `the bank already decided the limit exception for wire_transfer ${wireId}` +
-          (prior ? ` (${prior.payload.outcome})` : ""),
+        title: "Already Decided", detail: `the bank already declined wire_transfer ${wireId}`,
       });
     }
-    // Same outcome on a wire still held: finish the earlier decision.
-    decision = prior.payload;
+    const refused = await record("decided");
+    if (refused) return refused;
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
   }
-
-  // The wire's move out of in_review is the lock: only the request whose
-  // conditional update changed the row goes on. Another request finishing
-  // the same decision at the same moment gets a 409 and changes nothing.
-  const inProgress = () =>
-    apiError(409, "already_decided", requestId, {
-      title: "Already Decided",
-      detail: `another request is already completing the bank's decision for wire_transfer ${wireId}; reload the wire`,
-    });
 
   if (parsed.value === "decline") {
     const { data: rejected, error } = await db.schema("core").from("wire_transfer")
       .update({ status: "rejected" }).eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "in_review")
       .select(LIMIT_SELECT).maybeSingle();
     if (error) return internalErrorResponse(requestId, error);
-    if (!rejected) return inProgress();
+    if (!rejected) return attemptInProgress(wireId, requestId);
     return jsonResponse({ ...wireResponse(rejected as WireRow), limit_exception: decision }, 200, requestId);
   }
 
@@ -1742,13 +1932,18 @@ export async function postWireLimitExceptionDecision(
   if (!account) return notFoundResponse(requestId, "account", accountId ?? "");
 
   // Back to pending_approval while the gate runs again, so the velocity sum
-  // sees the same state it sees for any wire being prepared.
-  const { data: moved, error: pendErr } = await db.schema("core").from("wire_transfer")
-    .update({ status: "pending_approval" }).eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "in_review")
-    .select("id");
-  if (pendErr) return internalErrorResponse(requestId, pendErr);
-  if (!moved || moved.length === 0) return inProgress();
+  // sees the same state it sees for any wire being prepared. Another request
+  // finishing the same decision at the same moment gets a 409 and changes nothing.
+  let attempt;
+  try {
+    attempt = await claimAttempt(db, wireId, ctx);
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  if (!attempt) return attemptInProgress(wireId, requestId);
 
+  // Anything that fails before the wire is submitted puts it back in review.
+  // The approval stays recorded, so sending it again goes on from there.
   let gate;
   try {
     gate = await runGate(db, cfg, WIRE_RESOURCE(wireId), account as AccountRow, null, wire.amount, ctx, {
@@ -1757,15 +1952,16 @@ export async function postWireLimitExceptionDecision(
       limitException: true,
     });
   } catch (err) {
-    // Left in pending_approval, not put back on hold: putting it back would
-    // let a duplicate request already in flight claim it and run the gate a
-    // second time. Staff see it as an approved wire that was not sent.
+    await attempt.giveBack();
     return internalErrorResponse(requestId, err);
   }
   if (gate.blocked) return jsonResponse({ ...gate.body, limit_exception: decision }, gate.status, requestId);
 
   const submitted = await submitWire(db, cfg, wireId, account as AccountRow, wire.amount, wire.purpose, ctx, requestId);
-  if (submitted instanceof Response) return submitted;
+  if (submitted instanceof Response) {
+    await attempt.giveBack();
+    return submitted;
+  }
   return jsonResponse(
     { ...wireResponse(submitted, gate.controlResults), limit_exception: decision },
     200,

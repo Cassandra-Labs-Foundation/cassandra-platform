@@ -43,10 +43,16 @@ Every name below is provisional. The builder may change a path, field or label w
 6. After a freeze is lifted, does a session opened before it resume? Left open. The check accepts either.
 7. Do deposits stay at the program banks until release, or return when Dan prepares? Assumed until release. The source returns them after Lily approves.
 
+8. Step 9 follows Lorenzo's rule, relayed by the coordinator on 2026-12-25: the bank gets a safe exit that never pays out. Still assumed: one bank reviewer is enough, and the client is not shown the reviewer's reason.
+
 ## Gaps
 
+- Step 9 and [undo.ts](undo.ts) were written by the builder of the fix, not by an independent author.
+- The interrupted release can pay before the freeze lands. The check then says so and stops, and needs a new call.
+- An approval that fails because another reservation runs too long cannot be staged on the real service without a test hook, so no walk covers it. It was reproduced on a private Postgres with a local stand-in for the ledger.
+
 - **Approval and everything after it.** Delta is a new payee, so approval needs a real call placed and filed by operations. None exists. The checks require the core to answer `callback_required` to Lily's approval and to Dan's send. Release, returns, Delta's receipt, reconciliation and month end are untested here. The scored scenario checks release and returns with [release.ts](release.ts) once a real call exists.
-- Two requests at the same moment, a crash between reserving and saving, an end-of-day sweep or a freeze while a wire is waiting, a return after the network's cutoff, a failed program bank, and a declined wire are untested.
+- Two requests at the same moment, a crash between reserving and saving, an end-of-day sweep while a wire is waiting, a return after the network's cutoff, a failed program bank, and a declined wire are untested.
 - The bank's own screen for reviewing payment claims is not checked. Both grants are approved through the API.
 - Dan's and Lily's own screens do not exist, so all their steps are API calls with real MFA.
 - The signed sweep terms say no return has been built yet. They need new wording before a real release.

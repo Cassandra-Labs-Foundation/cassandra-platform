@@ -8,11 +8,13 @@
 // that belongs to this wire alone. Nothing moves, so the customer's total is
 // unchanged and what is available falls. Undoing voids the holds. Releasing
 // commits them, returns any overshoot to operating, then pays the wire out.
+// A release that stopped part way can be undone by the bank: what had come
+// back goes to operating, the rest is voided, and nobody is paid.
 //
 // Recovery: every ledger reference is the wire and the source, so Blnk
 // refuses a repeat. A driver holds a 60 second lease. Repeating prepare,
 // cancel or confirm continues from what is saved. What nobody repeats is
-// undone by the scheduled job.
+// undone by the scheduled job, except a release, which waits for a person.
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   type BlnkConfig, blnkReference, type BlnkTransaction, createCustomerBalance, insufficientFunds, lookupReference,
@@ -67,6 +69,7 @@ export async function wireCapacity(db: SupabaseClient, wireId: string) {
 
 interface Reservation {
   run_id: string; status: string; outcome: string | null; operating_cents: number; remainder_cents: number;
+  returned_cents: number;
   placements: { program_bank: string; name: string; run_id: string; amount_cents: number }[];
   reserved_at: string; expires_at: string; released_at: string | null;
 }
@@ -199,22 +202,58 @@ async function saveHold(db: SupabaseClient, f: Funding, line: Line, hold: BlnkTr
   line.transaction_id = hold.transaction_id;
 }
 
-export type Undone = { outcome: "none" | "busy" | "releasing" | "undone"; status?: string };
+type UndoReason = "canceled" | "declined" | "expired" | "refused" | "abandoned" | "interrupted";
+
+/** `paid`: the ledger had sent the wire before its release could be undone. */
+export type Undone = { outcome: "none" | "busy" | "releasing" | "paid" | "undone"; status?: string };
 
 /**
  * Void every hold and close the wire. Works from any point before a release
- * and during a freeze, and repeats finish what an earlier one left.
+ * and during a freeze, and repeats finish what an earlier one left. A release
+ * that already started is undone only with the reason "interrupted", which
+ * the database accepts from a bank reviewer who says why.
  */
 export async function undoWire(
   db: SupabaseClient, config: BlnkConfig, wireId: string,
-  reason: "canceled" | "declined" | "expired" | "refused" | "abandoned", by: { lease?: string; actor?: string } = {},
+  reason: UndoReason, by: { lease?: string; actor?: string; note?: string } = {},
 ): Promise<Undone> {
   const lease = by.lease ?? crypto.randomUUID();
   const cfg = bounded(config);
-  const begun = await call<{ outcome: Undone["outcome"] | "undo"; status?: string; funding?: Funding }>(
-    db, "begin_wire_undo", { p_wire: wireId, p_reason: reason, p_lease: lease, p_actor: by.actor ?? null });
+  const payout = { table: "wire_transfer", id: wireId };
+  const voidPayout = async (hold: string, cents: number) => {
+    const end = await settleHold(cfg, { id: hold, reference: blnkReference(payout) }, "void");
+    if (end.status === "APPLIED") return null;
+    if (end.status !== "VOID" || end.parent_transaction !== hold || Number(end.precise_amount) !== cents) {
+      throw new Error(`payout hold ${hold} is not voided`);
+    }
+    return end.transaction_id;
+  };
+  const begin = (payoutVoid: string | null) =>
+    call<{ outcome: Exclude<Undone["outcome"], "paid"> | "undo" | "payout"; status?: string; funding?: Funding }>(
+      db, "begin_wire_undo", {
+        p_wire: wireId, p_reason: reason, p_lease: lease, p_actor: by.actor ?? null, p_note: by.note ?? null,
+        p_payout_void: payoutVoid,
+      });
+  let begun = await begin(null);
+  if (begun.outcome === "payout") {
+    // Its commit may be on the way. The ledger settles that: it either voids
+    // the hold, and then it can never pay, or says that it has paid.
+    const ended = await voidPayout(begun.funding!.payout_hold_id!, begun.funding!.amount_cents);
+    if (!ended) return { outcome: "paid" };
+    begun = await begin(ended);
+  }
+  if (begun.outcome === "payout") throw new Error("payout hold is still open");
   if (begun.outcome !== "undo") return { outcome: begun.outcome, status: begun.status };
   const f = begun.funding!;
+  const interrupted = f.undo_reason === "interrupted";
+  if (interrupted && !f.payout_hold_id) {
+    // A hold the release placed without saving it can no longer be paid, but
+    // it would keep the returned money from going back.
+    const unsaved = await lookupReference(cfg, blnkReference(payout));
+    if (unsaved && !await voidPayout(unsaved.transaction_id, f.amount_cents)) {
+      throw new Error(`unsaved payout ${unsaved.transaction_id} was paid`);
+    }
+  }
   for (const line of f.lines) {
     if (line.outcome) continue;
     const reference = blnkReference(account(f), line.leg);
@@ -231,15 +270,79 @@ export async function undoWire(
     let end: BlnkTransaction | null = null;
     if (hold) {
       end = await settleHold(cfg, { id: hold, reference }, "void");
+      if (interrupted && end.status === "APPLIED") {
+        // It had come back, and only the record was missing.
+        await saveReturn(db, f, line, end);
+        continue;
+      }
       if (end.status !== "VOID") throw new Error(`hold ${hold} was already ${end.status}`);
     }
     if (!await call<boolean>(db, "record_wire_void", {
       p_wire: wireId, p_line: line.id, p_lease: lease, p_hold: hold, p_void: end?.transaction_id ?? null,
     })) throw new Error(`release of ${line.leg} was not saved`);
+    line.outcome = "voided";
   }
+  if (interrupted) await refundReturned(db, cfg, f);
   const status = await call<string | null>(db, "finish_wire_undo", { p_wire: wireId, p_lease: lease, p_event: EVENT.released });
   if (!status) throw new Error("reservation is not released");
   return { outcome: "undone", status };
+}
+
+/** Everything that had come back leaves the wire's own balance for operating, once. */
+async function refundReturned(db: SupabaseClient, cfg: BlnkConfig, f: Funding): Promise<void> {
+  const back = f.lines.filter((line) => line.outcome === "returned");
+  if (!back.length) return;
+  // The release may have posted the overshoot already, under this reference.
+  const overshoot = back.length === f.lines.length ? f.remainder_cents : 0;
+  if (overshoot && !f.remainder_transaction_id) await returnRemainder(db, cfg, f);
+  const cents = back.reduce((sum, line) => sum + line.amount_cents, 0) - overshoot;
+  const posted = await recordOnce(cfg, {
+    coreResource: account(f), leg: `${f.wire_id}:refund`, amountCents: cents, currency: "USD",
+    source: f.settlement_ref!, destination: f.operating_ref, description: "Demo wire release undone by the bank",
+    metaData: { wire_id: f.wire_id },
+  });
+  const refund = await appliedPosting(cfg, posted.transaction_id);
+  if (!matchesPosting(refund, f.settlement_ref!, f.operating_ref, cents)) {
+    throw new Error(`ledger posting ${refund.transaction_id} does not match the refund`);
+  }
+  if (!await call<boolean>(db, "record_wire_refund", {
+    p_wire: f.wire_id, p_transaction: refund.transaction_id, p_source: refund.source, p_destination: refund.destination,
+    p_amount: Number(refund.precise_amount),
+  })) throw new Error(`refund for ${f.wire_id} was not saved`);
+  await refreshOperating(db, f.account_id, f.operating_ref);
+}
+
+/** Save a source's return, once the ledger shows its hold committed into the wire's own balance. */
+async function saveReturn(db: SupabaseClient, f: Funding, line: Line, back: BlnkTransaction): Promise<void> {
+  if (back.status !== "APPLIED" || back.parent_transaction !== line.transaction_id ||
+    !matchesPosting(back, line.source_ref, f.settlement_ref!, line.amount_cents)) {
+    throw new Error(`ledger return ${back.transaction_id} does not match ${line.leg}`);
+  }
+  if (!await call<boolean>(db, "record_wire_return", {
+    p_wire: f.wire_id, p_line: line.id, p_hold: line.transaction_id, p_return: back.transaction_id,
+    p_source: back.source, p_destination: back.destination, p_amount: Number(back.precise_amount),
+  })) throw new Error(`return for ${line.leg} was not saved`);
+  line.outcome = "returned";
+}
+
+async function saveLeg(db: SupabaseClient, wireId: string, leg: "remainder" | "payout", id: string): Promise<void> {
+  if (!await call<boolean>(db, "record_wire_leg", { p_wire: wireId, p_leg: leg, p_transaction: id })) {
+    throw new Error(`${leg} for ${wireId} was not saved`);
+  }
+}
+
+/** What whole placements brought back above the wire amount goes to operating. */
+async function returnRemainder(db: SupabaseClient, cfg: BlnkConfig, f: Funding): Promise<void> {
+  const posted = await recordOnce(cfg, {
+    coreResource: account(f), leg: `${f.wire_id}:remainder`, amountCents: f.remainder_cents, currency: "USD",
+    source: f.settlement_ref!, destination: f.operating_ref, description: "Demo placement money above the wire amount",
+    metaData: { wire_id: f.wire_id },
+  });
+  const rest = await appliedPosting(cfg, posted.transaction_id);
+  if (!matchesPosting(rest, f.settlement_ref!, f.operating_ref, f.remainder_cents)) {
+    throw new Error(`ledger posting ${rest.transaction_id} does not match the remainder`);
+  }
+  await saveLeg(db, f.wire_id, "remainder", rest.transaction_id);
 }
 
 export type Released =
@@ -282,33 +385,12 @@ export async function releaseWire(
     if (allowed !== "ready") return stopped(allowed);
     const reference = blnkReference(account(f), line.leg);
     const back = await settleHold(cfg, { id: line.transaction_id!, reference }, "commit");
-    if (back.status !== "APPLIED" || back.parent_transaction !== line.transaction_id ||
-      !matchesPosting(back, line.source_ref, settlement, line.amount_cents)) {
-      throw new Error(`ledger return ${back.transaction_id} does not match ${line.leg}`);
-    }
-    if (!await call<boolean>(db, "record_wire_return", {
-      p_wire: wireId, p_line: line.id, p_hold: line.transaction_id, p_return: back.transaction_id,
-      p_source: back.source, p_destination: back.destination, p_amount: Number(back.precise_amount),
-    })) throw new Error(`return for ${line.leg} was not saved`);
+    await saveReturn(db, f, line, back);
   }
-  const saveLeg = async (leg: "remainder" | "payout", id: string) => {
-    if (!await call<boolean>(db, "record_wire_leg", { p_wire: wireId, p_leg: leg, p_transaction: id })) {
-      throw new Error(`${leg} for ${wireId} was not saved`);
-    }
-  };
   if (f.remainder_cents && !f.remainder_transaction_id) {
     const allowed = await authorize();
     if (allowed !== "ready") return stopped(allowed);
-    const posted = await recordOnce(cfg, {
-      coreResource: account(f), leg: `${wireId}:remainder`, amountCents: f.remainder_cents, currency: "USD",
-      source: settlement, destination: f.operating_ref, description: "Demo placement money above the wire amount",
-      metaData: { wire_id: wireId },
-    });
-    const rest = await appliedPosting(cfg, posted.transaction_id);
-    if (!matchesPosting(rest, settlement, f.operating_ref, f.remainder_cents)) {
-      throw new Error(`ledger posting ${rest.transaction_id} does not match the remainder`);
-    }
-    await saveLeg("remainder", rest.transaction_id);
+    await returnRemainder(db, cfg, f);
   }
   const allowed = await authorize();
   if (allowed !== "ready") return stopped(allowed);
@@ -323,7 +405,7 @@ export async function releaseWire(
       throw new Error(`ledger hold ${hold.transaction_id} does not match the wire`);
     }
     holdId = hold.transaction_id;
-    await saveLeg("payout", holdId);
+    await saveLeg(db, wireId, "payout", holdId);
   }
   const sent = await settleHold(cfg, { id: holdId, reference: blnkReference(payout) }, "commit");
   if (sent.status !== "APPLIED" || sent.parent_transaction !== holdId ||
@@ -342,13 +424,14 @@ export async function finishRelease(db: SupabaseClient, wireId: string): Promise
 
 /**
  * For the scheduled job: undo reservations that expired, were declined or
- * were left half done. A release that stopped part way waits for the
- * administrator, because only a person may send money.
+ * were left half done, and finish an undo the bank began. A release that
+ * stopped part way waits for the administrator to send it or the bank to undo
+ * it, because only a person may decide that.
  */
 export async function sweepWireFundings(
   db: SupabaseClient, cfg: BlnkConfig, onError: (id: string, error: unknown) => void,
 ): Promise<number> {
-  const due = await call<{ wire_id: string; reason: "declined" }[]>(db, "lapsed_wire_fundings", { p_limit: 5 });
+  const due = await call<{ wire_id: string; reason: UndoReason }[]>(db, "lapsed_wire_fundings", { p_limit: 5 });
   let undone = 0;
   for (const { wire_id, reason } of due) {
     try {

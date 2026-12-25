@@ -1,16 +1,16 @@
 {
   "meta": {
     "generator": "scripts/build_control_vocabulary.py",
-    "generated_at": "2026-12-25T20:16:27+00:00",
+    "generated_at": "2026-12-25T20:44:31+00:00",
     "source": "controls.json",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
       "spec_version": "3.2.0",
       "events": 1508,
-      "fields": 3049,
+      "fields": 3053,
       "entities": 308
     },
-    "controls_generated_at": "2026-12-25T20:16:26+00:00"
+    "controls_generated_at": "2026-12-25T20:44:23+00:00"
   },
   "stats": {
     "entities": 264,

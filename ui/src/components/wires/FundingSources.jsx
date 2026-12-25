@@ -14,10 +14,11 @@ const ENDED = {
   expired: 'The time limit passed before the wire was sent. Everything set aside for it was given back.',
   refused: 'The core could not set the money aside, so the wire was refused. Anything held for it was given back.',
   abandoned: 'The request to set the money aside was never finished. Anything held for it was given back.',
+  interrupted: 'The bank stopped this wire after sending it had started. It was not paid. What had already come back went to the operating account, and the rest was given back where it was.',
 };
 
 /** What the reservation means now, from its own status and the wire's. */
-function standing(wire, r) {
+function standing(wire, r, frozen) {
   if (r.status === 'released') return { text: ENDED[r.outcome] ?? `The core records the outcome as ${r.outcome ?? 'unknown'}.` };
   if (r.status !== 'held') return { warn: true, text: `The core reports the reservation as ${r.status ?? 'unknown'}.` };
   if (['canceled', 'rejected'].includes(wire.status) || wire.dual_control_status === 'rejected') {
@@ -29,10 +30,19 @@ function standing(wire, r) {
   if (Date.parse(r.expires_at) <= Date.now()) {
     return { warn: true, text: 'The time limit has passed. The core does not show this money as given back yet.' };
   }
+  const freeze = 'The account is frozen, so this wire cannot be sent now.';
+  if (r.returned_cents > 0) {
+    return {
+      warn: true,
+      text: `Sending this wire has started but not finished. ${formatCents(r.returned_cents)} has come back from the sources below and is still set aside for it.${frozen ? ` ${freeze}` : ''}`,
+    };
+  }
+  if (frozen) return { warn: true, text: `${freeze} The money stays set aside for it until it is sent, stopped or expires.` };
   return { text: 'Set aside for this wire until it is sent or stopped.' };
 }
 
-export default function FundingSources({ wire }) {
+/** `frozen` is true, false, or undefined when the account could not be read. */
+export default function FundingSources({ wire, frozen }) {
   const headingId = useId();
   const r = wire.reservation;
   if (!r) return null;
@@ -53,7 +63,7 @@ export default function FundingSources({ wire }) {
   const placed = placements.reduce((sum, p) => sum + p.amount_cents, 0);
   const total = operating + placed - remainder;
   const matches = total === wire.amount_cents;
-  const { warn, text } = standing(wire, r);
+  const { warn, text } = standing(wire, r, frozen);
   // Newer placements go first, so one wire can draw on more than one sweep.
   const severalRuns = placements.some((p) => p.run_id !== r.run_id);
   return (
@@ -90,9 +100,9 @@ export default function FundingSources({ wire }) {
             <tbody className="divide-y divide-line border-b border-line">
               {placements.map((p) => (
                 <tr key={`${p.run_id}-${p.program_bank}`}>
-                  <th scope="row" className="px-5 py-2.5 text-left font-normal">{p.name ?? p.program_bank}</th>
+                  <th scope="row" className="px-5 py-2.5 text-left font-normal [overflow-wrap:normal]">{p.name ?? p.program_bank}</th>
                   {severalRuns && <td className="px-5 py-2.5 font-mono text-xs">{p.run_id}</td>}
-                  <td className="px-5 py-2.5 text-right tabular-nums">{formatCents(p.amount_cents)}</td>
+                  <td className="whitespace-nowrap px-5 py-2.5 text-right tabular-nums">{formatCents(p.amount_cents)}</td>
                 </tr>
               ))}
             </tbody>

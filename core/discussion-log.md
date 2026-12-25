@@ -1230,3 +1230,18 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Deploy the functions first, then the migrations at once. In between, confirm, cancel and prepare fail before any money moves. The other way round, the old code can pay a partner wire and then be refused the record. For the same reason the functions cannot go back to v162 after the migrations.
 - The drill's ledger gives one canned answer, so it can no longer show a wire completing. [RAIL-06](supabase/functions/drill/cases.ts) now checks only that approval by another person ends the dual control refusal. The live wire flow covers the payment.
 - Checked locally only: SQL tests, two-session races, and the real handlers against a private Postgres and a stand-in ledger kept outside the repository. The [live flow](verifier/flows/wires.test.ts) with simultaneous confirms and a confirm racing a cancel has not run.
+
+## 2026-12-25 UTC | Two ways a wire could get stuck, fixed after review, built only
+
+- The Summit payments review failed. A release from placements interrupted after its first return could only be finished by the business's administrator. With the account frozen, or that person disabled, the money was stuck. Reproduced first, on a private Postgres with a local stand-in for the ledger.
+- Lorenzo's rule, relayed by the coordinator: the bank gets a safe exit that never pays out. `POST /payments/wire/{id}/cancel` now takes a `reason`, and a bank reviewer (cu_admin) can use it on an interrupted release. [The migration](supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql) extends the undo every canceled wire takes: what came back goes to the business's operating account in one posting, the rest is voided and the wire closes as canceled, with the reviewer and the reason on the wire and in the event.
+- Undo and pay cannot both happen. A payout is committed only after its hold was saved while the wire was "releasing", and undo ends that state under the same lock. If a payout hold already exists, the ledger decides: undo starts only once that hold is voided, and a paid one answers `already_released`. While the ledger cannot say, nothing changes.
+- The scheduled job finishes an undo the bank began. It still never touches a release nobody decided on.
+- An approved limit exception whose reservation failed stayed in pending_approval and refused everything. It now goes back to in_review and stops counting toward the limit. The same reviewer can approve again, or the bank can decline, reject or cancel. An attempt that died can be taken over after five minutes ([migration](supabase/migrations/20261226050010_reserved_and_unfinished_exceptions.sql)).
+- A partly reserved wire nobody returns to is still undone and canceled by the scheduled job ten minutes after its last attempt, as before.
+- `reserved_cents` also counts wires that operating pays alone. The console shows a freeze on the sweep balances and on a wire's funding sources, and placement amounts no longer break on phones.
+- The client does not see why a wire was canceled, because those may be a bank officer's words.
+- Not built: a console button for the bank's exit. It is an API call for now.
+- Deploy the migrations first, then the function, then the console. The old function keeps working on the new schema.
+- Later migrations that replace `begin_wire_undo`, `finish_wire_undo`, `record_wire_return`, `record_wire_leg`, `wire_reservation_view` or `read_sweep` must start from these versions.
+- Not verified live. [The live check](../walks/summit-payments/undo.ts) needs a deploy, and its second half a real call to Delta.

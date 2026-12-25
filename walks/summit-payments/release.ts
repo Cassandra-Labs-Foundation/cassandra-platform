@@ -146,7 +146,7 @@ export async function savedHolds(s: Summit, runId: string, wire: string, books: 
  * Lily, and this stops. A contact filed here would replace theirs, since the
  * newest one for a payee counts.
  */
-async function callDelta(s: Summit, wire: string, keys: Keys): Promise<Any> {
+export async function callDelta(s: Summit, wire: string, keys: Keys): Promise<Any> {
   const early = await api("POST", `/payments/wire/${wire}/approve`, { outcome: "approve" }, { key: keys.lily });
   assertEq(early.status, 409, "Lily cannot approve a first wire to Delta without a call");
   assertEq(early.body.type, "callback_required", "stated reason");

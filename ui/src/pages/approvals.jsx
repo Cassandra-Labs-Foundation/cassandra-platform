@@ -150,7 +150,7 @@ function HeldWires() {
   const nextStep = (w) => {
     const ex = w.limit_exception ?? {};
     if (w.status === 'pending_approval') {
-      return { text: 'Bank approved, but the console has no record of the wire being sent. It may not have reached the ledger: raise it with engineering before anyone acts (no console action)', mine: false, action: 'Open' };
+      return { text: 'Bank approved, but the core does not show the money as set aside. If it still says this after five minutes, finish the approval', mine: can('wire.decide'), action: 'Finish' };
     }
     if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
     if (ex.outcome) {

@@ -1952,6 +1952,9 @@ to leave Persona unconnected for now; Middesk was never selected. Do not ask
 him for keys. Therefore client-prepared Bright
 wires and a real identity release are unverified. Sending Summit's wire needs a
 real recorded call to Delta. The investor cash view is built, not deployed.
+The review of Summit payments failed on two ways a wire could get stuck. Both
+are fixed on top of v163, not deployed. `scripts/scenarios.sh --summit-payments-undo`
+is the live check for the first one and has not run.
 
 The signed-in [access check](../../../walks/summit-placements/access.ts)
 at 22e6a82 failed on v157 because no mandate route existed. The staff
