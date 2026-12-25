@@ -7,6 +7,7 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   scripts/scenarios.sh --harbor-records-staff  isolated signed-in exam wires and alerts only
 #   scripts/scenarios.sh --harbor-records    independent demo request-scoped records only
 #   scripts/scenarios.sh --harbor-request-staff  isolated signed-in Harbor request only
 #   scripts/scenarios.sh --harbor-request    independent demo BSA request only
@@ -31,6 +32,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --harbor-records-staff) FOCUSED=harbor_records_staff; shift ;;
     --harbor-records) FOCUSED=harbor_records; shift ;;
     --harbor-request-staff) FOCUSED=harbor_request_staff; shift ;;
     --harbor-request) FOCUSED=harbor_request; shift ;;
@@ -58,7 +60,7 @@ fi
 if [[ "$FOCUSED" == harbor_request ]]; then
   exec deno test --no-check --allow-net --allow-env --allow-read walks/harbor-request/check.ts
 fi
-if [[ "$FOCUSED" == harbor_request_staff || "$FOCUSED" == bright_wire_staff || "$FOCUSED" == bright_inbound_staff || "$FOCUSED" == bright_wire_invoice ]]; then
+if [[ "$FOCUSED" == harbor_records_staff || "$FOCUSED" == harbor_request_staff || "$FOCUSED" == bright_wire_staff || "$FOCUSED" == bright_inbound_staff || "$FOCUSED" == bright_wire_invoice ]]; then
   exec node scripts/bright-wire-staff.mjs "$FOCUSED"
 fi
 args=(--no-check --allow-net --allow-env --allow-read --allow-write=.cache/scenario-coverage)

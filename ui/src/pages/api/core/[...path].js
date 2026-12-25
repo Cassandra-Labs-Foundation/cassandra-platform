@@ -26,7 +26,10 @@ export default async function handler(req, res) {
   try {
     // A company file can include signed agreements and invoices. Both
     // individual copies and lists require the signed-in staff credential.
-    const exam = /^exam-requests(?:\/|$)/.test(path);
+    const filing = /^exam-requests(?:\/|$)/.test(path);
+    const examWires = path === "wire-transfers" && search.has("request_ref");
+    const examRecords = examWires || path === "bsa/alerts";
+    const exam = filing || examRecords;
     const staffOnly = exam || path === "inbound-wires" || path === "account-openings" ||
       /^entities\/[^/]+\/account-agreement$/.test(path) || /^documents(?:\/|$)/.test(path);
     const wires = /^wire-transfers(?:\/|$)/.test(path);
@@ -38,8 +41,16 @@ export default async function handler(req, res) {
           return res.status(403).json({ detail: "Your seat cannot view exam requests." });
         }
         // coreGet forwards only the first value of each parameter.
-        if (exam && search.getAll("subject_ref").length !== 1) {
+        if (filing && search.getAll("subject_ref").length !== 1) {
           return res.status(400).json({ detail: "Choose one business." });
+        }
+        if (examRecords) {
+          const account = examWires ? "account_id" : "subject_ref";
+          const filters = [account, "request_ref", "limit", "after"];
+          if (!search.get(account) || !search.get("request_ref") ||
+              [...search.keys()].some(key => !filters.includes(key) || search.getAll(key).length !== 1)) {
+            return res.status(400).json({ detail: "Choose one request and one account." });
+          }
         }
         if (!person.core_token) return res.status(403).json({ detail: "Staff credential unavailable" });
         return res.status(200).json(await coreGet(path, search, person.core_token));

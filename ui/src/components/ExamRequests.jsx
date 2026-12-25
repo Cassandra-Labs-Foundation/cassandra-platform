@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { fetchExamRequests, requestRecords } from '../lib/api';
+import { fetchExamRequests, fetchExamWires, formatCents, requestRecords } from '../lib/api';
 import { useSession } from '../lib/context/SessionContext';
 import { Banner, Field, LoadingPanel, Panel, Pill, buttonClass } from './ui/Console';
 
@@ -8,7 +8,65 @@ function FilingTime({ value }) {
   return <time dateTime={value}>{new Date(value).toUTCString()}</time>;
 }
 
-function Receipt({ business, request }) {
+function WireHistory({ request }) {
+  const [open, setOpen] = useState(false);
+  const [records, setRecords] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetchExamWires(request)
+      .then(data => { if (active) setRecords(data); })
+      .catch(err => { if (active) setError(err.message); });
+    return () => { active = false; };
+  }, [open, request]);
+
+  return (
+    <div className="space-y-3 border-t border-line pt-3 text-sm">
+      <button type="button" className={buttonClass.secondary} aria-expanded={open}
+        onClick={() => { setOpen(!open); setRecords(null); setError(''); }}>
+        {open ? 'Hide wires and alerts' : 'View wires and alerts'}
+      </button>
+      {open && error && <Banner tone="bad" role="alert" title="Could not load wire history">{error}</Banner>}
+      {open && !records && !error && <LoadingPanel>Loading wires and alerts…</LoadingPanel>}
+      {open && records && <>
+        <p className="text-ink-muted">Outgoing orders and linked alerts created during the request period. Statuses are current.</p>
+        {!records.length && <p>No accounts on file at the time of this request.</p>}
+        {records.map(({ account, wires }) => (
+          <section key={account} className="space-y-2">
+            <h4 className="font-medium">Account <span className="break-all font-mono text-xs">{account}</span></h4>
+            {!wires.length && <p className="text-ink-muted">No outgoing wires in this period.</p>}
+            {wires.length > 0 && <ul className="divide-y divide-line rounded-lg border border-line">
+              {wires.map(wire => (
+                <li key={wire.id} className="space-y-2 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="tabular-nums">{formatCents(wire.amount_cents)}</strong>
+                    <Pill>{wire.status}</Pill>
+                    <span className="text-xs text-ink-muted"><FilingTime value={wire.created_at} /></span>
+                  </div>
+                  <p>Wire <span className="break-all font-mono text-xs">{wire.id}</span></p>
+                  {!wire.alerts.length && <p className="text-ink-muted">No linked alerts in this period.</p>}
+                  {wire.alerts.map(alert => (
+                    <div key={alert.id} className="space-y-1 rounded-md bg-canvas p-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{alert.alert_type === 'ctr_threshold' ? 'CTR threshold' : alert.alert_type}</span>
+                        <Pill>{alert.status}</Pill>
+                        <span className="text-xs text-ink-muted"><FilingTime value={alert.created_at} /></span>
+                      </div>
+                      <p>Alert <span className="break-all font-mono text-xs">{alert.id}</span></p>
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ul>}
+          </section>
+        ))}
+      </>}
+    </div>
+  );
+}
+
+function Receipt({ business, request, review = false }) {
   const { whoIs } = useSession();
   const officer = whoIs(request.requested_by);
   return (
@@ -30,6 +88,7 @@ function Receipt({ business, request }) {
           <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{request.requested_for}</dd>
         </div>
       </dl>
+      {review && request.status === 'pending' && <WireHistory request={request} />}
     </article>
   );
 }
@@ -125,7 +184,7 @@ export function ExamRequestQueue({ subject }) {
         Back to business
       </Link>} bodyClassName="divide-y divide-line">
       {!requests.length && <p className="px-5 py-4 text-sm text-ink-muted">No exam requests on file.</p>}
-      {requests.map(request => <Receipt key={request.id} business={business} request={request} />)}
+      {requests.map(request => <Receipt key={request.id} business={business} request={request} review />)}
       {requests.hitCap && <p role="alert" className="px-5 py-4 text-sm text-amber-800">Earlier requests may be missing.</p>}
     </Panel>
   );

@@ -10,6 +10,7 @@ import { createInterface } from "node:readline";
 import { parseEnv } from "node:util";
 
 const targets = new Map([
+  ["harbor_records_staff", "walks/harbor-records/staff.ts"],
   ["harbor_request_staff", "walks/harbor-request/staff.ts"],
   ["bright_wire_invoice", "walks/bright-wire-invoice/check.ts"],
   ["bright_wire_staff", "core/verifier/scenarios/bright_wire_staff.ts"],
@@ -27,14 +28,15 @@ assert.equal(ui.CORE_API_URL, api);
 assert.equal(ui.CONSOLE_SIGN_IN, "required");
 assert(env.DEMO_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY && ui.CONSOLE_SESSION_SECRET && ui.CONSOLE_STAFF);
 const staff = {};
-if (process.argv[2] === "harbor_request_staff") {
+if (process.argv[2] === "harbor_records_staff") staff.CONTRACT_SINGLE_SEND = "1";
+if (["harbor_request_staff", "harbor_records_staff"].includes(process.argv[2])) {
   const login = parseEnv(readFileSync("ui/.env.e2e", "utf8"));
   const roster = JSON.parse(ui.CONSOLE_STAFF);
   for (const seat of ["bank_bsa", "tfe_compliance", "bank_reviewer", "tfe_analyst"]) {
     const email = login["CONSOLE_E2E_" + seat.toUpperCase() + "_EMAIL"];
     const person = roster.find((p) => p.email === email && p.seat === seat);
     assert(email && person?.core_token?.startsWith("cass_test_"), "need labeled demo login for " + seat);
-    if (seat === "bank_bsa") staff.HARBOR_OFFICER_ID = person.core_token_id;
+    if (seat === "bank_bsa" && process.argv[2] === "harbor_request_staff") staff.HARBOR_OFFICER_ID = person.core_token_id;
   }
 }
 const pw = resolve(env.PW || "ui/node_modules/playwright");

@@ -1252,6 +1252,44 @@ export async function fetchExamRequests(subject_ref) {
   return { business, requests };
 }
 
+// Only the pending case can authorize these reads. The ordinary account wire
+// list includes later instructions and must never serve as a fallback here.
+export async function fetchExamWires(request) {
+  const { id: request_ref, subject_ref, window_start, window_end } = request;
+  if (!request_ref || !subject_ref || request.status !== "pending") throw new Error("Choose a pending request.");
+  const accounts = await getAll("accounts", { entity_id: subject_ref });
+  const start = Date.parse(window_start);
+  const end = Date.parse(window_end);
+  const inPeriod = row => Date.parse(row.created_at) >= start && Date.parse(row.created_at) <= end;
+  if (accounts.hitCap || accounts.some(a => a.entity_id !== subject_ref || !a.id || !Number.isFinite(Date.parse(a.created_at)))) {
+    throw new Error("Could not confirm all accounts for this business.");
+  }
+
+  const records = [];
+  for (const account of accounts) {
+    if (Date.parse(account.created_at) > end) continue;
+    const [wires, alerts] = await Promise.all([
+      getAll("wire-transfers", { account_id: account.id, request_ref }),
+      getAll("bsa/alerts", { subject_ref: account.id, request_ref }),
+    ]);
+    if (wires.hitCap || alerts.hitCap) throw new Error("The wire or alert list is incomplete.");
+    const byId = new Map();
+    for (const wire of wires) {
+      if (!wire.id || byId.has(wire.id) || wire.account_id !== account.id || !inPeriod(wire)) {
+        throw new Error("Could not confirm the orders for this request.");
+      }
+      byId.set(wire.id, { ...wire, alerts: [] });
+    }
+    for (const alert of alerts) {
+      const wire = byId.get(alert.wire_id);
+      if (!wire || !inPeriod(alert)) throw new Error("Could not match an alert to its original wire.");
+      wire.alerts.push(alert);
+    }
+    records.push({ account: account.id, wires: [...byId.values()] });
+  }
+  return records;
+}
+
 export const recommendWire = (wireId, recommendation, reason, document_id) =>
   staffPost("wire-review", { wire_id: wireId, recommendation, reason, document_id });
 export const decideWire = (wireId, outcome, reason) =>

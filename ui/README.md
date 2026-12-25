@@ -349,3 +349,15 @@ On 2026-12-25 UTC the [provisional staff walk](../walks/harbor-request/walk.md)
 passed on an isolated local production build using the deployed demo API.
 Hosted verification, a complete record and its release remain open.
 See [discussion-log.md](discussion-log.md).
+
+The separate [provisional records walk](../walks/harbor-records/walk.md)
+checks outgoing wires and linked alerts under a pending request. Use
+`scripts/scenarios.sh --harbor-records-staff` with the demo environment
+and four labeled Harbor logins. In Compliance, select **View wires and alerts**
+on a pending receipt to inspect orders by account. The request period
+determines which orders and alerts appear. Their statuses are current.
+[The read proxy](src/pages/api/core/%5B...path%5D.js) requires the same
+two duties and the [data layer](src/lib/api.js) matches each alert by
+wire ID. The 2026-12-25 UTC signed-in walk passed against demo v154 on
+an isolated local production build. See [discussion-log.md](discussion-log.md)
+for limits and remaining approval rows.
