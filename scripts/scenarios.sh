@@ -7,6 +7,7 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   scripts/scenarios.sh --harbor-bundle-staff  signed-in source checks on both retained incomplete filings
 #   scripts/scenarios.sh --harbor-full-inspection-staff  isolated duty checks on an existing pending filing
 #   scripts/scenarios.sh --harbor-bundle  inspect both retained incomplete filings without new payments
 #   scripts/scenarios.sh --harbor-full-inspection  inspect the original incomplete Harbor case only
@@ -39,6 +40,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --harbor-bundle-staff) FOCUSED=harbor_bundle_staff; shift ;;
     --harbor-full-inspection-staff) FOCUSED=harbor_full_inspection_staff; shift ;;
     --harbor-bundle) FOCUSED=harbor_bundle; shift ;;
     --harbor-full-inspection) FOCUSED=harbor_full_inspection; shift ;;
@@ -67,13 +69,17 @@ while [ $# -gt 0 ]; do
 done
 
 set -a; source "${ENV_FILE:-.env.local}"; set +a
-if [[ "$FOCUSED" == harbor_full_inspection || "$FOCUSED" == harbor_bundle ]]; then
+if [[ "$FOCUSED" == harbor_full_inspection || "$FOCUSED" == harbor_bundle_staff || "$FOCUSED" == harbor_bundle ]]; then
   export CONTRACT_SINGLE_SEND=1
   facts=${HARBOR_FACTS:-.cache/harbor-acceptance-api/scored/s4.json}
   [[ -f "$facts" ]] || { echo "Missing Harbor scenario 4 receipt" >&2; exit 2; }
-  if [[ "$FOCUSED" == harbor_bundle ]]; then
+  if [[ "$FOCUSED" == harbor_bundle || "$FOCUSED" == harbor_bundle_staff ]]; then
     records=${HARBOR_RECORDS:-.cache/harbor-records-api/green/run.log}
     [[ -f "$records" ]] || { echo "Missing Harbor G16 receipts" >&2; exit 2; }
+    if [[ "$FOCUSED" == harbor_bundle_staff ]]; then
+      export HARBOR_FACTS="$facts" HARBOR_RECORDS="$records"
+      exec node scripts/bright-wire-staff.mjs "$FOCUSED"
+    fi
     exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read="$facts,$records" walks/harbor-bundle/check.ts
   fi
   exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read="$facts" walks/harbor-full-inspection/check.ts
