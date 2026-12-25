@@ -350,7 +350,7 @@
    "id": "postgres",
    "title": "Postgres",
    "kind": "Supabase Postgres · core schema",
-   "about": "100 migrations · 25 declared state machines",
+   "about": "101 migrations · 25 declared state machines",
    "href": "#/container/postgres"
   },
   {
@@ -1790,7 +1790,7 @@
   },
   "complaints": {
    "file": "core/supabase/functions/api/complaints.ts",
-   "lines": 600,
+   "lines": 599,
    "about": "Complaints and disputes — CO-06, FL-13, MP-04, PR-10. One register, four lenses. See the migration header for why a complaint and a Reg E dispute are separate nouns: they carry different clocks and only one of them moves money.",
    "exports": [
     "postComplaint",
@@ -1904,7 +1904,7 @@
   },
   "dashboard": {
    "file": "core/supabase/functions/api/dashboard.ts",
-   "lines": 690,
+   "lines": 700,
    "about": "Compliance dashboard — the surface an examiner or ops officer actually reads. Two routes: GET /compliance/dashboard        public 302 to the deployed staff console (ui/, a Next.js app on Vercel — see getDashboardShell for why the edge function cannot serve the HTML itself). The console renders the dashboard at /compliance/dashboard and holds the core API key server-side; this route is just the one stable URL that lands you there. GET /compliance/dashboard/data   authenticated JSON. Same token pipeline as every route; partner actors get 404 (BSA-07: the existence of case management is itself co",
    "exports": [
     "getDashboardData",
@@ -3775,7 +3775,7 @@
   },
   "records_admin": {
    "file": "core/supabase/functions/api/records_admin.ts",
-   "lines": 830,
+   "lines": 849,
    "about": "Records administration — RR-01..RR-12. Extensions to an EXISTING subsystem. `core.record`, its clocks, its legal holds and its three-condition disposal gate all already work (retention.ts); what was missing is everything around them — the schedule the classes come from, the integrity testing that keeps electronic records readable, the reconciliation of the destruction log, and the governance that amends any of it. See the migration header on why this is a third domain shape.",
    "exports": [
     "scheduleInForce",
@@ -3962,7 +3962,7 @@
   },
   "retention": {
    "file": "core/supabase/functions/api/retention.ts",
-   "lines": 679,
+   "lines": 685,
    "about": "Record retention (BSA-21) and its lifecycle mechanics (SC-02). BSA-21's trigger is account.closed, which the core already emits, so the clock starts from a real event. What is genuinely new is the register itself — the controls reference record.retention_class / retention_anchor / retention_expires_at / legal_hold_flag and no such table existed. THE ONE IRREVERSIBLE ACTION IN THE SYSTEM. Everything else here can be compensated: a wrong SAR decision can be superseded, a wrong hold released, a wrong transfer reversed. A destroyed record is gone. So the three SC-02 conditions are CHECK constraint",
    "exports": [
     "expiresAt",
@@ -6902,7 +6902,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 4923,
-   "handlerLine": 560,
+   "handlerLine": 559,
    "flows": [
     "complaints"
    ]
@@ -7027,7 +7027,7 @@
    "route": "hand",
    "ui": true,
    "specLine": 5227,
-   "handlerLine": 479,
+   "handlerLine": 489,
    "flows": []
   },
   "GET /compliance/dashboard/heartbeat": {
@@ -7043,7 +7043,7 @@
    "route": "hand",
    "ui": true,
    "specLine": 5272,
-   "handlerLine": 421,
+   "handlerLine": 431,
    "flows": []
   },
   "GET /compliance/dashboard/trace/{resourceId}": {
@@ -7059,7 +7059,7 @@
    "route": "hand",
    "ui": true,
    "specLine": 5318,
-   "handlerLine": 523,
+   "handlerLine": 533,
    "flows": [
     "unassessed"
    ]
@@ -7077,7 +7077,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 5350,
-   "handlerLine": 593,
+   "handlerLine": 603,
    "flows": [
     "dashboard"
    ]
@@ -10586,7 +10586,7 @@
    "route": "generated",
    "ui": true,
    "specLine": 12630,
-   "handlerLine": 581,
+   "handlerLine": 600,
    "flows": [
     "deadlines",
     "records_admin"
@@ -10605,7 +10605,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 12630,
-   "handlerLine": 536,
+   "handlerLine": 555,
    "flows": [
     "deadlines",
     "records_admin"
@@ -10624,7 +10624,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 12712,
-   "handlerLine": 601,
+   "handlerLine": 620,
    "flows": [
     "deadlines",
     "records_admin"
@@ -10662,7 +10662,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 12791,
-   "handlerLine": 789,
+   "handlerLine": 808,
    "flows": [
     "records_admin"
    ]
@@ -10698,7 +10698,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 12855,
-   "handlerLine": 510,
+   "handlerLine": 529,
    "flows": [
     "records_admin"
    ]
@@ -10752,7 +10752,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 12971,
-   "handlerLine": 722,
+   "handlerLine": 741,
    "flows": [
     "records_admin"
    ]
@@ -10789,7 +10789,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 13070,
-   "handlerLine": 652,
+   "handlerLine": 671,
    "flows": [
     "records_admin",
     "retention"
@@ -11137,7 +11137,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 13806,
-   "handlerLine": 508,
+   "handlerLine": 514,
    "flows": [
     "bsa",
     "records_admin",

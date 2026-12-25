@@ -106,7 +106,6 @@ keeps the existing exact census index useful. [Reconciliation](supabase/function
 pages disposed IDs and batches findings and their audit records.
 The [dashboard](supabase/functions/api/dashboard.ts) also retries one statement
 timeout on the read-only all-time event census. Both windows matched the
-database in a concurrent read. The full regression run still needs confirmation
-after the retention sweep fix.
+database in a concurrent read. Both windows passed under load in the full 2026-12-25 UTC demo flow run at 3d864e3.
 
-The [retention sweep walk](../walks/retention-sweep/walk.md) and [coverage notes](../walks/retention-sweep/notes.md) describe the checks for [scheduling](supabase/functions/api/retention.ts) and its [legal hold flow](verifier/flows/retention.test.ts). The 2026-12-25 UTC demo run verified both events for the 100 scheduled IDs and preserved their timestamps on replay. Full-load confirmation remains open.
+The [retention sweep walk](../walks/retention-sweep/walk.md) and [coverage notes](../walks/retention-sweep/notes.md) describe the checks for [scheduling](supabase/functions/api/retention.ts) and its [legal hold flow](verifier/flows/retention.test.ts). The 2026-12-25 UTC demo run verified both events for the 100 scheduled IDs and preserved their timestamps on replay. The full demo flow run passed all 216 enabled tests and the sweep took one second under load. See [the log](discussion-log.md) for exclusions.

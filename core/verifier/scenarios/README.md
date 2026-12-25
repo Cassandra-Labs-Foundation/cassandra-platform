@@ -113,12 +113,12 @@ alongside provider checks. The account opening itself does not prove KYB.
 archive linked by [the log](discussion-log.md). Demo API 73/106 including six
 substitutes, signed-in local UI 38/52. Cedar 22/22 and 12/12, Bright 36/50
 and 20/28, Harbor 10/19 and 4/8, Summit 5/15 and 2/4. The independent review
-passed. The release remains local until live regression failures are resolved.
+passed. The release remains local pending a fresh review.
 
 The [reporting regressions](../../../walks/reporting-completeness/walk.md) passed
 on the demo on 2026-12-25 UTC. The [dashboard and disposal walk](../../../walks/heartbeat-and-disposal/walk.md)
-also passed against the deployed demo. Full regression confirmation remains open.
+also passed against the deployed demo. The release history follows.
 
 The 2026-12-25 full suite identified a separate retention sweep timeout
 and a repeat cold heartbeat failure. The deployed [dashboard](../../supabase/functions/api/dashboard.ts)
-has since passed focused verification with a bounded retry. The [retention sweep](../../../walks/retention-sweep/walk.md) now writes audit events in a batch and passed the focused demo checks. The full release suite remains open pending confirmation under load. See [the log](discussion-log.md).
+has since passed focused verification with a bounded retry. The [retention sweep](../../../walks/retention-sweep/walk.md) now writes audit events in a batch and passed the focused demo checks. The 2026-12-25 UTC demo flow suite passed all 216 enabled tests at 3d864e3. The next step is independent release review before a push, then Bright Labs. Continue from /private/tmp/tfe-scenarios-full on codex/tfe-scenarios-full. See [the log](discussion-log.md).
