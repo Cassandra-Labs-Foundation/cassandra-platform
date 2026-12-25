@@ -7,6 +7,7 @@
 #   scripts/scenarios.sh                 every scenario
 #   scripts/scenarios.sh -f "scenario 1" only matching scenarios / steps (no console walk)
 #
+#   SUMMIT_POST_PILOT_DEMO=1 scripts/scenarios.sh --summit-access  limited existing signers on demo only
 #   scripts/scenarios.sh --harbor-bundle-staff  signed-in source checks on both retained incomplete filings
 #   scripts/scenarios.sh --harbor-full-inspection-staff  isolated duty checks on an existing pending filing
 #   scripts/scenarios.sh --harbor-bundle  inspect both retained incomplete filings without new payments
@@ -40,6 +41,7 @@ FILTER=""
 FOCUSED=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --summit-access) FOCUSED=summit_access; shift ;;
     --harbor-bundle-staff) FOCUSED=harbor_bundle_staff; shift ;;
     --harbor-full-inspection-staff) FOCUSED=harbor_full_inspection_staff; shift ;;
     --harbor-bundle) FOCUSED=harbor_bundle; shift ;;
@@ -107,6 +109,11 @@ if [[ -n "$FOCUSED" || -z "$FILTER" || "$FILTER" == *"scenario 1"* || "$FILTER" 
 fi
 if [[ -n "$FOCUSED" ]]; then
   : "${SUPABASE_ANON_KEY:?Missing demo public key}" "${SUPABASE_SERVICE_ROLE_KEY:?Missing demo service key}" "${DEMO_API_KEY:?Missing core credential}"
+  if [[ "$FOCUSED" == summit_access ]]; then
+    export CONTRACT_SINGLE_SEND=1
+    unset SUMMIT_STAFF SUPABASE_ACCESS_TOKEN
+    exec deno test --no-check --allow-net=jynsipdvrgqdkeqrlzcv.supabase.co,jynsipdvrgqdkeqrlzcv.functions.supabase.co --allow-env --allow-read walks/summit-placements/access.ts
+  fi
   focused_tests=("core/verifier/scenarios/$FOCUSED.test.ts")
   if [[ "$FOCUSED" == bright_inbound ]]; then
     focused_tests+=(core/verifier/scenarios/bright_inbound_returns.test.ts)
