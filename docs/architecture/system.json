@@ -1252,7 +1252,7 @@
   },
   "bsa": {
    "file": "core/supabase/functions/api/bsa.ts",
-   "lines": 657,
+   "lines": 665,
    "about": "BSA case management — the chain the gate's alerts have never had. core.case has been fully shaped since the first migration (status machine, type, sar_decision_timer, evidence, summary) and has never had a writer, so every alert CG-LGTXN-01 / CG-STR-01 / CG-STR-02 raised was a dead end: a real detection nobody could triage, escalate or decide on. This is deliberately the FIRST subsystem built, and it is the one that needs no fabricated data at all. Its trigger is bsa_alert.created, which the core already emits from real money movement through the real gate — a $12k transfer really happened and",
    "exports": [
     "provenanceFor",
@@ -5809,7 +5809,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 1417,
-   "handlerLine": 636,
+   "handlerLine": 644,
    "flows": [
     "bsa"
    ]

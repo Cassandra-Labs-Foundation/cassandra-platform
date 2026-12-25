@@ -748,13 +748,8 @@ points to the reports and outstanding work.
 
 ### Regression handoff for Codex, 2026-12-25 UTC
 
-- In [the timer sweep](../../supabase/functions/api/bsa.ts), check the
-  sequential upserts for up to 100 alerts and 100 cases per call. Three
-  prior single sweeps took 23, 26 and 23 seconds. At 9bd90ee an earlier
-  sweep passed in 28 seconds and the last timed out at 29 seconds against
-  a 30-second budget. Consider batching deterministic events while preserving
-  the two caps, scope, provenance, order, duplicate handling, first detection
-  and response on repeat. Verify before attributing the timeout to this code.
+- The [timer sweep](../../supabase/functions/api/bsa.ts) repair passed its
+  focused demo replay below. Include it in the final exclusive regression.
 - Investigate the timeout reading the existing position in
   [the capital handler](../../supabase/functions/api/capital.ts). The demo
   function log and PostgreSQL record point to the lookup before the upsert.
@@ -774,13 +769,18 @@ review and all release gates on the final candidate.
   access and cleanup check. Validate supplemental test results separately
   from the combined score comparison.
 
-## Timer investigation, 2026-12-25 UTC
+## BSA timer repair, 2026-12-25 UTC
 
 The independent [provisional timer walk](../../../walks/bsa-timers/walk.md)
 uses the original [staff flow](../flows/bsa.test.ts). The demo on 9bd90ee
-took 25.6 seconds for 168 breaches in a single request. Codex will check the
-same backlog and the late filing after batching event writes. See the
-[measurement](discussion-log.md). The capital and agreement failures are separate.
+took 25.6 seconds for 168 breaches in a single request. API 698e217 wrote
+one batch and returned the same ordered list in 2.23 seconds, then 0.80
+seconds on repeat. All saved evidence stayed unchanged. The late escalation,
+officer decision and closure checks passed under the original timeout.
+See the [readback](discussion-log.md) for historical labels and fresh demo
+events. The 100-row cap on each group remains. An unresolved backlog can
+keep later rows off the page. The full regression and fresh review remain
+open. The capital and agreement failures are separate.
 
 Independent author walks also documented the [provisional capital walk](../../../walks/capital-position/walk.md)
 and [its limits](../../../walks/capital-position/notes.md). The [timer notes](../../../walks/bsa-timers/notes.md)

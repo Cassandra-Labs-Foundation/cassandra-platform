@@ -98,3 +98,8 @@ still prevents release of profiled wires because the system lacks a verified
 callback source. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
 follow their own funding rules. Both directions use [SDN name matching](../../core/supabase/functions/api/sdn.ts)
 for these checks. Exact name and alias comparisons cannot establish sanctions clearance.
+
+The 2026-12-25 [timer sweep](../../core/supabase/functions/api/bsa.ts)
+groups overdue evidence in a single write. It remains outside the manual
+BSA-06 decision trace. See the [review](discussion-log.md) and
+[provisional verification scope](../../walks/bsa-timers/notes.md).

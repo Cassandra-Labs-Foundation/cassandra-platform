@@ -424,14 +424,14 @@
     ]
   },
   "snapshot": {
-    "revision": "2428a708c6e7f3f3063f6614c315e49d8ab6e267",
+    "revision": "698e2178b5b03236ff915890f8291a4342723d10",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 at 2428a70. Compared dispatch, session scope, wire preparation, bank exceptions and payment checks with 326149c. Reviewed BSA-06, the generated predicates, the reservation trigger, beneficiary and sharing restrictions and the linked flow definitions. Rechecked the investigation and decision branches and their source links. Source references describe implementation. Test links identify assertions only.",
+    "method": "Manual source trace on 2026-12-25 at 698e217. Compared with 2428a70. Rechecked BSA-06, the alert, escalation and officer decision branches and their flow links. The changed timer sweep sits outside this trace. The other reviewed sources are unchanged. Source references describe implementation. Test links identify assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "1c6dc5a9c7b047fa17209d3ec1667ad62d662ab71b7930b5e90dd4ff76f2fbfb",
       "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
       "core/verifier/flows/onboard_transfer_large_txn.test.ts": "d082613a09fa522aaba59758280a735b2adccceb18f73576914ca3a12a59b8d1",
-      "core/supabase/functions/api/bsa.ts": "57e1a846a0893d491173a257af3bccbac9640c54151153157d0170d804baae60",
+      "core/supabase/functions/api/bsa.ts": "6e704f736065c2b5077090d2edb6e68797b63624bc1860c59578cdae0ce1fb77",
       "core/verifier/flows/bsa.test.ts": "90e8cb63c1e6311cfdf793b7c7eabdfc8607dd7ae626f0a4fbbc8f62c6b1d4f8",
       "compliance/policies/bsa/bsa.md": "de6517098b93fdb09b2ea55d395fac1db035a3adbba5fe3aa3dfda852c3d6152",
       "core/supabase/functions/api/index.ts": "867961c9bfba86d4408ff404e88f72bd19a09093aa7fce48277ff714f71f9500",
