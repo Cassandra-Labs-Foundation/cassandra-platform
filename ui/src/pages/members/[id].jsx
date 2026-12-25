@@ -8,7 +8,8 @@
 // Due diligence sits on the Overview: ownership traced through every layer, the
 // risk rating with its reasons, and EDD files. The bank BSA officer can sign
 // off an EDD review or file an exam request. Filing produces no export.
-// The bank reviewer can approve a signer's claim to sweep access.
+// The bank reviewer can approve a signer's claim to sweep access, and run and
+// check the end-of-day sweep.
 //
 // A recorded trustee or control person identifies a party for due diligence.
 // Keep both roles and beneficial ownership separate from signing authority.
@@ -25,6 +26,7 @@ import { WireTable } from '../../components/wires/WireParts';
 import { SupportInbox } from '../../components/Support';
 import { ExamRequestPanel } from '../../components/ExamRequests';
 import { EddPanel, OwnershipChainPanel, RiskPanel } from '../../components/members/DiligenceParts';
+import { SweepPanel } from '../../components/members/Sweep';
 import { SweepAccessPanel } from '../../components/members/SweepAccess';
 import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
@@ -349,17 +351,47 @@ export default function CustomerRecord() {
     for (const x of transfers) c[x.status] = (c[x.status] ?? 0) + 1;
     return c;
   }, [transfers]);
+  // The core's account read gives only the lifecycle status, so a fraud or legal
+  // hold is known here only once the core has refused a sweep because of it.
+  const sweepAccount = profile?.accounts.find((a) => a.id === profile.sweepAccess?.file?.account_id);
+  const sweepSuspended = Boolean(sweepAccount && sweepAccount.status !== 'open');
+  const sweptCents = profile?.sweep?.record?.sweep_balance_cents ?? 0;
+
+  // After a sweep the account's own balance has changed too, so the figures on
+  // the rest of the page follow the same read.
+  const onSweepChange = (record, onHold) => setLoaded((prev) => (prev.forId === loaded.forId && prev.profile
+    ? {
+      ...prev,
+      profile: {
+        ...prev.profile,
+        sweep: { record },
+        sweepHeld: onHold ?? prev.profile.sweepHeld,
+        accounts: prev.profile.accounts.map((a) => (a.id === record.account_id
+          ? { ...a, balanceCents: record.operating_balance_cents, balance: formatCents(record.operating_balance_cents) }
+          : a)),
+      },
+    }
+    : prev));
+
   const capped = Object.values(profile?.transactionsByAccount ?? {}).some((l) => l.length >= 50);
 
   const attention = useMemo(() => {
     if (!entity) return [];
     const claims = profile?.sweepAccess?.file?.signers.filter((s) => s.claim?.status === 'pending').length ?? 0;
+    const roleSigners = profile?.roles?.some((r) => r.status === 'active' && ['administrator', 'approver'].includes(r.role));
+    const sweepSigners = Boolean(profile?.sweepAccess?.file);
     const items = attentionFor({
       entity,
       kyc: profile?.kyc,
       coverageStatus: coverage?.error ? null : coverage?.status,
       insuranceKind: terms.insurance.kind,
+      signerSources: [
+        roleSigners && 'the recorded roles',
+        profile?.documents?.some((d) => d.type === 'board_resolution' && d.signers.length) && 'the application documents',
+        sweepSigners && 'the sweep access resolution',
+      ].filter(Boolean),
     }).map((it) => {
+      if (it.id === 'authority' && sweepSigners && !roleSigners) return { ...it, linkLabel: 'See sweep signers', onSelect: () => document.getElementById('sweep-access')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
       if (it.id === 'authority') return { ...it, linkLabel: 'See recorded roles', onSelect: () => document.getElementById('who-can-act')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
       if (it.id === 'coverage') return { ...it, linkLabel: 'Open coverage review', href: `/coverage?review=${encodeURIComponent(entity.id)}` };
       return it;
@@ -371,6 +403,16 @@ export default function CustomerRecord() {
         body: `${claims} ${claims === 1 ? 'signer is' : 'signers are'} waiting for the bank's review.`,
         linkLabel: 'Review claims',
         onSelect: () => document.getElementById('sweep-access')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      });
+    }
+    const run = profile?.sweep?.record?.run;
+    if (run?.status === 'posting') {
+      items.unshift({
+        id: 'sweep-run',
+        title: 'Sweep not finished',
+        body: `The sweep for ${run.as_of} has not finished posting.`,
+        linkLabel: 'Open the sweep',
+        onSelect: () => document.getElementById('sweep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
       });
     }
     return items;
@@ -405,7 +447,7 @@ export default function CustomerRecord() {
               label="Total account balance"
               value={accountsKnown ? formatCents(openBalance) : 'Unavailable'}
               tone={accountsKnown ? 'default' : 'muted'}
-              note={accountsKnown ? (held.allOpen ? 'Open accounts only' : `Includes ${held.detail}; closed not counted`) : 'The account list could not be read in full'}
+              note={accountsKnown ? `${held.allOpen ? 'Open accounts only' : `Includes ${held.detail}; closed not counted`}${sweptCents ? ` · ${formatCents(sweptCents)} in sweep not counted` : ''}` : 'The account list could not be read in full'}
             />
             <StatTile
               label={held.allOpen ? 'Open accounts' : 'Accounts held'}
@@ -443,9 +485,17 @@ export default function CustomerRecord() {
               </Panel>
 
               {entity.type === 'business' && <>
+                <SweepPanel
+                  key={`sweep-run-${entity.id}`}
+                  sweep={profile.sweep}
+                  accountStatus={sweepAccount?.status}
+                  onChange={onSweepChange}
+                />
                 <SweepAccessPanel
                   key={`sweep-${entity.id}`}
                   access={profile.sweepAccess}
+                  suspended={sweepSuspended}
+                  held={Boolean(profile.sweepHeld)}
                   onChange={(file) => setLoaded((prev) => (prev.forId === loaded.forId && prev.profile
                     ? { ...prev, profile: { ...prev.profile, sweepAccess: { file } } }
                     : prev))}

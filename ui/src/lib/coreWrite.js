@@ -9,8 +9,8 @@
 //   - coreFlag: route an escalation from a flagged compliance event
 //     (POST /compliance/dashboard/flag), with the server's key.
 //   - coreStaffWrite: the staff actions in STAFF_WRITES below (opening and wire
-//     recommendations and decisions, sweep access approvals, EDD sign-off,
-//     support referrals and exam requests), each pinned to one core path, sent
+//     recommendations and decisions, sweep access approvals, the end-of-day
+//     sweep, EDD sign-off, support referrals and exam requests), each pinned to one core path, sent
 //     with the SIGNED-IN PERSON's own core token (from the roster,
 //     lib/staff.js). The core then checks that person's actor type and records
 //     them as the one who acted.
@@ -64,6 +64,7 @@ const STAFF_WRITES = {
   wireRecommend: (id) => `payments/wire/${id}/limit-exception`,
   wireDecide: (id) => `payments/wire/${id}/limit-exception/decision`,
   sweepApprove: (id) => `sweep-access/${id}/approve`,
+  sweepRun: () => "sweep/runs",
   eddComplete: (id) => `bsa/edd/${id}/complete`,
   supportReferral: () => "referrals",
   examRequest: () => "exam-requests",

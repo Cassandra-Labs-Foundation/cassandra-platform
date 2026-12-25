@@ -17,7 +17,7 @@ const STATUS = { pending: { tone: 'warn', label: 'Pending' }, active: { tone: 'g
 const NOTICE_TONE = { good: 'text-emerald-700', warn: 'text-amber-800', bad: 'text-rose-700' };
 const REASON_LIMIT = 1024;
 
-function When({ value }) {
+export function When({ value }) {
   return (
     <time dateTime={value}>
       {new Date(value).toLocaleString('en-US', {
@@ -118,11 +118,13 @@ function ApprovalForm({ describedBy, saving, disabled, onApprove }) {
 }
 
 /** One signer the resolution names, with their claim and the bank's decision. */
-function Signer({ signer, notice, saving, disabled, onApprove }) {
+function Signer({ signer, suspended, notice, saving, disabled, onApprove }) {
   const { whoIs } = useSession();
   const headingId = useId();
   const { claim } = signer;
-  const status = claim ? STATUS[claim.status] ?? { tone: 'muted', label: claim.status } : { tone: 'muted', label: 'Not claimed' };
+  const status = !claim ? { tone: 'muted', label: 'Not claimed' }
+    : suspended && claim.status === 'active' ? { tone: 'warn', label: 'Suspended' }
+      : STATUS[claim.status] ?? { tone: 'muted', label: claim.status };
   const reviewer = claim?.approved_by ? whoIs(claim.approved_by) : null;
   return (
     <article aria-labelledby={headingId} className="space-y-3 px-5 py-4">
@@ -147,7 +149,7 @@ function Signer({ signer, notice, saving, disabled, onApprove }) {
       </dl>
       {!claim && <p className="text-ink-muted">This signer has not claimed the role yet, so there is nothing to approve.</p>}
       <Notice notice={notice} />
-      {claim?.status === 'pending' && !notice?.locked && (
+      {claim?.status === 'pending' && !suspended && !notice?.locked && (
         <ApprovalForm describedBy={headingId} saving={saving} disabled={disabled} onApprove={onApprove} />
       )}
     </article>
@@ -157,9 +159,11 @@ function Signer({ signer, notice, saving, disabled, onApprove }) {
 /**
  * `access` is null when no account of this business has a resolution on file,
  * { file } when one does, { error } when the read failed. `onChange` receives
- * the file as read again after a decision.
+ * the file as read again after a decision. `suspended` is true when the account's
+ * status is not open. `held` is true when the core has just refused a sweep
+ * because of a hold, which may or may not suspend access as well.
  */
-export function SweepAccessPanel({ access, onChange }) {
+export function SweepAccessPanel({ access, suspended, held, onChange }) {
   const { user, whoIs } = useSession();
   const [savingId, setSavingId] = useState(null);
   const [notices, setNotices] = useState({});
@@ -169,7 +173,7 @@ export function SweepAccessPanel({ access, onChange }) {
     return (
       <Panel id="sweep-access" title="Sweep access" aria-label="Sweep access" className="scroll-mt-4">
         <p role="alert" className="px-5 py-4 text-sm text-rose-700">
-          Could not read the sweep access file: {error.replace(/[.\s]*$/, '')}. Reload to try again; this does not mean none is on file.
+          Could not read the sweep access file: {error.replace(/[.\s]*$/, '')}. Any sweep on this business is not shown either. Reload to try again; this does not mean none is on file.
         </p>
       </Panel>
     );
@@ -209,11 +213,25 @@ export function SweepAccessPanel({ access, onChange }) {
           <Link href={`/accounts/${file.account_id}`} className="font-mono text-accent hover:text-accent-deep">{file.account_id}</Link>
         </p>
         <p className="whitespace-pre-wrap leading-relaxed">{file.mandate.content_text}</p>
+        {suspended ? (
+          <p className="font-medium text-amber-800">
+            Sweep access is suspended because this account is not open. The bank&rsquo;s saved decisions stay on file, and no claim can be approved until the account is open again.
+          </p>
+        ) : held ? (
+          <p className="font-medium text-amber-800">
+            The core has just refused a sweep because of a hold. An account freeze or restriction also suspends sweep access, whatever each signer&rsquo;s status says below. The core does not say which hold it is.
+          </p>
+        ) : (
+          <p className="text-xs text-ink-muted">
+            A fraud or legal hold also suspends access. The core does not report those holds to this page.
+          </p>
+        )}
       </div>
       {file.signers.map((signer) => (
         <Signer
           key={signer.person_entity_id}
           signer={signer}
+          suspended={suspended}
           notice={signer.claim ? notices[signer.claim.id] : null}
           saving={Boolean(signer.claim) && savingId === signer.claim.id}
           disabled={savingId !== null}
