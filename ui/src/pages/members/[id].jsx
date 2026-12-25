@@ -69,7 +69,7 @@ const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied' };
 
 const EXHIBIT = {
   formation_document: 'Formation document', board_resolution: 'Board resolution',
-  signed_agreement: 'Signed checking agreement',
+  signed_agreement: 'Signed checking agreement', invoice: 'Wire invoice',
 };
 const ROLE = {
   trustee: 'Trustee', controlling_person: 'Control person',
@@ -121,7 +121,7 @@ function ApplicationEvidence({ rows }) {
   // Link to exact submissions, even if a newer exhibit covers the same line.
   const byId = new Map((rows || []).map((row) => [row.id, row]));
   return (
-    <Panel title="Application documents" meta={rows?.length ? String(rows.length) : null}>
+    <Panel title="Application documents and wire invoices" meta={rows?.length ? String(rows.length) : null}>
       <section data-testid="documents" aria-label="Application documents" className="divide-y divide-line">
         {rows === null ? (
           <p role="alert" className="px-5 py-4 text-sm text-rose-700">Could not read the application documents. Reload to try again.</p>
@@ -141,6 +141,11 @@ function ApplicationEvidence({ rows }) {
                 {new Date(row.certified_at || row.created_at).toLocaleString('en-US', { timeZoneName: 'short' })}
               </time>
             </p>
+            {row.type === 'invoice' && (
+              <Link className="mt-2 inline-block text-accent underline" href={`/wires/${row.wire_id}`}>
+                Review wire {row.wire_id}
+              </Link>
+            )}
             {row.type === 'signed_agreement' && (
               <div className="mt-3">
                 <p className="font-semibold">Version {row.agreement_version}</p>

@@ -11,8 +11,9 @@ import { Banner, Field, LoadingPanel, Panel } from '../../components/ui/Console'
 import {
   LimitException, WireActions, WireStatusPill, beneficiaryName, dualControlText, heldReason,
 } from '../../components/wires/WireParts';
-import { fetchAccountProfile, fetchWire, formatCents, formatWhen } from '../../lib/api';
+import { fetchAccountProfile, fetchWire, fetchWireInvoice, formatCents, formatWhen } from '../../lib/api';
 
+import { useSession } from '../../lib/context/SessionContext';
 import { reconciliationDemoWireId } from '../../lib/reconciliationDemo';
 
 export function getServerSideProps({ params }) {
@@ -22,6 +23,8 @@ export function getServerSideProps({ params }) {
 export default function WireDetail({ demoEnabled }) {
   const router = useRouter();
   const { id } = router.query;
+  const { user } = useSession();
+  const staff = Boolean(user.seat);
   const [wire, setWire] = useState(null);
   const [holder, setHolder] = useState(null);
   const [holderRead, setHolderRead] = useState(false);
@@ -31,19 +34,24 @@ export default function WireDetail({ demoEnabled }) {
     if (!id) return false;
     try {
       const w = await fetchWire(id);
+      const p = w.account_id ? await fetchAccountProfile(w.account_id).catch(() => undefined) : null;
+      const owner = p === undefined || p?.holderUnknown ? undefined : (p?.holder ?? null);
+      const review = w.limit_exception;
+      const needsInvoice = staff && review && (review.document_id || !review.recommendation);
+      if (needsInvoice) {
+        w.invoice = owner?.id ? await fetchWireInvoice(owner.id, w).catch(() => undefined) : undefined;
+        w.invoiceUnavailable = w.invoice === undefined;
+      }
       setWire(w);
       setError('');
-      if (w.account_id) {
-        const p = await fetchAccountProfile(w.account_id).catch(() => undefined);
-        setHolder(p === undefined || p.holderUnknown ? undefined : (p.holder ?? null));
-      }
+      setHolder(owner);
       setHolderRead(true);
       return true;
     } catch (err) {
       setError(err.message);
       return false;
     }
-  }, [id]);
+  }, [id, staff]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -86,7 +94,9 @@ export default function WireDetail({ demoEnabled }) {
             <Panel title={wire.status === 'in_review' ? 'Wire held for review' : 'Limit exception record'} meta={heldReason(wire)}>
               <div className="space-y-4 px-5 py-4">
                 <LimitException wire={wire} />
-                <WireActions wire={wire} onDone={load} />
+                {wire.invoiceUnavailable
+                  ? <p role="alert" className="text-sm text-rose-700">Could not verify the invoice file. Reload before acting.</p>
+                  : <WireActions key={wire.id} wire={wire} onDone={load} />}
               </div>
             </Panel>
           )}

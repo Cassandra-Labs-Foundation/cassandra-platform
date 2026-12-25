@@ -6362,7 +6362,14 @@ paths:
       tags:
       - Documents
       summary: Read the evidence filed for a specific business, newest first
+      description: The owning partner and staff on its instance may retrieve the original exhibits. Filter by wire_id for
+        the invoice on one instruction. The shared demo credential cannot read invoices.
       parameters:
+      - name: wire_id
+        in: query
+        schema:
+          type: string
+          format: uuid
       - name: subject_ref
         in: query
         required: true
@@ -6372,7 +6379,7 @@ paths:
       - $ref: '#/components/parameters/After'
       responses:
         '200':
-          description: A page of ownership documents and certifications.
+          description: A page of original business exhibits, including any filed wire invoices.
           content:
             application/json:
               schema:
@@ -6396,12 +6403,14 @@ paths:
       - partner
       tags:
       - Documents
-      summary: Record formation, signing or ownership evidence
+      summary: Record formation, signing or ownership evidence or a held wire invoice
       description: An owning partner submits a plain text exhibit up to 32768 bytes. A formation document identifies the business.
         A board resolution supplies a signed text copy, the signing controller, the stated signing time and the list of authorized
         direct owners including that controller. This preserves partner evidence without granting access or authenticating
         the signature. Ownership exhibits identify direct relationships. A certification binds the recorded controller to
         the supporting exhibits at submission time. Formation and board exhibits must precede bank approval for this business.
+        An invoice supplies wire_id for an instruction held for limit review on this business account. It is an immutable
+        partner submission, one per instruction, and grants no payment authority.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -6421,6 +6430,7 @@ paths:
                 signer_ids: {}
                 subject_ref: {}
                 type: {}
+                wire_id: {}
       responses:
         '201':
           description: The original document and recorded attribution.
@@ -6447,6 +6457,7 @@ paths:
                   signer_ids: {}
                   subject_ref: {}
                   type: {}
+                  wire_id: {}
         '409':
           description: Invalid chart, inadequate evidence, unauthorized certifier or idempotency conflict.
       x-emits:
@@ -6460,7 +6471,8 @@ paths:
       x-tier: read
       tags:
       - Documents
-      summary: Retrieve a single ownership document including original text
+      x-ui-surface: true
+      summary: Retrieve a single business exhibit including original text
       parameters:
       - name: id
         in: path
@@ -11889,7 +11901,8 @@ paths:
       summary: A TFE analyst reviews an over-limit wire and recommends release or decline
       description: Step 1 of a limit exception (PAY-3). An over-limit wire is held `in_review` at prepare for either a per-wire
         or daily excess (x-gates money_movement). The analyst's recommendation and reason are kept on the wire as an event;
-        the bank decides next. Once per wire.
+        the bank decides next. Once per wire. An optional document_id must identify the original invoice filed by the owning
+        partner for this same wire. The recommendation retains that reference without authorizing payment.
       operationId: post_wire_limit_exception
       requestBody:
         x-generated-from: handler
@@ -11898,6 +11911,7 @@ paths:
             schema:
               type: object
               properties:
+                document_id: {}
                 reason: {}
                 recommendation: {}
               required:
@@ -11913,6 +11927,7 @@ paths:
                 type: object
                 properties:
                   amount_cents: {}
+                  document_id: {}
                   hold_reason: {}
                   limit_cents: {}
                   reason: {}
@@ -16252,7 +16267,7 @@ paths:
       description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
         policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required remains
         true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing contact
-        receipt.
+        receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -16339,7 +16354,7 @@ paths:
       description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
         policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required remains
         true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing contact
-        receipt.
+        receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst.
       responses:
         '200':
           description: The requested WireTransfer.
@@ -17946,6 +17961,12 @@ components:
           - formation_document
           - board_resolution
           - signed_agreement
+          - invoice
+        wire_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The held instruction for a wire invoice. Absent or null on all other exhibits.
         agreement_version:
           type: string
           nullable: true

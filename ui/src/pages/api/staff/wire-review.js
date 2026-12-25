@@ -9,7 +9,7 @@ export default function handler(req, res) {
       return { status: 400, body: { detail: 'choose release or decline and give a reason' } };
     }
     return coreStaffWrite(person, 'wireRecommend', str(b.wire_id), {
-      recommendation: b.recommendation, reason: str(b.reason),
+      recommendation: b.recommendation, reason: str(b.reason), document_id: b.document_id,
     });
   });
 }

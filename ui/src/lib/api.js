@@ -1190,6 +1190,24 @@ export async function fetchIncomingWires(accountId, after) {
   return result;
 }
 
+// An already filed recommendation identifies an exact exhibit. Before review
+// the typed wire filter limits the choice to the original for this order.
+export async function fetchWireInvoice(subject, wire) {
+  const cited = wire.limit_exception.document_id;
+  let invoice;
+  if (cited) {
+    invoice = await get(`documents/${encodeURIComponent(cited)}`);
+  } else {
+    const { data, pagination } = await get("documents", { subject_ref: subject, wire_id: wire.id });
+    if (data.length === 0 && !pagination?.has_more) return null;
+    if (data.length !== 1 || pagination?.has_more) throw new Error("Ambiguous invoice");
+    invoice = data[0];
+  }
+  if (invoice.type !== "invoice" || invoice.subject_ref !== subject || invoice.wire_id !== wire.id ||
+      !invoice.id || (cited && invoice.id !== cited)) throw new Error("Invoice does not match the wire");
+  return invoice;
+}
+
 export function fetchWire(wireId) {
   return get(`wire-transfers/${wireId}`);
 }
@@ -1218,8 +1236,8 @@ export const recommendOpening = (id, reason) => staffPost("opening-recommendatio
 export const approveOpening = (id, reason) => staffPost("opening-approval", { id, reason });
 export const fetchOpenings = (status) => getAll("account-openings", { status });
 
-export const recommendWire = (wireId, recommendation, reason) =>
-  staffPost("wire-review", { wire_id: wireId, recommendation, reason });
+export const recommendWire = (wireId, recommendation, reason, document_id) =>
+  staffPost("wire-review", { wire_id: wireId, recommendation, reason, document_id });
 export const decideWire = (wireId, outcome, reason) =>
   staffPost("wire-decision", { wire_id: wireId, outcome, reason });
 export const approveEdd = (eddId, findings) =>

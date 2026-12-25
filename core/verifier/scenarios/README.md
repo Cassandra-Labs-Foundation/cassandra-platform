@@ -961,6 +961,37 @@ The post-push failure at 6ead2e8 remains part of the release record.
 Codex still needs a fresh independent release review and full checks
 before another push. No new scenario credit or external settlement.
 
+## Coordinator handoff after wire recovery, 2026-12-25 UTC
+
+Independent read-only review passed both original recoveries on demo v147.
+Each member has $50,000, no holds and exactly one $2,000 credit. Do not
+resubmit. The [log](discussion-log.md) identifies the evidence. Local
+HEAD was 575703a. The last feature push was 6ead2e8. No subsequent release
+checks or push. The combined baseline remains 51/106 API with two flagged
+substitutes and 27/52 signed-in local UI under the known provider limits.
+
+Continue at /private/tmp/tfe-scenarios-full. The first independent
+provisional check passed on demo v148. The second remains untracked
+and unverified live. Keep both separate from the scored application.
+
+1. [Incoming staff](../../../walks/bright-inbound-staff/walk.md) by
+   register_walk. See [notes](../../../walks/bright-inbound-staff/notes.md),
+   [setup](../../../walks/bright-inbound-staff/check.ts) and
+   [screen checks](../../../walks/bright-inbound-staff/check.cjs).
+2. [Invoice](../../../walks/bright-wire-invoice/walk.md) by invoice_walk.
+   See [notes](../../../walks/bright-wire-invoice/notes.md),
+   [setup](../../../walks/bright-wire-invoice/check.ts) and
+   [screen checks](../../../walks/bright-wire-invoice/check.cjs).
+
+Use [the outstanding work](bright-next.md), start-build and a fresh builder
+and reviewer for each. Extend the isolated [launcher](../../../scripts/bright-wire-staff.mjs)
+with explicit targets. Verify the initial failure before implementing each
+feature. Keep guest, tenant, partner and signed-in checks distinct. Confirm
+the provisional staff roles, invoice authority, format and correction rules
+with Lorenzo and RiverBank. No genuine customer or payment authority has
+been established. Release still requires the full gates and independent
+review on the exact candidate. Keep the original 106 and 52 obligations.
+
 ## Incoming wire register, 2026-12-25 UTC
 
 Run `scripts/scenarios.sh --bright-inbound-staff` in the same demo
@@ -983,3 +1014,32 @@ See [the evidence](discussion-log.md). This check used a separate approved
 demo company. The scored Bright file, hosted UI, full regression, independent
 review and bank confirmation of Q7 remain open. No external settlement
 or broader sanctions clearance is established. No change to 106/52.
+
+## Bright follow-up after the register, 2026-12-25 UTC
+
+Next are the invoice and release checks. Defer the extra savings follow-up
+until Lorenzo and RiverBank clarify Q2 and consent policy. A bank wire
+limit alone does not justify a separate savings approval policy. The
+written case requires an actual approval. Existing identity holds remain.
+
+Independent author next_bright left an untracked provisional proposal in
+`walks/bright-savings-review/` with walk.md, notes.md, check.ts and check.cjs.
+Static checks only. It remains outside release scope. See the [log](discussion-log.md).
+
+Independent review passed at 7dea7fc on demo v148 with the isolated local
+console. Hosted UI, a full page of receipts in the UI and bank policy remain
+open. See the [review record](discussion-log.md).
+
+## Wire invoice review, 2026-12-25 UTC
+
+Codex added the explicit target `scripts/scenarios.sh --bright-wire-invoice`
+to the [staff launcher](../../../scripts/bright-wire-staff.mjs). The provisional
+[invoice walk](../../../walks/bright-wire-invoice/walk.md) by invoice_walk
+covers steps 14 and 15 on separate labeled demo records. Live verification
+is pending. See the [run record](discussion-log.md).
+
+The v148 demo rejected the valid filing. The [archive](../../supabase/migrations/20261225140000_wire_invoice.sql)
+and [wire review](../../supabase/functions/api/wires.ts) are built locally.
+Both document reads require staff sign-in in the [console proxy](../../../ui/src/pages/api/core/%5B...path%5D.js).
+The [member page](../../../ui/src/pages/members/%5Bid%5D.jsx) links each invoice
+to its [wire](../../../ui/src/pages/wires/%5Bid%5D.jsx).

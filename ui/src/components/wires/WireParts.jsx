@@ -101,11 +101,25 @@ export function LimitException({ wire }) {
               <>
                 <span className="font-medium">{ex.recommendation === 'release' ? 'Release' : 'Decline'}</span>
                 {' · '}<Who tokenId={ex.recommended_by} />{' · '}{formatWhen(ex.recommended_at)}
-                <div className="text-ink-muted">Reason: {ex.recommendation_reason}</div>
+                <div className="text-ink-muted">Reason: <span className="whitespace-pre-wrap">{ex.recommendation_reason}</span></div>
               </>
             ) : <span className="text-ink-soft">Waiting for a TFE analyst</span>}
           </dd>
         </div>
+        {wire.invoice && (
+          <div className="sm:col-span-2 [overflow-wrap:anywhere]">
+            <dt className="text-xs text-ink-muted">{ex.document_id ? 'Invoice cited by the analyst' : 'Invoice on file'}</dt>
+            <dd>
+              <details>
+                <summary className="cursor-pointer font-medium text-accent">{wire.invoice.attached}</summary>
+                <p className="my-2 whitespace-pre-wrap">{wire.invoice.content_text}</p>
+                <Link className="text-accent underline" href={`/members/${wire.invoice.subject_ref}#${wire.invoice.id}`}>
+                  Open company file
+                </Link>
+              </details>
+            </dd>
+          </div>
+        )}
         <div className="sm:col-span-2">
           <dt className="text-xs text-ink-muted">Bank decision</dt>
           <dd>
@@ -113,7 +127,7 @@ export function LimitException({ wire }) {
               <>
                 <span className="font-medium">{ex.outcome === 'approve' ? 'Exception approved' : 'Declined'}</span>
                 {' · '}<Who tokenId={ex.decided_by} />{' · '}{formatWhen(ex.decided_at)}
-                <div className="text-ink-muted">Reason: {ex.decision_reason}</div>
+                <div className="text-ink-muted">Reason: <span className="whitespace-pre-wrap">{ex.decision_reason}</span></div>
               </>
             ) : <span className="text-ink-soft">{ex.recommendation ? 'Waiting for the bank' : 'After the recommendation'}</span>}
           </dd>
@@ -166,6 +180,7 @@ export function WireActions({ wire, onDone }) {
 function WireActionsBody({ wire, onDone, onFailed }) {
   const { can } = useSession();
   const [choice, setChoice] = useState('');
+  const [invoiceId, setInvoiceId] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const ex = wire.limit_exception ?? {};
@@ -195,7 +210,7 @@ function WireActionsBody({ wire, onDone, onFailed }) {
     e.preventDefault();
     setBusy(true);
     try {
-      if (step === 'recommend') await recommendWire(wire.id, choice, reason);
+      if (step === 'recommend') await recommendWire(wire.id, choice, reason, invoiceId || undefined);
       else await decideWire(wire.id, choice, reason);
       setChoice('');
       setReason('');
@@ -219,6 +234,17 @@ function WireActionsBody({ wire, onDone, onFailed }) {
           </label>
         ))}
       </div>
+      {step === 'recommend' && wire.invoice && (
+        <label className="block text-sm">
+          <span className="text-ink-muted">Invoice</span>
+          <select aria-label="Invoice" required={choice === 'release'} value={invoiceId}
+            onChange={(e) => setInvoiceId(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm">
+            <option value="">{choice === 'release' ? 'Select the invoice you reviewed' : 'No invoice cited'}</option>
+            <option value={wire.invoice.id}>{wire.invoice.attached}</option>
+          </select>
+        </label>
+      )}
       <label className="block text-sm">
         <span className="text-ink-muted">Reason (kept on the wire)</span>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} required className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm" />

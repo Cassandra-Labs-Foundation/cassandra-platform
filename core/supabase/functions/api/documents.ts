@@ -2,22 +2,23 @@
 // Staff inspect the submission without writing on the partner's behalf.
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type PartnerContext } from "./auth.ts";
-import { scopeToPartner } from "./ownership.ts";
 import { traceOwnership } from "./beneficial_owners.ts";
 import {
-  apiError, internalErrorResponse, isNonEmptyString, jsonResponse, notFoundResponse,
+  apiError, internalErrorResponse, isNonEmptyString, isUuid, jsonResponse, notFoundResponse,
   pageEnvelope, paginate, parseJsonBody, parsePageParams, sha256Hex, validationError,
 } from "./lib.ts";
 
-const COLUMNS = "id, subject_ref, type, attached, content_text, content_sha256, parent_entity_id, owner_entity_id, percent, certified_by, certified_at, signed_by, signed_at, agreement_version, signer_ids, evidence_ids, created_at";
+const privateHeaders = { "Cache-Control": "private, no-store" };
+const COLUMNS = "id, subject_ref, type, wire_id, attached, content_text, content_sha256, parent_entity_id, owner_entity_id, percent, certified_by, certified_at, signed_by, signed_at, agreement_version, signer_ids, evidence_ids, created_at";
 
 function business(db: SupabaseClient, ctx: PartnerContext, id: string) {
-  return scopeToPartner(db.schema("core").from("entity").select("id,status")
-    .eq("id", id).eq("type", "business"), ctx).maybeSingle();
+  return db.schema("core").from("entity").select("id,status").eq("partner_id", ctx.ownerPartnerId)
+    .eq("id", id).eq("type", "business").maybeSingle();
 }
 
 function documents(db: SupabaseClient, ctx: PartnerContext) {
-  return scopeToPartner(db.schema("core").from("onboarding_document").select(COLUMNS), ctx);
+  const query = db.schema("core").from("onboarding_document").select(COLUMNS).eq("partner_id", ctx.ownerPartnerId);
+  return ctx.tokenId === "tok_demo_bootstrap" ? query.neq("type", "invoice") : query;
 }
 
 export async function getDocuments(
@@ -26,6 +27,10 @@ export async function getDocuments(
   const params = new URL(req.url).searchParams;
   const { limit, after, errors } = parsePageParams(params);
   const subject = params.get("subject_ref");
+  const wireId = params.get("wire_id");
+  if (wireId !== null && (!isUuid(wireId) || params.getAll("wire_id").length !== 1)) {
+    errors.push({ type: "invalid_value", field: "wire_id", message: "Supply one wire identifier." });
+  }
   if (!subject) errors.push({ type: "missing_field", field: "subject_ref", message: "A business is required." });
   if (!subject || errors.length) return validationError(requestId, errors);
   const target = await business(db, ctx, subject);
@@ -33,11 +38,12 @@ export async function getDocuments(
   if (!target.data) return notFoundResponse(requestId, "entity", subject);
   let query = documents(db, ctx).eq("subject_ref", subject)
     .order("created_at", { ascending: false }).limit(limit + 1);
+  if (wireId) query = query.eq("wire_id", wireId);
   if (after) query = query.lt("created_at", after);
   const { data, error } = await query;
   if (error) return internalErrorResponse(requestId, error);
   const { page, has_more, next_after } = paginate(data ?? [], limit);
-  return jsonResponse(pageEnvelope(page, { limit, has_more, next_after }), 200, requestId);
+  return jsonResponse(pageEnvelope(page, { limit, has_more, next_after }), 200, requestId, privateHeaders);
 }
 
 export async function getDocument(
@@ -46,7 +52,7 @@ export async function getDocument(
   const { data, error } = await documents(db, ctx).eq("id", id).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "document", id);
-  return jsonResponse(data, 200, requestId);
+  return jsonResponse(data, 200, requestId, privateHeaders);
 }
 
 export async function postDocument(
@@ -57,6 +63,7 @@ export async function postDocument(
   const subject = body.subject_ref;
   const type = body.type;
   const name = body.attached;
+  const wireId = body.wire_id;
   const content = body.content_text;
   const parent = body.parent_entity_id ?? null;
   const owner = body.owner_entity_id ?? null;
@@ -74,7 +81,11 @@ export async function postDocument(
     return invalid("content_text", "Supply the original text, up to 32768 bytes.");
   }
   const fields = ["type", "attached", "subject_ref", "content_text"];
-  if (type === "bo_certification") {
+  if (type === "invoice") {
+    fields.push("wire_id");
+    if (typeof wireId !== "string" || !isUuid(wireId)) return invalid("wire_id", "Identify the held wire.");
+    body.wire_id = wireId.toLowerCase();
+  } else if (type === "bo_certification") {
     fields.push("certified_by");
     if (!isNonEmptyString(certifier)) return invalid("certified_by", "Identify the control person.");
   } else if (type === "ownership_evidence" || type === "trust_certification") {
@@ -115,7 +126,7 @@ export async function postDocument(
     })) {
       return apiError(409, "idempotency_key_reused", requestId);
     }
-    return jsonResponse(data, 201, requestId, { "Idempotent-Replayed": "true" });
+    return jsonResponse(data, 201, requestId, { ...privateHeaders, "Idempotent-Replayed": "true" });
   };
   const existing = await replay();
   if (existing) return existing;
@@ -128,7 +139,7 @@ export async function postDocument(
   // The trigger binds the percentage or certification snapshot and refuses
   // an unrelated line, unrelated certifier or incompletely supported chart.
   const { data, error } = await db.schema("core").from("onboarding_document").insert({
-    id: `odoc_${crypto.randomUUID()}`, subject_ref: subject, type, attached: name,
+    id: `odoc_${crypto.randomUUID()}`, subject_ref: subject, type, attached: name, wire_id: body.wire_id ?? null,
     content_text: content, content_sha256: await sha256Hex(content),
     parent_entity_id: parent, owner_entity_id: owner, certified_by: certifier,
     signed_by: signedBy, signed_at: signedAt, signer_ids: signers,
@@ -139,5 +150,5 @@ export async function postDocument(
   if (error?.code === "23505") return await replay() ?? apiError(409, "document_conflict", requestId);
   if (error && ["P4001", "P4002", "P4003", "P4004", "P4005"].includes(error.code)) return apiError(409, error.message, requestId);
   if (error) return internalErrorResponse(requestId, error);
-  return jsonResponse(data, 201, requestId);
+  return jsonResponse(data, 201, requestId, privateHeaders);
 }

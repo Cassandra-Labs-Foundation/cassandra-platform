@@ -50,6 +50,10 @@
       "pattern": "^documents$"
     },
     {
+      "path": "/documents/{id}",
+      "pattern": "^documents/[A-Za-z0-9_:-]+$"
+    },
+    {
       "path": "/entities",
       "pattern": "^entities$"
     },
@@ -126,6 +130,7 @@
     "src",
     "status",
     "subject_ref",
-    "type"
+    "type",
+    "wire_id"
   ]
 }

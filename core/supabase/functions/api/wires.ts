@@ -1054,6 +1054,7 @@ async function attachLimitExceptions(db: SupabaseClient, rows: WireReadRow[]): P
         hold_reason: r.hold_reason ?? "daily_outbound_limit",
         recommendation: review?.recommendation ?? null,
         recommendation_reason: review?.reason ?? null,
+        document_id: review?.document_id ?? null,
         recommended_by: review?.recommended_by ?? null,
         recommended_at: review?.recommended_at ?? null,
         outcome: decision?.outcome ?? null,
@@ -1113,10 +1114,8 @@ export async function getWireTransfers(
   const accountId = q.get("account_id");
   if (errors.length) return validationError(requestId, errors);
 
-  let query = scopeToPartner(
-    db.schema("core").from("wire_transfer").select(WIRE_READ_COLS),
-    ctx,
-  )
+  let query = db.schema("core").from("wire_transfer").select(WIRE_READ_COLS)
+    .eq("partner_id", ctx.ownerPartnerId)
     .order("created_at", { ascending: false })
     .limit(limit + 1);
   if (status) query = query.eq("status", status);
@@ -1146,6 +1145,7 @@ export async function getWireTransfers(
     }),
     200,
     requestId,
+    { "Cache-Control": "private, no-store" },
   );
 }
 
@@ -1168,10 +1168,8 @@ export async function getWireTransfer(
   // unlearnable — the same reason the cross-partner case below is 404.
   if (!isUuid(wireId)) return notFoundResponse(requestId, "wire_transfer", wireId);
 
-  const { data, error } = await scopeToPartner(
-    db.schema("core").from("wire_transfer").select(WIRE_READ_COLS).eq("id", wireId),
-    ctx,
-  ).maybeSingle();
+  const { data, error } = await db.schema("core").from("wire_transfer").select(WIRE_READ_COLS)
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "wire_transfer", wireId);
   let row;
@@ -1180,7 +1178,7 @@ export async function getWireTransfer(
   } catch (err) {
     return internalErrorResponse(requestId, err);
   }
-  return jsonResponse(wireReadResponse(row, ctx), 200, requestId);
+  return jsonResponse(wireReadResponse(row, ctx), 200, requestId, { "Cache-Control": "private, no-store" });
 }
 
 // ------------------------------------------------------------- limit exceptions
@@ -1197,10 +1195,8 @@ const LIMIT_SELECT =
   "id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at, limit_cents, hold_reason";
 
 async function heldWire(db: SupabaseClient, wireId: string, requestId: string, ctx: PartnerContext) {
-  const { data, error } = await scopeToPartner(
-    db.schema("core").from("wire_transfer").select(LIMIT_SELECT).eq("id", wireId),
-    ctx,
-  ).maybeSingle();
+  const { data, error } = await db.schema("core").from("wire_transfer").select(LIMIT_SELECT)
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "wire_transfer", wireId);
   if (data.status !== "in_review") {
@@ -1251,8 +1247,23 @@ export async function postWireLimitException(
   }
   const parsed = choiceWithReason("recommendation", b.recommendation, b.reason, ["release", "decline"]);
   if (parsed.errors.length) return validationError(requestId, parsed.errors);
+  if (!isUuid(wireId)) return notFoundResponse(requestId, "wire_transfer", wireId);
   const wire = await heldWire(db, wireId, requestId, ctx);
   if (wire instanceof Response) return wire;
+  // Canonical database UUIDs keep alternate path casing from splitting the review history.
+  wireId = wire.id;
+  const documentId = b.document_id;
+  if (documentId !== undefined) {
+    if (!isNonEmptyString(documentId) || !documentId.startsWith("odoc_") || !isUuid(documentId.slice(5)) || ctx.tokenId === "tok_demo_bootstrap") {
+      return validationError(requestId, [{ type: "invalid_value", field: "document_id", message: "Identify the filed invoice." }]);
+    }
+    // The archive enforces the account and business relationship on insert.
+    // The exact exhibit is immutable, even if a later document has the same name.
+    const { data, error } = await db.schema("core").from("onboarding_document").select("id")
+      .eq("partner_id", ctx.ownerPartnerId).eq("type", "invoice").eq("wire_id", wireId).eq("id", documentId).maybeSingle();
+    if (error) return internalErrorResponse(requestId, error);
+    if (!data) return notFoundResponse(requestId, "document", documentId);
+  }
   try {
     if (await readEvent(db, `evt_${wireId}_limit_exception_reviewed`)) {
       return apiError(409, "already_reviewed", requestId, {
@@ -1267,6 +1278,7 @@ export async function postWireLimitException(
   const record = {
     wire_id: wireId,
     recommendation: parsed.value,
+    document_id: documentId ?? null,
     reason: parsed.reason,
     recommended_by: ctx.tokenId,
     recommended_at: recommendedAt,
@@ -1310,8 +1322,10 @@ export async function postWireLimitExceptionDecision(
   }
   const parsed = choiceWithReason("outcome", b.outcome, b.reason, ["approve", "decline"]);
   if (parsed.errors.length) return validationError(requestId, parsed.errors);
+  if (!isUuid(wireId)) return notFoundResponse(requestId, "wire_transfer", wireId);
   const wire = await heldWire(db, wireId, requestId, ctx);
   if (wire instanceof Response) return wire;
+  wireId = wire.id;
 
   let review;
   try {
@@ -1389,7 +1403,7 @@ export async function postWireLimitExceptionDecision(
 
   if (parsed.value === "decline") {
     const { data: rejected, error } = await db.schema("core").from("wire_transfer")
-      .update({ status: "rejected" }).eq("id", wireId).eq("status", "in_review")
+      .update({ status: "rejected" }).eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "in_review")
       .select(LIMIT_SELECT).maybeSingle();
     if (error) return internalErrorResponse(requestId, error);
     if (!rejected) return inProgress();
@@ -1399,14 +1413,14 @@ export async function postWireLimitExceptionDecision(
   const accountId = (wire.originator as { account_id?: string } | null)?.account_id;
   const { data: account, error: acctErr } = await db.schema("core").from("account")
     .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
-    .eq("id", accountId ?? "").maybeSingle();
+    .eq("id", accountId ?? "").eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (acctErr) return internalErrorResponse(requestId, acctErr);
   if (!account) return notFoundResponse(requestId, "account", accountId ?? "");
 
   // Back to pending_approval while the gate runs again, so the velocity sum
   // sees the same state it sees for any wire being prepared.
   const { data: moved, error: pendErr } = await db.schema("core").from("wire_transfer")
-    .update({ status: "pending_approval" }).eq("id", wireId).eq("status", "in_review")
+    .update({ status: "pending_approval" }).eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "in_review")
     .select("id");
   if (pendErr) return internalErrorResponse(requestId, pendErr);
   if (!moved || moved.length === 0) return inProgress();

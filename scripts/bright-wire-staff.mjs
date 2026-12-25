@@ -10,6 +10,7 @@ import { createInterface } from "node:readline";
 import { parseEnv } from "node:util";
 
 const targets = new Map([
+  ["bright_wire_invoice", "walks/bright-wire-invoice/check.ts"],
   ["bright_wire_staff", "core/verifier/scenarios/bright_wire_staff.ts"],
   ["bright_inbound_staff", "walks/bright-inbound-staff/check.ts"],
 ]);
@@ -27,6 +28,9 @@ assert(env.DEMO_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY && ui.CONSOLE_SESSION_S
 const pw = resolve(env.PW || "ui/node_modules/playwright");
 createRequire(import.meta.url).resolve(pw);
 const checkout = createHash("sha256").update(process.cwd()).digest().readUInt16BE();
+// The invoice walk also reads through Playwright's signed-in request client.
+// It honors Secure cookies over loopback HTTP only on the localhost hostname.
+const host = process.argv[2] === "bright_wire_invoice" ? "localhost" : "127.0.0.1";
 const port = Number(env.CONSOLE_PORT || 18000 + checkout % 20000);
 assert(Number.isInteger(port) && port > 1023 && port <= 65535);
 const base = { HOME: env.HOME, PATH: env.PATH, TMPDIR: env.TMPDIR, NEXT_TELEMETRY_DISABLED: "1" };
@@ -47,7 +51,7 @@ try {
   for (const key of ["CORE_API_URL", "CORE_API_KEY", "CONSOLE_SIGN_IN", "CONSOLE_SESSION_SECRET", "CONSOLE_STAFF"]) {
     runtime[key] = ui[key];
   }
-  server = spawn(process.execPath, [next, "start", "-H", "127.0.0.1", "-p", String(port)], {
+  server = spawn(process.execPath, [next, "start", "-H", host, "-p", String(port)], {
     cwd, env: runtime, stdio: ["ignore", "pipe", "inherit"],
   });
   const output = createInterface({ input: server.stdout });
@@ -62,7 +66,7 @@ try {
     target], {
     stdio: "inherit",
     env: {
-      ...base, PW: pw, CONSOLE_URL: `http://127.0.0.1:${port}`, CONTRACT_API_URL: api, NO_COLOR: "1",
+      ...base, PW: pw, CONSOLE_URL: `http://${host}:${port}`, CONTRACT_API_URL: api, NO_COLOR: "1",
       DEMO_API_KEY: env.DEMO_API_KEY, SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
       PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH, DENO_DIR: env.DENO_DIR,
     },

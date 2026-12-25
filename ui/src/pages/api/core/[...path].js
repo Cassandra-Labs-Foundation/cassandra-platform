@@ -23,10 +23,12 @@ export default async function handler(req, res) {
   const search = new URL(req.url, "http://localhost").searchParams;
 
   try {
-    // Even in guest demo mode, never borrow the shared key for staff notes
-    // or agreement receipts. The signed exhibit also appears in /documents.
-    const staffOnly = path === "inbound-wires" || path === "account-openings" || /^entities\/[^/]+\/account-agreement$/.test(path);
-    if (staffOnly || path === "documents") {
+    // A company file can include signed agreements and invoices. Both
+    // individual copies and lists require the signed-in staff credential.
+    const staffOnly = path === "inbound-wires" || path === "account-openings" ||
+      /^entities\/[^/]+\/account-agreement$/.test(path) || /^documents(?:\/|$)/.test(path);
+    const wires = /^wire-transfers(?:\/|$)/.test(path);
+    if (staffOnly || wires) {
       res.setHeader("Cache-Control", "private, no-store");
       const person = await staffFromRequest(req);
       if (person) {
@@ -34,8 +36,12 @@ export default async function handler(req, res) {
         return res.status(200).json(await coreGet(path, search, person.core_token));
       }
       if (staffOnly) return res.status(401).json({ detail: "Sign in to review staff records" });
-      const exhibits = await coreGet(path, search);
-      return res.status(200).json({ ...exhibits, data: exhibits.data.filter(row => row.type !== "signed_agreement") });
+      // Keep public demo wire statuses without exposing invoice references or notes.
+      const body = await coreGet(path, search);
+      for (const row of body.data ?? [body]) {
+        if (row.limit_exception?.document_id) row.limit_exception = null;
+      }
+      return res.status(200).json(body);
     }
     return res.status(200).json(await coreGet(path, search));
   } catch (e) {
