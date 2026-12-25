@@ -725,3 +725,63 @@ The [limits walk](../../../walks/bright-limits/walk.md), wire, EPS and
 records flows passed. No dashboard fixtures remained. See the [log](discussion-log.md)
 for evidence. Codex still needs fresh independent review and a full release
 run before pushing. No change to scenario scores or verified call status.
+
+## Bright release retry at 9bd90ee, 2026-12-25 UTC
+
+**FAIL. No push.** GitHub’s codex/tfe-scenarios-full remained at 29122e1
+at 07:42 UTC. Independent confirmation returned READY for the narrow
+approval repair. The demo matched all 59 downloaded API files, the approval
+guard, trigger and latest migration. The exclusive regression passed 214
+of 216 enabled cases. The dashboard passed. The BSA timer and capital
+position cases failed. A separate agreement supplement failed during MFA
+enrollment. Nine other supplemental API checks, the signed-in wire review,
+contracts, interruption checks and local project checks passed.
+
+The combined run preserved 106 API checks and 52 UI checks. Bright reached
+14/50 and 9/28. Cedar reached 22/22 and 12/12. Summit reached 5/15 and 2/4.
+Harbor reached 10/19 and 4/8. Total 51/106 API with two Summit substitutes
+and 27/52 UI. The signed-in consoles were local production builds using the
+deployed demo API. Hosted Vercel returned HTTP 402. No post-push run.
+These provisional walks do not establish independent provider clearance,
+a completed callback or client authority. The [release record](discussion-log.md)
+points to the reports and outstanding work.
+
+### Regression handoff for Codex, 2026-12-25 UTC
+
+- In [the timer sweep](../../supabase/functions/api/bsa.ts), check the
+  sequential upserts for up to 100 alerts and 100 cases per call. Three
+  prior single sweeps took 23, 26 and 23 seconds. At 9bd90ee an earlier
+  sweep passed in 28 seconds and the last timed out at 29 seconds against
+  a 30-second budget. Consider batching deterministic events while preserving
+  the two caps, scope, provenance, order, duplicate handling, first detection
+  and response on repeat. Verify before attributing the timeout to this code.
+- Investigate the timeout reading the existing position in
+  [the capital handler](../../supabase/functions/api/capital.ts). The demo
+  function log and PostgreSQL record point to the lookup before the upsert.
+  The four action failures followed the missing position. No evidence yet
+  connects these two timeouts or implicates the later event writes.
+
+Private diagnostics are in .cache/triage-9bd90ee/README.md and
+.cache/release-9bd90ee/checks/capital-{request,db,read}.log. See the [release
+record](discussion-log.md). Replay both unchanged flows, then require a fresh
+review and all release gates on the final candidate.
+
+- Separately replay the [agreement supplement](bright_agreement.test.ts)
+  and [login helper](bright_clients.ts) with real MFA. The only demo Auth
+  500 in the failure minute identified a duplicate last challenge timestamp
+  under mfa_factors_last_challenged_at_key, SQLSTATE 23505. Investigate
+  serial enrollment of the two test users. Preserve every authentication,
+  access and cleanup check. Validate supplemental test results separately
+  from the combined score comparison.
+
+## Timer investigation, 2026-12-25 UTC
+
+The independent [provisional timer walk](../../../walks/bsa-timers/walk.md)
+uses the original [staff flow](../flows/bsa.test.ts). The demo on 9bd90ee
+took 25.6 seconds for 168 breaches in a single request. Codex will check the
+same backlog and the late filing after batching event writes. See the
+[measurement](discussion-log.md). The capital and agreement failures are separate.
+
+Independent author walks also documented the [provisional capital walk](../../../walks/capital-position/walk.md)
+and [its limits](../../../walks/capital-position/notes.md). The [timer notes](../../../walks/bsa-timers/notes.md)
+and capital notes list the existing scripts and the evidence outside their scope.

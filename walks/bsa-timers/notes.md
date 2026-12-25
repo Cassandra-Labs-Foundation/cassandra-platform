@@ -1,0 +1,7 @@
+# Script and limitations
+
+Independent Codex walk author, 2026-12-25 UTC. The existing [timer flow](../../core/verifier/flows/bsa.test.ts#L403) uses partner, operations, investigator and officer credentials against the demo API. The builder can run it with `scripts/flow.sh --no-deploy -f 'bsa: the timer sweep'` using the demo environment. Keep the original deadline and all checks. The [release record](../../core/verifier/scenarios/README.md#bright-release-retry-at-9bd90ee-2026-12-25-utc) reports the failure at 9bd90ee. In the archived raw-NIbz4D log, lines 1381 to 1393 show timeouts during the first alert step and the final check after closure. The first step includes two requests. That output alone does not distinguish them.
+
+The script changes dates only on its own demo records to represent elapsed time. It checks the original detection anchor, one saved alert breach after repeat, the case breach, the late filing and closure. It does not wait through real calendar deadlines, verify the earlier warning, enumerate the whole backlog, check every event for duplication or prove that a capped list eventually reaches every overdue item. See the [coverage ledger](../../core/verifier/flows/ledger/bsa.md).
+
+The workflow and follow-up are assumptions. No console, staff handoff, external filing or Board notification is verified. The first alert remains open in the scenario. Count this as release regression evidence only.
