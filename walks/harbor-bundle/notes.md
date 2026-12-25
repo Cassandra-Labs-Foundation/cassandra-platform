@@ -72,3 +72,47 @@ No external communication, payment action, legacy export or production.
    evaluation](../../core/verifier/scenarios/s4_exam_record_request.test.ts)
    and the [limited workflow](../harbor-review/walk.md) for separate
    obligations. No real full release is authorized by this exercise.
+
+## Remaining signed-in work after e343615
+
+The signed-in [check](staff.cjs) already compares both the manifest ID
+and the SHA-256 digest on reload. [Reconciliation](evidence.ts) requires
+both inspection entries and both private readings to cite that same
+version. Opening a new version with the same digest fails.
+
+On 2026-12-25 UTC Lorenzo directed “Keep Win disabled and mark those
+checks open”. The positive release path is pending. Even a future
+genuinely complete full request would need changes in
+[the staff API client](../../ui/src/lib/api.js) and
+[the review controls](../../ui/src/components/ExamReview.jsx) at
+e343615. They accept complete inspections and reviewed file references
+only for written support. Verify the full scope and all seven sections
+through those screens before claiming delivery. Preserve the existing
+server checks on completeness, private access, unchanged contents and
+distinct duties. Do not construct a successful file or enable Win to
+exercise those controls.
+
+## Supplemental selector checks after independent review
+
+Run each SQL file separately through the guarded demo-only database
+runner inside a read-only transaction. Set the private test ID with
+SET LOCAL before the check. Roll back. Supply no production credentials
+or IDs. These checks use actual rows to select business scope and vary
+only the interval in memory. They create no filings, documents, events
+or payments. They do not prove a nine-month live filing.
+
+- For [older-wire.sql](older-wire.sql), set harbor.wire_id to the
+  uncited $90,000 hold in the retained D23 invoice run. That order
+  was held for review, recommended for decline and later rejected.
+  Its recorded review time is the cutoff. The later mutable status
+  cannot erase the earlier order or replace an unknown prior outcome.
+  A second interval after closure must exclude the unrelated order.
+- For [older-card.sql](older-card.sql), set harbor.card_id to the
+  retained business authorization marked partially_captured in the demo
+  partner. The saved committed amount is zero. Test the classification
+  of that recorded status only. No capture or outstanding balance is
+  established here. Confirm the selector withholds it for lack of a demo
+  event. This is separate from the still-open positive acceptance step
+  for a genuinely attributable card on a filed business. Never add or
+  relabel an event to qualify this control. A missing helper, missing
+  record or failed assertion is not a pass.

@@ -40,3 +40,34 @@ No demonstration or agreed final file was available.
    filing. Before release, follow [the remaining steps](notes.md) on
    that case with all seven original sources. Do not backfill these
    filings, change any money or contact customers.
+
+## Older activity that can still affect the client
+
+6. On a future labeled case with genuine attributed evidence, compare
+   a card authorization with its actual partial capture. The remaining hold still matters to the bank
+   even when both predate the review window. Require one entry with the
+   original authorization, account, amount, date and open status. Compare
+   it with an older fully closed hold, which has no outstanding balance
+   or other connection to the period.
+7. Follow an older wire held for review that changed after the cutoff. The order
+   existed at filing. It must remain visible even without an alert.
+   If a reliable point-in-time status is unavailable, the investigator
+   needs to see that uncertainty. Never present the later outcome as
+   known at filing. An unrelated older order conclusively closed before
+   the window stays out.
+8. These checks cover source selection only. Neither establishes that
+   the bank received a complete file. Keep Win disabled as Lorenzo
+   directed on 2026-12-25 UTC and leave its checks open.
+
+## Final acceptance still required
+
+9. Only on a separately authorized future filing with genuine coverage,
+   compare the exact requested business and verification receipts,
+   approval decision, payments, alerts, referrals, questions and Win
+   conversations in one signed-in review. Reopen the same inspected
+   version by ID and digest. Require explicit review and a separate
+   release by the same TFE investigator. Verify the requesting officer
+   can reopen and download that exact file twice and reconcile every
+   access and the elapsed time as detailed in [notes](notes.md).
+   A missing source, a disabled control, a support-only release or
+   a private inspection cannot satisfy this step.
