@@ -48,6 +48,9 @@ async function selfGates(mod: string, fn: string): Promise<boolean> {
 // to expose a surface to partner tokens.
 const PARTNER_SURFACE = new Set([
   "POST /privacy/connections",
+  // Personal application session only. A partner credential alone cannot propose or withdraw.
+  "POST /privacy/sharing-proposals", "GET /privacy/sharing-proposals/{id}",
+  "POST /privacy/sharing-proposals/{id}/revoke",
   // Personal exchange requires partner + MFA. Read/revoke require the resulting personal token.
   "POST /client-sessions", "GET /client-sessions/current", "POST /client-sessions/current/revoke",
   // Applications can be tracked by their partner. Approval remains cu_admin only.

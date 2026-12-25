@@ -6694,7 +6694,9 @@ paths:
       x-operation-id: create_client_session
       summary: Exchange a partner credential and a current MFA sign-in for a business application session
       description: Only the authenticated user's own assignment on this business is eligible. Return a personal token once,
-        valid for at most 15 minutes and no longer than the MFA bearer. A new exchange requires a fresh sign-in.
+        valid for at most 15 minutes and no longer than the MFA bearer. A new exchange requires a fresh sign-in. Pending sessions
+        can manage their own session and use only their authorized application operations. A valid session gets 403 outside
+        this allowlist, including unsupported cash reads. A revoked session gets 401.
       x-handler: client_sessions.postClientSession
       x-audience: partner
       x-tier: write
@@ -12387,9 +12389,165 @@ paths:
       x-tier: write
       x-emits:
       - verification.biometric_purged
+  /privacy/sharing-proposals:
+    post:
+      operationId: propose_cash_sharing
+      summary: File an inactive cash view proposal for Oak Ventures on the demo
+      description: Only the pending administrator on a pending demo checking application may propose the single nominated
+        viewer. The proposed view is limited to balance, monthly spend and runway. No credential, authority, data or activation
+        results. One proposal per business. Repeat the original key to recover its receipt while pending. Reusing the key
+        after withdrawal cannot restore the instruction.
+      x-handler: sharing.proposeCashSharing
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Privacy
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                entity_id:
+                  type: string
+                viewer_id:
+                  type: string
+                party_id:
+                  type: string
+                  enum:
+                  - oak_ventures
+                scopes:
+                  type: array
+                  minItems: 1
+                  maxItems: 1
+                  items:
+                    type: string
+                    enum:
+                    - GET /entities/{id}/cash-view
+              required:
+              - entity_id
+              - viewer_id
+              - party_id
+              - scopes
+      responses:
+        '201':
+          description: The original inactive proposal.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_enabled:
+                    type: boolean
+                    enum:
+                    - false
+                  data:
+                    $ref: '#/components/schemas/SharingProposal'
+        4XX:
+          description: Invalid instructions, unauthorized session or conflicting submission.
+      x-emits:
+      - connection.sharing.proposed
+  /privacy/sharing-proposals/{id}:
+    get:
+      operationId: get_cash_sharing_proposal
+      summary: Reopen the applicant's own demo proposal and withdrawal
+      x-handler: sharing.getCashSharingProposal
+      x-tier: read
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Privacy
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The applicant's own receipt, without financial data.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_enabled: {}
+                  data:
+                    type: object
+                    properties:
+                      entity_id: {}
+                      id: {}
+                      party_id: {}
+                      proposed_at: {}
+                      proposed_by: {}
+                      revoked_at: {}
+                      revoked_by: {}
+                      scopes: {}
+                      status: {}
+                      viewer_id: {}
+        4XX:
+          description: Applicant required or no such proposal for this applicant.
+  /privacy/sharing-proposals/{id}/revoke:
+    post:
+      operationId: withdraw_cash_sharing_proposal
+      summary: Withdraw the pending applicant's own demo proposal permanently
+      description: Only the original administrator may withdraw. Repeated withdrawal leaves the first receipt unchanged.
+      x-handler: sharing.withdrawCashSharingProposal
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Privacy
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                proposal_id:
+                  type: string
+                  description: Optional confirmation must match the proposal in the URL.
+      responses:
+        '200':
+          description: Permanent withdrawal receipt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_enabled:
+                    type: boolean
+                    enum:
+                    - false
+                  data:
+                    $ref: '#/components/schemas/SharingProposal'
+        4XX:
+          description: Invalid request or unauthorized session.
+      x-emits:
+      - connection.sharing.revoked
   /privacy/connections:
     post:
-      summary: 'A connection IS a scoped token (card 45) with consent and a lifecycle: the'
+      summary: Issue a scoped token for a third-party connection
+      description: This legacy operation does not accept application sessions, client nominations, Oak sharing instructions,
+        viewer fields, cash views, wildcard or non-read scopes. Partners may submit only their own subjects.
       operationId: post_privacy_connection
       requestBody:
         x-generated-from: handler
@@ -16070,6 +16228,63 @@ paths:
       x-ui-surface: true
 components:
   schemas:
+    SharingProposal:
+      type: object
+      description: An inactive instruction with a permanent withdrawal record. Internal fields stay private.
+      properties:
+        id:
+          type: string
+        entity_id:
+          type: string
+        viewer_id:
+          type: string
+        party_id:
+          type: string
+          enum:
+          - oak_ventures
+        scopes:
+          type: array
+          items:
+            type: string
+            enum:
+            - GET /entities/{id}/cash-view
+        status:
+          type: string
+          enum:
+          - pending
+          - revoked
+        proposed_at:
+          type: string
+          format: date-time
+        proposed_by:
+          type: string
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_by:
+          type: string
+          nullable: true
+        partner_id:
+          type: string
+          x-internal: true
+        proposal_session_id:
+          type: string
+          x-internal: true
+        proposal_key:
+          type: string
+          x-internal: true
+        revocation_session_id:
+          type: string
+          x-internal: true
+          nullable: true
+        revocation_key:
+          type: string
+          x-internal: true
+          nullable: true
+        provenance:
+          type: string
+          x-internal: true
     AccountOpening:
       type: object
       description: Application and staff decision. Partner responses omit all recommendation, bank reason and reviewer fields.
@@ -69046,6 +69261,12 @@ x-events:
   connection.scope_violation_detected:
     subject: connection
     type: detected
+  connection.sharing.proposed:
+    subject: connection
+    type: proposed
+  connection.sharing.revoked:
+    subject: connection
+    type: revoked
   connection.suspended:
     subject: connection
     type: disabled

@@ -506,3 +506,25 @@ or a new destination refusal with its original body and replay header.
 The independent probe and both focused walks passed on 2026-12-25 UTC.
 A request still running or an interrupted posting keeps its recovery path.
 See the [review record](discussion-log.md). Fresh review pending. No push.
+
+## Pending Bright sharing, 2026-12-25 UTC
+
+Codex verified the independent [provisional pending case](../../../walks/bright-pending-sharing/walk.md)
+from sharing_walk. See [the assumptions](../../../walks/bright-pending-sharing/notes.md)
+and [supplemental script](bright_pending_sharing.test.ts). No change to
+the scored [full case](../../../walks/bright-sharing/walk.md).
+
+The focused command is `scripts/scenarios.sh --bright-pending-sharing`.
+Its [demo API](../../supabase/functions/api/sharing.ts) and [receipt storage](../../supabase/migrations/20261225090000_sharing_proposals.sql)
+are separate from generic connections. The demo accepts one inactive
+instruction per business for Oak Ventures, from the sole pending administrator
+to the sole nominated viewer on a pending checking file. The applicant
+can recover the receipt with the same key, retrieve it by ID and withdraw.
+The instruction cannot activate or be reinstated. Standard third-party
+connection and isolation checks also passed. See the [evidence index](discussion-log.md).
+
+The original 106 API checks and 52 console checks remain unchanged. No
+successful cash view, legal authority, identity or Oak affiliation has
+been established. G11 remains open for effective permission, use and
+revocation after genuine clearance. This demo check covers no client UI,
+hosted console, production or pilot. Independent review is next.

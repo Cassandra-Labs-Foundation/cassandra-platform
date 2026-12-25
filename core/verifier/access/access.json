@@ -2777,6 +2777,36 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "POST /privacy/sharing-proposals",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /privacy/sharing-proposals/{id}",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /privacy/sharing-proposals/{id}/revoke",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /privacy/state-requests",
    "audience": "internal",
    "actors": null,

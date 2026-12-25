@@ -1171,6 +1171,14 @@
       "note": "via recordConnectionScopeViolation, called from routed postConnectionScopeViolation"
     },
     {
+      "code": "connection.sharing.proposed",
+      "source": "core/supabase/functions/api/sharing.ts"
+    },
+    {
+      "code": "connection.sharing.revoked",
+      "source": "core/supabase/functions/api/sharing.ts"
+    },
+    {
       "code": "connection.suspended",
       "source": "core/supabase/functions/api/privacy.ts:1270",
       "note": "via recordConnectionScopeViolation, called from routed postConnectionScopeViolation"

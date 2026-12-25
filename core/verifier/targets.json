@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 791,
+    "total": 794,
     "inputs": {
-      "core_api_resources": 74,
-      "endpoints": 393,
+      "core_api_resources": 75,
+      "endpoints": 396,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -473,6 +473,22 @@
         "method": "GET",
         "path": "/governance/obligations",
         "operation": "get_obligations"
+      }
+    },
+    {
+      "target_id": "contract:GET:/privacy/sharing-proposals/{id}",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /privacy/sharing-proposals/{id}",
+      "payload": {
+        "method": "GET",
+        "path": "/privacy/sharing-proposals/{id}",
+        "operation": "get_cash_sharing_proposal"
       }
     },
     {
@@ -5033,6 +5049,38 @@
         "method": "POST",
         "path": "/privacy/preferences/propagate",
         "operation": "post_preference_propagation"
+      }
+    },
+    {
+      "target_id": "contract:POST:/privacy/sharing-proposals",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /privacy/sharing-proposals",
+      "payload": {
+        "method": "POST",
+        "path": "/privacy/sharing-proposals",
+        "operation": "propose_cash_sharing"
+      }
+    },
+    {
+      "target_id": "contract:POST:/privacy/sharing-proposals/{id}/revoke",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /privacy/sharing-proposals/{id}/revoke",
+      "payload": {
+        "method": "POST",
+        "path": "/privacy/sharing-proposals/{id}/revoke",
+        "operation": "withdraw_cash_sharing_proposal"
       }
     },
     {

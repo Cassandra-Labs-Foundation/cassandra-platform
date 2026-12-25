@@ -1175,7 +1175,15 @@ export async function postPrivacyConnection(
   ctx: PartnerContext, scope: EvidenceScope = "core",
 ): Promise<Response> {
   const body = (await parseJsonBody(req).catch(() => null)) as Record<string, unknown> ?? {};
-  const scopes = Array.isArray(body.scopes) ? body.scopes.map(String) : [];
+  // A proposal cannot be interpreted as a legacy grant by dropping fields
+  // or expanding its scopes. Personal sessions never enter token issuance.
+  if (ctx.client || Object.keys(body).some((k) => !["entity_id", "party_id", "scopes"].includes(k)) ||
+    typeof body.party_id !== "string" || /^oak[ _-]*ventures/i.test(body.party_id.trim()) ||
+    !Array.isArray(body.scopes) || body.scopes.some((s) => typeof s !== "string" ||
+      !/^GET \/[^*\s]+$/.test(s) || /cash-view|sharing-proposals/i.test(s))) {
+    return apiError(403, "unsupported_connection", requestId);
+  }
+  const scopes = body.scopes;
   if (!isNonEmptyString(body.entity_id) || !isNonEmptyString(body.party_id) || scopes.length === 0) {
     return validationError(requestId, [{
       type: "missing_field", field: "scopes",
@@ -1189,8 +1197,16 @@ export async function postPrivacyConnection(
   // exactly that. Entity first; a single-partner instance may fall back to
   // its one partner; ambiguity refuses.
   let partnerId: string | null = null;
-  const { data: ent } = await db.schema(scope).from("entity")
+  const { data: ent, error: subjectError } = await db.schema(scope).from("entity")
     .select("id, partner_id").eq("id", String(body.entity_id)).maybeSingle();
+  if (subjectError) return internalErrorResponse(requestId, subjectError);
+  if (!ent || (ctx.actorType === "partner" && (!ctx.partnerId || ent.partner_id !== ctx.partnerId))) {
+    return apiError(404, "subject_not_found", requestId);
+  }
+  const nominations = await db.schema(scope).from("entity_role").select("id")
+    .eq("entity_id", body.entity_id).eq("status", "pending").limit(1);
+  if (nominations.error) return internalErrorResponse(requestId, nominations.error);
+  if (nominations.data?.length) return apiError(403, "unsupported_connection", requestId);
   partnerId = (ent as Any)?.partner_id ?? ctx.partnerId ?? null;
   if (!partnerId) {
     const { data: partners } = await db.schema(scope).from("partner")

@@ -361,6 +361,11 @@ import {
   putRiskAppetite,
 } from "./risk_exceptions.ts";
 import {
+  getCashSharingProposal,
+  proposeCashSharing,
+  withdrawCashSharingProposal,
+} from "./sharing.ts";
+import {
   postAchControlResults,
   postAffiliate,
   postAffiliateTransaction,
@@ -2418,6 +2423,30 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await postPreferencePropagation(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/privacy\/sharing-proposals\/?$/,
+    endpoint: "POST /privacy/sharing-proposals", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await proposeCashSharing(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/privacy\/sharing-proposals\/([^\/]+)\/?$/,
+    endpoint: "GET /privacy/sharing-proposals/{id}", tier: "read", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getCashSharingProposal(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/privacy\/sharing-proposals\/([^\/]+)\/revoke\/?$/,
+    endpoint: "POST /privacy/sharing-proposals/{id}/revoke", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await withdrawCashSharingProposal(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/privacy\/state-requests\/?$/,

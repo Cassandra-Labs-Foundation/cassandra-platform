@@ -97,7 +97,7 @@ export async function deliverEvents(
           code: row.code,
           type: row.type,
           resource_id: row.resource_id,
-          payload: row.payload,
+          payload: publicEventPayload(row.code, row.payload),
           created_at: row.created_at,
         }),
       });
@@ -138,7 +138,13 @@ export async function deliverEvents(
 // RAW_PII_KEYS in ../aggregator/handler.ts.
 const BOUNDARY_PII_KEYS = ["name", "ssn", "date_of_birth", "dob", "address", "email", "phone"];
 
-export function redactForBoundary(payload: unknown): unknown {
+// Keep applicant attribution and proposed recipients inside the bank file.
+function publicEventPayload(code: unknown, payload: unknown) {
+  return code === "connection.sharing.proposed" || code === "connection.sharing.revoked" ? {} : payload;
+}
+
+export function redactForBoundary(payload: unknown, code?: unknown): unknown {
+  payload = publicEventPayload(code, payload);
   if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return payload;
   const copy = { ...(payload as Record<string, unknown>) };
   for (const k of BOUNDARY_PII_KEYS) delete copy[k];
@@ -166,7 +172,7 @@ async function deliverBatchToAggregator(
           code: r.code,
           resource_id: r.resource_id,
           entity_hash: r.entity_hash ?? null,
-          payload: redactForBoundary(r.payload),
+          payload: redactForBoundary(r.payload, r.code),
           schema_version: 1,
         })),
       }),

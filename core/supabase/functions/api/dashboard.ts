@@ -483,7 +483,7 @@ const EVENT_COLS =
 type EventRow = Row & { payload?: unknown; created_at?: unknown };
 
 function redactRows(rows: Row[], src: string): Row[] {
-  return rows.map((r) => ({ ...r, payload: redactForBoundary((r as EventRow).payload), src }));
+  return rows.map((r) => ({ ...r, payload: redactForBoundary((r as EventRow).payload, r.code), src }));
 }
 
 export async function getDashboardEvents(
