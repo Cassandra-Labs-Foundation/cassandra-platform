@@ -89,3 +89,7 @@
 
 - Compared with 2230359. Rechecked [BSA-06](../../compliance/policies/bsa/bsa.md), the dispatcher and [session authorization](../../core/supabase/functions/api/auth.ts), the exchange and revocation path, pending administrator tests in the agreement and sharing handlers, and [triage and officer checks](../../core/supabase/functions/api/bsa.ts). The sweep prefix selects a separate SQL session lookup. A live session can read and revoke itself only. Both kinds of personal credentials receive 403 before dispatch to triage or a filing decision. The [BSA flow assertions](../../core/verifier/flows/bsa.test.ts) cover ordinary partner refusal at the handler and the independent investigator and officer roles.
 - This is a source review of the authentication change only. See the [Summit verification record](../../core/verifier/scenarios/discussion-log.md). No new diagram, hosted publication, browser review of the explorer or BSA flow execution.
+
+## 2026-12-25 UTC | Freeze suspends sweep access at a9349bf
+
+- Compared with b3b90b0. An independent review found that [sweep eligibility](../../core/supabase/migrations/20261225220000_sweep_access.sql) ignored account freezes. The [replacement](../../core/supabase/migrations/20261225221000_sweep_freeze.sql) checks account and institution freezes. Reviewed the [session exchange](../../core/supabase/functions/api/client_sessions.ts) and the claims that cite it. They describe which routes a session reaches and did not change.

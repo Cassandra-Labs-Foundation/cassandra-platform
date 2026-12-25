@@ -424,9 +424,9 @@
     ]
   },
   "snapshot": {
-    "revision": "b3b90b02d713767298f8bb9e4209bb32b003d17e",
+    "revision": "a9349bf1c8828e086a7ebeb9e92100fd3a9baf8a",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 at b3b90b0. Compared with 2230359. Rechecked endpoint selection, both personal session lookups and allowlists, BSA triage and officer decisions. Neither sweep nor application sessions reach those handlers. Test references describe assertions only.",
+    "method": "Manual source trace on 2026-12-25 at a9349bf. Compared with b3b90b0. Rechecked the personal session exchange and eligibility rules. The change shortens sweep sessions by a minute and suspends them during a freeze. Route allowlists, BSA triage and officer decisions are unchanged from the earlier trace at b3b90b0. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "1c6dc5a9c7b047fa17209d3ec1667ad62d662ab71b7930b5e90dd4ff76f2fbfb",
       "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
@@ -450,8 +450,9 @@
       "core/supabase/functions/api/gate_rules.gen.ts": "346d049a090540fcbb8b9a0cc61a64a6435e53a644884d7d5a58ac75187a46a3",
       "core/supabase/migrations/20261225100000_wire_limits.sql": "ea0b331ce63a1b70b4e190cc5352fc752a0f20a58f7bfd1b3ccc74ef56c9128a",
       "core/verifier/scenarios/bright_limits.test.ts": "6a4f2118294f11a4976ca7ee32513091d79936f483c3b0609d496cd706d4431b",
-      "core/supabase/functions/api/client_sessions.ts": "3d87d5e708e6c437745629ae5905a53e8a9381269ec93da7c7b4b767eaf91e9f",
-      "core/supabase/migrations/20261225220000_sweep_access.sql": "11e8c06b2f3eef9264cba8894d727d7ec775da973d430291859e17c9acab2a96"
+      "core/supabase/functions/api/client_sessions.ts": "d6442966950096dd4b5555a5bed73d84e34da1520c3069b946510ef483d71efb",
+      "core/supabase/migrations/20261225220000_sweep_access.sql": "11e8c06b2f3eef9264cba8894d727d7ec775da973d430291859e17c9acab2a96",
+      "core/supabase/migrations/20261225221000_sweep_freeze.sql": "06fab6ac44ba67932d7ac60cda31983a4e029b8bc3efd9cf964ba02364b097ce"
     }
   },
   "gap": "The policy calls for committee review of each SAR decision. The traced code requires one BSA Officer and records the committee’s concurrence without enforcing quorum or composition."
