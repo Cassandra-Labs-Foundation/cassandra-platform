@@ -120,7 +120,8 @@ paths:
                             nullable: true
                             readOnly: true
                             description: Staff only. Present on a savings request that follows the business's first bank decision,
-                              and null on every other application.
+                              and null on every other application. Always null for the shared demo credential, which names
+                              no reviewer.
                   pagination:
                     $ref: '#/components/schemas/Pagination'
   /account-openings/disclosures:
@@ -323,17 +324,63 @@ paths:
                     type: boolean
                   ownership_complete:
                     type: boolean
+                    description: False while a company at 25% or more has no owners recorded or a loop, or a trust there has
+                      no trustee. A missing percentage counts as 25% or more.
+                  ownership_gaps:
+                    type: array
+                    description: What makes the ownership incomplete, by name.
+                    items:
+                      type: string
+                  ownership_notes:
+                    type: array
+                    description: Owning companies and trusts below 25% where the trace stops without reaching a person, with
+                      the reason. Shown and never refused.
+                    items:
+                      type: object
+                      properties:
+                        entity_id:
+                          type: string
+                        name:
+                          type: string
+                          nullable: true
+                        type:
+                          type: string
+                        effective_percent:
+                          type: number
+                        reason:
+                          type: string
+                  owners_recorded:
+                    type: boolean
+                    nullable: true
+                    description: False when no owners are on file for this business. A warning, not a refusal, because whether
+                      the bank may release without one is undecided (scenario decision Q4). Null for a trust.
+                  provisional_limits:
+                    type: object
+                    description: How old a check may be when the hold is released and when the account opens. Provisional.
+                      No policy sets these ages, and the bank has to confirm them.
+                    properties:
+                      identity_check_days:
+                        type: integer
+                        description: Identity and business checks, counted from the provider's check or the reading of the
+                          details it used, whichever is earlier.
+                      sanctions_list_days:
+                        type: integer
+                        description: Counted from when the Treasury list was read, not from when it was published.
                   can_release:
                     type: boolean
                     description: This caller could release the hold with the checks listed. The release checks everything
                       again.
                   subjects:
                     type: array
+                    description: The business and everyone to be checked, and any trust or owning company at 25% or more that
+                      leads to no person. Those carry a problem and no verification.
                     items:
                       type: object
                       properties:
                         entity_id:
                           type: string
+                          nullable: true
+                          description: Null when an owner is recorded by name only.
                         name:
                           type: string
                           nullable: true
@@ -351,7 +398,8 @@ paths:
                         problem:
                           type: string
                           nullable: true
-                          description: Why this subject's newest check cannot be relied on. Null when it can.
+                          description: Why this subject's newest check cannot be relied on, or what is missing from the file.
+                            Null when the check can be relied on now.
                         verification:
                           type: object
                           nullable: true
@@ -383,6 +431,9 @@ paths:
                             checked_at:
                               type: string
                               format: date-time
+                            check_is_old:
+                              type: boolean
+                              description: Older than the provisional limit now.
                             recorded_at:
                               type: string
                               format: date-time
@@ -403,6 +454,10 @@ paths:
                               type: string
                               format: date-time
                               nullable: true
+                            list_read_is_old:
+                              type: boolean
+                              nullable: true
+                              description: The Treasury list was read longer ago than the provisional limit.
                   releases:
                     type: array
                     items:
@@ -417,9 +472,33 @@ paths:
                           format: date-time
                         reason:
                           type: string
+                        owners_recorded:
+                          type: boolean
+                          nullable: true
+                          description: Whether the business had any owners on file at this release. Null on a trust and on
+                            releases made before this was recorded.
+                        ownership_notes:
+                          type: array
+                          description: Owning companies and trusts below 25% where the trace stops without reaching a person,
+                            with the reason. Shown and never refused.
+                          items:
+                            type: object
+                            properties:
+                              entity_id:
+                                type: string
+                              name:
+                                type: string
+                                nullable: true
+                              type:
+                                type: string
+                              effective_percent:
+                                type: number
+                              reason:
+                                type: string
                         stands:
                           type: boolean
-                          description: False once an owner, role, identity detail or later check has put the hold back.
+                          description: False once an owner, role, identity detail, later check or, until the account opens,
+                            a check's age has put the hold back.
                         evidence:
                           type: array
                           items:
@@ -464,6 +543,9 @@ paths:
                                   checked_at:
                                     type: string
                                     format: date-time
+                                  check_is_old:
+                                    type: boolean
+                                    description: Older than the provisional limit now.
                                   recorded_at:
                                     type: string
                                     format: date-time
@@ -484,6 +566,10 @@ paths:
                                     type: string
                                     format: date-time
                                     nullable: true
+                                  list_read_is_old:
+                                    type: boolean
+                                    nullable: true
+                                    description: The Treasury list was read longer ago than the provisional limit.
         '404':
           description: No such application on this instance.
   /account-openings/{id}/identity-release:
@@ -493,8 +579,10 @@ paths:
       summary: Release the identity hold on one application as the bank
       description: Names one provider check for the business and for each required person. Refused when any is missing, simulated,
         partner-attested, undecided, denied, about someone else, older than the latest change to owners, roles or identity
-        details, or has no Treasury screen, and when the reviewer filed or recommended an application for this business. A
-        release opens nothing. The ordinary approval still follows, and any later change puts the hold back.
+        details, past its provisional age limit, or has no Treasury screen. Also refused by name when a trust at 25% or more
+        has no trustee, when an owning company at 25% or more leads to no person, and when the reviewer filed or recommended
+        an application for this business. A release opens nothing. The ordinary approval still follows, any later change puts
+        the hold back, and the ages are checked again until the account opens.
       x-handler: opening_reviews.releaseIdentityHold
       x-tier: write
       x-audience: internal
@@ -551,6 +639,10 @@ paths:
                     format: date-time
                   reason:
                     type: string
+                  owners_recorded:
+                    type: boolean
+                    nullable: true
+                    description: False when no owners were on file for the business at this release.
                   verification_ids:
                     type: array
                     items:
@@ -5762,15 +5854,7 @@ paths:
                     type: object
                     properties:
                       capped: {}
-                      due_next:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            id: {}
-                            name: {}
-                            owners: {}
-                            type: {}
+                      due_next: {}
                       listed: {}
                       overdue: {}
                       total: {}
@@ -8518,7 +8602,8 @@ paths:
       operationId: post_verification
       description: Without `independent`, a provider that is not configured here is simulated and labelled so. With `independent`,
         the named provider decides after a current Treasury SDN screen, or the request is refused with 503 and nothing is
-        recorded. A provider check needs an Idempotency-Key. Repeating the key returns the same check.
+        recorded. A provider check needs an Idempotency-Key. Repeating the key returns the same check. A pending answer stays
+        on file. Ask again with a new key to file the provider's final answer beside it, once, under the same reference.
       requestBody:
         x-generated-from: handler
         content:
@@ -13385,6 +13470,9 @@ paths:
   /payments/ach:
     post:
       summary: 'Submits an outbound ACH debit. Like wires this is two-phase on Blnk inflight:'
+      description: A partner may debit only its own members' accounts. Another partner's account is answered exactly like
+        a missing one (404), before any row, hold or event. The entry belongs to the account's partner, also when staff submit
+        it.
       operationId: post_ach
       requestBody:
         x-generated-from: handler
@@ -13418,6 +13506,13 @@ paths:
                   return_reason: {}
                   status: {}
                   window: {}
+        '403':
+          description: personal_approval_required. The bank has activated an administrator or approver on this business, and
+            ACH has no personal approval yet, so a partner token cannot submit one. Nothing is recorded or held.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         4XX:
           description: Validation, authorization, or not-found per the standard error envelope.
       x-route: hand
@@ -13431,6 +13526,8 @@ paths:
   /payments/ach/{id}/approve:
     post:
       summary: The second pair of eyes. Refused if the approver is the originator — checked
+      description: A partner may decide only its own entries. Another partner's entry is answered exactly like a missing one
+        (404).
       operationId: post_payment_approval
       requestBody:
         x-generated-from: handler
@@ -13599,6 +13696,8 @@ paths:
   /payments/card/authorize:
     post:
       summary: Places an authorization hold. Unlike wires/ACH this hold is routinely settled
+      description: A partner may authorize only against its own members' accounts. Another partner's account is answered exactly
+        like a missing one (404), before any row or hold.
       operationId: post_card_authorize
       requestBody:
         x-generated-from: handler
@@ -14146,9 +14245,10 @@ paths:
     post:
       summary: void the hold and release the funds
       description: Only the authenticated owner can cancel or replay cancellation, including when staff act for the owner.
-        An active administrator's personal session can also cancel a wire on its own business's account. For a wire holding
-        placements every hold is voided, also during a freeze or after a request that stopped part way. Once its release has
-        started the answer is release_started.
+        An active administrator's personal session can also cancel a wire on its own business's account. A wire being released
+        gets 409 release_in_progress, and one the ledger already paid gets 409 already_released. For a wire holding placements
+        every hold is voided, also during a freeze or after a request that stopped part way. Once its release has started
+        the answer is release_started.
       operationId: post_wire_cancel
       requestBody:
         x-generated-from: handler
@@ -14197,7 +14297,10 @@ paths:
       summary: Commit the inflight hold
       description: Confirmation and replay require the authenticated owner's wire, including for staff. Requires separate
         approval and, for a new or changed payee on a protected wire, a completed callback. A personally prepared wire is
-        released only by an active administrator's personal session at that business. Completion evidence uses the canonical
+        released only by an active administrator's personal session at that business. On a protected wire the database records
+        the release, after checking the approval, the payee and that session, before the ledger is asked to pay. A second
+        request meanwhile gets 409 release_in_progress. If the ledger paid but the record was not saved, repeating the request
+        finishes the record without paying again, and staff or the partner may do that too. Completion evidence uses the canonical
         wire UUID regardless of the path spelling. A wire holding placements is sent whole. One linked return per placement
         is posted, anything above the wire amount goes to operating, then the wire leaves. A freeze, sanctions hold or safe
         mode is checked before each posting. If a step fails, repeating the request continues from there and posts nothing
@@ -18456,6 +18559,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '403':
+          description: personal_approval_required. The bank has activated an administrator or approver on the source business,
+            and a partner token cannot send its money to anyone else by book transfer. Transfers between its own accounts
+            are unaffected. Nothing is recorded or moved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: Idempotency-Key reused with a different body (D6), or the first request with that key is still in progress.
           content:
@@ -18914,6 +19025,16 @@ components:
           format: date-time
         reason:
           type: string
+        owners_recorded:
+          type: boolean
+          nullable: true
+          description: Whether the business had any owners on file at the release.
+        ownership_notes:
+          type: array
+          nullable: true
+          description: Owning companies and trusts below 25% where the trace stopped at the release, with the reason.
+          items:
+            type: object
         provenance:
           type: string
           x-internal: true
@@ -20668,6 +20789,11 @@ components:
           type: string
         counterparty:
           type: object
+        created_by:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The token that submitted it. Null on transfers recorded before 2026-12-26.
         created_at:
           type: string
           format: date-time
@@ -21059,6 +21185,33 @@ components:
           nullable: true
           x-internal: true
           description: The preparer's role at that moment.
+        release_by:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The session or token whose release the database allowed before the ledger was asked to pay. Protected
+            wires only.
+        release_person:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The client administrator who released it, read from their live session. Null in the partner flow.
+        release_at:
+          type: string
+          format: date-time
+          nullable: true
+          x-internal: true
+          description: When the release was last allowed.
+        release_amount_cents:
+          type: integer
+          nullable: true
+          x-internal: true
+          description: The amount released. Final once claimed, so a retry can match it to the ledger.
+        release_hold_id:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The ledger hold being paid, kept after the ledger's payment replaces blnk_transaction_id.
         return_settlement_id:
           type: string
           nullable: true

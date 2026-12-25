@@ -33,10 +33,12 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { callbackRequired, decideClientWire, ownsWireAccount } from "./wire_callback.ts";
 import { type PartnerContext } from "./auth.ts";
+import { isConfined, scopeToPartner } from "./ownership.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
 import {
   apiError,
   internalErrorResponse,
+  isUuid,
   jsonResponse,
   notFoundResponse,
   parseJsonBody,
@@ -247,6 +249,12 @@ export async function postPaymentApproval(
       return apiError(409, "review_required", requestId, { detail: "The bank must first decide the exception." });
     }
     needsCallback = scope === "core" && callbackRequired(wire.data);
+  } else if (isConfined(ctx)) {
+    const ach = isUuid(resourceId)
+      ? await scopeToPartner(db.schema(scope).from("ach_transfer").select("id").eq("id", resourceId), ctx).maybeSingle()
+      : { data: null, error: null };
+    if (ach.error) return internalErrorResponse(requestId, ach.error);
+    if (!ach.data) return notFoundResponse(requestId, "ach_transfer", resourceId);
   }
 
   const apprId = `appr_${resourceType}_${resourceId}`;

@@ -89,7 +89,8 @@ The queue read leaves the provisioning guard in force. See [the staff walk](../.
 
 The bank can [release that hold](../../core/supabase/migrations/20261226012000_identity_release.sql) for one application
 from real provider evidence. The provisioning guard asks again on the approval, on each retry and when the account
-opens. The [provider boundary](../../core/supabase/functions/api/verification_provider.ts) is the only way in for that
+opens. Both now [hold the whole ownership file still](../../core/supabase/migrations/20261226022000_identity_file_gaps_and_age.sql)
+and refuse an owner that leads to nobody or a check past its provisional age. The [provider boundary](../../core/supabase/functions/api/verification_provider.ts) is the only way in for that
 evidence, and it has no provider yet.
 
 The [electronic delivery guard](../../core/supabase/migrations/20261225072000_electronic_delivery_scope.sql)

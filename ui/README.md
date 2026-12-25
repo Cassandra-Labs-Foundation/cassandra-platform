@@ -23,6 +23,8 @@ These staff actions use dedicated POST routes through `lib/coreWrite.js`.
   The core checks the staff credential for each action.
 - Staff can read the [identity evidence](src/components/IdentityEvidence.jsx) behind an application, and a bank seat
   can [release its identity hold](src/pages/api/staff/identity-release.js) when the core says every check holds up.
+  The screen dates every check, calls an old one old, names a trust or company at 25% or more that leads to nobody, notes
+  where the trace stops below that, and warns when no owners are on file.
   Approval stays a separate step. On a later savings request the analyst can
   [advise once](src/pages/api/staff/savings-recommendation.js) and the bank can
   [record one follow-up](src/pages/api/staff/savings-follow-up.js). Built 2026-12-25, not yet verified live.

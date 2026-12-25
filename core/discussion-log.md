@@ -1172,6 +1172,17 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Found on the way: default privileges let the API's role update entity_role. The migration revokes that. A connection request for a business with nominated logins stays refused after activation.
 - Provisional decisions and what remains are in [the scenarios README](verifier/scenarios/README.md).
 
+## 2026-12-25: identity release repaired after review (Claude Code)
+
+- An independent review of the identity release found seven faults. Fixed in migrations [022000](supabase/migrations/20261226022000_identity_file_gaps_and_age.sql), [022100](supabase/migrations/20261226022100_provider_answers.sql) and [022200](supabase/migrations/20261226022200_savings_notes_access.sql). Each has a check in [the database test](supabase/tests/06_identity_release.test.sql) that fails without them.
+- Age limits: the policies and architecture decisions were searched. BSA-04 and BSA-05 cover clients already open, and nothing covers a check relied on before opening. So 90 and 7 days are provisional (`core.provisional_identity_limits`) and wait for the bank.
+- Behavior change outside the hold: [the ownership trace](supabase/functions/api/beneficial_owners.ts) now calls a trust at 25% or more with no trustee incomplete. Every account opening reads that trace, so such a business is refused until a trustee is recorded.
+- The control person of an owning company at 25% or more is now on the file and needs a check.
+- Corrected before review: the owner rule first refused at any percentage. It now uses the CDD rule's 25% line, like the trace, and keeps a note below it. The walk and the sums moved into one SQL function that both read, so a loop below 25% no longer blocks any account opening. It did before.
+- The release path could deadlock before this when two businesses owned part of each other (2 deadlocks in 40 rounds on a private Postgres, none after). Both decisions now take the same locks in id order.
+- Not decided here: no owners on file (Q4), the age limits (Q16) and screening owning companies and trusts (Q17), all in [the decisions](verifier/scenarios/DECISIONS.md).
+- Verified on a private Postgres only, on synthetic evidence. No deploy, no live call, and no provider exists to give a real answer.
+
 ## 2026-12-25 UTC | Four reviewed sweep findings fixed, built only
 
 - From the placement review in the [scenario log](verifier/scenarios/discussion-log.md). The [handler](supabase/functions/api/sweep_placements.ts) and [migration](supabase/migrations/20261226030000_sweep_recovery.sql) are not deployed and their ledger calls have not run anywhere.

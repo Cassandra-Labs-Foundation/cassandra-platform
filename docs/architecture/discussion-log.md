@@ -105,6 +105,10 @@
 - The callback condition at [second approval](../../core/supabase/functions/api/eps.ts) line 278 and confirmation at wires.ts line 566 now accepts a filed call or a payee the same business already confirmed and paid. A client's approval runs in [one database transaction](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql) with the same condition. Corrected the claims that said no callback evidence can exist. The [database test](../../core/supabase/tests/05_client_wires.test.sql) uses synthetic calls.
 - Source review only. No live run, browser review of the explorer or Pages publication.
 
+## 2026-12-25: identity release repairs (Claude Code)
+
+- The approval and the release now take [the same locks over the whole ownership file](../../core/supabase/migrations/20261226022000_identity_file_gaps_and_age.sql), in id order. The README says so. The hand-traced slice reads none of the changed files, so its claims were not touched.
+
 ## 2026-12-25 UTC | Summit payment sessions and funded wires on 4a371b9
 
 - Compared with a4ec413. The [dispatcher](../../core/supabase/functions/api/auth.ts) looks up payment sessions separately and gives them the five wire operations only. They still receive 403 before BSA triage or an officer decision. The agreement and sharing handlers now refuse every scoped session.

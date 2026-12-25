@@ -26,7 +26,7 @@ import {
   idempotencyInProgressResponse,
 } from "./lib.ts";
 import { scopeToPartner } from "./ownership.ts";
-import { traceOwnership } from "./beneficial_owners.ts";
+import { ownershipGaps, traceOwnership } from "./beneficial_owners.ts";
 import { setRetentionClocks } from "./retention.ts";
 import { type PartnerContext } from "./auth.ts";
 
@@ -83,6 +83,7 @@ export function canonicalAccountType(input: string): string {
 
 export interface AccountRow {
   id: string;
+  entity_id?: string | null;
   account_type: string;
   balance: number;
   blnk_ledger_id: string | null;
@@ -195,13 +196,13 @@ export async function postAccount(
   }
 
   // ONB-3: no account while a company holding 25% or more of the business has
-  // no owners recorded, because its beneficial owners are unknown.
+  // no owners recorded, or a trust there has no trustee, because its
+  // beneficial owners are unknown.
   const chain = await traceOwnership(db, entityId as string, ctx);
   if (!chain.complete) {
-    const open = chain.lines.filter((l) => l.owners_unknown).map((l) => `${l.name ?? l.entity_id} (${l.effective_percent}%)`);
     return apiError(409, "ownership_incomplete", requestId, {
       title: "Ownership Incomplete",
-      detail: `the owners of ${open.join(", ")} are not recorded, so the beneficial owners of ${entityId} are unknown`,
+      detail: `the beneficial owners of ${entityId} are unknown. ${ownershipGaps(chain).join("; ")}`,
     });
   }
 

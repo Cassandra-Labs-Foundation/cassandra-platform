@@ -13,7 +13,7 @@
 //   * CG-CTR-01 is the CASH control. An electronic ACH over $10k raises
 //     CG-LGTXN-01 (alert-only) + a ctr_threshold bsa_alert (transfers.ts runGate).
 //   * accounts require entity_id; the script's new_account omitted it.
-import { actor, type Any, api, assert, assertEq, core, flow, personaName } from "./helpers.ts";
+import { actor, type Any, api, assert, assertEq, core, flow, ledger, personaName } from "./helpers.ts";
 
 const COUNTERPARTY = { name: "Acme Vendor" };
 
@@ -489,4 +489,105 @@ flow("ach: sandbox simulations run the real writer — gate, return codes, NOC",
     assertEq(await countRows("event", { id: `evt_${nocId}_noc_C02`, code: "ach_transfer.noc.received" }), 1,
       "C02 event keyed on its code");
   });
+});
+
+// ------------------------------------------------- ownership on the write path
+//
+// Security review 2026-12-25: POST /payments/ach and /payments/card/authorize
+// looked the source account up by id alone, and the ACH approval never checked
+// whose entry it decided. The other partner is a real labeled partner row that
+// is already offboarded: a second active partner would break every staff token
+// on this one-partner demo. Its limit and entry are its own.
+flow("ach: a partner cannot debit, hold or approve on an account another partner owns", async (t) => {
+  const OPENING = 5_000_000;
+  const partner = await actor("partner");
+  const ops = await actor("pynthia_ops");
+  const foreign = `ptnr_flow_foreign_${crypto.randomUUID().slice(0, 8)}`;
+  let theirs = "", owner = "", theirAch = "";
+
+  // An amount nobody else sends, so an event for a refused entry can be found.
+  const amount = 10_000 + Math.floor(Math.random() * 80_000);
+  const state = async () => {
+    const out: number[] = [];
+    for (const table of ["ach_transfer", "card_authorization"]) {
+      const r = await core().from(table).select("id", { count: "exact", head: true }).contains("originator", { account_id: theirs });
+      assert(!r.error, `${table} read: ${r.error?.message}`);
+      out.push(r.count ?? 0);
+    }
+    const e = await core().from("event").select("id", { count: "exact", head: true })
+      .eq("code", "ach_transfer.created").eq("payload->>amount_cents", String(amount));
+    assert(!e.error, `event read: ${e.error?.message}`);
+    const l = await ledger(theirs);
+    return `entries ${out[0]}, cards ${out[1]}, events ${e.count ?? 0}, balance ${l.balance}, held ${l.inflight_debit}`;
+  };
+
+  await t.step("fixtures: a funded member belongs to another (offboarded) partner", async () => {
+    theirs = await member(partner, OPENING);
+    const acct = await core().from("account").select("partner_id").eq("id", theirs).single();
+    assert(!acct.error, `account read: ${acct.error?.message}`);
+    owner = String(acct.data!.partner_id);
+    const home = await core().from("partner").select("instance_id").eq("id", owner).single();
+    assert(!home.error, `partner read: ${home.error?.message}`);
+    const p = await core().from("partner").insert({
+      id: foreign, name: "flow: foreign partner (offboarded)", instance_id: home.data!.instance_id, status: "offboarded",
+    });
+    assert(!p.error, `foreign partner insert: ${p.error?.message}`);
+    const u = await core().from("account").update({ partner_id: foreign }).eq("id", theirs);
+    assert(!u.error, `re-own: ${u.error?.message}`);
+  });
+
+  try {
+    await t.step("an ACH from its account is a 404, with no row, hold or event", async () => {
+      const before = await state();
+      const r = await api("POST", "/payments/ach",
+        { source_account_id: theirs, amount_cents: amount, counterparty: COUNTERPARTY, window: "next_day" }, { key: partner });
+      const missing = await api("POST", "/payments/ach",
+        { source_account_id: "acct_missing", amount_cents: amount, counterparty: COUNTERPARTY, window: "next_day" }, { key: partner });
+      assertEq(r.status, 404, `refused (${JSON.stringify(r.body).slice(0, 300)})`);
+      assertEq([r.body.type, r.body.detail].join(), [missing.body.type, missing.body.detail].join(), "same answer as a missing account");
+      assertEq(await state(), before, "nothing written, held or moved");
+    });
+
+    await t.step("a card authorization on it is a 404 too, with no row or hold", async () => {
+      const before = await state();
+      const r = await api("POST", "/payments/card/authorize",
+        { source_account_id: theirs, amount_cents: 4_500, merchant: "Flow Foreign Merchant" }, { key: partner });
+      assertEq(r.status, 404, `refused (${JSON.stringify(r.body).slice(0, 300)})`);
+      assertEq(await state(), before, "nothing written, held or moved");
+    });
+
+    await t.step("staff can still originate from it, and the entry belongs to that partner", async () => {
+      const limit = await api("PUT", `/eps/client-limits/${foreign}`, { ach_dual_control_over_cents: 0 }, { key: ops });
+      assertEq(limit.status, 200, `limit (${JSON.stringify(limit.body).slice(0, 200)})`);
+      const r = await api("POST", "/payments/ach",
+        { source_account_id: theirs, amount_cents: 5_000, counterparty: COUNTERPARTY, window: "next_day" }, { key: ops });
+      assertEq(r.status, 201, `staff ACH (${JSON.stringify(r.body).slice(0, 300)})`);
+      theirAch = String(r.body.id);
+      const row = await core().from("ach_transfer").select("partner_id, dual_control_status").eq("id", theirAch).single();
+      assertEq([row.data?.partner_id, row.data?.dual_control_status].join(), [foreign, "required"].join(), "owner and its own limit");
+    });
+
+    await t.step("the first partner cannot decide that entry", async () => {
+      for (const outcome of ["approve", "reject"]) {
+        const r = await api("POST", `/payments/ach/${theirAch}/approve`, { outcome }, { key: partner });
+        assertEq(r.status, 404, `${outcome} refused (${JSON.stringify(r.body).slice(0, 300)})`);
+      }
+      const row = await core().from("payment_approval").select("approved_at, rejected_at")
+        .eq("id", `appr_ach_transfer_${theirAch}`).single();
+      assertEq([row.data?.approved_at, row.data?.rejected_at].join(), ",", "still undecided");
+    });
+
+    await t.step("the database refuses an entry whose partner does not own the account", async () => {
+      const r = await core().from("ach_transfer").insert({
+        id: crypto.randomUUID(), amount: 1, originator: { account_id: theirs }, counterparty: COUNTERPARTY,
+        status: "rejected", partner_id: owner,
+      });
+      assertEq(r.error?.code, "P4004", `refused (${r.error?.message ?? "accepted"})`);
+    });
+  } finally {
+    if (theirAch) await api("POST", `/payments/ach/${theirAch}/return`, { return_reason: "R02" }, { key: ops });
+    await core().from("account").update({ partner_id: owner }).eq("id", theirs);
+    await core().from("ach_transfer").update({ partner_id: owner }).eq("originator->>account_id", theirs);
+    await core().from("card_authorization").update({ partner_id: owner }).eq("originator->>account_id", theirs);
+  }
 });
