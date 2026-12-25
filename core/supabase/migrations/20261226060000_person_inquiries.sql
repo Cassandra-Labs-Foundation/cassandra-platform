@@ -57,7 +57,9 @@ $$;
 revoke all on function core.open_provider_inquiry(text,text,text,text,boolean) from public,anon,authenticated;
 grant execute on function core.open_provider_inquiry(text,text,text,text,boolean) to service_role;
 
--- As 20261226022100, plus the inquiry behind the answer and the comparison.
+-- As 20261226022100, plus the inquiry behind the answer, the comparison, and
+-- `result` when the provider no longer has the inquiry (inquiry_missing). That
+-- one is filed as expired: nobody decided and nobody can.
 create or replace function core.record_provider_verification(p_id text,p_entity text,p_provider text,
   p_provenance text,p_entity_hash text,p_read_at timestamptz,p_screening jsonb,p_receipt jsonb,
   p_event text,p_hold_event text)
@@ -129,12 +131,14 @@ begin
     values('cr_'||p_id,p_provenance,'CG-OFAC-01',case when matched then 'reject' else 'pass' end,p_id,p_entity);
   insert into core.verification(id,entity_id,type,provider,status,ofac_result,match_status,provenance,
       screening_reference,environment,provider_reference,provider_checked_at,subject_read_at,raw_sha256,details_match,
-      provider_result)
+      result,provider_result)
     values(p_id,p_entity,'kyc',p_provider,outcome,case when matched then 'hit' else 'clear' end,
       case when matched then 'match' else 'no_match' end,p_provenance,screen,
       p_receipt->>'environment',p_receipt->>'id',(p_receipt->>'checked_at')::timestamptz,
       case when matched then null else read_at end,p_receipt->>'raw_sha256',
       (p_receipt->>'details_match')::boolean,
+      -- Why there is no decision, when the provider's status does not say it.
+      p_receipt->>'result',
       case when matched then '{"skipped":"Treasury SDN name match, provider not asked"}'
            else p_receipt::text end)
     returning * into saved;

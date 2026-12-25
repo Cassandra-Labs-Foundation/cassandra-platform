@@ -5,7 +5,7 @@
 -- nobody was checked. Not covered here: Persona, the HTTP handlers, and two
 -- requests at once, which one session cannot show.
 begin;
-select plan(27);
+select plan(34);
 
 insert into core.partner(id,name,instance_id) values ('t08_p','person inquiry test','t08_i');
 insert into core.entity(id,partner_id,type,name,status) values
@@ -21,12 +21,12 @@ end $$;
 create function pg_temp.ask(id text,who text,anew boolean default false,env text default 'test') returns text language sql as $$
   select pg_temp.try(format('select core.open_provider_inquiry(%L,%L,%L,%L,%L)->>%L',id,who,'acme-synthetic',env,anew,'id')) $$;
 create function pg_temp.answer(ver text,who text,inquiry text,answered text,matched boolean default null,
-  env text default 'test',ref text default null) returns text language sql as $$
+  env text default 'test',ref text default null,why text default null) returns text language sql as $$
   select pg_temp.try(format('select core.record_provider_verification(%L,%L,%L,%L,%L,clock_timestamp(),%L,%L,%L,%L)->>%L',
     ver,who,'acme-synthetic',case env when 'live' then 'production' else 'demo' end,'h',
     jsonb_build_object('name',who,'matches','[]'::jsonb,'checked_at',clock_timestamp(),'published_at',clock_timestamp()-interval '1 day',
       'list_version','OFAC-SDN:'||repeat('a',64)||':'||repeat('b',64)),
-    jsonb_build_object('id',coalesce(ref,'ref_'||inquiry),'inquiry',inquiry,'status',answered,'environment',env,'details_match',matched,
+    jsonb_build_object('id',coalesce(ref,'ref_'||inquiry),'inquiry',inquiry,'status',answered,'environment',env,'details_match',matched,'result',why,
       'checked_at',clock_timestamp(),'raw_sha256',repeat('c',64)),'verification.created','ofac.hold.placed','status')) $$;
 
 -- ---------------------------------------------- 1. one open inquiry
@@ -56,6 +56,15 @@ select is(pg_temp.answer('t08_b2','t08_ben','t08_b1','pending'),'OK pending','Be
 select is(pg_temp.answer('t08_b3','t08_ben','t08_b1','expired'),'OK expired','his expiry is kept as an expiry');
 select is((select string_agg(status,',' order by status) from core.verification where entity_id='t08_ben'),'expired,pending','beside the pending answer');
 select is(pg_temp.ask('t08_b4','t08_ben',true),'OK t08_b4','and he can start again');
+
+-- The provider no longer has the inquiry: filed as expired, and it says why.
+select is(pg_temp.answer('t08_b5','t08_ben','t08_b4','pending'),'OK pending','Ben is waiting on the new one');
+select is(pg_temp.answer('t08_b6','t08_ben','t08_b4','expired',null,'test',null,'inquiry_missing'),'OK expired','the provider no longer has it');
+select is((select result from core.verification where id='t08_b6'),'inquiry_missing','and the record says so');
+select is((select result from core.verification where id='t08_b3'),null,'an ordinary expiry does not');
+select matches(pg_temp.answer('t08_b7','t08_ben','t08_b4','expired',null,'test',null,'inquiry_missing'),'^REFUSED 23505','a second request cannot close it again');
+select is(pg_temp.ask('t08_b8','t08_ben',true),'OK t08_b8','and he can start again');
+select is(pg_temp.ask('t08_b9','t08_ben',true),'REFUSED P4009 verification_still_open','once');
 
 -- ---------------------------------------------- 4. live needs our person
 select is(pg_temp.ask('t08_k1','t08_kate',false,'live'),'OK t08_k1','live is separate from test');

@@ -212,8 +212,9 @@ export async function fetchMember(memberId) {
  * fields that did load.
  */
 /**
- * KYC posture from the verification history. The newest row decides (the
- * handler orders newest-first); OFAC rides separately because the always-on
+ * KYC posture from the verification history. The newest identity check decides
+ * (the handler orders newest-first), so a document or biometric record filed
+ * later cannot hide one that is still waiting; OFAC rides separately because the always-on
  * floor can deny before any provider runs, and a teller reading "denied"
  * needs to know which kind of denied.
  *
@@ -224,10 +225,13 @@ export async function fetchMember(memberId) {
 function toKycSummary(rows) {
   if (rows === null) return { status: "unavailable", count: 0 };
   if (rows.length === 0) return { status: "none", count: 0 };
-  const latest = rows[0];
+  const latest = rows.find((row) => row.type === "kyc") ?? rows[0];
   return {
-    status: latest.status, // "approved" | "denied"
+    status: latest.status, // "approved" | "denied" | "pending" | "expired"
     ofac: latest.ofac_result, // "clear" | "hit"
+    environment: latest.environment ?? null, // "test" | "live", provider checks only
+    detailsMatch: latest.details_match ?? null, // false: decided on another name or birth date
+    result: latest.result ?? null, // "inquiry_missing": the provider no longer has the check
     provider: latest.provider ?? null,
     when: latest.created_at ?? null,
     count: rows.length,

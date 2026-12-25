@@ -20,7 +20,7 @@ No live run on 2026-12-25. The missing-key run used denied network access and De
 
 The flow is core/verifier/flows/persona_identity.test.ts. The harness needs DEMO_API_KEY, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for the same demo, plus CONTRACT_API_URL if overriding the default. Configure that demo for Persona Sandbox and use PERSONA_SANDBOX_KEY for the same Sandbox only. The test sends that key exclusively to perform-simulate-actions.
 
-Run `scripts/flow.sh --no-deploy -f "Persona Sandbox"`. Missing credentials ignore the flow. An explicit provider-not-configured response stops setup with NOT RUN and a nonzero exit before any case passes. Other unexpected responses fail. The harness revokes test tokens. The isolation step temporarily reassigns only its newly created test person, restores ownership and removes the temporary partner. Run-specific demo evidence and Sandbox inquiries remain on file.
+Run `scripts/flow.sh --no-deploy -f "Persona Sandbox"`. Missing credentials ignore the flow. An explicit provider-not-configured response stops setup with NOT RUN and a nonzero exit before any case passes. Other unexpected responses fail. The harness revokes test tokens. The isolation step temporarily reassigns only its newly created test person to a temporary partner, restores ownership and removes that partner. The temporary partner is marked offboarded, as in the transfer, ACH and role flows. A second active partner makes the core refuse every staff token on the instance, which failed this step and would have locked out other staff while it ran. Run-specific demo evidence and Sandbox inquiries remain on file.
 
 ## Checked against Persona's published spec, 2026-12-25
 
@@ -30,6 +30,14 @@ By the builder (Claude Code), once, outside the repository. The spec is persona-
 - Persona's own published examples were passed to the entry's reader, with the status changed to each of the eight documented values. An unknown status, another reference, another inquiry and a decision without a time were refused.
 - No network, server or stand-in for Persona was used. This shows the shapes agree with the document. It does not show that Persona behaves as documented.
 
+## Fix round after the first review, 2026-12-25
+
+By the builder, outside the repository, with the reviewer's throwaway local responder answering in Persona's place on a private Postgres. That is not Persona and not the demo.
+
+- The whole flow above passed there, including the isolation step that had failed.
+- An inquiry missing at Persona, nine errors that must not count as missing, four simultaneous requests for a new inquiry, refused form links and 36 name pairs behaved as the core README says. Two pairs that had matched wrongly no longer do: "Ana M." with "Anam", and "C. Ruz" with "Cruz".
+- The person's record and the identity evidence were read at 1440 and 390 px for each status.
+
 ## Unverified until a Sandbox key exists
 
 - Everything in the flow above, on the demo.
@@ -37,4 +45,6 @@ By the builder (Claude Code), once, outside the repository. The spec is persona-
 - That a new inquiry is found by reference at once. The lookup is a second line of defense after the shared key.
 - Which name Sandbox returns. The core expects a mismatch and records `details_match` false.
 - Persona creates an account for each inquiry by default. Whether TFE wants one per person instead is a setting to choose with the template.
-- If Persona no longer has an open inquiry, for example after moving to another Persona account, asking fails with 503 and `new_inquiry` is refused. Someone must close that inquiry in the database.
+- That Persona answers a missing inquiry with 404 and the title "Record not found", as its spec shows. Any other wording is treated as no usable answer, and the person stays blocked.
+- What Persona returns for an inquiry redacted there. If our `reference-id` is gone from it, the core refuses the answer and the check stays open.
+- Which error Persona gives when a link is asked for too late. The core reads the inquiry's status to say why.

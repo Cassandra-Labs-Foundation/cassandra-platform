@@ -251,7 +251,9 @@ async function isolation() {
     id: foreign,
     instance_id: partner.data.instance_id,
     name: "E2E Persona other partner",
-    status: "active",
+    // Never active. A second active partner makes the core refuse every staff
+    // token on this instance, for this flow and for everyone else.
+    status: "offboarded",
   });
   if (p.error) throw new Error(p.error.message);
   async function assign(from: string, to: string) {

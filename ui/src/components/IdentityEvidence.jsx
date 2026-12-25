@@ -41,6 +41,15 @@ const Old = () => <strong className="font-medium text-amber-900"> (old)</strong>
 // A test environment may put its own sample person in the answer.
 const Mismatch = () => <strong className="block font-medium text-amber-900">The name or birth date the provider decided on is not the one on file</strong>;
 
+/** Clear is green only for a live approval of this party's own details. */
+function verdict({ problem, verification: v }) {
+  if (problem === 'undecided' && v?.status === 'expired') return ['text-amber-900', 'The check expired before anyone decided. It needs a new one'];
+  if (problem) return ['text-amber-900', PROBLEMS[problem] ?? problem];
+  if (v?.details_match === false) return ['text-amber-900', 'The provider approved other details than the ones on file. The Treasury screen is clear'];
+  if (v?.environment === 'test') return ['text-amber-900', 'Approved in the provider\u2019s test environment only. The Treasury screen is clear'];
+  return ['text-emerald-800', 'Provider check and Treasury screen clear, both inside the limits'];
+}
+
 /** One check: when, who decided, their reference, and the Treasury list behind it. */
 function Check({ check }) {
   if (!check) return null;
@@ -156,15 +165,16 @@ export default function IdentityEvidence({ row, onChanged }) {
             </p>
           )}
           <ul className="space-y-2">
-            {file.subjects.map((s) => (
-              <li key={`${s.entity_id ?? s.name} ${s.verification?.id ?? s.problem}`}>
-                <Subject item={s} />
-                <p className={s.problem ? 'text-amber-900' : 'text-emerald-800'}>
-                  {s.problem ? PROBLEMS[s.problem] ?? s.problem : 'Provider check and Treasury screen clear, both inside the limits'}
-                </p>
-                <Check check={s.verification} />
-              </li>
-            ))}
+            {file.subjects.map((s) => {
+              const [tone, text] = verdict(s);
+              return (
+                <li key={`${s.entity_id ?? s.name} ${s.verification?.id ?? s.problem}`}>
+                  <Subject item={s} />
+                  <p className={tone}>{text}</p>
+                  <Check check={s.verification} />
+                </li>
+              );
+            })}
           </ul>
           <Notes notes={file.ownership_notes} />
           {file.releases.map((r) => (

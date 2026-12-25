@@ -35,7 +35,7 @@ import { startRetentionFor } from "./retention.ts";
 import { type PartnerContext } from "./auth.ts";
 import { screenSender } from "./sdn.ts";
 import {
-  askVendor, type ConfiguredVendor, configuredVendor, type Inquiry, ProviderRefusal, type ProviderReceipt,
+  askVendor, type ConfiguredVendor, configuredVendor, type Inquiry, InquiryMissing, ProviderRefusal, type ProviderReceipt,
   vendorFormLink, type VerificationSubject,
 } from "./verification_provider.ts";
 
@@ -261,6 +261,15 @@ function unsuitable(
   return null;
 }
 
+/** The provider says it has no such inquiry. What that means for our record, and what to do. */
+const inquiryMissing = (vendor: ConfiguredVendor, inquiry: Inquiry, requestId: string) =>
+  apiError(409, "verification_inquiry_missing", requestId, {
+    detail: `${vendor.name} says it has no inquiry ${inquiry.provider_reference}. Nothing was recorded. ` +
+      (inquiry.closed_at
+        ? "What is already on file stays. To check this person again, ask with new_inquiry and a new Idempotency-Key."
+        : "The check is still open here. To close it as expired and start a new one, ask with new_inquiry and a new Idempotency-Key."),
+  });
+
 /**
  * One check by a real provider, after a real Treasury name screen.
  *
@@ -269,6 +278,10 @@ function unsuitable(
  * the reference sent to the provider. Neither a retry nor two requests at
  * once can start a second one. Any failure files nothing: no answer is not a
  * result.
+ *
+ * A request for a new inquiry is refused while one is open. The exception is
+ * one the provider says it does not have, which could never be answered. That
+ * one is closed as expired, with the provider's own answer as the reason.
  */
 async function providerVerification(
   req: Request, entity: Record<string, unknown>, vendor: ConfiguredVendor, newInquiry: boolean,
@@ -307,6 +320,7 @@ async function providerVerification(
   }
   const id = claim.transferId;
 
+  const entityHash = await sha256Hex(entityId);
   let screening, receipt: ProviderReceipt | null = null;
   try {
     const list = await screenSender(subject.name);
@@ -326,9 +340,49 @@ async function providerVerification(
   if (matched) {
     if (!screening.matches.length) screening.matches = [{ uid: "", name: subject.name, alias: false }];
   } else {
-    const opened = await core.rpc("open_provider_inquiry", {
+    const open = () => core.rpc("open_provider_inquiry", {
       p_id: id, p_entity: entityId, p_provider: vendor.name, p_environment: vendor.environment, p_new: newInquiry,
     });
+    let opened = await open(), closedMissing = false;
+    if (opened.error?.code === "P4009") {
+      const { data: held, error: heldErr } = await core.from("provider_inquiry")
+        .select("id, attempt, provider_reference, closed_at").eq("entity_id", entityId).eq("provider", vendor.name)
+        .eq("environment", vendor.environment).is("closed_at", null).maybeSingle();
+      if (heldErr) return internalErrorResponse(requestId, heldErr);
+      let missing: InquiryMissing | null = null;
+      if (held?.provider_reference) {
+        try {
+          await askVendor(vendor, subject, held as Inquiry);
+        } catch (e) {
+          if (!(e instanceof InquiryMissing)) {
+            console.error(`[${requestId}] verification provider: ${e instanceof Error ? e.message : "failed"}`);
+            return serviceUnavailableResponse(requestId,
+              "This person already has an open check, and the provider gave no usable answer about it. Nothing was changed. Retry with the same Idempotency-Key.");
+          }
+          missing = e;
+        }
+      }
+      if (held && missing) {
+        const lostId = `ver_${crypto.randomUUID()}`;
+        const lost = { code: "verification.expired" };
+        const { data: row, error } = await core.rpc("record_provider_verification", {
+          p_id: lostId, p_entity: entityId, p_provider: vendor.name, p_provenance: provenance,
+          p_entity_hash: entityHash, p_read_at: read_at, p_screening: screening,
+          p_receipt: {
+            id: held.provider_reference, inquiry: held.id, environment: vendor.environment, status: "expired",
+            result: "inquiry_missing", checked_at: missing.checked_at, details_match: null, raw_sha256: missing.raw_sha256,
+          },
+          p_event: lost.code, p_hold_event: "ofac.hold.placed",
+        });
+        // Another request may have closed it first. Opening decides who goes on.
+        if (error && !["23505", "P4009"].includes(error.code)) return internalErrorResponse(requestId, error);
+        if (row) {
+          closedMissing = true;
+          await startCheckRetention(lostId, row.created_at, db, ctx);
+        }
+        opened = await open();
+      }
+    }
     if (opened.error?.code === "P4009") {
       return apiError(409, "verification_still_open", requestId, {
         detail: "This person already has an open check with this provider. Ask again without new_inquiry to read it.",
@@ -339,7 +393,8 @@ async function providerVerification(
     try {
       receipt = await askVendor(vendor, subject, inquiry);
     } catch (e) {
-      if (e instanceof ProviderRefusal && !inquiry.provider_reference) {
+      if (e instanceof InquiryMissing) return inquiryMissing(vendor, inquiry, requestId);
+      if (e instanceof ProviderRefusal && e.keyed && !inquiry.provider_reference) {
         // The provider would repeat this refusal under the same key. The next
         // request looks for the inquiry first, then starts it under a new key.
         const { error: retryErr } = await core.from("provider_inquiry")
@@ -349,7 +404,8 @@ async function providerVerification(
       }
       console.error(`[${requestId}] verification provider: ${e instanceof Error ? e.message : "failed"}`);
       return serviceUnavailableResponse(requestId,
-        "The provider gave no usable answer, so no check was recorded. Retry with the same Idempotency-Key.");
+        (closedMissing ? "The earlier check was closed as expired, because the provider no longer has it. For the new one, t" : "T") +
+          "he provider gave no usable answer, so no check was recorded. Retry with the same Idempotency-Key.");
     }
   }
 
@@ -361,7 +417,6 @@ async function providerVerification(
     expired: { code: "verification.expired" },
   }[status];
   const hold = { code: "ofac.hold.placed" };
-  const entityHash = await sha256Hex(entityId);
   const { data: row, error } = await core.rpc("record_provider_verification", {
     p_id: id, p_entity: entityId, p_provider: vendor.name, p_provenance: provenance, p_entity_hash: entityHash,
     p_read_at: read_at, p_screening: screening, p_receipt: receipt, p_event: event.code,
@@ -393,15 +448,19 @@ async function providerVerification(
       details: `Treasury SDN name match during verification (entity=${entityId}, verification=${id})`,
     });
   }
-  try {
-    await startRetentionFor(db, "cip_verification", id, new Date(row.created_at), "core", ctx);
-    await startRetentionFor(db, "ofac_blocked", id, new Date(row.created_at), "core", ctx);
-  } catch (retErr) {
-    console.error(`verification retention clock failed: ${retErr}`);
-  }
+  await startCheckRetention(id, row.created_at, db, ctx);
   const result = providerCheck(row);
   await storeIdempotencyResponse(db, ctx.idempotencyScope, key, 201, result);
   return jsonResponse(result, 201, requestId);
+}
+
+async function startCheckRetention(id: string, createdAt: string, db: SupabaseClient, ctx: PartnerContext) {
+  try {
+    await startRetentionFor(db, "cip_verification", id, new Date(createdAt), "core", ctx);
+    await startRetentionFor(db, "ofac_blocked", id, new Date(createdAt), "core", ctx);
+  } catch (retErr) {
+    console.error(`verification retention clock failed: ${retErr}`);
+  }
 }
 
 const PROVIDER_CHECK_COLS =
@@ -457,7 +516,7 @@ export async function postVerificationLink(
   if (refusal) return refusal;
 
   const { data: inquiry, error } = await db.schema("core").from("provider_inquiry")
-    .select("id, attempt, provider_reference").eq("entity_id", entityId).eq("provider", vendor.name)
+    .select("id, attempt, provider_reference, closed_at").eq("entity_id", entityId).eq("provider", vendor.name)
     .eq("environment", vendor.environment).eq("provider_reference", body.provider_reference)
     .is("closed_at", null).maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
@@ -466,7 +525,14 @@ export async function postVerificationLink(
     try {
       url = await vendorFormLink(vendor, inquiry as Inquiry);
     } catch (e) {
+      if (e instanceof InquiryMissing) return inquiryMissing(vendor, inquiry as Inquiry, requestId);
       console.error(`[${requestId}] verification form link: ${e instanceof Error ? e.message : "failed"}`);
+      if (e instanceof ProviderRefusal && e.about_request) {
+        return apiError(409, "verification_link_refused", requestId, {
+          detail: `${vendor.name} refused to give a link, so this check may no longer be waiting for the person. ` +
+            "Ask for the check again to see where it stands.",
+        });
+      }
       return serviceUnavailableResponse(requestId, "The provider gave no usable link. Try again.");
     }
   }

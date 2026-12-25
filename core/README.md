@@ -155,10 +155,13 @@ gets `verification_provider_not_configured`. Nothing checks a business yet, so n
   inquiry a request is about, so two at once share it. Asking again with a new key reads it and files the final answer
   beside the pending one. There is no webhook: it would need a second secret and a public endpoint, and asking again is enough.
 - **Starting over** after a decline, an expiry or an old check takes `new_inquiry: true`, refused while one is open.
+- **An inquiry Persona no longer has.** When Persona itself answers "Record not found", asking again files nothing and gets
+  `verification_inquiry_missing`. Then `new_inquiry: true` closes that check as `expired` with `result` `inquiry_missing`
+  and starts a new one. A timeout, a refused key, a rate limit, an outage or any other 404 never counts as that.
 - **The person's form** is on Persona. `POST /entities/{id}/verifications/persona/link` returns a one-time link, which is
   never stored or logged.
 - **Whose details.** The person can edit their name and birth date in the form, so `details_match` compares Persona's with
-  ours. In live an approval on other details is recorded as denied, and the database refuses it as approved. Sandbox always
+  ours. A middle initial matches a middle name that starts with it, and a middle name we do not hold is no mismatch. In live an approval on other details is recorded as denied, and the database refuses it as approved. Sandbox always
   replaces the name, so there the approval is kept with its test label and `details_match` false.
 - Only the name and birth date are sent. The raw answer is not stored. The record keeps a digest and the reference.
 

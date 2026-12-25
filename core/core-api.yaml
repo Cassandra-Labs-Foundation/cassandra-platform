@@ -8709,9 +8709,13 @@ paths:
         the same reference. When nothing has changed the check already on file is returned. If the provider has changed a
         final answer the request is refused with 409 (provider_reference_reused). `expired` means the person ran out of time
         and nobody decided. To start over after a decline, an expiry or an old check, send `new_inquiry` as true. It is refused
-        with 409 (verification_still_open) while a check is open. `details_match` says whether the name and birth date the
-        provider decided on are the ones on file. In live, an approval on other details is recorded as denied. In test it
-        is recorded as the provider gave it, with `details_match` false.
+        with 409 (verification_still_open) while a check is open. If the provider itself says it no longer has the open inquiry,
+        asking again records nothing and is refused with 409 (verification_inquiry_missing), and `new_inquiry` closes that
+        check as `expired`, with `result` inquiry_missing in the history, and starts a new one. A timeout, a refused key,
+        a rate limit or an outage never counts as that. `details_match` says whether the name and birth date the provider
+        decided on are the ones on file. A middle name we do not hold is no mismatch, and a middle initial matches a middle
+        name that starts with it. In live, an approval on other details is recorded as denied. In test it is recorded as
+        the provider gave it, with `details_match` false.
       requestBody:
         x-generated-from: handler
         content:
@@ -8771,8 +8775,9 @@ paths:
       operationId: post_verification_link
       description: The person completes an open check on the provider's own form. This returns a fresh link to it for the
         caller to pass on. Anyone holding the link can act as that person, so it is never stored or logged and a repeat returns
-        a new one. Refused with 409 (verification_not_waiting) when no open check under this reference needs anything from
-        the person.
+        a new one. Refused with 409 when no open check under this reference needs anything from the person (verification_not_waiting),
+        when the provider no longer has the inquiry (verification_inquiry_missing), or when the provider refuses the link
+        without saying why (verification_link_refused). Ask for the check again to see where it stands.
       requestBody:
         required: true
         content:

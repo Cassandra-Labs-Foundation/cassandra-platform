@@ -1239,3 +1239,13 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Checked: requests and Persona's published examples against its schema, the database suites, and three simultaneous requests for each of 40 people on a private Postgres. Each got one inquiry. [How, and what is unverified](../walks/persona-person/notes.md). No call to Persona, no deploy.
 - For Lorenzo: whether a labeled Sandbox answer counts toward the scenarios. An inquiry Persona no longer has, for example after changing accounts, stays open here and blocks that person until someone closes it in the database.
 - To deploy: the migration first, then the functions. The new functions read a column the migration adds, and the earlier ones work with it.
+
+## 2026-12-25: Persona person check, fixes after the first review (Claude Code)
+
+- A waiting, expired or mismatched check now needs attention on the [person's record](../ui/src/lib/attention.js). The badge says when a result is from the test environment, and is green only for an approval of the person's own details outside it. The [identity evidence](../ui/src/components/IdentityEvidence.jsx) panel had the same green line for test and mismatched approvals. A document or biometric record filed later no longer hides a waiting identity check.
+- Corrects the last entry on inquiries Persona no longer has: `new_inquiry` now closes one as expired, with `result` `inquiry_missing`, and starts another. Only Persona's own "Record not found" counts. An ordinary request files nothing and says what to do. The [migration](supabase/migrations/20261226060000_person_inquiries.sql) was edited, because it is deployed nowhere.
+- A middle initial matches a middle name that starts with it. Reproducing this showed the old comparison also joined words, so "Ana M." matched "Anam" and "C. Ruz" matched "Cruz". It no longer does.
+- A form link refused because the check is no longer waiting says so. Provider checks show the provider's time, with our filing time under it.
+- The [flow's](verifier/flows/persona_identity.test.ts) temporary partner is offboarded, so it cannot lock out staff tokens.
+- Checked locally only, against a throwaway responder. [Details and what is unverified](../walks/persona-person/notes.md).
+- For Lorenzo: a simulated approval still shows a green "Verified". A mismatched Sandbox approval can still support a role or release a demo identity hold, because Sandbox always replaces the name. The [console scenario](verifier/scenarios/console_walk.cjs) looks for "Verified" on each owner, which a mismatched approval no longer shows.
