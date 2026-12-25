@@ -1180,8 +1180,18 @@
       "source": "core/supabase/functions/api/investment.ts:668"
     },
     {
+      "code": "connection.cash_view.viewed",
+      "source": "core/supabase/functions/api/cash_view.ts",
+      "note": "saved by core.record_cash_view in the transaction that allows the answer"
+    },
+    {
       "code": "connection.consent.granted",
       "source": "core/supabase/functions/api/privacy.ts:1234"
+    },
+    {
+      "code": "connection.revoke.requested",
+      "source": "core/supabase/functions/api/cash_view.ts",
+      "note": "saved by core.revoke_cash_view with the removal"
     },
     {
       "code": "connection.scope_violation.detected",

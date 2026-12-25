@@ -1,13 +1,13 @@
 {
   "meta": {
     "generator": "scripts/extract_controls.py",
-    "generated_at": "2026-12-25T18:54:56+00:00",
-    "repo_root": "g162",
+    "generated_at": "2026-12-25T19:35:00+00:00",
+    "repo_root": "bright-cash",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
       "spec_version": "3.2.0",
-      "events": 1504,
-      "fields": 2967,
+      "events": 1505,
+      "fields": 2984,
       "entities": 303
     }
   },

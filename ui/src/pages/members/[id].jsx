@@ -26,6 +26,7 @@ import { WireTable } from '../../components/wires/WireParts';
 import { SupportInbox } from '../../components/Support';
 import { ExamRequestPanel } from '../../components/ExamRequests';
 import { EddPanel, OwnershipChainPanel, RiskPanel } from '../../components/members/DiligenceParts';
+import { CashPermissionsPanel } from '../../components/members/CashPermissions';
 import { SweepPanel } from '../../components/members/Sweep';
 import { SweepAccessPanel } from '../../components/members/SweepAccess';
 import { useSession } from '../../lib/context/SessionContext';
@@ -598,6 +599,8 @@ export default function CustomerRecord() {
                       </section>
                     </Panel>
                   )}
+
+                  <CashPermissionsPanel rows={profile.cashPermissions} />
                 </div>
               </div>
 

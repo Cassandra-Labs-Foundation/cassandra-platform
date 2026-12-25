@@ -8120,6 +8120,108 @@ paths:
       - disclosure.account_opening.delivered
       - document.onboarding.recorded
       - member.esign_consent.captured
+  /entities/{id}/cash-view:
+    get:
+      operationId: get_cash_view
+      summary: A named viewer's view of one business's cash
+      description: Only the viewer named in a live cash view permission, signed in personally. Each successful answer first
+        saves one connection.cash_view.viewed event. If the event cannot be saved there is no answer. A refused request is
+        not a view. The balance is the ledger's posted total across the business's accounts and its swept money. Pending payments
+        are still included. An unavailable ledger is a 503, never a zero.
+      x-handler: cash_view.getCashView
+      x-tier: read
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Entities
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Three figures and nothing else.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - balance_cents
+                - monthly_spend_cents
+                - runway_months
+                properties:
+                  balance_cents:
+                    type: integer
+                  monthly_spend_cents:
+                    type: integer
+                    description: Payments completed to others in the last 30 days. Excludes returned payments and moves between
+                      the business's own accounts.
+                  runway_months:
+                    type: number
+                    nullable: true
+                    description: Balance divided by monthly spend, to two decimals. Null when nothing was spent.
+        4XX:
+          description: No live permission for this person and business.
+        '503':
+          description: The ledger or a payment record could not confirm the figures.
+      x-emits:
+      - connection.cash_view.viewed
+  /entities/{id}/cash-permissions:
+    get:
+      operationId: list_cash_permissions
+      summary: Who may see this business's cash, and each view
+      description: Every cash view permission the business has given, newest first, with who granted and removed it. Each
+        lists its latest 100 views and the count of all of them.
+      x-handler: cash_view.getCashPermissions
+      x-tier: read
+      x-audience: internal
+      x-actors:
+      - cu_admin
+      - pynthia_ops
+      x-ui-surface: true
+      tags:
+      - Entities
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The permissions and their views.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                      - $ref: '#/components/schemas/Connection'
+                      - type: object
+                        properties:
+                          view_count:
+                            type: integer
+                          views:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                viewer_id:
+                                  type: string
+                                viewed_at:
+                                  type: string
+                                  format: date-time
+        '404':
+          description: No such entity.
   /entities/{id}/roles:
     get:
       operationId: list_entity_role
@@ -14857,10 +14959,16 @@ paths:
       - connection.sharing.revoked
   /privacy/connections:
     post:
-      summary: Issue a scoped token for a third-party connection
-      description: This legacy operation does not accept application sessions, client nominations, Oak sharing instructions,
-        viewer fields, cash views, wildcard or non-read scopes. Partners may submit only their own subjects.
+      summary: Issue a scoped token for a third-party connection, or give one named viewer the cash view
+      description: A business's active administrator, signed in personally on the demo, gives one active viewer of that business
+        at one named party the single scope GET /entities/{id}/cash-view. The answer is a Connection without a token. It gives
+        the viewer no other right. One live permission per viewer. Repeat the original key to recover the receipt. The key
+        cannot restore a removed permission. Any other caller uses the older operation, which issues a token and refuses client
+        nominations, Oak sharing instructions, viewer fields, cash views, wildcard and non-read scopes. Partners may submit
+        only their own subjects.
       operationId: post_privacy_connection
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         x-generated-from: handler
         content:
@@ -14875,7 +14983,7 @@ paths:
               - scopes
       responses:
         '201':
-          description: Success.
+          description: The connection and its token once, or the cash view permission.
           x-generated-from: handler
           content:
             application/json:
@@ -14885,18 +14993,85 @@ paths:
                   data:
                     type: object
                     properties:
+                      entity_id: {}
+                      granted_at: {}
+                      granted_by: {}
                       id: {}
+                      party_id: {}
+                      revoked_at: {}
+                      revoked_by: {}
                       scopes: {}
+                      status: {}
                       token: {}
                       token_id: {}
+                      viewer_id: {}
         4XX:
           description: Validation, authorization, or not-found per the standard error envelope.
       x-audience: partner
+      x-actors:
+      - partner
+      - cu_admin
+      - pynthia_ops
       x-handler: privacy.postPrivacyConnection
       x-tier: write
       x-emits:
       - connection.consent.granted
       - connection.token.issued
+  /privacy/connections/{id}/revoke:
+    post:
+      operationId: revoke_cash_view
+      summary: Remove a viewer's cash view at once
+      description: Only an active administrator of the business that granted it, signed in personally. The viewer's next request
+        is refused, also in a session already open. Repeating returns the first receipt and changes nothing.
+      x-handler: cash_view.revokeCashView
+      x-tier: write
+      x-audience: partner
+      x-actors:
+      - partner
+      tags:
+      - Privacy
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                connection_id:
+                  type: string
+                  description: Optional confirmation must match the permission in the URL.
+      responses:
+        '200':
+          description: The permission with who removed it and when.
+          x-generated-from: handler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      entity_id: {}
+                      granted_at: {}
+                      granted_by: {}
+                      id: {}
+                      party_id: {}
+                      revoked_at: {}
+                      revoked_by: {}
+                      scopes: {}
+                      status: {}
+                      viewer_id: {}
+        4XX:
+          description: Not an administrator of the granting business, or no such permission.
+      x-emits:
+      - connection.revoke.requested
   /privacy/connections/{id}/scope-violation:
     post:
       summary: POST /privacy/connections/{id}/scope-violation
@@ -18601,6 +18776,69 @@ paths:
       x-ui-surface: true
 components:
   schemas:
+    Connection:
+      type: object
+      description: Permission for one outside party to read about one entity. An app holds a token. A cash view names one
+        person instead, carries no token and gives no other right.
+      properties:
+        id:
+          type: string
+        entity_id:
+          type: string
+        party_id:
+          type: string
+          description: The outside firm or app. For a cash view, as the administrator named it.
+        viewer_id:
+          type: string
+          nullable: true
+          description: The one person who may use a cash view. Null for an app.
+        scopes:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+          - revoked
+        granted_by:
+          type: string
+          nullable: true
+        granted_at:
+          type: string
+          format: date-time
+          x-column: consent_granted_at
+        revoked_by:
+          type: string
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        token_id:
+          type: string
+          nullable: true
+          x-internal: true
+        grant_session_id:
+          type: string
+          x-internal: true
+        grant_key:
+          type: string
+          x-internal: true
+        revocation_session_id:
+          type: string
+          x-internal: true
+        violation_count:
+          type: integer
+          x-internal: true
+        suspended_at:
+          type: string
+          format: date-time
+          x-internal: true
+        provenance:
+          type: string
+          x-internal: true
     SharingProposal:
       type: object
       description: An inactive instruction with a permanent withdrawal record. Internal fields stay private.
@@ -37406,6 +37644,7 @@ x-event-types:
 - validated
 - valued
 - verified
+- viewed
 - warning
 x-task-types: *id017
 x-state-machines:
@@ -72427,6 +72666,9 @@ x-events:
   config.drift_resolved:
     subject: config
     type: resolved
+  connection.cash_view.viewed:
+    subject: connection
+    type: viewed
   connection.consent_granted:
     subject: connection
     type: granted

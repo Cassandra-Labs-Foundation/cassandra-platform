@@ -1182,3 +1182,14 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - The release path could deadlock before this when two businesses owned part of each other (2 deadlocks in 40 rounds on a private Postgres, none after). Both decisions now take the same locks in id order.
 - Not decided here: no owners on file (Q4), the age limits (Q16) and screening owning companies and trusts (Q17), all in [the decisions](verifier/scenarios/DECISIONS.md).
 - Verified on a private Postgres only, on synthetic evidence. No deploy, no live call, and no provider exists to give a real answer.
+
+## 2026-12-25: a named investor's cash view for Bright Labs (Claude Code)
+
+- Job, from scenario 1: Ana lets Kate Hall at Oak Ventures see balance, monthly spend and runway, and can stop it at any time. Built from 77b5432 in a separate checkout. No deploy, remote migration or demo write.
+- The permission is a row in `core.connection` that names the viewer and has no token. [The migration](supabase/migrations/20261226040000_cash_view_permission.sql) lets only its own functions write such a row. App-held connections keep their columns, privileges and code path.
+- Rejected: turning the earlier sharing proposal into a permission, because a withdrawn one must never come back, and issuing Kate a token, because a token would outlive her sign-in.
+- [The handler](supabase/functions/api/cash_view.ts) checks the permission, reads the ledger, then calls one function that checks again, adds up the spend and saves the view in a single transaction. That function and the removal lock the same row. A removal waits for a view in progress, and a view that waited for a removal is refused.
+- Spend is counted from completion events, because a wire can settle for less than it reserved. A recent completed payment with no event is an error.
+- Checked on a private Postgres: 79 SQL checks, and two-session runs of a view against a removal in both orders, 40 rounds in random order (no view dated after its removal), four removals at once, four grants at once and a sign-out during a view. The real handlers also ran over that database with a local listener answering for the ledger. That proves the handler's logic, not the real ledger.
+- Not verified live. Granting needs an active administrator, and none can exist until an identity provider is configured.
+- Deploy the migrations first, then the function, then the console. The old function keeps working after the migration.

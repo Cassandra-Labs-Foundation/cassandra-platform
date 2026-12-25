@@ -1527,6 +1527,27 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /entities/{id}/cash-permissions",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "GET /entities/{id}/cash-view",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /entities/{id}/owners",
    "audience": "partner",
    "actors": null,
@@ -2902,7 +2923,21 @@
   {
    "endpoint": "POST /privacy/connections",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /privacy/connections/{id}/revoke",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": null

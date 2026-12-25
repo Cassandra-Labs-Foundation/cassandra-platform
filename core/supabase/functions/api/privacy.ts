@@ -13,6 +13,7 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type PartnerContext } from "./auth.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
+import { grantCashView } from "./cash_view.ts";
 import {
   apiError, internalErrorResponse, isNonEmptyString, jsonResponse, notFoundResponse,
   parseJsonBody, validationError,
@@ -1174,10 +1175,13 @@ export async function postPrivacyConnection(
   req: Request, db: SupabaseClient, requestId: string,
   ctx: PartnerContext, scope: EvidenceScope = "core",
 ): Promise<Response> {
+  // Personal sessions never enter token issuance. Their one permission is the
+  // cash view, which carries no token.
+  if (ctx.client) return await grantCashView(req, db, requestId, ctx);
   const body = (await parseJsonBody(req).catch(() => null)) as Record<string, unknown> ?? {};
   // A proposal cannot be interpreted as a legacy grant by dropping fields
-  // or expanding its scopes. Personal sessions never enter token issuance.
-  if (ctx.client || Object.keys(body).some((k) => !["entity_id", "party_id", "scopes"].includes(k)) ||
+  // or expanding its scopes.
+  if (Object.keys(body).some((k) => !["entity_id", "party_id", "scopes"].includes(k)) ||
     typeof body.party_id !== "string" || /^oak[ _-]*ventures/i.test(body.party_id.trim()) ||
     !Array.isArray(body.scopes) || body.scopes.some((s) => typeof s !== "string" ||
       !/^GET \/[^*\s]+$/.test(s) || /cash-view|sharing-proposals/i.test(s))) {
@@ -1264,7 +1268,9 @@ export async function recordConnectionScopeViolation(
 ): Promise<void> {
   const { data: conn } = await db.schema(scope).from("connection")
     .select("id, token_id, status, violation_count").eq("id", connectionId).maybeSingle();
-  if (!conn) return;
+  // A cash view given to a named person has no token to overstep, and only
+  // the business's administrator may end it.
+  if (!conn?.token_id) return;
   const now = new Date().toISOString();
   await db.schema(scope).from("connection").update({
     status: "revoked", violation_count: Number(conn.violation_count ?? 0) + 1,
@@ -1291,8 +1297,8 @@ export async function postConnectionScopeViolation(
 ): Promise<Response> {
   const body = (await parseJsonBody(req).catch(() => null)) as Record<string, unknown> ?? {};
   const { data: conn } = await db.schema(scope).from("connection")
-    .select("id").eq("id", connectionId).maybeSingle();
-  if (!conn) return notFoundResponse(requestId, "connection", connectionId);
+    .select("id, token_id").eq("id", connectionId).maybeSingle();
+  if (!conn?.token_id) return notFoundResponse(requestId, "connection", connectionId);
   await recordConnectionScopeViolation(
     db, connectionId, String(body.attempted ?? "unspecified"), ctx, scope,
   );

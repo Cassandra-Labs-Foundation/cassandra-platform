@@ -33,6 +33,7 @@
 #   scripts/scenarios.sh --bright-callback  independent missing-contact walk only
 #   scripts/scenarios.sh --bright-limits  independent demo wire limits only
 #   scripts/scenarios.sh --bright-pending-sharing  independent pending instruction walk only
+#   scripts/scenarios.sh --bright-cash-view  refusals around Oak's cash view before the account opens
 #   scripts/scenarios.sh --bright-inbound  independent demo inbound funding walk only
 #   scripts/scenarios.sh --bright-sessions  independent demo login and revocation walk only
 #   scripts/scenarios.sh --bright-recommendation  independent staff review and refusal walk only
@@ -73,6 +74,7 @@ while [ $# -gt 0 ]; do
     --bright-callback) FOCUSED=bright_callback; shift ;;
     --bright-limits) FOCUSED=bright_limits; shift ;;
     --bright-pending-sharing) FOCUSED=bright_pending_sharing; shift ;;
+    --bright-cash-view) FOCUSED=bright_cash_view; shift ;;
     --bright-inbound) FOCUSED=bright_inbound; shift ;;
     --bright-sessions) FOCUSED=bright_sessions; shift ;;
     --bright-recommendation) FOCUSED=bright_recommendation; shift ;;

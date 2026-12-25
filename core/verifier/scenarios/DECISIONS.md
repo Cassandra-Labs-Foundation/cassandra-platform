@@ -128,6 +128,8 @@ This was "setup only" before because the test asked for one export route that do
 - Is it in the pilot? If not, mark those steps post-pilot as with the sweep.
 - If it is in: record who granted it, add a client revoke, and log each view.
 
+*Built 2026-12-25, not deployed:* the personal cash view, demo only. [The rules it chose](../../../walks/bright-cash-view/notes.md) need confirming, and step 5 of scenario 1 asks for the grant before Ana can be active.
+
 **Q11. Eligibility (G12).** Who supplies the restricted business types (the bank)? Is a match a hard refusal, or a referral to review?
 
 **Q12. Sweep (G13).** Confirm it stays post-pilot. Nothing is to be built now; the tests stay as the acceptance test for later.
@@ -143,6 +145,8 @@ This was "setup only" before because the test asked for one export route that do
 **Q14. Stand-ins to retire.** *Status 2026-12-25:* scenario 1 no longer uses any of these. Its checks stay blocked instead. On 2026-12-08 these passed only through a substitution, and each goes away with its decision: an analyst token plays Ben or Lily (Q3); the round is deposited when the account opens (Q7); the $38k wire is released through a limit exception (Q1); the EDD file is opened as `pep` (Q5).
 
 **Q15. A scope violation revokes the permission at once (found in this run).** If Kate's view token is ever used outside its scope, the core revokes it immediately (privacy.ts). That is safe, but it means one mistake by the investor's software cuts off its access with no warning to Ana. Keep it, or refuse the call and alert instead? *Recommendation:* keep it for the pilot, but tell the client when it happens.
+
+*Built 2026-12-25, not deployed:* a personal cash view is not ended by a refused request. App-held connections keep the behavior above.
 
 **Q16. How old may a check be when an account opens?** The build uses 90 days for identity and business checks and 7 days for reading the sanctions list. Both are provisional, and the bank has to confirm them. No policy gives an age for a check relied on before opening. The nearest rules, for clients already open, are in [the BSA policy](../../../compliance/policies/bsa/bsa.md): refresh every 12 to 36 months by risk (BSA-04), and re-screen within one business day of a new list (BSA-05). The second is stricter than 7 days.
 

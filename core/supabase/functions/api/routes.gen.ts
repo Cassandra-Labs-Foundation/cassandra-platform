@@ -90,6 +90,7 @@ import {
   postCashSuspenseSweep,
   putCashAsset,
 } from "./cash_ops.ts";
+import { getCashPermissions, getCashView, revokeCashView } from "./cash_view.ts";
 import {
   postCda,
   postCdaAgreement,
@@ -1604,6 +1605,22 @@ export const generatedRoutes: Route[] = [
       await postOpeningAgreement(req, params.id, createDb(), requestId, ctx),
   },
   {
+    method: "GET", pattern: /^\/entities\/([^\/]+)\/cash-permissions\/?$/,
+    endpoint: "GET /entities/{id}/cash-permissions", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getCashPermissions(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/entities\/([^\/]+)\/cash-view\/?$/,
+    endpoint: "GET /entities/{id}/cash-view", tier: "read", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getCashView(req, params.id, createDb(), requestId, ctx),
+  },
+  {
     method: "POST", pattern: /^\/entities\/([^\/]+)\/owners\/?$/,
     endpoint: "POST /entities/{id}/owners", tier: "write", paramNames: ["id"],
     audience: "partner",
@@ -2539,9 +2556,18 @@ export const generatedRoutes: Route[] = [
   {
     method: "POST", pattern: /^\/privacy\/connections\/?$/,
     endpoint: "POST /privacy/connections", tier: "write", paramNames: [],
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     audience: "partner",
     handler: async (req, _params, requestId, ctx) =>
       await postPrivacyConnection(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/privacy\/connections\/([^\/]+)\/revoke\/?$/,
+    endpoint: "POST /privacy/connections/{id}/revoke", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await revokeCashView(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/privacy\/connections\/([^\/]+)\/scope-violation\/?$/,

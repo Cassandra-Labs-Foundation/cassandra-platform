@@ -1956,3 +1956,17 @@ verification. Keep funding evidence separate. Run the acceptance case
 after deployment on its own isolated copy to avoid changing other reports.
 
 Claude Code continuity only after the Codex goal is paused or stopped and the demo is free, see ~/Lorenzo/Github/cassandra-platform/.cache/TFE-HANDOFF.md.
+
+## Bright investor cash view, 2026-12-25
+
+Built in its own checkout from 77b5432, not deployed. Ana's active
+administrator session gives Kate one permission to see balance, monthly
+spend and runway, and removes it. Every view is saved before it is
+answered. Staff see the permission and its views on the member page.
+See [what runs today](../../../walks/bright-cash-view/walk.md) and
+[the rules to confirm](../../../walks/bright-cash-view/notes.md).
+Run `scripts/scenarios.sh --bright-cash-view` for the
+[refusals before opening](bright_cash_view.test.ts) once it is deployed.
+Granting and viewing cannot run on the demo until an identity provider
+lets the bank open Bright's account. Scenario 1 also asks for the grant
+at step 5, before Ana can be active, so its order needs a decision.

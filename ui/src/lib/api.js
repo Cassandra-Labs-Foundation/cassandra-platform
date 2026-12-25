@@ -261,7 +261,7 @@ export async function fetchMemberProfile(memberId, { staff = false, sweep = fals
     .catch(() => null);
   // Due diligence: the CDD profile (risk rating, its reasons, expected
   // activity) and any EDD files. null means the read failed, never "none".
-  const [cdd, edd, roles, documents, agreement] = await Promise.all([
+  const [cdd, edd, roles, documents, agreement, cashPermissions] = await Promise.all([
     get("records/cdd-profiles", { entity_id: memberId }).then((b) => b.data ?? []).catch(() => null),
     get("bsa/edd", { entity_ref: memberId }).then((b) => b.data ?? []).catch(() => null),
     entity.type === "person" ? [] : getAll(`entities/${memberId}/roles`).then(async (rows) => {
@@ -291,6 +291,16 @@ export async function fetchMemberProfile(memberId, { staff = false, sweep = fals
           return receipt;
         }).catch(() => ({ unavailable: true }))
       : null,
+    // Staff only. undefined means not read, null a failed read, never "none".
+    staff && entity.type === "business"
+      ? get(`entities/${memberId}/cash-permissions`).then(async ({ data }) => {
+        const names = await fetchEntityNames(data.flatMap((row) => [row.viewer_id, row.granted_by, row.revoked_by]));
+        return data.map((row) => ({
+          ...row,
+          names: { viewer: names[row.viewer_id]?.name, granter: names[row.granted_by]?.name, revoker: names[row.revoked_by]?.name },
+        }));
+      }).catch(() => null)
+      : undefined,
   ]);
 
   // Counterparties here are labelled by account id without the full table
@@ -352,6 +362,7 @@ export async function fetchMemberProfile(memberId, { staff = false, sweep = fals
     roles,
     documents,
     agreement,
+    cashPermissions,
     wires,
     wiresError,
     wiresTruncated,

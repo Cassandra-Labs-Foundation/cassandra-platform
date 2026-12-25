@@ -1,10 +1,10 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 825,
+    "total": 828,
     "inputs": {
-      "core_api_resources": 97,
-      "endpoints": 427,
+      "core_api_resources": 98,
+      "endpoints": 430,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
@@ -489,6 +489,38 @@
         "method": "GET",
         "path": "/entities/{id}/account-agreement",
         "operation": "get_opening_agreement"
+      }
+    },
+    {
+      "target_id": "contract:GET:/entities/{id}/cash-permissions",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /entities/{id}/cash-permissions",
+      "payload": {
+        "method": "GET",
+        "path": "/entities/{id}/cash-permissions",
+        "operation": "list_cash_permissions"
+      }
+    },
+    {
+      "target_id": "contract:GET:/entities/{id}/cash-view",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /entities/{id}/cash-view",
+      "payload": {
+        "method": "GET",
+        "path": "/entities/{id}/cash-view",
+        "operation": "get_cash_view"
       }
     },
     {
@@ -5241,6 +5273,22 @@
         "method": "POST",
         "path": "/privacy/connections",
         "operation": "post_privacy_connection"
+      }
+    },
+    {
+      "target_id": "contract:POST:/privacy/connections/{id}/revoke",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /privacy/connections/{id}/revoke",
+      "payload": {
+        "method": "POST",
+        "path": "/privacy/connections/{id}/revoke",
+        "operation": "revoke_cash_view"
       }
     },
     {
@@ -16106,8 +16154,7 @@
             "within": "Immediate",
             "subject": "connection",
             "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/privacy.ts"
+              "via": "emitted_trigger"
             }
           }
         ]
