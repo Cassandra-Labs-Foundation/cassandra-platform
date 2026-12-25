@@ -694,3 +694,34 @@ and invoice linkage on separate demo accounts while awaiting provider access.
 Keep Bright blocked until the actual file clears. The savings check above
 covers a pending sibling. Post-opening savings review, client authority,
 effective consent and verified callbacks still require separate work.
+
+## Bright release review at a1ae874, 2026-12-25 UTC
+
+**FAIL. No push.** GitHub’s codex/tfe-scenarios-full remained at 29122e1
+at 06:44 UTC. Independent handoff and savings checks passed. An independent
+review returned READY for the partial Bright milestone and its nine focused
+groups. The separate exclusive regression failed when the
+[callback trigger](../../supabase/migrations/20261225110000_wire_callback.sql)
+cast a [dashboard test](../flows/dashboard.test.ts) payment approval reference
+to UUID. The focused repair below followed this release attempt.
+
+The combined evaluation preserved all 106 API and 52 console obligations.
+The deployed demo API reached 51/106, including two Summit substitutes.
+The signed-in local production build reached 27/52. Cedar reached 22/22 and
+12/12. Bright reached 14/50 and 9/28. The provisional walks cannot establish
+independent provider clearance. Vercel returned HTTP 402. No post-push run.
+Read [the release record](discussion-log.md) and
+`~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-25-review-a1ae874/builder/summary.md`.
+
+## Wire approval references, 2026-12-25 UTC
+
+The release regression on a1ae874 failed while recording a completed wire
+approval with a text reference. The [forward migration](../../supabase/migrations/20261225120000_wire_approval_references.sql)
+preserves legacy evidence and still checks every valid wire UUID. The
+unchanged [dashboard flow](../flows/dashboard.test.ts) passed on the demo.
+The [callback walk](../../../walks/bright-callback/walk.md) and a rollback
+probe confirmed that the two canceled test wires could not be approved.
+The [limits walk](../../../walks/bright-limits/walk.md), wire, EPS and
+records flows passed. No dashboard fixtures remained. See the [log](discussion-log.md)
+for evidence. Codex still needs fresh independent review and a full release
+run before pushing. No change to scenario scores or verified call status.
