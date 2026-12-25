@@ -58,3 +58,8 @@ BASE_URL=https://cassandra-labs-foundation.github.io/cassandra-platform npm test
 For a by-eye review, `npm run shots -- <dir> [base-url]` (in the same folder) screenshots every kind of view, plain and with Engineering detail, and writes each view's resting-picture scores to `scores.json` and `scores.md`. To inspect the explorer by hand, serve the repository's `docs/` directory with any local HTTP server and open `/architecture/`. Opening it straight from the filesystem doesn't work, because the page loads its models over HTTP. Old overview, containers, components and walkthroughs hashes remain usable.
 
 Current repository-wide counts remain in [STATE.md](../../STATE.md). The explorer is a human review surface, not operational monitoring or an automated compliance verdict.
+
+The 2026-12-25 authentication review covers [personal application sessions](../../core/supabase/functions/api/client_sessions.ts).
+Only a personal session read or revocation is in scope for these tokens.
+[The reviewed source notes](discussion-log.md) distinguish their rejection
+at dispatch from the BSA handler’s refusal of a partner API token.

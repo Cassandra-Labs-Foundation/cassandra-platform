@@ -15,3 +15,8 @@
 - Added the missing ladder HTML and JavaScript to the Pages artifact and made the verification job wait for the HTML, JavaScript and stylesheet. The new browser test follows the overview link, loads the ladder index, opens a BSA policy and returns to the architecture map.
 - The new test reproduced HTTP 404 on the published site and passed against the exact staging step's local output. GitHub Pages still needs to publish the candidate and run the live verification job. The repository's Pages workflow publishes only from `main`.
 - Verification now checks out the revision recorded during the deploy job. A newer push to `main` cannot change which files the live job compares against the deployed artifact.
+
+## 2026-12-25 UTC | Personal application sessions and BSA-06
+
+- Reviewed the changed authentication path against 72f8359. Read BSA-06, index.ts, auth.ts, bsa.ts, the BSA flow assertions and the session implementation. Personal credentials are checked against the live session and an exact list of two operations. Before dispatch, a valid personal token receives 403 for account, payment, triage and officer decision routes. The BSA handler still returns 404 for a partner API token that reaches it. Existing staff role and segregation checks are unchanged.
+- The [model](model.json) records the distinction and inspected revision. Updated the authentication source link in explorer.mjs and assigned client_sessions to the platform inventory. No new diagram or navigation. The focused demo test attempted a staff diligence read with Ana’s session. No browser run or hosted Pages publication in this item.
