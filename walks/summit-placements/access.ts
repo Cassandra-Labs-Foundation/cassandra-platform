@@ -1,7 +1,9 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { TOTP } from "npm:otpauth@9.3.6";
 import { ENABLED, flow } from "../../core/verifier/flows/helpers.ts";
 import { brightLogin, brightProject } from "../../core/verifier/scenarios/bright_clients.ts";
 import {
-  addOwner, type Any, api, assert, assertEq, business, cast, dollars, person, rowById, settledBalance, uid,
+  actor, addOwner, type Any, api, assert, assertEq, business, cast, core, dollars, person, rowById, settledBalance, uid,
 } from "../../core/verifier/scenarios/support.ts";
 
 export function demo() {
@@ -203,7 +205,9 @@ export async function access(withStaff = false) {
         next.approved_at === row.approved_at, "immutable approval");
     }
     const seatFacts = (p: typeof dan) => ({ person: p.person, role: p.role, key: p.key });
-    return { c, run, name, summit, account, profile, dan: seatFacts(dan), lily: seatFacts(lily), close };
+    return { c, run, name, summit, account, profile, dan: seatFacts(dan), lily: seatFacts(lily), close,
+      // Test control only. Never serialize either of these.
+      logins: { dan: dan.login, lily: lily.login }, sessions };
   } catch (error) {
     await close();
     throw error;
@@ -249,6 +253,127 @@ async function heldCase(s: Awaited<ReturnType<typeof access>>) {
   }
 }
 
+// One MFA session can be exchanged only once, so a signer needs another real
+// sign-in to ask for a new sweep session. Resetting the password would end the
+// sessions under test. Instead the signer adds a second authenticator from the
+// current MFA session, then signs in through a one-time link and that factor.
+async function signInAgain(logins: Login[]): Promise<string[]> {
+  const url = brightProject();
+  const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const options = { auth: { autoRefreshToken: false, persistSession: false } };
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, options).auth.admin;
+  const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
+  const nextCode = () => wait(31_000 - Date.now() % 30_000);
+  const factors: { id: string; totp: TOTP }[] = [];
+  for (const login of logins) {
+    const send = async (path: string, body: Record<string, unknown>) => {
+      const r = await fetch(url + "/auth/v1/factors" + path, {
+        method: "POST", body: JSON.stringify(body),
+        headers: { apikey: anon, Authorization: "Bearer " + login.bearer, "Content-Type": "application/json" },
+      });
+      const out = await r.json();
+      assert(r.ok, "second authenticator HTTP " + r.status);
+      return out;
+    };
+    const added = await send("", { factor_type: "totp", friendly_name: "Summit E2E second device" });
+    const totp = new TOTP({ secret: added.totp.secret });
+    if (Date.now() % 30_000 > 25_000) await nextCode();
+    const challenge = await send("/" + added.id + "/challenge", {});
+    await send("/" + added.id + "/verify", { challenge_id: challenge.id, code: totp.generate() });
+    factors.push({ id: added.id, totp });
+    await wait(1_100); // The demo requires distinct challenge times.
+  }
+  await nextCode();
+  const bearers: string[] = [];
+  for (const [i, login] of logins.entries()) {
+    const user = await admin.getUserById(login.user);
+    const email = user.data.user?.email ?? "";
+    assert(!user.error && /\+e2e-.*@cassandralabs\.org$/i.test(email), "labeled test login");
+    const link = await admin.generateLink({ type: "magiclink", email });
+    const token_hash = link.data.properties?.hashed_token ?? "";
+    assert(!link.error && token_hash, "one-time sign-in link");
+    const auth = createClient(url, anon, options).auth;
+    const first = await auth.verifyOtp({ type: "magiclink", token_hash });
+    assert(!first.error && first.data.user?.id === login.user, "same signer signs in again");
+    if (Date.now() % 30_000 > 25_000) await nextCode();
+    const mfa = await auth.mfa.challengeAndVerify({ factorId: factors[i].id, code: factors[i].totp.generate() });
+    const bearer = mfa.data?.access_token ?? "";
+    assert(!mfa.error && bearer && bearer !== login.bearer, "independent MFA session");
+    assertEq((await auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel, "aal2", "second sign-in assurance");
+    bearers.push(bearer);
+    await wait(1_100);
+  }
+  return bearers;
+}
+
+// Provisional rule: a freeze suspends sweep access. It does not erase the
+// mandate or the bank's decisions, so release permits access again.
+async function freezeCase(s: Awaited<ReturnType<typeof access>>) {
+  const { c, run, summit, account, sessions } = s;
+  const seats = [s.dan, s.lily];
+  const file = async () => {
+    const r = await api("GET", "/accounts/" + account + "/sweep-access", undefined, { key: c.bank });
+    assertEq(r.status, 200, "bank reads the access file");
+    return r.body;
+  };
+  const standing = async () => {
+    const { data, error } = await core().from("account_freeze").select("id").eq("account_ref", account).is("released_at", null);
+    assert(!error && data, "read freezes on Summit's account only");
+    return data as { id: string }[];
+  };
+  const before = await file();
+  assert(before.claims.length === 2 && before.claims.every((r: Any) => r.status === "active"), "two approvals before the freeze");
+  for (const p of seats) assertEq((await current(p.key)).status, 200, "session works before the freeze");
+  const again = await signInAgain([s.logins.dan, s.logins.lily]);
+  for (const p of seats) assertEq((await current(p.key)).status, 200, "another sign-in leaves the session working");
+  assertEq((await standing()).length, 0, "no freeze at the start");
+
+  const counsel = await actor("cu_admin", ["bsa_counsel"]);
+  const release = async () => {
+    for (const freeze of await standing()) {
+      const r = await api("POST", "/resolution/freezes/" + encodeURIComponent(freeze.id) + "/release",
+        { release_reference: "E2E Summit release " + run }, { key: counsel });
+      assertEq(r.status, 200, "release Summit's freeze");
+    }
+    assertEq((await standing()).length, 0, "no freeze left on Summit's account");
+    const row = await rowById("account", account);
+    assert(row?.active_freeze_count === 0 && row.debits_blocked === false, "account unblocked");
+  };
+  const ask = (i: number) => api("POST", "/client-sessions", { entity_id: summit }, proof(c.client, again[i]));
+  try {
+    const placed = await api("POST", "/resolution/freezes", {
+      account_ref: account, authority: "fraud_hold", order_reference: "E2E-Summit-" + run,
+    }, { key: counsel });
+    assertEq(placed.status, 201, "bank places a fraud hold on Summit's account");
+    assertEq((await standing()).length, 1, "one freeze, on this account");
+    for (const p of seats) refused(await current(p.key), "frozen account: existing session for " + p.role);
+    for (const i of seats.keys()) refused(await ask(i), "frozen account: new session for " + seats[i].role);
+    assertEq(JSON.stringify(await file()), JSON.stringify(before), "freeze leaves mandate, claims and decisions unchanged");
+
+    await release();
+    assertEq(JSON.stringify(await file()), JSON.stringify(before), "release leaves mandate, claims and decisions unchanged");
+    for (const [i, p] of seats.entries()) {
+      const r = await ask(i);
+      assertEq(r.status, 201, "signer returns after release without a new bank decision");
+      sessions.add(String(r.body.token));
+      const now = await current(String(r.body.token));
+      assertEq(now.status, 200, "sweep access works after release");
+      assert(now.body.entity_id === summit && now.body.person_entity_id === p.person && now.body.role === p.role &&
+        now.body.status === "active" && now.body.account_id === account && now.body.scope === "sweep", "same limited authority");
+      refused(await api("GET", "/accounts?entity_id=" + summit, undefined, { key: String(r.body.token) }), "still no general scope");
+    }
+  } finally {
+    await release();
+    // Whether a session opened before the freeze resumes or stays ended is
+    // undecided. Only ask cleanup to end those that still work.
+    for (const p of seats) {
+      const r = await current(p.key);
+      if (r.status === 401) sessions.delete(p.key);
+      else assertEq(r.status, 200, "earlier session either resumes or has ended");
+    }
+  }
+}
+
 if (Deno.mainModule === import.meta.url) {
   demo();
   flow("Summit access: approved signers establish separate sweep-only sessions", async () => {
@@ -256,6 +381,7 @@ if (Deno.mainModule === import.meta.url) {
     try {
       await heldCase(s);
       await settledBalance(s.c.client, s.account, 0, "access does not fund the account");
+      await freezeCase(s);
     }
     finally { await s.close(); }
   });

@@ -21,6 +21,9 @@ These staff actions use dedicated POST routes through `lib/coreWrite.js`.
 - A signed-in TFE analyst can [recommend approval](src/pages/api/staff/opening-recommendation.js)
   for a pending application. The bank retains the [separate decision](src/pages/api/staff/opening-approval.js).
   The core checks the staff credential for each action.
+- A bank reviewer can [approve a signer's sweep access](src/pages/api/staff/sweep-approval.js)
+  on the business record, next to the [board resolution on file](src/components/members/SweepAccess.jsx).
+  Only that seat can read the resolution. Built 2026-12-25, not yet verified live.
 - The compliance event flag form (`pages/api/compliance/flag.js`) routes an
   escalation. Source describes its evidence scope as demo/sim; the November 2026
   UI review did not live-verify escalation persistence or authorization.

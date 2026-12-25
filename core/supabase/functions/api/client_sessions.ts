@@ -66,7 +66,10 @@ export async function postClientSession(
   if (error) return internalErrorResponse(requestId, error);
   const prefix = role ? "cass_cs_" : "cass_cs_sw_";
   const token = `${prefix}${crypto.randomUUID()}${crypto.randomUUID()}`;
-  const expires = new Date(Math.min(proof.expires, Date.now() + 15 * 60_000)).toISOString();
+  // The database caps a sweep session at 15 minutes on its own clock. Stay a
+  // minute inside it so ordinary clock drift cannot reject the sign-in.
+  const minutes = role ? 15 : 14;
+  const expires = new Date(Math.min(proof.expires, Date.now() + minutes * 60_000)).toISOString();
   const id = `cs_${crypto.randomUUID()}`;
   if (!role) {
     // The bank-approved scope is independent of every pending role. Do not

@@ -20,6 +20,7 @@ These are proposed HTTP contracts, database field names and UI labels. Adjust pa
 - Does the sponsor approve the example network and cap, disclosure version, customer signature method, exclusion procedure, return timing, accounting treatment and operational cutoff? The script uses a same-day example and a manual bank run for the current UTC date. The draft's sample values provide no actual insurance, bank relationship or release authorization.
 - The Series A sender name, domestic activity, $1.2 million per-wire limit and payroll assumption are setup data. The test only records a labeled bank receipt on the demo ledger. No external screening, approval of a wire limit, provider evidence or cash receipt in the real world follows.
 - Must TFE see read-only account details? This first walk assumes no TFE action and a bank-only detailed register. The script tests that TFE cannot direct the sweep even with valid inputs.
+- Does a freeze suspend sweep access or end it? The access check, extended on 2026-12-25 by the independent reviewer, provisionally assumes it suspends access and that the earlier approval counts again after release. Whether a session opened before the freeze resumes is left undecided. The case uses a labeled fraud hold on the run's own account and does not cover recording, claiming or approving while an account is frozen.
 
 ## Explicit gaps
 

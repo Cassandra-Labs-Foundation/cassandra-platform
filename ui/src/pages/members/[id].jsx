@@ -8,6 +8,7 @@
 // Due diligence sits on the Overview: ownership traced through every layer, the
 // risk rating with its reasons, and EDD files. The bank BSA officer can sign
 // off an EDD review or file an exam request. Filing produces no export.
+// The bank reviewer can approve a signer's claim to sweep access.
 //
 // A recorded trustee or control person identifies a party for due diligence.
 // Keep both roles and beneficial ownership separate from signing authority.
@@ -24,6 +25,7 @@ import { WireTable } from '../../components/wires/WireParts';
 import { SupportInbox } from '../../components/Support';
 import { ExamRequestPanel } from '../../components/ExamRequests';
 import { EddPanel, OwnershipChainPanel, RiskPanel } from '../../components/members/DiligenceParts';
+import { SweepAccessPanel } from '../../components/members/SweepAccess';
 import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
 import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase } from '../../lib/attention';
@@ -233,6 +235,7 @@ const VIEWS = ['overview', 'accounts', 'activity'];
 export default function CustomerRecord() {
   const { user, can } = useSession();
   const staff = Boolean(user.seat);
+  const sweep = can('sweep.approve');
   const { t: terms, productLabel } = useCharter();
   const router = useRouter();
   const { id } = router.query;
@@ -271,11 +274,11 @@ export default function CustomerRecord() {
     if (!id) return;
     let cancelled = false;
     setOwnerNames({});
-    fetchMemberProfile(id, { staff })
+    fetchMemberProfile(id, { staff, sweep })
       .then((result) => { if (!cancelled) setLoaded({ forId: id, profile: result, error: '' }); })
       .catch((err) => { if (!cancelled) setLoaded({ forId: id, profile: null, error: err.message }); });
     return () => { cancelled = true; };
-  }, [id, staff]);
+  }, [id, staff, sweep]);
 
   // Next changes the address before it re-renders this page with the new id,
   // so hide the record the moment a move to another record starts and show it
@@ -350,7 +353,8 @@ export default function CustomerRecord() {
 
   const attention = useMemo(() => {
     if (!entity) return [];
-    return attentionFor({
+    const claims = profile?.sweepAccess?.file?.signers.filter((s) => s.claim?.status === 'pending').length ?? 0;
+    const items = attentionFor({
       entity,
       kyc: profile?.kyc,
       coverageStatus: coverage?.error ? null : coverage?.status,
@@ -360,6 +364,16 @@ export default function CustomerRecord() {
       if (it.id === 'coverage') return { ...it, linkLabel: 'Open coverage review', href: `/coverage?review=${encodeURIComponent(entity.id)}` };
       return it;
     });
+    if (claims) {
+      items.unshift({
+        id: 'sweep',
+        title: 'Sweep access claims',
+        body: `${claims} ${claims === 1 ? 'signer is' : 'signers are'} waiting for the bank's review.`,
+        linkLabel: 'Review claims',
+        onSelect: () => document.getElementById('sweep-access')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      });
+    }
+    return items;
   }, [entity, profile, coverage, terms]);
 
   const backHref = entity && !isPerson ? '/business' : '/member-services';
@@ -429,6 +443,13 @@ export default function CustomerRecord() {
               </Panel>
 
               {entity.type === 'business' && <>
+                <SweepAccessPanel
+                  key={`sweep-${entity.id}`}
+                  access={profile.sweepAccess}
+                  onChange={(file) => setLoaded((prev) => (prev.forId === loaded.forId && prev.profile
+                    ? { ...prev, profile: { ...prev.profile, sweepAccess: { file } } }
+                    : prev))}
+                />
                 <ExamRequestPanel key={entity.id} business={entity} />
                 {can('support.refer') && <SupportInbox key={`support-${entity.id}`} subject={entity.id} />}
               </>}
