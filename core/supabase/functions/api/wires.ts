@@ -995,13 +995,20 @@ async function settledWire(
  * from wireResponse because it is the whole point of reading a wire back:
  * GET /eps/pending-approvals hands out a resource_id and nothing else, and
  * without this field there is no way to tell an approved wire from one still
- * waiting. `partner_id` is selected but never returned — scopeToPartner
- * filters on it, and echoing a tenant key to the tenant serves nothing.
+ * waiting. The inner join confines both reads to this instance before
+ * pagination. The owner key selects the projection and is never returned.
  */
 const WIRE_READ_COLS =
   "id, amount, beneficiary, purpose, imad, status, dual_control_status, return_reason, " +
   "control_results, blnk_transaction_id, blnk_reference, originator, created_at, limit_cents, hold_reason, business_prior_cents, " +
-  "callback, beneficiary_screening";
+  "callback, beneficiary_screening, partner_id, partner!inner(instance_id)";
+
+// Only dedicated, unbound staff credentials have instance-wide history.
+// The shared demo credential also authenticates as operations.
+function canReadWireHistory(ctx: PartnerContext): boolean {
+  return ctx.tokenId !== "tok_demo_bootstrap" && ctx.partnerId === null &&
+    (ctx.actorType === "pynthia_ops" || ctx.actorType === "cu_admin");
+}
 
 const WIRE_STATUSES = [
   "pending_approval",
@@ -1015,6 +1022,7 @@ const WIRE_STATUSES = [
 ];
 
 type WireReadRow = WireRow & {
+  partner_id: string;
   callback?: Record<string, unknown> | null;
   beneficiary_screening?: Record<string, unknown> | null;
   dual_control_status: string;
@@ -1081,12 +1089,32 @@ async function filedInvoices(db: SupabaseClient, rows: WireReadRow[], ctx: Partn
   return filed;
 }
 
-/**
- * Reuses wireResponse so a wire has ONE shape whether it arrives from a POST
- * or a GET, then adds the two fields only a reader needs. Divergent read and
- * write shapes for the same resource is the drift this avoids.
- */
+// Only fetch the active owner's control and review evidence. Keep the
+// original ordering when a page mixes current and historical instructions.
+async function attachWireEvidence(db: SupabaseClient, rows: WireReadRow[], ctx: PartnerContext) {
+  const owned = rows.filter((row) => row.partner_id === ctx.ownerPartnerId);
+  const enriched = await attachLimitExceptions(db, await attachControlResults(db, owned));
+  const byId = new Map(enriched.map((row) => [row.id, row]));
+  return rows.map((row) => byId.get(row.id) ?? row);
+}
+
 function wireReadResponse(row: WireReadRow, ctx: PartnerContext, filed?: ReadonlySet<string>): Record<string, unknown> {
+  if (row.partner_id !== ctx.ownerPartnerId) {
+    // Keep an explicit allowlist. In particular, a beneficiary can contain
+    // bank details and staff may have discussed an invoice without citing it.
+    const name = (row.beneficiary as { name?: unknown } | null)?.name;
+    const account = row.originator?.account_id;
+    return {
+      id: row.id,
+      account_id: typeof account === "string" ? account : null,
+      amount_cents: row.amount,
+      beneficiary: { name: typeof name === "string" ? name : null },
+      purpose: row.purpose,
+      status: row.status,
+      dual_control_status: row.dual_control_status,
+      created_at: row.created_at,
+    };
+  }
   const staff = ctx.actorType === "cu_admin" || ctx.actorType === "pynthia_ops";
   const hideReview = ctx.tokenId === "tok_demo_bootstrap" &&
     (!filed || filed.has(row.id) || row.limit_exception?.document_id != null);
@@ -1132,9 +1160,10 @@ export async function getWireTransfers(
   if (errors.length) return validationError(requestId, errors);
 
   let query = db.schema("core").from("wire_transfer").select(WIRE_READ_COLS)
-    .eq("partner_id", ctx.ownerPartnerId)
+    .eq("partner.instance_id", ctx.instanceId)
     .order("created_at", { ascending: false })
     .limit(limit + 1);
+  if (!canReadWireHistory(ctx)) query = query.eq("partner_id", ctx.ownerPartnerId);
   if (status) query = query.eq("status", status);
   // The sending account lives in the originator record.
   if (accountId) query = query.eq("originator->>account_id", accountId);
@@ -1151,7 +1180,7 @@ export async function getWireTransfers(
   let rows;
   let filed;
   try {
-    rows = await attachLimitExceptions(db, await attachControlResults(db, page as unknown as WireReadRow[]));
+    rows = await attachWireEvidence(db, page as unknown as WireReadRow[], ctx);
     filed = await filedInvoices(db, rows, ctx);
   } catch (err) {
     return internalErrorResponse(requestId, err);
@@ -1171,9 +1200,8 @@ export async function getWireTransfers(
 /**
  * GET /wire-transfers/{id}
  *
- * 404 rather than 403 when the wire belongs to another partner: whether a
- * given id exists on this instance is itself the thing a foreign caller must
- * not learn. Same rule OWN-01 pins for accounts.
+ * Return the same 404 for an absent wire and one outside the caller's
+ * history scope. A readable history entry grants no payment authority.
  */
 export async function getWireTransfer(
   _req: Request,
@@ -1187,14 +1215,16 @@ export async function getWireTransfer(
   // unlearnable — the same reason the cross-partner case below is 404.
   if (!isUuid(wireId)) return notFoundResponse(requestId, "wire_transfer", wireId);
 
-  const { data, error } = await db.schema("core").from("wire_transfer").select(WIRE_READ_COLS)
-    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
+  let query = db.schema("core").from("wire_transfer").select(WIRE_READ_COLS)
+    .eq("partner.instance_id", ctx.instanceId).eq("id", wireId);
+  if (!canReadWireHistory(ctx)) query = query.eq("partner_id", ctx.ownerPartnerId);
+  const { data, error } = await query.maybeSingle();
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "wire_transfer", wireId);
   let row;
   let filed;
   try {
-    [row] = await attachLimitExceptions(db, await attachControlResults(db, [data as unknown as WireReadRow]));
+    [row] = await attachWireEvidence(db, [data as unknown as WireReadRow], ctx);
     filed = await filedInvoices(db, [row], ctx);
   } catch (err) {
     return internalErrorResponse(requestId, err);

@@ -5029,7 +5029,7 @@
   },
   "wires": {
    "file": "core/supabase/functions/api/wires.ts",
-   "lines": 1471,
+   "lines": 1501,
    "about": "",
    "exports": [
     "postWirePrepare",
@@ -10628,6 +10628,7 @@
    "handlerLine": 460,
    "flows": [
     "member_protection",
+    "reads",
     "wires"
    ]
   },
@@ -10665,7 +10666,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 11907,
-   "handlerLine": 1257,
+   "handlerLine": 1287,
    "flows": [
     "wires"
    ]
@@ -10685,7 +10686,7 @@
    "route": "hand",
    "ui": false,
    "specLine": 11956,
-   "handlerLine": 1331,
+   "handlerLine": 1361,
    "flows": [
     "wires"
    ]
@@ -12760,7 +12761,7 @@
    "route": "generated",
    "ui": true,
    "specLine": 16270,
-   "handlerLine": 1106,
+   "handlerLine": 1134,
    "flows": [
     "reads"
    ]
@@ -12777,9 +12778,10 @@
    "actors": [],
    "route": "generated",
    "ui": true,
-   "specLine": 16358,
-   "handlerLine": 1178,
+   "specLine": 16366,
+   "handlerLine": 1206,
    "flows": [
+    "reads",
     "wires"
    ]
   }
@@ -50017,7 +50019,7 @@
     "disabled",
     "archived"
    ],
-   "specLine": 34477,
+   "specLine": 34493,
    "tables": [
     "core.entity"
    ]
@@ -50028,7 +50030,7 @@
     "frozen",
     "closed"
    ],
-   "specLine": 34482,
+   "specLine": 34498,
    "tables": [
     "core.account"
    ]
@@ -50039,7 +50041,7 @@
     "disabled",
     "canceled"
    ],
-   "specLine": 34486,
+   "specLine": 34502,
    "tables": [
     "core.account_number"
    ]
@@ -50050,7 +50052,7 @@
     "approved",
     "denied"
    ],
-   "specLine": 34490,
+   "specLine": 34506,
    "tables": [
     "core.verification",
     "sim.verification"
@@ -50065,7 +50067,7 @@
     "rejected",
     "canceled"
    ],
-   "specLine": 34494,
+   "specLine": 34510,
    "tables": [
     "core.ach_transfer"
    ]
@@ -50081,7 +50083,7 @@
     "rejected",
     "canceled"
    ],
-   "specLine": 34501,
+   "specLine": 34517,
    "tables": [
     "core.wire_transfer"
    ]
@@ -50092,7 +50094,7 @@
     "in_review",
     "closed"
    ],
-   "specLine": 34510,
+   "specLine": 34526,
    "tables": [
     "core.case",
     "sim.case"
@@ -50107,7 +50109,7 @@
     "amended",
     "nil_determined"
    ],
-   "specLine": 34514,
+   "specLine": 34530,
    "tables": [
     "core.filing"
    ]
@@ -50119,7 +50121,7 @@
     "completed",
     "overdue"
    ],
-   "specLine": 34521,
+   "specLine": 34537,
    "tables": [
     "core.task"
    ]
@@ -50132,7 +50134,7 @@
     "postmortem",
     "closed"
    ],
-   "specLine": 34526,
+   "specLine": 34542,
    "tables": [
     "core.incident",
     "sim.incident"
@@ -50145,7 +50147,7 @@
     "counteroffer",
     "final_action"
    ],
-   "specLine": 34532,
+   "specLine": 34548,
    "tables": [
     "core.loan_application",
     "sim.loan_application"
@@ -50157,7 +50159,7 @@
     "booked",
     "funded"
    ],
-   "specLine": 34537,
+   "specLine": 34553,
    "tables": [
     "core.loan"
    ]
@@ -50169,7 +50171,7 @@
     "risk_accepted",
     "closed"
    ],
-   "specLine": 34541,
+   "specLine": 34557,
    "tables": [
     "core.finding",
     "sim.finding"
@@ -50182,7 +50184,7 @@
     "resolved",
     "closed"
    ],
-   "specLine": 34542,
+   "specLine": 34558,
    "tables": [
     "core.complaint",
     "sim.complaint"
@@ -50195,7 +50197,7 @@
     "resolved",
     "closed"
    ],
-   "specLine": 34543,
+   "specLine": 34559,
    "tables": [
     "core.dispute",
     "sim.dispute"
@@ -50208,7 +50210,7 @@
     "deployed",
     "closed"
    ],
-   "specLine": 34544,
+   "specLine": 34560,
    "tables": [
     "core.change"
    ]
@@ -50220,7 +50222,7 @@
     "settled",
     "blocked"
    ],
-   "specLine": 34545,
+   "specLine": 34561,
    "tables": [
     "core.trade",
     "sim.trade"
@@ -50232,7 +50234,7 @@
     "under_review",
     "determined"
    ],
-   "specLine": 34546,
+   "specLine": 34562,
    "tables": [
     "core.coi"
    ]
@@ -50243,7 +50245,7 @@
     "provisioned",
     "completed"
    ],
-   "specLine": 34547,
+   "specLine": 34563,
    "tables": [
     "core.handover"
    ]
@@ -50255,7 +50257,7 @@
     "determined",
     "paid"
    ],
-   "specLine": 34548,
+   "specLine": 34564,
    "tables": [
     "core.indemnification"
    ]
@@ -50267,7 +50269,7 @@
     "monitored",
     "closed"
    ],
-   "specLine": 34549,
+   "specLine": 34565,
    "tables": [
     "core.risk"
    ]
@@ -50279,7 +50281,7 @@
     "completed",
     "lapsed"
    ],
-   "specLine": 34550,
+   "specLine": 34566,
    "tables": [
     "core.training"
    ]
@@ -50291,7 +50293,7 @@
     "complete",
     "failed"
    ],
-   "specLine": 34551,
+   "specLine": 34567,
    "tables": [
     "core.records_package",
     "sim.records_package"
@@ -50304,7 +50306,7 @@
     "approved",
     "denied"
    ],
-   "specLine": 34552,
+   "specLine": 34568,
    "tables": [
     "core.insider",
     "sim.insider"
@@ -50318,7 +50320,7 @@
     "restored",
     "closed"
    ],
-   "specLine": 34553,
+   "specLine": 34569,
    "tables": [
     "core.incident",
     "sim.incident"

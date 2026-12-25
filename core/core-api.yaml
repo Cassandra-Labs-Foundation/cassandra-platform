@@ -16272,11 +16272,16 @@ paths:
       operationId: list_wire_transfer
       x-operation-id: list_wire_transfer
       summary: List wire-transfers
-      description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
-        policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required remains
-        true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing contact
-        receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared demo credential
-        receives a null limit_exception for every wire with a filed invoice, whether or not the analyst cited it.
+      description: Partners and the shared demo credential can read only the authenticated owner's wires. Operations and bank
+        staff using dedicated credentials can also read other partners' payment history on the authenticated instance. For
+        those wires only id, account_id, amount_cents, beneficiary.name, purpose, status, dual_control_status and created_at
+        are returned. This read grants no access to another partner's invoice, review, screening or return actions. For the
+        owner's wires, per_wire_limit_cents comes from the preparing business's approved snapshot, null under the default
+        account policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required
+        remains true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing
+        contact receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared
+        demo credential receives a null limit_exception for every wire with a filed invoice, whether or not the analyst cited
+        it.
       responses:
         '200':
           description: A page of WireTransfer objects.
@@ -16293,7 +16298,10 @@ paths:
                       properties:
                         account_id: {}
                         amount_cents: {}
-                        beneficiary: {}
+                        beneficiary:
+                          type: object
+                          properties:
+                            name: {}
                         beneficiary_screening: {}
                         blnk_transaction_id: {}
                         callback: {}
@@ -16360,11 +16368,16 @@ paths:
       operationId: get_wire_transfer
       x-operation-id: get_wire_transfer
       summary: Get WireTransfer
-      description: Returns per_wire_limit_cents from the preparing business's approved snapshot, null under the default account
-        policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required remains
-        true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing contact
-        receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared demo credential
-        receives a null limit_exception for every wire with a filed invoice, whether or not the analyst cited it.
+      description: Partners and the shared demo credential can read only the authenticated owner's wires. Operations and bank
+        staff using dedicated credentials can also read other partners' payment history on the authenticated instance. For
+        those wires only id, account_id, amount_cents, beneficiary.name, purpose, status, dual_control_status and created_at
+        are returned. This read grants no access to another partner's invoice, review, screening or return actions. For the
+        owner's wires, per_wire_limit_cents comes from the preparing business's approved snapshot, null under the default
+        account policy. For a held or reviewed wire, limit_exception.hold_reason identifies the binding limit. callback_required
+        remains true for bank-profiled instructions. The bank and operations may also retrieve the screening and any missing
+        contact receipt. The optional limit_exception.document_id identifies the invoice cited by the analyst. The shared
+        demo credential receives a null limit_exception for every wire with a filed invoice, whether or not the analyst cited
+        it.
       responses:
         '200':
           description: The requested WireTransfer.
@@ -16376,7 +16389,10 @@ paths:
                 properties:
                   account_id: {}
                   amount_cents: {}
-                  beneficiary: {}
+                  beneficiary:
+                    type: object
+                    properties:
+                      name: {}
                   beneficiary_screening: {}
                   blnk_transaction_id: {}
                   callback: {}
