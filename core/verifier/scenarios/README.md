@@ -750,11 +750,12 @@ points to the reports and outstanding work.
 
 - The [timer sweep](../../supabase/functions/api/bsa.ts) repair passed its
   focused demo replay below. Include it in the final exclusive regression.
-- Investigate the timeout reading the existing position in
-  [the capital handler](../../supabase/functions/api/capital.ts). The demo
-  function log and PostgreSQL record point to the lookup before the upsert.
-  The four action failures followed the missing position. No evidence yet
-  connects these two timeouts or implicates the later event writes.
+- The [capital handler](../../supabase/functions/api/capital.ts) looked up
+  an existing deadline before the failed 10% position even though that
+  position must carry a null deadline. Codex is checking a narrower read
+  for restricted positions only. Keep the original CP-08/CP-09 and capital
+  flows, check both directions of restatement and never retry a write
+  whose outcome is unknown. See the [log](discussion-log.md).
 
 Private diagnostics are in .cache/triage-9bd90ee/README.md and
 .cache/release-9bd90ee/checks/capital-{request,db,read}.log. See the [release
