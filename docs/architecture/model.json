@@ -424,9 +424,9 @@
     ]
   },
   "snapshot": {
-    "revision": "81d089213d57b445e0a09ff3331c52d8ed0706bd",
+    "revision": "013da7793431b9dcaed0b96b5148b63db0c7720e",
     "reviewedAt": "2026-12-25",
-    "method": "Manual source trace on 2026-12-25 at 81d0892. Compared with b3b90b0. Rechecked the sweep session allowlist, the shared ledger balance helper and the regenerated predicates. The movement gate predicates are unchanged. The demo end-of-day sweep has its own gate, does not call runGate and raises no monitoring alert. Sweep sessions still cannot reach BSA triage or officer decisions. Test references describe assertions only.",
+    "method": "Manual source trace on 2026-12-25 at 013da77, the merge of the sweep placement trace at 81d0892 and the freeze review at a9349bf. Reread the merged session exchange and dispatcher. A sweep session reaches its own session, its account's sweep view and, for the administrator, signing and exclusions. It reaches no payment, BSA or staff handler, and a freeze suspends it. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "1c6dc5a9c7b047fa17209d3ec1667ad62d662ab71b7930b5e90dd4ff76f2fbfb",
       "core/verifier/flows/transfers.test.ts": "ea773f1dba238b606d085d2306da79b69f49a159d83073bed44be4d3e66daf16",
@@ -450,8 +450,9 @@
       "core/supabase/functions/api/gate_rules.gen.ts": "7b6d8278c897f0c5238b5ab63256223a0706ec15f3437536a79cabb4386be124",
       "core/supabase/migrations/20261225100000_wire_limits.sql": "ea0b331ce63a1b70b4e190cc5352fc752a0f20a58f7bfd1b3ccc74ef56c9128a",
       "core/verifier/scenarios/bright_limits.test.ts": "6a4f2118294f11a4976ca7ee32513091d79936f483c3b0609d496cd706d4431b",
-      "core/supabase/functions/api/client_sessions.ts": "391d7521bf11740ffadbbefbb9c974dbe52d176146a56097152a45596795a511",
-      "core/supabase/migrations/20261225220000_sweep_access.sql": "11e8c06b2f3eef9264cba8894d727d7ec775da973d430291859e17c9acab2a96"
+      "core/supabase/functions/api/client_sessions.ts": "3989d51800985bdbfb0acd33e15de4b2e57817318a95ee7b052e9e4d4708a1f0",
+      "core/supabase/migrations/20261225220000_sweep_access.sql": "11e8c06b2f3eef9264cba8894d727d7ec775da973d430291859e17c9acab2a96",
+      "core/supabase/migrations/20261225221000_sweep_freeze.sql": "06fab6ac44ba67932d7ac60cda31983a4e029b8bc3efd9cf964ba02364b097ce"
     }
   },
   "gap": "The policy calls for committee review of each SAR decision. The traced code requires one BSA Officer and records the committee’s concurrence without enforcing quorum or composition."

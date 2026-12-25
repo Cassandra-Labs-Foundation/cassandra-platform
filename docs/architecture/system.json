@@ -734,7 +734,7 @@
    "id": "postgres",
    "title": "Postgres",
    "kind": "Supabase Postgres · core schema",
-   "about": "124 migrations · 25 declared state machines",
+   "about": "125 migrations · 25 declared state machines",
    "href": "#/container/postgres"
   },
   {
@@ -2192,7 +2192,7 @@
   },
   "client_sessions": {
    "file": "core/supabase/functions/api/client_sessions.ts",
-   "lines": 136,
+   "lines": 139,
    "about": "A partner can nominate a client for an application. Only that login, independently authenticated at aal2, may exchange its pending assignment. No application session is an account, sharing or payment credential.",
    "exports": [
     "sweepDemo",
@@ -8753,7 +8753,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 7437,
-   "handlerLine": 100,
+   "handlerLine": 103,
    "flows": []
   },
   "POST /client-sessions/current/revoke": {
@@ -8771,7 +8771,7 @@
    "route": "generated",
    "ui": false,
    "specLine": 7467,
-   "handlerLine": 112,
+   "handlerLine": 115,
    "flows": []
   },
   "GET /entities/{id}/account-agreement": {
@@ -51181,8 +51181,8 @@
   },
   "members/[id].jsx": {
    "file": "ui/src/pages/members/[id].jsx",
-   "lines": 668,
-   "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Reads go through the proxy in pages/api/core/ (GETs against an allowlist). Due diligence sits on the Overview: ownership traced through every layer, the risk rating with its reasons, and EDD files. The bank BSA officer can sign off an EDD review or file an exam request. Filing produces no export. A recorded trustee or control person identifies a party for due diligence. Keep b",
+   "lines": 689,
+   "about": "src/pages/members/[id].jsx One customer's record: balance, accounts and status at the top, then three views — Overview (what needs attention, identity, ownership, who can act, insurance coverage), Accounts, and Activity. Reads go through the proxy in pages/api/core/ (GETs against an allowlist). Due diligence sits on the Overview: ownership traced through every layer, the risk rating with its reasons, and EDD files. The bank BSA officer can sign off an EDD review or file an exam request. Filing produces no export. The bank reviewer can approve a signer's claim to sweep access. A recorded truste",
    "ops": [
     "GET /accounts/{id}",
     "GET /entities"

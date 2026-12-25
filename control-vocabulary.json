@@ -1,7 +1,7 @@
 {
   "meta": {
     "generator": "scripts/build_control_vocabulary.py",
-    "generated_at": "2026-12-25T17:50:27+00:00",
+    "generated_at": "2026-12-25T17:52:05+00:00",
     "source": "controls.json",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
@@ -10,7 +10,7 @@
       "fields": 2899,
       "entities": 298
     },
-    "controls_generated_at": "2026-12-25T17:50:25+00:00"
+    "controls_generated_at": "2026-12-25T17:52:03+00:00"
   },
   "stats": {
     "entities": 264,
