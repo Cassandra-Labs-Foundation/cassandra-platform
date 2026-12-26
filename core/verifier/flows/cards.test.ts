@@ -455,10 +455,12 @@ async function ledgerTakes(hold: string, cents: number): Promise<void> {
 
 /** Holds on one member's account: place one, capture from it, and check what was charged. */
 function holds(partner: string, acct: () => string) {
+  const placed: string[] = [];
   const authorize = async (cents: number) => {
     const a = await api("POST", "/payments/card/authorize",
       { source_account_id: acct(), amount_cents: cents, merchant: "Acme Coffee" }, { key: partner });
     assertEq(a.status, 201, `authorize (${brief(a.body)})`);
+    placed.push(String(a.body.id));
     return String(a.body.id);
   };
   const capture = (card: string, cents: number | undefined, idem: string | null) =>
@@ -484,13 +486,18 @@ function holds(partner: string, acct: () => string) {
     assert(!error, `interrupted capture: ${error?.message}`);
     return String(row.blnk_inflight_id);
   };
-  return { authorize, capture, balance, charged, interrupted };
+  /** Give back what the steps above left on hold. A fully captured card has nothing to give back. */
+  const release = async () => {
+    const all = await Promise.all(placed.map((card) => api("POST", `/payments/card/${card}/reverse`, {}, { key: partner })));
+    for (const r of all) assert(r.status === 200 || r.body.type === "invalid_state", `release (${brief(r.body)})`);
+  };
+  return { authorize, capture, balance, charged, interrupted, release };
 }
 
 flow("cards: a repeated capture charges once, and captures sent together all count", async (t) => {
   const partner = await actor("partner");
   let acct = "";
-  const { authorize, capture, balance, charged } = holds(partner, () => acct);
+  const { authorize, capture, balance, charged, release } = holds(partner, () => acct);
 
   await t.step("onboard a member with $50,000", async () => {
     acct = (await member(partner, 5_000_000)).account;
@@ -579,12 +586,14 @@ flow("cards: a repeated capture charges once, and captures sent together all cou
     assertEq((await authRow(card))?.status, "reversed", "the cancellation stands");
     await charged(card, before, cap.status === 200 ? 30_000 : 0);
   });
+
+  await t.step("release what is still held", release);
 });
 
 flow("cards: an interrupted capture is finished once, and its key keeps its amount", async (t) => {
   const partner = await actor("partner");
   let acct = "";
-  const { authorize, capture, balance, charged, interrupted } = holds(partner, () => acct);
+  const { authorize, capture, balance, charged, interrupted, release } = holds(partner, () => acct);
 
   await t.step("onboard a member with $50,000", async () => {
     acct = (await member(partner, 5_000_000)).account;
@@ -691,6 +700,8 @@ flow("cards: an interrupted capture is finished once, and its key keeps its amou
     assertEq(own.body.type, "capture_exceeds_authorization", "typed refusal");
     await charged(card, before, 80_000);
   });
+
+  await t.step("release what is still held", release);
 });
 
 // The other partner is a labeled row that is already offboarded, as in ach.test.ts.

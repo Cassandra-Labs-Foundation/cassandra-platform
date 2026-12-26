@@ -1,7 +1,7 @@
 {
   "meta": {
     "generator": "scripts/extract_controls.py",
-    "generated_at": "2026-12-26T17:12:35+00:00",
+    "generated_at": "2026-12-26T17:39:44+00:00",
     "repo_root": "quizzical-turing-eb28de",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",

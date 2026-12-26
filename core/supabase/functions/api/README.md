@@ -269,7 +269,8 @@ and answers what the first capture did (`Idempotent-Replayed: true`); the same
 key for another amount is `409 idempotency_key_reused`. That also holds for a
 capture that stopped before anything was charged: its key keeps the saved amount
 (`abandoned_captures` on the card), so repeating it without `amount_cents` takes
-that amount, or answers `422 capture_exceeds_authorization` if less is held.
+that amount, or answers `422 capture_exceeds_authorization` if less is held, or
+`409 invalid_state` if the authorization is closed by then.
 
 A new capture of a fully captured, reversed, expired or declined authorization is
 `409 invalid_state`. Nothing is left to charge.

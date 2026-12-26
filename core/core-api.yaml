@@ -13914,8 +13914,8 @@ paths:
         done for this request. After a 5xx, repeat with the same key; it never charges twice. A key keeps the amount it was
         first saved with, also when that capture stopped before anything was charged: repeated without an amount it takes
         that amount, with another amount it is 409 `idempotency_key_reused`, and if that much is no longer held it is 422
-        `capture_exceeds_authorization`. A new capture of an authorization that is fully captured, reversed, expired or declined
-        is 409 `invalid_state`.'
+        `capture_exceeds_authorization`, or 409 `invalid_state` once the authorization is closed. A new capture of an authorization
+        that is fully captured, reversed, expired or declined is 409 `invalid_state`.'
       parameters:
       - name: Idempotency-Key
         in: header

@@ -276,7 +276,8 @@ check "over-capture -> typed capture_exceeds_authorization" "$(jget type)" "capt
 ST=$(api POST "/payments/card/$CARD_ID/capture" card-cap2 "{\"amount_cents\":70000}")
 check "incremental capture -> captured"            "$(jget status)" "captured"
 check "incremental capture -> full amount captured" "$(jget captured_cents)" "100000"
-check "re-capturing a captured auth replays"       "$(api POST "/payments/card/$CARD_ID/capture" card-cap3 "{}")" "200"
+check "repeating the last capture replays"         "$(api POST "/payments/card/$CARD_ID/capture" card-cap2 "{\"amount_cents\":70000}")" "200"
+check "a new capture of a captured auth is refused" "$(api POST "/payments/card/$CARD_ID/capture" card-cap3 "{}")" "409"
 
 echo "-- 13. CARD: reversing an under-captured hold releases the remainder --"
 ST=$(api POST /payments/card/authorize card-auth2 "{\"source_account_id\":\"$C_SRC\",\"amount_cents\":50000,\"merchant\":\"Acme Coffee\"}")
