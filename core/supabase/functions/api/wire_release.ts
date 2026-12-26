@@ -190,7 +190,18 @@ export async function claimRelease(
     .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "submitted")
     .select("id").maybeSingle();
   if (error) return refused(error, requestId);
-  return data ? null : releaseInProgress(requestId);
+  if (data) return null;
+  // The wire left `submitted` after this request read it. Say how it ended: a
+  // cancel or rejection that finished first means that nothing is being sent.
+  const now = await db.schema("core").from("wire_transfer").select("status")
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).single();
+  if (now.error) return internalErrorResponse(requestId, now.error);
+  if (now.data.status === "canceled" || now.data.status === "rejected") {
+    return apiError(409, "invalid_state", requestId, {
+      title: "Invalid State", detail: `wire_transfer ${wireId} is ${now.data.status}`,
+    });
+  }
+  return releaseInProgress(requestId);
 }
 
 /** Pay a claimed release from its hold. Null when the ledger shows exactly that payment. */

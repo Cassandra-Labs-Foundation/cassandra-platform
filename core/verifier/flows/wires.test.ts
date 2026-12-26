@@ -823,10 +823,12 @@ async function oneStory(wireId: string, held: number, sent: number, label: strin
   return lines;
 }
 
-flow("wires: simultaneous partial confirms pay once, and a cancel never hides a payment", async (t) => {
+const HELD = 5_000, PART = 1_000;
+
+/** Approved $50 wires, and the two ways their partner ends them. */
+async function settling() {
   const partner = await actor("partner");
   const ops = await actor("pynthia_ops");
-  const HELD = 5_000, PART = 1_000;
   const ready = async (source: string) => {
     const p = await prepare(partner, source, HELD);
     assertEq(p.status, 201, `prepare (${body(p)})`);
@@ -837,6 +839,11 @@ flow("wires: simultaneous partial confirms pay once, and a cancel never hides a 
   const confirm = (id: string, cents = PART) =>
     api("POST", `/payments/wire/${id}/confirm`, { amount_cents: cents }, { key: partner });
   const cancel = (id: string) => api("POST", `/payments/wire/${id}/cancel`, {}, { key: partner });
+  return { partner, ready, confirm, cancel };
+}
+
+flow("wires: simultaneous partial confirms pay once", async (t) => {
+  const { partner, ready, confirm } = await settling();
 
   await t.step("three $10 confirms of a $50 hold, five times", async () => {
     const source = await onboard(partner);
@@ -858,6 +865,10 @@ flow("wires: simultaneous partial confirms pay once, and a cancel never hides a 
     }
     await settledBalance(partner, source, OPENING - 5 * PART, "five payments left, not more");
   });
+});
+
+flow("wires: a cancel racing a confirm never hides a payment", async (t) => {
+  const { partner, ready, confirm, cancel } = await settling();
 
   await t.step("a $10 confirm racing a cancel, eight times", async () => {
     const source = await onboard(partner);
