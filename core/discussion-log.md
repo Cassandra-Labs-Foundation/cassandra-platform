@@ -1332,3 +1332,13 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - From its list, left open: a capture recorded before this morning's fix has no key on record, so repeating one that finished its card now answers 409 instead of 200. Nothing is charged.
 - Older and still open: an Idempotency-Key is kept per partner, or per token for staff, so staff who repeat a partner's capture with the partner's key and amount make a new capture and charge again. Seen on the candidate; the code involved is older.
 - Live: the migration was rehearsed with a rollback and applied, then 5871683 was deployed to the demo as v169 (70 API files match). All seven card flows, the reads flow, conservation, cross-rail and reconciler inputs passed. The capture flows now release what they leave on hold; the 46 holds left by this session's runs were released.
+
+## 2026-12-26: a capture repeated by staff is charged once
+
+- Asked by Lorenzo ("Fix it here"), for the item the entry above left open. It was wider than noted there. On the demo's v169, operations and bank staff who repeated a partner's capture charged it again, a partner repeating a staff capture did too, and staff repeating an interrupted $300 capture without an amount took the whole $1,000.
+- Cause: a capture's id was made from the caller's own key space, which is the partner for a partner and the token for staff. It is now made from the card's partner, so the key belongs to the card, whoever sends it. A partner's captures keep the ids they had.
+- [auth.ts](supabase/functions/api/auth.ts) keeps staff and partner keys apart on purpose, so a staff retry cannot collide with a partner's. That stays for every other payment request. A capture's key only counts on its own card, where the same key means the same capture.
+- Limit: a capture staff made before v170 keeps its old id, so repeating that one counts as a new capture. It matters only on the demo.
+- Still open, by the rule in auth.ts: staff who repeat a partner's card authorization with the partner's key place a second hold (seen in the review). ACH and book transfers keep keys the same way, so they should make a second payment (read in the code, not run).
+- Independent Codex review of 9621017: READY, nothing fails the change. Its one note is that the spec does not mention the limit above. Left out of the spec because no production data has it. Report: `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-26-review-9621017/report.md`.
+- Live: deployed to the demo as v170 (70 API files match, no migration). All eight card flows, the reads flow, conservation, cross-rail and reconciler inputs passed.
