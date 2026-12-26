@@ -31,6 +31,7 @@ export const CARD_COLS =
   "id, amount, status, merchant, decline_reason, originator, blnk_inflight_id, blnk_committed_amount, blnk_reference, created_at";
 
 interface MovingRow extends CardAuthRow {
+  partner_id: string;
   moving_id: string | null;
   moving_as: "capture" | "reverse" | "expire" | null;
   moving_cents: number | null;
@@ -43,7 +44,7 @@ interface MovingRow extends CardAuthRow {
 }
 
 const MOVING_COLS =
-  `${CARD_COLS}, moving_id, moving_as, moving_cents, moving_base_cents, moving_at, moving_reason, abandoned_captures, updated_at`;
+  `${CARD_COLS}, partner_id, moving_id, moving_as, moving_cents, moving_base_cents, moving_at, moving_reason, abandoned_captures, updated_at`;
 const IDLE = {
   moving_id: null, moving_as: null, moving_cents: null, moving_base_cents: null, moving_at: null, moving_reason: null,
 };
@@ -54,7 +55,8 @@ const ABANDONED_MS = 10 * 60 * 1000;
 const WAITS_MS = [0, 250, 500, 1000, 1500, 2000];
 
 export interface CardMove {
-  id: string;
+  /** A capture's comes from the card's partner, so it is worked out once the card is read. */
+  id: string | ((partnerId: string) => Promise<string>);
   as: "capture" | "reverse" | "expire";
   /** A capture's amount. Undefined takes what this key was saved with, or else everything that is left. */
   cents?: number;
@@ -66,9 +68,14 @@ export interface CardMove {
 /** The card after the change, or the answer that explains why there was none. */
 export type MoveResult = { row: CardAuthRow; replayed: boolean } | { response: Response };
 
-/** A capture's id. The same key on the same card is the same capture. */
-export async function captureId(ctx: PartnerContext, authId: string, idempotencyKey: string): Promise<string> {
-  return `cap_${(await sha256Hex(JSON.stringify([ctx.idempotencyScope, authId, idempotencyKey]))).slice(0, 40)}`;
+/**
+ * A capture's id. The same key on the same card is the same capture, whoever
+ * sends it: staff may repeat a partner's capture for them, and it must not
+ * charge again. So the first part is the card's partner, never the caller
+ * (ctx.idempotencyScope), which differs for staff.
+ */
+export async function captureId(partnerId: string, authId: string, idempotencyKey: string): Promise<string> {
+  return `cap_${(await sha256Hex(JSON.stringify([partnerId, authId, idempotencyKey]))).slice(0, 40)}`;
 }
 
 /** The card as a capture left it, which is what every repeat of it answers. */
@@ -188,8 +195,9 @@ export async function moveCard(
       if (error) return { response: internalErrorResponse(requestId, error) };
       if (!data) return { response: notFoundResponse(requestId, "card_authorization", authId) };
       const row = data as unknown as MovingRow;
+      const id = typeof move.id === "string" ? move.id : await move.id(row.partner_id);
       if (row.moving_id) {
-        if (row.moving_id === move.id && move.cents !== undefined && move.cents !== Number(row.moving_cents)) return keyReused();
+        if (row.moving_id === id && move.cents !== undefined && move.cents !== Number(row.moving_cents)) return keyReused();
         // Finish what an earlier request left, then read the card again.
         if ((await settle(db, cfg, row)).state === "waiting") continue;
         const again = await table().select(MOVING_COLS).eq("id", authId).single();
@@ -198,11 +206,11 @@ export async function moveCard(
         if (row.moving_id) continue;
       }
       if (move.as === "capture") {
-        const known = await recordedCapture(db, authId, move.id);
+        const known = await recordedCapture(db, authId, id);
         if (known && move.cents !== undefined && move.cents !== known.cents) return keyReused();
         if (known) return { row: afterCapture(row, known.total), replayed: true };
       }
-      const saved = row.abandoned_captures?.[move.id];
+      const saved = row.abandoned_captures?.[id];
       if (saved !== undefined && move.cents !== undefined && move.cents !== saved) return keyReused();
       const asked = move.cents ?? saved;
       const refusal = move.refuse(row);
@@ -238,7 +246,7 @@ export async function moveCard(
       // Every write to the card changes updated_at, so if it is still what was
       // read above, no other change ran and `taken` still holds.
       const { data: mine, error: claimErr } = await table().update({
-        moving_id: move.id, moving_as: move.as, moving_cents: cents, moving_base_cents: taken,
+        moving_id: id, moving_as: move.as, moving_cents: cents, moving_base_cents: taken,
         moving_at: new Date().toISOString(), moving_reason: move.reason ?? null,
       }).eq("id", authId).is("moving_id", null).eq("updated_at", row.updated_at).select(MOVING_COLS).maybeSingle();
       if (claimErr) return { response: internalErrorResponse(requestId, claimErr) };

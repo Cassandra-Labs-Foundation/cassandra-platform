@@ -265,7 +265,8 @@ wire cannot be rejected — its funds already left, so it must be *returned*.
 Takes part of a card hold, or all that is left when `amount_cents` is omitted.
 `Idempotency-Key` header is required: two captures of the same amount can both be
 real, so only the key tells a repeat from a new one. The same key charges once
-and answers what the first capture did (`Idempotent-Replayed: true`); the same
+and answers what the first capture did (`Idempotent-Replayed: true`), also when
+staff repeat a partner's capture or the other way round; the same
 key for another amount is `409 idempotency_key_reused`. That also holds for a
 capture that stopped before anything was charged: its key keeps the saved amount
 (`abandoned_captures` on the card), so repeating it without `amount_cents` takes

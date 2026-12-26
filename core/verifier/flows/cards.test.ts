@@ -463,8 +463,8 @@ function holds(partner: string, acct: () => string) {
     placed.push(String(a.body.id));
     return String(a.body.id);
   };
-  const capture = (card: string, cents: number | undefined, idem: string | null) =>
-    api("POST", `/payments/card/${card}/capture`, cents === undefined ? {} : { amount_cents: cents }, { key: partner, idem });
+  const capture = (card: string, cents: number | undefined, idem: string | null, key = partner) =>
+    api("POST", `/payments/card/${card}/capture`, cents === undefined ? {} : { amount_cents: cents }, { key, idem });
   const balance = async () => (await ledger(acct())).balance;
   /** The ledger, the card and the books must name the same amount. */
   const charged = async (card: string, before: number, cents: number) => {
@@ -699,6 +699,62 @@ flow("cards: an interrupted capture is finished once, and its key keeps its amou
     assertEq(own.status, 422, `the $300 capture (${brief(own.body)})`);
     assertEq(own.body.type, "capture_exceeds_authorization", "typed refusal");
     await charged(card, before, 80_000);
+  });
+
+  await t.step("release what is still held", release);
+});
+
+flow("cards: a capture repeated by staff for the partner charges once", async (t) => {
+  const partner = await actor("partner");
+  const staff = { operations: await actor("pynthia_ops"), bank: await actor("cu_admin") };
+  let acct = "";
+  const { authorize, capture, balance, charged, interrupted, release } = holds(partner, () => acct);
+
+  await t.step("onboard a member with $50,000", async () => {
+    acct = (await member(partner, 5_000_000)).account;
+  });
+
+  for (const [role, key] of Object.entries(staff)) {
+    await t.step(`${role} repeating the partner's $300 capture gets its answer and charges nothing`, async () => {
+      const before = await balance();
+      const card = await authorize(100_000);
+      const idem = uid();
+      const first = await capture(card, 30_000, idem);
+      assertEq(first.status, 200, `capture (${brief(first.body)})`);
+      const again = await capture(card, 30_000, idem, key);
+      assertEq(again.status, 200, `the repeat (${brief(again.body)})`);
+      assertEq(JSON.stringify(again.body), JSON.stringify(first.body), "the repeat answers what the first one did");
+      assertEq(again.headers.get("Idempotent-Replayed"), "true", "marked as a replay");
+      const other = await capture(card, 21_000, idem, key);
+      assertEq(other.status, 409, `its key for another amount (${brief(other.body)})`);
+      assertEq(other.body.type, "idempotency_key_reused", "typed refusal");
+      await charged(card, before, 30_000);
+      const next = await capture(card, 30_000, uid(), key);
+      assertEq(next.body.captured_cents, 60_000, "a new key is still a new capture");
+      await charged(card, before, 60_000);
+    });
+  }
+
+  await t.step("a capture made by staff and repeated by the partner, or by both at once, charges once", async () => {
+    const before = await balance();
+    const card = await authorize(100_000);
+    const [one, both] = [uid(), uid()];
+    assertEq((await capture(card, 10_000, one, staff.operations)).body.captured_cents, 10_000, "staff captured $100");
+    assertEq((await capture(card, 10_000, one)).body.captured_cents, 10_000, "the partner's repeat");
+    const all = await Promise.all([partner, staff.operations, staff.bank].map((key) => capture(card, 20_000, both, key)));
+    assertEq(all.map((r) => `${r.status} ${r.body.captured_cents}`).join(), "200 30000,200 30000,200 30000", "all three answer the same");
+    await charged(card, before, 30_000);
+  });
+
+  await t.step("staff repeating an interrupted capture without an amount takes the partner's $300", async () => {
+    const before = await balance();
+    const card = await authorize(100_000);
+    const idem = uid();
+    await interrupted(card, idem, 30_000, 11);
+    const r = await capture(card, undefined, idem, staff.operations);
+    assertEq(r.status, 200, `the repeat (${brief(r.body)})`);
+    assertEq(r.body.captured_cents, 30_000, "captured_cents");
+    await charged(card, before, 30_000);
   });
 
   await t.step("release what is still held", release);

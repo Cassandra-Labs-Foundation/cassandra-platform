@@ -279,7 +279,7 @@ export async function postCardCapture(
   }
 
   const moved = await moveCard(db, cfg, authId, {
-    id: await captureId(ctx, authId, idempotencyKey),
+    id: (partnerId) => captureId(partnerId, authId, idempotencyKey),
     as: "capture",
     cents: cents as number | undefined,
     // moveCard answers a repeat before it asks this, so only a new capture gets here.

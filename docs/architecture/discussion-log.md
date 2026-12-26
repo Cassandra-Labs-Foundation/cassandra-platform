@@ -141,3 +141,7 @@
 
 - Reread [cards.ts](../../core/supabase/functions/api/cards.ts): the only change is that a new capture of a fully captured card is refused. Authorizing a card is unchanged, so the hold still passes the same gate and counts toward the daily cap. [card_moves.ts](../../core/supabase/functions/api/card_moves.ts) now keeps the amount of a capture that was never charged.
 - Reread [the wire read](../../core/supabase/functions/api/wires.ts): another partner's wire no longer carries an empty `reservation` field for staff. No payment path changed. No traced claim or line refers to either place. Source review plus the live card and read flows.
+
+## 2026-12-26: a capture repeated by staff (Claude Code)
+
+- Reread [cards.ts](../../core/supabase/functions/api/cards.ts): a capture's key now belongs to the card, so staff who repeat a partner's capture no longer charge again. Authorizing a card is unchanged, so the hold still passes the same gate and counts toward the daily cap. No traced claim or line refers to the changed place. Source review plus the live card flows.

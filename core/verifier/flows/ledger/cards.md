@@ -12,7 +12,7 @@ Disposition key:
 
 The stub tests also assert on what was sent to Blnk (`sent.length === 0`, `precise_amount` on the wire, `{status: "void"}`). Those are not ported as such. The flows check the effect a user can see instead: the row's `blnk_committed_amount` is unchanged after a refusal, and no `bookkeeping_entry` exists for a move that did not happen.
 
-Flow names below are shortened: A = `cards: authorize → partial capture → …`, B = `cards: reverse an under-captured hold → …`, C = `cards: NSF declines before any hold → …`, D = `cards: sandbox simulate → …`, E = `cards: a repeated capture charges once, …`, F = `cards: a partner cannot see or move another partner's card`, G = `cards: an interrupted capture is finished once, …`.
+Flow names below are shortened: A = `cards: authorize → partial capture → …`, B = `cards: reverse an under-captured hold → …`, C = `cards: NSF declines before any hold → …`, D = `cards: sandbox simulate → …`, E = `cards: a repeated capture charges once, …`, F = `cards: a partner cannot see or move another partner's card`, G = `cards: an interrupted capture is finished once, …`, H = `cards: a capture repeated by staff for the partner charges once`.
 
 | # | Unit test | Disposition | Where |
 |---|---|---|---|
@@ -41,6 +41,7 @@ Flow names below are shortened: A = `cards: authorize → partial capture → �
 | 23 | a capture that stops halfway | added 2026-12-26, no unit test | G: charged but not recorded is finished, never charged again, by its repeat or by the next capture; not charged is charged once when repeated after ten minutes; until then nothing else moves the hold |
 | 24 | the amount an interrupted capture was saved with | added 2026-12-26, no unit test | G: repeated without an amount it takes that amount; after another capture cleared it, its key refuses another amount (409) and still takes its own; if that much is no longer held it is refused (422), not made smaller |
 | 25 | another partner's card | added 2026-12-26, no unit test | F: read, capture, reverse and expire all answer like a missing card and move nothing |
+| 26 | a capture repeated under another credential | added 2026-12-26, no unit test | H: operations or the bank repeating the partner's capture, the partner repeating theirs, or all at once, charges once; the key still refuses another amount and keeps an interrupted capture's amount |
 
 Totals: 10 `flow`, 14 `added`, 0 `contract`, 0 `drop`.
 
