@@ -517,6 +517,29 @@ flow("cards: a repeated capture charges once, and captures sent together all cou
     await charged(card, before, 20_000);
   });
 
+  await t.step("a full capture repeated while the first is still running is never told it was refused", async () => {
+    const before = await balance();
+    const cards = await Promise.all([1, 2, 3].map(() => authorize(4_000)));
+    const answers = await Promise.all(cards.flatMap((card, n) => {
+      const idem = uid();
+      return [0, 150, 250, 350, 450, 550].map((ms) => sleep(ms + n * 30).then(() => capture(card, 4_000, idem)));
+    }));
+    for (const r of answers) {
+      assertEq(r.status, 200, `an overlapping repeat (${brief(r.body)})`);
+      assertEq(r.body.captured_cents, 4_000, "captured_cents");
+    }
+    assertEq(before - await balance(), 12_000, "three cards, each charged once");
+  });
+
+  await t.step("a repeat after the rest was released still answers what the capture did", async () => {
+    const card = await authorize(100_000);
+    const idem = uid();
+    const first = await capture(card, 30_000, idem);
+    const rev = await api("POST", `/payments/card/${card}/reverse`, { reason: "merchant cancelled" }, { key: partner });
+    assertEq(rev.status, 200, `reverse (${brief(rev.body)})`);
+    assertEq(JSON.stringify((await capture(card, 30_000, idem)).body), JSON.stringify(first.body), "unchanged by the reversal");
+  });
+
   await t.step("two different $300 captures sent at the same moment charge $600, and the card says so", async () => {
     const before = await balance();
     const card = await authorize(100_000);
@@ -585,8 +608,63 @@ flow("cards: a repeated capture charges once, and captures sent together all cou
     const card = await authorize(100_000);
     const idem = uid();
     await interrupted(card, idem, 30_000, 11);
+    const other = await capture(card, 21_000, idem);
+    assertEq(other.status, 409, `its key for another amount (${brief(other.body)})`);
+    assertEq(other.body.type, "idempotency_key_reused", "typed refusal");
+    await charged(card, before, 0);
     const all = await Promise.all([capture(card, 30_000, idem), capture(card, 30_000, idem)]);
     assertEq(all.map((r) => r.status).join(), "200,200", `the repeats (${all.map((r) => brief(r.body)).join(" | ")})`);
     await charged(card, before, 30_000);
   });
+});
+
+// The other partner is a labeled row that is already offboarded, as in ach.test.ts.
+flow("cards: a partner cannot see or move another partner's card", async (t) => {
+  const partner = await actor("partner");
+  const acct = (await member(partner, 5_000_000)).account;
+  const idem = uid();
+  const a = await api("POST", "/payments/card/authorize",
+    { source_account_id: acct, amount_cents: 100_000, merchant: "Acme Coffee" }, { key: partner });
+  assertEq(a.status, 201, `authorize (${brief(a.body)})`);
+  const card = String(a.body.id);
+  const first = await api("POST", `/payments/card/${card}/capture`, { amount_cents: 10_000 }, { key: partner, idem });
+  assertEq(first.status, 200, `capture (${brief(first.body)})`);
+
+  const owner = String((await authRow(card)).partner_id);
+  const foreign = `ptnr_flow_foreign_${crypto.randomUUID().slice(0, 8)}`;
+  const home = await core().from("partner").select("instance_id").eq("id", owner).single();
+  assert(!home.error, `partner read: ${home.error?.message}`);
+  const p = await core().from("partner").insert({
+    id: foreign, name: "flow: foreign partner (offboarded)", instance_id: home.data!.instance_id, status: "offboarded",
+  });
+  assert(!p.error, `foreign partner insert: ${p.error?.message}`);
+  const own = async (id: string) => {
+    for (const [table, row] of [["account", acct], ["card_authorization", card]]) {
+      const u = await core().from(table).update({ partner_id: id }).eq("id", row);
+      assert(!u.error, `re-own ${table}: ${u.error?.message}`);
+    }
+  };
+  try {
+    await own(foreign);
+    await t.step("every request about it answers like a missing card, and nothing moves", async () => {
+      const before = JSON.stringify([await ledger(acct), (await authRow(card)).status]);
+      const missing = `cauth_${crypto.randomUUID()}`;
+      for (const [method, path, body, key] of [
+        ["GET", "/cards/ID", undefined, undefined],
+        ["POST", "/payments/card/ID/capture", { amount_cents: 10_000 }, uid()],
+        ["POST", "/payments/card/ID/capture", { amount_cents: 10_000 }, idem], // its own earlier key opens nothing
+        ["POST", "/payments/card/ID/reverse", {}, uid()],
+        ["POST", "/payments/card/ID/expire", {}, uid()],
+      ] as const) {
+        const [r, none] = await Promise.all([card, missing].map((id) =>
+          api(method, path.replace("ID", id), body, { key: partner, idem: key })));
+        assertEq(r.status, 404, `${method} ${path} (${brief(r.body)})`);
+        assertEq(r.body.detail.replace(card, "ID"), none.body.detail.replace(missing, "ID"), "same answer as a missing card");
+      }
+      assertEq(JSON.stringify([await ledger(acct), (await authRow(card)).status]), before, "ledger and card unchanged");
+    });
+  } finally {
+    await own(owner);
+    await api("POST", `/payments/card/${card}/reverse`, {}, { key: partner });
+  }
 });

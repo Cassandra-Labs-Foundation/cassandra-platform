@@ -1914,7 +1914,7 @@
   },
   "card_moves": {
    "file": "core/supabase/functions/api/card_moves.ts",
-   "lines": 263,
+   "lines": 270,
    "about": "Capturing, reversing or expiring a card hold: one change at a time, once. Each change is saved on the card (moving_*) before the ledger is asked, and the update that records its result clears it. Whoever finds an unfinished change asks the ledger what it did and finishes the record, so a lost answer never leads to a second charge. The ledger's own list of a hold's moves is used for that, because its search index lags behind by seconds.",
    "exports": [
     "captureId",
@@ -52541,7 +52541,7 @@
   "_shared/blnk.ts": {
    "fn": "_shared",
    "file": "core/supabase/functions/_shared/blnk.ts",
-   "lines": 588,
+   "lines": 596,
    "about": "blnk — shared writer client for Blnk Finance Core REST API. Writer contract: every Blnk write carries reference = table:id[:leg] and meta_data.core_resource so webhooks/reconcilers can route ledger events back to Postgres core rows, and duplicate POSTs are idempotent on reference. Mirrors are returned for the caller to persist; this module never touches the DB.",
    "exports": [
     [
@@ -52602,35 +52602,35 @@
     ],
     [
      "moveHold",
-     376
+     384
     ],
     [
      "recordTransaction",
-     387
+     395
     ],
     [
      "commitInflight",
-     474
+     482
     ],
     [
      "voidInflight",
-     502
+     510
     ],
     [
      "transactionMirror",
-     543
-    ],
-    [
-     "createCustomerBalance",
      551
     ],
     [
+     "createCustomerBalance",
+     559
+    ],
+    [
      "getBalance",
-     572
+     580
     ],
     [
      "balanceMirror",
-     579
+     587
     ]
    ],
    "test": false,

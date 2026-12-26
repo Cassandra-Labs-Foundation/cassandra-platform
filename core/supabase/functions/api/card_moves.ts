@@ -70,7 +70,7 @@ export async function captureId(ctx: PartnerContext, authId: string, idempotency
 
 /** The card as a capture left it, which is what every repeat of it answers. */
 const afterCapture = (row: CardAuthRow, total: number): CardAuthRow => ({
-  ...row, blnk_committed_amount: total, status: total >= row.amount ? "captured" : "partially_captured",
+  ...row, decline_reason: null, blnk_committed_amount: total, status: total >= row.amount ? "captured" : "partially_captured",
 });
 
 /** What a capture took and the total it reached, if it is on record. */
@@ -171,6 +171,11 @@ export async function moveCard(
 ): Promise<MoveResult> {
   const table = () => db.schema("core").from("card_authorization");
   try {
+    const keyReused = (): MoveResult => ({
+      response: apiError(409, "idempotency_key_reused", requestId, {
+        title: "Idempotency Key Reused", detail: "Idempotency-Key was used for a capture of another amount",
+      }),
+    });
     for (const wait of WAITS_MS) {
       if (wait) await new Promise((r) => setTimeout(r, wait));
       const { data, error } = await scopeToPartner(table().select(MOVING_COLS).eq("id", authId), ctx).maybeSingle();
@@ -178,6 +183,7 @@ export async function moveCard(
       if (!data) return { response: notFoundResponse(requestId, "card_authorization", authId) };
       const row = data as unknown as MovingRow;
       if (row.moving_id) {
+        if (row.moving_id === move.id && move.cents !== undefined && move.cents !== Number(row.moving_cents)) return keyReused();
         // Finish what an earlier request left, then read the card again.
         if ((await settle(db, cfg, row)).state === "waiting") continue;
         const again = await table().select(MOVING_COLS).eq("id", authId).single();
@@ -187,11 +193,7 @@ export async function moveCard(
       }
       if (move.as === "capture") {
         const known = await recordedCapture(db, authId, move.id);
-        if (known && move.cents !== undefined && move.cents !== known.cents) {
-          return { response: apiError(409, "idempotency_key_reused", requestId, {
-            title: "Idempotency Key Reused", detail: "Idempotency-Key was used for a capture of another amount",
-          }) };
-        }
+        if (known && move.cents !== undefined && move.cents !== known.cents) return keyReused();
         if (known) return { row: afterCapture(row, known.total), replayed: true };
       }
       const refusal = move.refuse(row);
@@ -213,12 +215,17 @@ export async function moveCard(
       const { taken, voided } = await holdMoves(cfg, row.blnk_inflight_id, row.id);
       const remaining = row.amount - taken;
       const cents = move.as === "capture" ? move.cents ?? remaining : 0;
-      if (move.as === "capture" && voided) {
+      if (move.as === "capture" && (voided || cents > remaining || remaining <= 0)) {
+        // Another request, perhaps this same capture, may have moved the hold
+        // after the card was read. Only an unchanged card makes this a refusal.
+        const now = await table().select("updated_at").eq("id", authId).single();
+        if (now.error) return { response: internalErrorResponse(requestId, now.error) };
+        if (now.data.updated_at !== row.updated_at) continue;
+        if (!voided) return exceeds(remaining);
         return { response: apiError(409, "not_held", requestId, {
           title: "Not Held", detail: "The ledger already released this hold. Reverse or expire the authorization to close it.",
         }) };
       }
-      if (move.as === "capture" && (cents > remaining || remaining <= 0)) return exceeds(remaining);
       // Every write to the card changes updated_at, so if it is still what was
       // read above, no other change ran and `taken` still holds.
       const { data: mine, error: claimErr } = await table().update({

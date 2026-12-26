@@ -356,17 +356,25 @@ export interface HoldMoves {
  */
 export async function holdMoves(cfg: BlnkConfig, holdId: string, coreId: string): Promise<HoldMoves> {
   const limit = 100;
-  const rows = await request<BlnkTransaction[]>(cfg, "POST", "/transactions/filter", {
-    filters: [{ field: "parent_transaction", operator: "eq", value: holdId }],
-    sort_by: "created_at", sort_order: "desc", limit,
-  });
+  // Oldest first, so a move made while this reads only adds to the last page.
+  const found = new Map<string, BlnkTransaction>();
+  for (let offset = 0; ; offset += limit) {
+    const page = await request<BlnkTransaction[]>(cfg, "POST", "/transactions/filter", {
+      filters: [{ field: "parent_transaction", operator: "eq", value: holdId }],
+      sort_by: "created_at", sort_order: "asc", limit, offset,
+    });
+    if (!Array.isArray(page)) throw new Error(`moves of hold ${holdId} cannot be read`);
+    for (const t of page) found.set(t.transaction_id, t);
+    if (page.length < limit) break;
+  }
+  const rows = [...found.values()];
   const owner = (t: BlnkTransaction) => (t.meta_data as { core_resource?: { id?: string } } | undefined)?.core_resource?.id;
-  if (!Array.isArray(rows) || rows.length >= limit || rows.some((t) => owner(t) !== coreId)) {
+  if (rows.some((t) => owner(t) !== coreId)) {
     throw new Error(`moves of hold ${holdId} cannot be read`);
   }
   const taken = rows.filter((t) => t.status === "APPLIED").reduce((n, t) => n + Number(t.precise_amount), 0);
   if (!Number.isSafeInteger(taken)) throw new Error(`moves of hold ${holdId} have no exact amount`);
-  return { taken, voided: rows.some((t) => t.status === "VOID"), last: rows[0]?.transaction_id ?? null };
+  return { taken, voided: rows.some((t) => t.status === "VOID"), last: rows.at(-1)?.transaction_id ?? null };
 }
 
 /**
