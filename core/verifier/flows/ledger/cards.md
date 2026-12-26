@@ -12,7 +12,7 @@ Disposition key:
 
 The stub tests also assert on what was sent to Blnk (`sent.length === 0`, `precise_amount` on the wire, `{status: "void"}`). Those are not ported as such. The flows check the effect a user can see instead: the row's `blnk_committed_amount` is unchanged after a refusal, and no `bookkeeping_entry` exists for a move that did not happen.
 
-Flow names below are shortened: A = `cards: authorize → partial capture → …`, B = `cards: reverse an under-captured hold → …`, C = `cards: NSF declines before any hold → …`, D = `cards: sandbox simulate → …`.
+Flow names below are shortened: A = `cards: authorize → partial capture → …`, B = `cards: reverse an under-captured hold → …`, C = `cards: NSF declines before any hold → …`, D = `cards: sandbox simulate → …`, E = `cards: a repeated capture charges once, …`.
 
 | # | Unit test | Disposition | Where |
 |---|---|---|---|
@@ -37,8 +37,10 @@ Flow names below are shortened: A = `cards: authorize → partial capture → �
 | 19 | a captured auth cannot expire — there is no hold left to age out | added | A → "a captured authorization cannot be reversed or expired — nothing is held" (409 `invalid_state`) |
 | 20 | re-expiring replays rather than double-voiding | added | D → "re-expiring replays rather than double-voiding" |
 | 21 | expiry and reversal stay distinct terminal states | flow | D → row status `expired` with `decline_reason = authorization_expired`; B → row status `reversed` |
+| 22 | a repeated or simultaneous capture | added 2026-12-26, no unit test | E: the same key charges once and answers the same, a new key is a new capture, two at once both count, and a capture racing a reversal agrees with the ledger |
+| 23 | a capture that stops halfway | added 2026-12-26, no unit test | E: charged but not recorded is finished, never charged again, by its repeat or by the next capture; not charged is charged once when repeated after ten minutes; until then nothing else moves the hold |
 
-Totals: 10 `flow`, 11 `added`, 0 `contract`, 0 `drop`.
+Totals: 10 `flow`, 13 `added`, 0 `contract`, 0 `drop`.
 
 ## Gaps the stub file could not see
 

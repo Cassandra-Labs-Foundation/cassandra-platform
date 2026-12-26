@@ -851,9 +851,18 @@ export const CASES: DrillCase[] = [
     what: "an expired card auth reports zero remaining, not the full amount",
     expect: "0",
     run: async (env) => {
-      const a = (env.rows["core.card_authorization"] ?? []).find((x) => x.status === "authorized");
-      if (!a) throw new Error("no open card auth");
-      const res = await postCardExpire(R({}), String(a.id), env.db, blnk(env), "d", ACTORS.ops);
+      // Expiring needs a ledger that shows the void, which this drill's canned
+      // one cannot. So this starts from a stored card that expired after $100 of
+      // $300 was captured; the live card flow expires a real hold
+      // (core/verifier/flows/cards.test.ts).
+      const id = "cauth_drill_expired";
+      const card = await env.db.schema("core").from("card_authorization").insert({
+        id, amount: 30_000, originator: { account_id: "acct_2" }, merchant: "Drill Coffee", status: "expired",
+        blnk_committed_amount: 10_000, blnk_inflight_id: "txn_drill", partner_id: ACTORS.ops.ownerPartnerId,
+        created_at: new Date().toISOString(),
+      });
+      if (card.error) throw new Error(`card: ${card.error.message}`);
+      const res = await postCardExpire(R({}), id, env.db, blnk(env), "d", ACTORS.ops);
       return String((await body(res)).remaining_cents ?? "?");
     },
   },

@@ -1,7 +1,7 @@
 {
  "note": "Spec-vs-migrations divergence inherited at gate creation. The gate fails on NEW findings only. Shrink this; never grow it by hand.",
  "generated_from": "check_schema_parity.py --update",
- "total": 463,
+ "total": 462,
  "findings": [
   "missing-in-spec: account_number.created_at",
   "missing-in-spec: account_number.updated_at",
@@ -332,7 +332,6 @@
   "unspecced-table: core.collection_contact",
   "unspecced-table: core.comms_tree",
   "unspecced-table: core.complaint_trend",
-  "unspecced-table: core.connection",
   "unspecced-table: core.control_exception",
   "unspecced-table: core.control_override",
   "unspecced-table: core.corrective_action",

@@ -1305,3 +1305,14 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Independent Codex review of 7cb1871: READY, nothing fails the change. Only wording and a test count changed after it.
 - Live: deployed to the demo as v167 (2974875, no migration, 69 API files match). All 14 wire flows passed, including the ten minute one.
 - Open from the review, both need late ledger data and move no money: a cancel of a wire that was in fact paid says to confirm, and that confirm says to cancel, until the payment shows; and the 502 above. Older than this change: a partly paid wire's response shows the amount held.
+
+## 2026-12-26: a card capture is charged once
+
+- Asked by Lorenzo ("Yes" to checking card captures for the double charge fixed on partial wires). It was real and easier to hit. Reproduced on the demo's v167 on the first try: the same $300 capture sent twice took $600, because the endpoint ignored `Idempotency-Key`; and two $300 captures at the same moment took $600 while the card and the books said $300.
+- Cause: a capture read the total, took the money, then wrote the new total, with nothing saved in between. A reversal or expiry could also overwrite a capture's status.
+- Change, in [card_moves.ts](supabase/functions/api/card_moves.ts): a card's captures, reversal and expiry run one at a time. Each is saved on the card (`moving_*`, migration 20261226070000) before the ledger is asked, and the update that records the result clears it. The next request finishes one that was interrupted. The evidence is written before the card is updated, and a failure to write it is no longer swallowed.
+- What the ledger did is read from its own list of a hold's moves (`POST /transactions/filter`). Checked on the test ledger: it shows a commit or void at once, while search still showed nothing.
+- Changed for partners: a capture now requires `Idempotency-Key` (400 `idempotency_key_required`), like authorize. Two captures of the same amount can both be real, so without a key a repeat cannot be recognized. New answer: 409 `card_move_in_progress`, nothing done, repeat with the same key.
+- Known limit: a capture that stops before reaching the ledger blocks that card's hold for ten minutes, because until then it could still arrive.
+- The drill lost RAIL-10 and RAIL-11 at first, and the regeneration saved the failures as its baseline, the same trap as in the merge above: `drill --check` passes with failed cases once they are in the baseline. Restored to 60 of 60. A capture larger than the whole authorization is now refused without asking the ledger, and RAIL-11 starts from a stored expired card.
+- Not from this change, still open: `reads: rail lists …` fails on v167 too. Its list of allowed wire history fields for staff is older than the fields added with the wire work.

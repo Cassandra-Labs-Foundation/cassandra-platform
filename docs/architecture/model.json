@@ -438,7 +438,7 @@
       "core/supabase/functions/api/auth.ts": "d77ca7bb0d002cb0f2d0bfeee61f93a4eff102b4967d16265b0bf4c5b4332550",
       "core/supabase/functions/api/ach.ts": "4d6253476318ac9f1dcdcf5d458965ff0027fa1ca5dc450854d64b7491e59666",
       "core/supabase/functions/api/wires.ts": "2fd355d9d61d640a2bdbba701920bf22e3ddd7f235395c8c87760a0d16a7590f",
-      "core/supabase/functions/api/cards.ts": "fe5273d2412bee677559fc81b61b5876f3d8597b784c1fd42f981ca0115f11dc",
+      "core/supabase/functions/api/cards.ts": "c10c4db7b6187c56cb00ca206c42045c4c2b5eff45c7f87c89a9898a8aeae635",
       "core/supabase/functions/api/cda.ts": "1b9c725c7e39949e409a3204d92fa0f3cc4084a5bd942939d746528d6f7d9e0a",
       "scripts/rebuild_artifacts.sh": "1c931a23095fe3a15e5e9c18e7580bbfc9c6306c8e545737f0d85df35b5f2d07",
       "core/supabase/functions/api/sharing.ts": "9951223989d360e296e6da28b7dda17adbaae0d8929d68090d7eb0b6919f9e07",

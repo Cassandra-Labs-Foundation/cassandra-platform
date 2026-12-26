@@ -342,6 +342,48 @@ export async function voidRemainder(cfg: BlnkConfig, hold: { id: string; referen
   throw failure;
 }
 
+/** What the ledger did with a hold so far. `last` is the newest move's id. */
+export interface HoldMoves {
+  taken: number;
+  voided: boolean;
+  last: string | null;
+}
+
+/**
+ * Every commit and void of a hold, from the ledger's own table. The search
+ * index misses a move for some seconds after it happened; this never does.
+ * `coreId` is the row the hold belongs to, and each move carries it.
+ */
+export async function holdMoves(cfg: BlnkConfig, holdId: string, coreId: string): Promise<HoldMoves> {
+  const limit = 100;
+  const rows = await request<BlnkTransaction[]>(cfg, "POST", "/transactions/filter", {
+    filters: [{ field: "parent_transaction", operator: "eq", value: holdId }],
+    sort_by: "created_at", sort_order: "desc", limit,
+  });
+  const owner = (t: BlnkTransaction) => (t.meta_data as { core_resource?: { id?: string } } | undefined)?.core_resource?.id;
+  if (!Array.isArray(rows) || rows.length >= limit || rows.some((t) => owner(t) !== coreId)) {
+    throw new Error(`moves of hold ${holdId} cannot be read`);
+  }
+  const taken = rows.filter((t) => t.status === "APPLIED").reduce((n, t) => n + Number(t.precise_amount), 0);
+  if (!Number.isSafeInteger(taken)) throw new Error(`moves of hold ${holdId} have no exact amount`);
+  return { taken, voided: rows.some((t) => t.status === "VOID"), last: rows[0]?.transaction_id ?? null };
+}
+
+/**
+ * Commit part of a hold, or void what is left of it, and return the move's id.
+ * Null when the ledger accepted it without showing that move: read holdMoves.
+ */
+export async function moveHold(cfg: BlnkConfig, holdId: string, move: number | "void"): Promise<string | null> {
+  if (move !== "void") validateAmountCents(move);
+  const answer = await inflightPut(cfg, holdId, {
+    skip_queue: true, ...(move === "void" ? { status: "void" } : { status: "commit", precise_amount: move }),
+  });
+  const done = answer.parent_transaction === holdId && (move === "void"
+    ? answer.status === "VOID"
+    : answer.status === "APPLIED" && Number(answer.precise_amount) === move);
+  return done ? answer.transaction_id : null;
+}
+
 export function recordTransaction(
   cfg: BlnkConfig,
   p: RecordTransactionParams,

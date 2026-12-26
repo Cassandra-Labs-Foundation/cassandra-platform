@@ -132,3 +132,7 @@
 ## 2026-12-26: a partial wire is sent once (Claude Code)
 
 - Reread the confirm path in [wires.ts](../../core/supabase/functions/api/wires.ts) and [the release module](../../core/supabase/functions/api/wire_release.ts). A repeated partial confirm used to take the claim again and pay. It now voids the hold and never pays. It still needs the approval, the payee check and, on a client's wire, an administrator, which the handler checks before it. Limits, alerts, triage and officer decisions are unchanged. The README gained one sentence. Source review only.
+
+## 2026-12-26: a card capture is charged once (Claude Code)
+
+- Reread [cards.ts](../../core/supabase/functions/api/cards.ts). Authorizing a card is unchanged, so what the traced slice says about it still holds: the hold passes the same gate and counts toward the daily cap. Capture, reversal and expiry moved to [card_moves.ts](../../core/supabase/functions/api/card_moves.ts), which saves each one before the ledger call. They pass no gate, as before. The README gained one sentence. Source review plus the live card flows.

@@ -113,7 +113,9 @@ with its evidence, not proof of the call. Every wire is
 [claimed for release or closing](../../core/supabase/migrations/20261226029000_wire_release_every_wire.sql)
 in the database before the ledger call. Part of a held wire is sent
 [only once](../../core/supabase/functions/api/wire_release.ts): a later repeat
-voids the hold and reads what came back. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
+voids the hold and reads what came back. A card's captures, reversal and expiry
+run [one at a time](../../core/supabase/functions/api/card_moves.ts), each saved
+before the ledger call, and a repeated capture is charged once. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
 follow their own funding rules. Both directions use [SDN name matching](../../core/supabase/functions/api/sdn.ts)
 for these checks. Exact name and alias comparisons cannot establish sanctions clearance.
 

@@ -1,14 +1,13 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type AccountRow } from "./accounts.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
-import { attachControlResults, type GateResource, recordMovementArtifacts, runGate } from "./transfers.ts";
+import { CARD_COLS, type CardAuthRow, captureId, moveCard } from "./card_moves.ts";
+import { attachControlResults, type GateResource, runGate } from "./transfers.ts";
 import {
   type BlnkConfig,
   BlnkError,
-  commitInflight,
   recordTransaction,
   transactionMirror,
-  voidInflight,
 } from "../_shared/blnk.ts";
 import {
   apiError,
@@ -41,22 +40,6 @@ const CARD_RESOURCE = (id: string): GateResource => ({
   label: "card authorization",
   rejectedStatus: "declined",
 });
-
-export interface CardAuthRow {
-  id: string;
-  amount: number;
-  status: string;
-  merchant: string | null;
-  decline_reason: string | null;
-  blnk_inflight_id: string | null;
-  blnk_committed_amount: number | null;
-  originator?: { account_id?: string } | null;
-  blnk_reference: string | null;
-  created_at: string;
-}
-
-const CARD_COLS =
-  "id, amount, status, merchant, decline_reason, originator, blnk_inflight_id, blnk_committed_amount, blnk_reference, created_at";
 
 function cardResponse(
   row: CardAuthRow,
@@ -249,6 +232,14 @@ export async function postCardAuthorize(
   return jsonResponse(responseBody, 201, requestId);
 }
 
+/** Why a hold that is no longer open cannot be captured, reversed or expired. */
+function closedHold(row: CardAuthRow, verb: string, requestId: string): Response {
+  return apiError(409, "invalid_state", requestId, {
+    title: "Invalid State",
+    detail: `card_authorization ${row.id} is ${row.status}; only an open hold can be ${verb}`,
+  });
+}
+
 /**
  * POST /payments/card/{id}/capture
  *
@@ -257,6 +248,10 @@ export async function postCardAuthorize(
  * running total lives in blnk_committed_amount, so the row moves
  * authorized -> partially_captured -> captured. Over-capture is rejected rather
  * than clamped: silently capturing less than asked would misstate settlement.
+ *
+ * Two captures of the same amount can both be real, so the Idempotency-Key is
+ * what tells a repeat from a new one. moveCard runs a card's captures, reversal
+ * and expiry one at a time.
  */
 export async function postCardCapture(
   req: Request,
@@ -266,106 +261,36 @@ export async function postCardCapture(
   requestId: string,
   ctx: PartnerContext,
 ): Promise<Response> {
-  const { data: auth, error: selErr } = await scopeToPartner(
-    db.schema("core").from("card_authorization")
-      .select(CARD_COLS)
-      .eq("id", authId),
-    ctx,
-  ).maybeSingle();
-  if (selErr) return internalErrorResponse(requestId, selErr);
-  if (!auth) return notFoundResponse(requestId, "card_authorization", authId);
-
-  const row = auth as CardAuthRow;
-  if (row.status === "captured") {
-    return jsonResponse(cardResponse(row), 200, requestId, { "Idempotent-Replayed": "true" });
-  }
-  if (row.status !== "authorized" && row.status !== "partially_captured") {
-    return apiError(409, "invalid_state", requestId, {
-      title: "Invalid State",
-      detail: `card_authorization ${authId} is ${row.status}; only an open hold can be captured`,
+  const idempotencyKey = req.headers.get("Idempotency-Key");
+  if (!idempotencyKey) {
+    return apiError(400, "idempotency_key_required", requestId, {
+      title: "Idempotency Key Required",
+      detail: "POST /payments/card/{id}/capture requires an Idempotency-Key header",
     });
   }
-  if (!row.blnk_inflight_id) {
-    return apiError(409, "not_held", requestId, {
-      title: "Not Held",
-      detail: "authorization has no inflight Blnk transaction to capture",
-    });
-  }
-
-  const alreadyCaptured = row.blnk_committed_amount ?? 0;
-  const remaining = row.amount - alreadyCaptured;
-
   const body = await parseJsonBody(req).catch(() => null);
-  const raw = body && typeof body === "object"
-    ? (body as Record<string, unknown>).amount_cents
-    : undefined;
-  // default: capture the whole remaining hold
-  const increment = raw === undefined ? remaining : raw;
-
-  if (typeof increment !== "number" || !Number.isInteger(increment) || increment <= 0) {
+  const cents = body && typeof body === "object" ? (body as Record<string, unknown>).amount_cents : undefined;
+  if (cents !== undefined && (typeof cents !== "number" || !Number.isInteger(cents) || cents <= 0)) {
     return validationError(requestId, [{
       type: "invalid_value",
       field: "amount_cents",
       message: "must be a positive integer number of cents",
     }]);
   }
-  if (increment > remaining) {
-    return apiError(422, "capture_exceeds_authorization", requestId, {
-      title: "Capture Exceeds Authorization",
-      detail:
-        `cannot capture ${increment} cents; only ${remaining} of the ` +
-        `${row.amount} authorization remains held`,
-    });
-  }
 
-  let blnkTxn;
-  try {
-    blnkTxn = await commitInflight(cfg, row.blnk_inflight_id, { amountCents: increment });
-  } catch (err) {
-    if (err instanceof BlnkError) return bankErrorResponse(requestId);
-    return internalErrorResponse(requestId, err);
-  }
-
-  const captured = alreadyCaptured + increment;
-  const mirror = transactionMirror(blnkTxn);
-  const { data: updated, error: updErr } = await db.schema("core").from("card_authorization")
-    .update({
-      status: captured >= row.amount ? "captured" : "partially_captured",
-      blnk_committed_amount: captured,
-      synced_at: mirror.synced_at,
-    })
-    .eq("id", authId)
-    .select(CARD_COLS)
-    .single();
-  if (updErr) return internalErrorResponse(requestId, updErr);
-
-  // Each capture is its own money movement, so each gets its own evidence
-  // pair. The id embeds the post-capture RUNNING TOTAL: a resume retry of the
-  // same capture converges on the same rows (same total), while a further
-  // incremental capture (new total) gets fresh ones. The entry books the
-  // DELTA — summing a card's entries must equal what actually moved.
-  try {
-    await recordMovementArtifacts(db, {
-      bkeId: `bke_${authId}_captured_c${captured}`,
-      evtId: `evt_${authId}_captured_c${captured}`,
-      code: "card_authorization.captured",
-      resourceType: "card_authorization",
-      resourceId: authId,
-      amountCents: increment,
-      accountId: (row.originator as { account_id?: string } | null)?.account_id ?? null,
-      payload: {
-        captured_cents: increment,
-        captured_total_cents: captured,
-        remaining_cents: row.amount - captured,
-        merchant: row.merchant,
-        blnk_transaction_id: mirror.blnk_transaction_id,
-      },
-    });
-  } catch (artErr) {
-    console.error(`card movement artifacts failed for ${authId}: ${artErr}`);
-  }
-
-  return jsonResponse(cardResponse(updated as CardAuthRow), 200, requestId);
+  const moved = await moveCard(db, cfg, authId, {
+    id: await captureId(ctx, authId, idempotencyKey),
+    as: "capture",
+    cents: cents as number | undefined,
+    refuse: (row) =>
+      row.status === "captured"
+        ? jsonResponse(cardResponse(row), 200, requestId, { "Idempotent-Replayed": "true" })
+        : row.status === "authorized" || row.status === "partially_captured"
+        ? null
+        : closedHold(row, "captured", requestId),
+  }, requestId, ctx);
+  if ("response" in moved) return moved.response;
+  return jsonResponse(cardResponse(moved.row), 200, requestId, moved.replayed ? { "Idempotent-Replayed": "true" } : {});
 }
 
 /**
@@ -393,79 +318,20 @@ export async function postCardExpire(
   requestId: string,
   ctx: PartnerContext,
 ): Promise<Response> {
-  const { data: auth, error: selErr } = await scopeToPartner(
-    db.schema("core").from("card_authorization")
-      .select(CARD_COLS)
-      .eq("id", authId),
-    ctx,
-  ).maybeSingle();
-  if (selErr) return internalErrorResponse(requestId, selErr);
-  if (!auth) return notFoundResponse(requestId, "card_authorization", authId);
-
-  const row = auth as CardAuthRow;
-  if (row.status === "expired") {
-    return jsonResponse(cardResponse(row), 200, requestId, { "Idempotent-Replayed": "true" });
-  }
-  // A fully captured auth has no hold left to age out, and a reversed one was
-  // already released deliberately — neither is an expiry.
-  if (row.status !== "authorized" && row.status !== "partially_captured") {
-    return apiError(409, "invalid_state", requestId, {
-      title: "Invalid State",
-      detail: `card_authorization ${authId} is ${row.status}; only an open hold can expire`,
-    });
-  }
-  if (!row.blnk_inflight_id) {
-    return apiError(409, "not_held", requestId, {
-      title: "Not Held",
-      detail: "authorization has no inflight Blnk transaction to expire",
-    });
-  }
-
-  try {
-    await voidInflight(cfg, row.blnk_inflight_id);
-  } catch (err) {
-    if (err instanceof BlnkError) return bankErrorResponse(requestId);
-    return internalErrorResponse(requestId, err);
-  }
-
-  const captured = row.blnk_committed_amount ?? 0;
-  const released = row.amount - captured;
-
-  const { data: updated, error: updErr } = await db.schema("core").from("card_authorization")
-    .update({
-      status: "expired",
-      decline_reason: "authorization_expired",
-      synced_at: new Date().toISOString(),
-    })
-    .eq("id", authId)
-    .select(CARD_COLS)
-    .single();
-  if (updErr) return internalErrorResponse(requestId, updErr);
-
-  // Unlike a capture, an expiry books no bookkeeping entry against the member —
-  // the released remainder never left. The EVENT still matters: releasing a hold
-  // changes available balance, and a partially-captured auth expiring is the
-  // only signal that the uncaptured remainder is now permanently unclaimable.
-  try {
-    await recordMovementArtifacts(db, {
-      bkeId: `bke_${authId}_expired`,
-      evtId: `evt_${authId}_expired`,
-      code: "card_authorization.expired",
-      resourceType: "card_authorization",
-      resourceId: authId,
-      amountCents: 0,
-      accountId: (row.originator as { account_id?: string } | null)?.account_id ?? null,
-      payload: {
-        released_cents: released,
-        captured_total_cents: captured,
-        merchant: row.merchant,
-      },
-    });
-  } catch (artErr) {
-    console.error(`card expiry artifacts failed for ${authId}: ${artErr}`);
-  }
-
-  return jsonResponse(cardResponse(updated as CardAuthRow), 200, requestId);
+  const moved = await moveCard(db, cfg, authId, {
+    id: `exp_${crypto.randomUUID()}`,
+    as: "expire",
+    // A fully captured auth has no hold left to age out, and a reversed one was
+    // already released deliberately — neither is an expiry.
+    refuse: (row) =>
+      row.status === "expired"
+        ? jsonResponse(cardResponse(row), 200, requestId, { "Idempotent-Replayed": "true" })
+        : row.status === "authorized" || row.status === "partially_captured"
+        ? null
+        : closedHold(row, "expired", requestId),
+  }, requestId, ctx);
+  if ("response" in moved) return moved.response;
+  return jsonResponse(cardResponse(moved.row), 200, requestId);
 }
 
 /**
@@ -483,56 +349,22 @@ export async function postCardReverse(
   requestId: string,
   ctx: PartnerContext,
 ): Promise<Response> {
-  const { data: auth, error: selErr } = await scopeToPartner(
-    db.schema("core").from("card_authorization")
-      .select(CARD_COLS)
-      .eq("id", authId),
-    ctx,
-  ).maybeSingle();
-  if (selErr) return internalErrorResponse(requestId, selErr);
-  if (!auth) return notFoundResponse(requestId, "card_authorization", authId);
-
-  const row = auth as CardAuthRow;
-  if (row.status === "reversed" || row.status === "expired") {
-    return jsonResponse(cardResponse(row), 200, requestId, { "Idempotent-Replayed": "true" });
-  }
-  if (row.status !== "authorized" && row.status !== "partially_captured") {
-    return apiError(409, "invalid_state", requestId, {
-      title: "Invalid State",
-      detail: `card_authorization ${authId} is ${row.status}; only an open hold can be reversed`,
-    });
-  }
-  if (!row.blnk_inflight_id) {
-    return apiError(409, "not_held", requestId, {
-      title: "Not Held",
-      detail: "authorization has no inflight Blnk transaction to reverse",
-    });
-  }
-
   const body = await parseJsonBody(req).catch(() => null);
-  const rawReason = body && typeof body === "object"
-    ? (body as Record<string, unknown>).reason
-    : undefined;
+  const reason = body && typeof body === "object" ? (body as Record<string, unknown>).reason : undefined;
 
-  try {
-    await voidInflight(cfg, row.blnk_inflight_id);
-  } catch (err) {
-    if (err instanceof BlnkError) return bankErrorResponse(requestId);
-    return internalErrorResponse(requestId, err);
-  }
-
-  const { data: updated, error: updErr } = await db.schema("core").from("card_authorization")
-    .update({
-      status: "reversed",
-      decline_reason: isNonEmptyString(rawReason) ? rawReason : row.decline_reason,
-      synced_at: new Date().toISOString(),
-    })
-    .eq("id", authId)
-    .select(CARD_COLS)
-    .single();
-  if (updErr) return internalErrorResponse(requestId, updErr);
-
-  return jsonResponse(cardResponse(updated as CardAuthRow), 200, requestId);
+  const moved = await moveCard(db, cfg, authId, {
+    id: `rev_${crypto.randomUUID()}`,
+    as: "reverse",
+    reason: isNonEmptyString(reason) ? reason : undefined,
+    refuse: (row) =>
+      row.status === "reversed" || row.status === "expired"
+        ? jsonResponse(cardResponse(row), 200, requestId, { "Idempotent-Replayed": "true" })
+        : row.status === "authorized" || row.status === "partially_captured"
+        ? null
+        : closedHold(row, "reversed", requestId),
+  }, requestId, ctx);
+  if ("response" in moved) return moved.response;
+  return jsonResponse(cardResponse(moved.row), 200, requestId);
 }
 
 /**

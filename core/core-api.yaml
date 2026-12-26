@@ -13908,6 +13908,16 @@ paths:
     post:
       summary: 'Draws down the hold. Partial and INCREMENTAL: callable repeatedly until the'
       operationId: post_card_capture
+      description: 'Repeating a capture with the same Idempotency-Key charges once and answers what the first one did, with
+        Idempotent-Replayed true. A new key is a new capture, even for the same amount. Captures, reversals and expiries of
+        one authorization run one at a time: `card_move_in_progress` means an earlier one is not finished and nothing was
+        done for this request. After a 5xx, repeat with the same key; it never charges twice.'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
       requestBody:
         x-generated-from: handler
         content:
@@ -13943,6 +13953,7 @@ paths:
       x-tier: realtime
       x-emits:
       - card_authorization.captured
+      - card_authorization.expired
   /payments/card/{id}/expire:
     post:
       summary: the uncaptured hold aged out (card 44)
@@ -13973,6 +13984,7 @@ paths:
       x-handler: cards.postCardExpire
       x-tier: realtime
       x-emits:
+      - card_authorization.captured
       - card_authorization.expired
   /payments/card/{id}/reverse:
     post:
@@ -14011,6 +14023,9 @@ paths:
       x-audience: partner
       x-handler: cards.postCardReverse
       x-tier: realtime
+      x-emits:
+      - card_authorization.captured
+      - card_authorization.expired
   /payments/wire/prepare:
     post:
       operationId: post__payments_wire_prepare
@@ -19942,6 +19957,42 @@ components:
       type: object
       x-kind: banking-core
       properties:
+        moving_id:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The capture, reversal or expiry under way, saved before the ledger is asked. A capture's comes from
+            its Idempotency-Key, so a repeat finds its own.
+        moving_as:
+          type: string
+          nullable: true
+          enum:
+          - capture
+          - reverse
+          - expire
+          x-internal: true
+          description: What is under way. Nothing else can move the hold until it is finished.
+        moving_cents:
+          type: integer
+          nullable: true
+          x-internal: true
+          description: The amount being captured. Zero for a reversal or expiry.
+        moving_base_cents:
+          type: integer
+          nullable: true
+          x-internal: true
+          description: What the ledger had already taken from the hold when this started.
+        moving_at:
+          type: string
+          format: date-time
+          nullable: true
+          x-internal: true
+          description: When it started.
+        moving_reason:
+          type: string
+          nullable: true
+          x-internal: true
+          description: The reason given for a reversal under way.
         amount:
           type: integer
         control_results:

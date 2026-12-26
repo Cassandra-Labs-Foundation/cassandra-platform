@@ -260,6 +260,19 @@ answer different questions in a Reg J / UCC 4A dispute:
 Reject requires a `reason` and only applies to a `submitted` wire. A `completed`
 wire cannot be rejected — its funds already left, so it must be *returned*.
 
+### POST /payments/card/{id}/capture
+
+Takes part of a card hold, or all that is left when `amount_cents` is omitted.
+`Idempotency-Key` header is required: two captures of the same amount can both be
+real, so only the key tells a repeat from a new one. The same key charges once
+and answers what the first capture did (`Idempotent-Replayed: true`); the same
+key for another amount is `409 idempotency_key_reused`.
+
+Captures, reversals and expiries of one hold run one at a time. Each is saved on
+the card (`moving_*`) before the ledger is asked, and the next request finishes
+one that was interrupted. `409 card_move_in_progress` means nothing was done:
+repeat it with the same key.
+
 ### POST /payments/card/{id}/expire
 
 An uncaptured authorization ages out: the hold is voided and the remainder
