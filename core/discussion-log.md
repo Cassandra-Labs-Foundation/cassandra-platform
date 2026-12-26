@@ -1291,3 +1291,13 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Reviews: Codex on f820577 found nothing that fails the change, but ended UNVERIFIED because it did not try one partner's token on another's records. A fresh Claude reviewer then covered those checks and the confirm fix at 598cfb5: READY.
 - One sentence of private correspondence was removed from the scenarios log in the unpushed commits, so commit ids from 3a941f3 on differ from the local branch `codex/tfe-scenarios-full`.
 - Open, both minor: a confirm that loses to a cancel halfway can get 409 not_held instead of invalid_state, and drill case RAIL-06 accepts any answer other than a dual control refusal. Open and major, older than this merge: after a partial payment, the wire's response shows the amount held, not the amount sent.
+
+## 2026-12-26: a partial wire is sent only once, even when its answer is lost
+
+- Asked by Lorenzo ("Fix it") after the merge above, for the double payment recorded on 2026-12-26 in the scenarios log. A partner sends part of a held wire, the ledger pays but its answer is lost, no webhook arrives and search is still behind ten minutes later. Repeating the confirm paid again. Reproduced on `main` at 5fc303c with the real handlers, a private Postgres and an in-memory ledger: 1 of 22 recovery cases, paid 1000 twice.
+- Cause: the ledger refuses a second full payment of a hold but accepts a second partial one. Checked on the test ledger: $10 of a $50 hold was accepted twice. After one partial payment a void returned $40, with nothing paid it returned $50, and a payment after a void was refused.
+- Change, in [the release module](supabase/functions/api/wire_release.ts): a partial release is claimed and sent once. A repeat after the window voids the hold and never pays. What the void returns shows whether the amount went out: if it did, the record is finished; if not, the answer is 409 not_held and the wire can only be canceled. A cancel reads the same proof. No migration.
+- Trade-off: a partial confirm that stopped before the ledger used to be sent by a later repeat. Now that repeat ends the wire and a new one has to be prepared and approved. Whole wires still repeat as before.
+- Known limit: right after such a repeat, another confirm or cancel can answer 502 until the ledger's webhook or search shows the void. No money moves.
+- New live test, registered only with `WIRE_RETRY_WINDOW=1` because it waits the real ten minutes: `wires: a partial confirm repeated after its window never pays twice`.
+- Seen while reading, not changed: a card capture commits part of a hold with no saved decision first, so a capture whose answer is lost and is then sent again may capture twice. Not reproduced.

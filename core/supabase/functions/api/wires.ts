@@ -32,7 +32,7 @@ import {
 import { finishRelease, fundingState, releaseWire, reserveWire, undoWire, wireCapacity, wirePayer, wireReservation } from "./wire_funding.ts";
 import {
   claimRelease, type Closer, closerOf, closeWire, closing, customerWords, payRelease, recordCanceled, recordRelease,
-  RELEASE_COLS, releaseOutcome, type ReleaseRow, voidRefused,
+  RELEASE_COLS, releaseOutcome, type ReleaseRow, settlePartRelease, voidRefused,
 } from "./wire_release.ts";
 import { DUAL_CONTROL_STATUSES, openApproval, wireDualControl } from "./eps.ts";
 import { provenanceFor } from "./bsa.ts";
@@ -862,11 +862,16 @@ async function resolveInflight(
     } else {
       // The database takes the decision now, before any money moves. A payment
       // made before claims existed takes its claim here, for what was paid.
-      if (!paid || !wire.release_by) {
-        const stop = await claimRelease(db, wire.id, cents, requestId, ctx);
+      const part = cents < wire.amount;
+      const again = !paid && part && !!wire.release_by;
+      if (again) {
+        const stop = await settlePartRelease(cfg, wire as ReleaseRow, outcome.hold!, cents, requestId);
+        if (stop) return stop;
+      } else if (!paid || !wire.release_by) {
+        const stop = await claimRelease(db, wire.id, cents, part && !paid, requestId, ctx);
         if (stop) return stop;
       }
-      if (!paid) {
+      if (!paid && !again) {
         const stop = await payRelease(cfg, wire as ReleaseRow, outcome.hold!, cents, requestId);
         if (stop) return stop;
       }

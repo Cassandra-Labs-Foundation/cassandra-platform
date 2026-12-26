@@ -111,7 +111,9 @@ payee until operations attach [a filed call](../../core/supabase/migrations/2026
 to a contact verified before the wire. The record is the operator's attestation
 with its evidence, not proof of the call. Every wire is
 [claimed for release or closing](../../core/supabase/migrations/20261226029000_wire_release_every_wire.sql)
-in the database before the ledger call. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
+in the database before the ledger call. Part of a held wire is sent
+[only once](../../core/supabase/functions/api/wire_release.ts): a later repeat
+voids the hold and reads what came back. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
 follow their own funding rules. Both directions use [SDN name matching](../../core/supabase/functions/api/sdn.ts)
 for these checks. Exact name and alias comparisons cannot establish sanctions clearance.
 

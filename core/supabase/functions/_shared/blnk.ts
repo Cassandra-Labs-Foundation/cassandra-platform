@@ -334,6 +334,8 @@ export async function voidRemainder(cfg: BlnkConfig, hold: { id: string; referen
       return;
     } catch (e) {
       failure = e;
+      // Something else gave it back first.
+      if (e instanceof BlnkError && /already been voided/i.test(errorText(e.body))) return;
       if (await lookupReference(cfg, reference).catch(() => null)) return;
     }
   }

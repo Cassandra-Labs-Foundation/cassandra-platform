@@ -4,8 +4,9 @@
 //
 // If an answer is lost, the decision says who sent how much from which hold,
 // and the ledger says what happened, so a repeat finishes the record. It never
-// pays again: the payment has a fixed ledger reference, and while the ledger
-// cannot say whether it paid, nothing is sent.
+// pays again. The ledger refuses a second full payment of a hold, but accepts
+// a second partial one, so a partial release is sent once: a repeat voids the
+// hold instead, and what comes back shows whether the first one was paid.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   type BlnkConfig, type BlnkTransaction, getTransaction, lookupReference, searchTransactions, settleHold, voidRemainder,
@@ -80,6 +81,10 @@ export async function recordCanceled(db: SupabaseClient, wireId: string, ctx: Pa
 const CENTS = (t: BlnkTransaction) => Number(t.precise_amount);
 const holdReference = (id: string) => `wire_transfer:${id}`;
 
+/** A void gives back only what was not paid, so this one shows that exactly the claimed part was. */
+const provesPart = (end: BlnkTransaction, wire: ReleaseRow, cents: number) =>
+  end.status === "VOID" && cents > 0 && cents < wire.amount && CENTS(end) === wire.amount - cents;
+
 /**
  * Read it from the ledger itself where possible. The search index can lag, and
  * the webhook replaces the row's transaction id with the payment's or the
@@ -115,8 +120,11 @@ export async function releaseOutcome(
   const applied = [...children.values()].filter((t) => t.status === "APPLIED");
   const ended = [...children.values()].filter((t) => t.status === "VOID");
   if (applied.length > 1) return unclear("the hold was paid more than once");
-  if (applied.length === 1) {
-    const paid = await getTransaction(cfg, applied[0].transaction_id);
+  const claimed = wire.release_by ? Number(wire.release_amount_cents) : 0;
+  // The payment may not be visible yet when the void of the rest already is.
+  const rest = applied.length === 0 && ended.length === 1 && provesPart(ended[0], wire, claimed);
+  if (applied.length === 1 || rest) {
+    const proof = await getTransaction(cfg, (rest ? ended : applied)[0].transaction_id);
     const { data: funded, error } = await db.schema("core").rpc("wire_payer", { p_wire: wire.id });
     if (error) throw new Error(`wire payer: ${error.message}`);
     let payer = funded as string | null;
@@ -126,14 +134,14 @@ export async function releaseOutcome(
       if (account.error) throw new Error(`account lookup: ${account.error.message}`);
       payer = account.data?.blnk_balance_id ?? null;
     }
-    const cents = CENTS(paid);
-    if (!payer || paid.source !== payer || paid.source !== parent.source || paid.destination !== parent.destination ||
+    const cents = rest ? wire.amount - CENTS(proof) : CENTS(proof);
+    if (!payer || proof.source !== payer || proof.source !== parent.source || proof.destination !== parent.destination ||
       !Number.isSafeInteger(cents) || cents < 1 || cents > wire.amount ||
-      wire.release_by && cents !== wire.release_amount_cents) return unclear(`${paid.transaction_id} does not match the release`);
+      wire.release_by && cents !== claimed) return unclear(`${proof.transaction_id} does not match the release`);
     return { state: "paid", hold, cents };
   }
-  // A void for less than the hold means part of it was paid, even if the
-  // payment is not visible yet.
+  // A void for less than the hold means part of it was paid. If that is not
+  // the claimed part, nobody can say what was sent.
   if (ended.length) {
     return ended.every((t) => CENTS(t) === wire.amount) ? { state: "voided", hold, cents: 0 } : unclear("part of the hold is missing");
   }
@@ -180,15 +188,17 @@ export function voidRefused(outcome: ReleaseOutcome, wire: ReleaseRow, requestId
 
 /**
  * Take the release decision. The database checks the approval, the payee and,
- * on a client's wire, the live administrator.
+ * on a client's wire, the live administrator. A partial release is claimed
+ * once: `settlePartRelease` finishes one that was already claimed.
  */
 export async function claimRelease(
-  db: SupabaseClient, wireId: string, amountCents: number, requestId: string, ctx: PartnerContext,
+  db: SupabaseClient, wireId: string, amountCents: number, part: boolean, requestId: string, ctx: PartnerContext,
 ): Promise<Response | null> {
-  const { data, error } = await db.schema("core").from("wire_transfer")
+  let claim = db.schema("core").from("wire_transfer")
     .update({ release_by: ctx.tokenId, release_amount_cents: amountCents, release_at: new Date().toISOString() })
-    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "submitted")
-    .select("id").maybeSingle();
+    .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).eq("status", "submitted");
+  if (part) claim = claim.is("release_by", null);
+  const { data, error } = await claim.select("id").maybeSingle();
   if (error) return refused(error, requestId);
   if (data) return null;
   // The wire left `submitted` after this request read it. Say how it ended: a
@@ -214,6 +224,30 @@ export async function payRelease(
     return apiError(409, "not_held", requestId, { title: "Not Held", detail: "The hold was released. Cancel this wire." });
   }
   return paid.status === "APPLIED" && paid.parent_transaction === hold && CENTS(paid) === cents ? null : awaiting(requestId);
+}
+
+/**
+ * Settle a partial release that was claimed earlier and whose payment is not
+ * visible. Sending it again could pay twice, so the hold is voided: nothing can
+ * be paid from it after that, and what came back says what was. Null when the
+ * claimed amount was sent, so its record can be finished.
+ */
+export async function settlePartRelease(
+  cfg: BlnkConfig, wire: ReleaseRow, hold: string, cents: number, requestId: string,
+): Promise<Response | null> {
+  // A closing wire voids its own hold, and another amount was never claimed.
+  if (wire.closing_as) return refused({ code: "P4009", message: "wire_closing" }, requestId);
+  if (cents !== wire.release_amount_cents) return refused({ code: "P4009", message: "release_amount_is_final" }, requestId);
+  const end = await settleHold(cfg, { id: hold, reference: holdReference(wire.id) }, "void");
+  if (end.parent_transaction !== hold) return awaiting(requestId);
+  if (provesPart(end, wire, cents) || end.status === "APPLIED" && CENTS(end) === cents) return null;
+  if (end.status === "VOID" && CENTS(end) === wire.amount) {
+    return apiError(409, "not_held", requestId, {
+      title: "Not Held",
+      detail: "The earlier confirm never sent this wire, and its hold is now released. Cancel this wire and prepare a new one.",
+    });
+  }
+  return awaiting(requestId);
 }
 
 /**
@@ -310,7 +344,7 @@ export async function closeWire(
   if (outcome.state !== "voided") {
     const end = await settleHold(cfg, { id: outcome.hold!, reference: holdReference(wire.id) }, "void");
     // An earlier release got there first. Its claim stands, so confirm finishes it.
-    if (end.status === "APPLIED") return voidRefused({ ...outcome, state: "paid" }, wire, requestId);
+    if (end.status === "APPLIED" || wire.release_by && provesPart(end, wire, Number(wire.release_amount_cents))) return voidRefused({ ...outcome, state: "paid" }, wire, requestId);
     if (end.status !== "VOID" || CENTS(end) !== wire.amount) return awaiting(requestId);
   }
   // A decision taken before these columns existed has no author yet.

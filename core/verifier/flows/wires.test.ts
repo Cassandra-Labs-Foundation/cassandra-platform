@@ -867,6 +867,59 @@ flow("wires: simultaneous partial confirms pay once", async (t) => {
   });
 });
 
+/** What a confirm leaves behind when it stops right after its claim: the claim, and nothing in the ledger yet. */
+async function claimed(partner: string, id: string): Promise<string> {
+  const r = await core().from("wire_transfer")
+    .update({ release_by: tokenIdOf(partner, "partner"), release_amount_cents: PART, release_at: new Date().toISOString() })
+    .eq("id", id).select("blnk_transaction_id").single();
+  assert(!r.error, `claim: ${r.error?.message}`);
+  return String(r.data!.blnk_transaction_id);
+}
+
+/** Pay part of a hold in the ledger itself, as a confirm whose answer was lost did. */
+async function payPart(hold: string) {
+  const url = (Deno.env.get("BLNK_API_URL") ?? "").replace(/\/$/, "");
+  const r = await fetch(`${url}/transactions/inflight/${hold}`, {
+    method: "PUT", headers: { "X-blnk-key": Deno.env.get("BLNK_API_KEY") ?? "", "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "commit", precise_amount: PART, skip_queue: true }), signal: AbortSignal.timeout(15_000),
+  });
+  same([r.status, (await r.json()).status], [200, "APPLIED"], "the ledger paid the part");
+}
+
+const CLAIM_WINDOW_MS = 10 * 60_000 + 10_000;
+
+// Waits out the real ten minutes, so it is registered only when asked for.
+if (Deno.env.get("WIRE_RETRY_WINDOW") === "1") {
+  flow("wires: a partial confirm repeated after its window never pays twice", async (t) => {
+    const { partner, ready, confirm, cancel } = await settling();
+    const source = await onboard(partner);
+    const [unsent, sent] = [await ready(source), await ready(source)];
+
+    await t.step("one confirm stopped before the ledger, one after it: repeats wait", async () => {
+      await claimed(partner, unsent);
+      const early = await confirm(unsent);
+      same([early.status, early.body.type], [409, "release_in_progress"], "too early to say");
+      await payPart(await claimed(partner, sent));
+      await new Promise((r) => setTimeout(r, CLAIM_WINDOW_MS));
+    });
+    await t.step("never sent: the repeat releases the hold and pays nothing, then the wire cancels", async () => {
+      const r = await confirm(unsent);
+      same([r.status, r.body.type], [409, "not_held"], `nothing was sent (${body(r)})`);
+      const x = await cancel(unsent);
+      same([x.status, x.body.status], [200, "canceled"], `cancel (${body(x)})`);
+      const lines = await holdLines(unsent, HELD);
+      same([lines.paid, lines.back, lines.other], [[], [HELD], []], "the whole hold went back");
+      assertEq(await rowById("event", `evt_${unsent}_completed`), null, "no completion event");
+    });
+    await t.step("already sent: the repeat finishes the record", async () => {
+      const r = await confirm(sent);
+      same([r.status, r.body.status], [200, "completed"], `finished (${body(r)})`);
+      await oneStory(sent, HELD, PART, "sent once");
+      await settledBalance(partner, source, OPENING - PART, "one payment left");
+    });
+  });
+}
+
 flow("wires: a cancel racing a confirm never hides a payment", async (t) => {
   const { partner, ready, confirm, cancel } = await settling();
 
