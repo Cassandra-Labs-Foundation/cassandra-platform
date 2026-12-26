@@ -1301,3 +1301,7 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 - Known limit: right after such a repeat, another confirm or cancel can answer 502 until the ledger's webhook or search shows the void. No money moves.
 - New live test, registered only with `WIRE_RETRY_WINDOW=1` because it waits the real ten minutes: `wires: a partial confirm repeated after its window never pays twice`.
 - Seen while reading, not changed: a card capture commits part of a hold with no saved decision first, so a capture whose answer is lost and is then sent again may capture twice. Not reproduced.
+- Checked before the push: local rig 35 recovery cases and 150 races, none paid twice; the fixed handler run on a workstation against the demo database and the real test ledger with the payment removed from search answers, after the real ten minutes: finished without a second payment. The deployed service cannot be made to hide a payment, so that exact case has not run there.
+- Independent Codex review of 7cb1871: READY, nothing fails the change. Only wording and a test count changed after it.
+- Live: deployed to the demo as v167 (2974875, no migration, 69 API files match). All 14 wire flows passed, including the ten minute one.
+- Open from the review, both need late ledger data and move no money: a cancel of a wire that was in fact paid says to confirm, and that confirm says to cancel, until the payment shows; and the 502 above. Older than this change: a partly paid wire's response shows the amount held.
