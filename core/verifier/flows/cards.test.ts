@@ -601,6 +601,11 @@ flow("cards: a repeated capture charges once, and captures sent together all cou
       assertEq(r.body.type, "card_move_in_progress", "typed refusal");
     }
     await charged(card, before, 0);
+    // Once it is old enough to be abandoned, the hold can be released.
+    await core().from("card_authorization").update({ moving_at: new Date(Date.now() - 11 * 60_000).toISOString() }).eq("id", card);
+    const rev = await api("POST", `/payments/card/${card}/reverse`, {}, { key: partner });
+    assertEq(rev.body.status, "reversed", `released (${brief(rev.body)})`);
+    await charged(card, before, 0);
   });
 
   await t.step("a capture that never reached the ledger is charged once when it is repeated", async () => {

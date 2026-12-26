@@ -1,7 +1,7 @@
 {
   "meta": {
     "generator": "scripts/extract_controls.py",
-    "generated_at": "2026-12-26T13:39:59+00:00",
+    "generated_at": "2026-12-26T13:57:10+00:00",
     "repo_root": "card-capture",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
