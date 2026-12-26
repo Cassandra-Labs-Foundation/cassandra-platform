@@ -13,7 +13,7 @@ The goal is not finished. One run on the demo's v165 gave **50 of 106 core check
 
 - The staff half ran against a local build of the console signed in to the demo. The hosted console was not tested (HTTP 402).
 - Not run live: the undo of a Summit payment already under way, the console's buttons for failed and interrupted wires, and anything against real Persona.
-- Lorenzo asked on 2026-12-26 for the branch to be merged into `main`. See the [core log](../../discussion-log.md).
+- The branch was merged into `main` on 2026-12-26, and the demo runs that code as v166. See the [core log](../../discussion-log.md).
 - Lorenzo's open decisions are on his private Notion page (id in the last log entry).
 - [Every open check with its reason](COVERAGE.md). The sections below are history unless they say otherwise.
 
