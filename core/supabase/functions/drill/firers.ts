@@ -2296,10 +2296,14 @@ async function runDepositsMemberLifecycle(env: FireEnv): Promise<void> {
     id: "addr_d1", entity_ref: "ent_m1", line1: "1 Main St", city: "Durham",
     region: "NC", postal_code: "27701", provenance: "production",
   }, { onConflict: "id" });
-  await env.db.schema("core").from("esign_consent").upsert({
-    id: "esign_d1", entity_ref: "ent_m1", started_at: "2026-07-19T12:00:00.000Z",
-    captured_at: "2026-07-19T12:00:00.000Z", demonstrated_access: true, provenance: "production",
-  }, { onConflict: "id" });
+  await postMembership(
+    R({ entity_ref: "ent_m1", eligibility_basis: "employer group", eligible: true,
+        account_type: "savings" }),
+    env.db, "d", ops,
+  );
+  await postEsignConsent(
+    R({ entity_ref: "ent_m1", demonstrated_access: true }), env.db, "d", ops,
+  );
   // the entity must exist first (fk_account_entity is real on the live tier),
   // the partner is the seeded one, and core.account has no provenance column
   await env.db.schema("core").from("entity").upsert(
@@ -2314,7 +2318,7 @@ async function runDepositsMemberLifecycle(env: FireEnv): Promise<void> {
   }, { onConflict: "id" });
   const terms = {
     account_type: "certificate", opening_channel: "branch",
-    account_restriction: "none", address_id: "addr_d1", esign_consent_id: "esign_d1",
+    account_restriction: "none", address_id: "addr_d1", esign_consent_id: "esign_ent_m1",
     interest_config_id: "picfg_share_savings", rate_bp: 200, compounding: "daily",
     maturity_date: "2027-07-19", maturity_window: "10_day_grace",
     maturity_disposition: "auto_renew", failure_reason: null,
@@ -2324,7 +2328,7 @@ async function runDepositsMemberLifecycle(env: FireEnv): Promise<void> {
     ["maturity", {}], ["valuation_rights", {}], ["appraisal_copy", {}],
   ] as Any[]) {
     await postDisclosureDelivery(
-      R({ kind, member_ref: "mbr_d1", account_ref: "acct_d1", channel: "esign",
+      R({ kind, member_ref: "mbr_ent_m1", account_ref: "acct_d1", channel: "esign",
           trigger_event: "drill", template_id: `dtpl_${kind}_v1`, ...terms, ...extra }),
       env.db, "d", ops,
     );
@@ -2371,11 +2375,6 @@ async function runDepositsMemberLifecycle(env: FireEnv): Promise<void> {
     env.db, "d", ops,
   );
 
-  await postMembership(
-    R({ entity_ref: "ent_m1", eligibility_basis: "employer group", eligible: true,
-        account_type: "savings" }),
-    env.db, "d", ops,
-  );
   // NEGATIVE: a denial with no basis
   await postMembership(R({ entity_ref: "ent_m2", eligible: false }), env.db, "d", ops);
   await postMembership(

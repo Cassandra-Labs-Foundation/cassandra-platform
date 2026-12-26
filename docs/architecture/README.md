@@ -58,3 +58,133 @@ BASE_URL=https://cassandra-labs-foundation.github.io/cassandra-platform npm test
 For a by-eye review, `npm run shots -- <dir> [base-url]` (in the same folder) screenshots every kind of view, plain and with Engineering detail, and writes each view's resting-picture scores to `scores.json` and `scores.md`. To inspect the explorer by hand, serve the repository's `docs/` directory with any local HTTP server and open `/architecture/`. Opening it straight from the filesystem doesn't work, because the page loads its models over HTTP. Old overview, containers, components and walkthroughs hashes remain usable.
 
 Current repository-wide counts remain in [STATE.md](../../STATE.md). The explorer is a human review surface, not operational monitoring or an automated compliance verdict.
+
+The 2026-12-25 authentication review covers [personal application sessions](../../core/supabase/functions/api/client_sessions.ts).
+They can read and revoke their own session. A pending administrator can also
+read and submit the [checking agreement](../../core/supabase/functions/api/agreements.ts)
+and propose, read or withdraw a [demo sharing instruction](../../core/supabase/functions/api/sharing.ts).
+These actions grant no account, cash view or payment rights. When the bank opens
+the account, [the nominated roles become active](../../core/supabase/migrations/20261226020000_client_role_activation.sql).
+An active administrator can then prepare, release and cancel that business's wires
+and an active approver can [approve or decline them](../../core/supabase/migrations/20261226020100_client_wire_authority.sql).
+A viewer can do neither. On an unsupported
+path or method the dispatcher checks the personal credential first. A valid
+session receives 403 and a revoked session receives 401.
+[The reviewed source notes](discussion-log.md) distinguish their rejection
+at dispatch from the BSA handler’s refusal of a partner API token.
+
+The 2026-12-25 generated [inventory](system.json) also includes the
+[opening recommendation](../../core/supabase/functions/api/openings.ts).
+The public review event contains no staff note or author. See [the
+application walk](../../walks/bright-opening/recommendation.md) for what
+has been verified separately from the BSA-06 trace.
+
+[The provisioning guard](../../core/supabase/migrations/20261225061000_opening_provisioning_guard.sql)
+reserves the business across a bank decision and its ledger retry. The
+[demo run](../../core/verifier/scenarios/discussion-log.md) tested an interruption.
+
+The staff console can read [checking agreement receipts](../../core/supabase/functions/api/agreements.ts)
+and the [business-wide identity hold](../../core/supabase/migrations/20261225065000_opening_identity_hold.sql).
+The queue read leaves the provisioning guard in force. See [the staff walk](../../walks/bright-staff/walk.md).
+
+The bank can [release that hold](../../core/supabase/migrations/20261226012000_identity_release.sql) for one application
+from real provider evidence. The provisioning guard asks again on the approval, on each retry and when the account
+opens. Both now [hold the whole ownership file still](../../core/supabase/migrations/20261226022000_identity_file_gaps_and_age.sql)
+and refuse an owner that leads to nobody or a check past its provisional age. The [provider boundary](../../core/supabase/functions/api/verification_provider.ts) is the only way in for that
+evidence. It knows one provider, Persona, for people only, and stays off until its settings exist. The
+[database](../../core/supabase/migrations/20261226060000_person_inquiries.sql) keeps one open inquiry per person, and the
+caller asks again to read the answer. No webhook receives it.
+
+The [electronic delivery guard](../../core/supabase/migrations/20261225072000_electronic_delivery_scope.sql)
+checks consent at receipt time for [notices](../../core/supabase/functions/api/privacy.ts)
+and [deposit disclosures](../../core/supabase/functions/api/deposits_member.ts).
+See the [provisional walk](../../walks/bright-privacy/walk.md) for scope.
+
+
+The 2026-12-25 [wire reservation](../../core/supabase/migrations/20261225100000_wire_limits.sql)
+uses a business-wide daily total and the approved per-wire amount for
+profiled outbound wires. The [payment gate](../../core/supabase/functions/api/transfers.ts)
+uses the default account total for other movements. A wire limit exception
+restarts the gate. The [beneficiary check](../../core/supabase/functions/api/wire_callback.ts)
+prevents release of a profiled or personally prepared wire to a new or changed
+payee until operations attach [a filed call](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql)
+to a contact verified before the wire. The record is the operator's attestation
+with its evidence, not proof of the call. Every wire is
+[claimed for release or closing](../../core/supabase/migrations/20261226029000_wire_release_every_wire.sql)
+in the database before the ledger call. [Demo inbound receipts](../../core/supabase/functions/api/inbound.ts)
+follow their own funding rules. Both directions use [SDN name matching](../../core/supabase/functions/api/sdn.ts)
+for these checks. Exact name and alias comparisons cannot establish sanctions clearance.
+
+The 2026-12-25 [timer sweep](../../core/supabase/functions/api/bsa.ts)
+groups overdue evidence in a single write. It remains outside the manual
+BSA-06 decision trace. See the [review](discussion-log.md) and
+[provisional verification scope](../../walks/bsa-timers/notes.md).
+
+The 2026-12-25 [return reservation](../../core/supabase/migrations/20261225130000_wire_return_settlement.sql)
+binds an accepted return to the original settlement. The [wire return](../../core/supabase/functions/api/wires.ts)
+and its [provisional checks](../../walks/wire-return/walk.md) sit outside the
+outbound BSA-06 trace. See the [review](discussion-log.md).
+
+On 2026-12-25 the [return handler](../../core/supabase/functions/api/wires.ts)
+bound requests, decisions and replays to the authenticated owner. Historical
+confirmation identifiers remain readable across case differences. See the
+[source review](discussion-log.md) and [demo checks](../../core/verifier/scenarios/discussion-log.md).
+
+The [incoming register](../../core/supabase/functions/api/inbound.ts) reads
+one demo account’s receipts and ledger. Incoming funding follows the separate
+receipt rules. The read creates no alert or decision. See the [review](discussion-log.md)
+and [provisional staff check](../../walks/bright-inbound-staff/walk.md).
+
+The [wire review](../../core/supabase/functions/api/wires.ts) can cite a
+[partner invoice](../../core/supabase/migrations/20261225140000_wire_invoice.sql)
+filed on the held instruction. The recommendation grants no authority.
+The bank's exception retries the gate. See the [source review](discussion-log.md)
+and [provisional staff check](../../walks/bright-wire-invoice/walk.md).
+
+The 2026-12-25 [event projection](../../core/supabase/functions/api/events.ts)
+gives invoice events a stable opaque ID on public histories and new
+deliveries. The [dashboard](../../core/supabase/functions/api/dashboard.ts)
+shows the filing type and wire review progress. The original decision
+uses the stored evidence. See [the review](discussion-log.md) and
+[the provisional privacy check](../../walks/bright-wire-invoice/guest-traces.md).
+
+At 1d82391, [shared demo wire summaries](../../core/supabase/functions/api/wires.ts)
+check for a filed invoice even when the analyst leaves the citation blank.
+The staff review stays in the original events. See the [source review](discussion-log.md)
+and [provisional decline check](../../walks/bright-wire-invoice/guest-traces.md).
+The updated read still needs live verification.
+
+At e09a09a, the [wire list and detail](../../core/supabase/functions/api/wires.ts)
+give dedicated operations and bank credentials a limited history of other
+partners on the same instance. The shared demo credential and partner
+credentials stay with their owner. The [payment commands](../../core/supabase/functions/api/eps.ts)
+require the active owner's wire even when staff can see a historical order.
+The [source review](discussion-log.md) covers the payment gate and the
+limits of this review. The [provisional D23 walk](../../walks/d23-operations/walk.md)
+still needs a live run on the revised API.
+
+The [business overview and Compliance queue](../../ui/src/components/ExamRequests.jsx)
+use the [exam request API](../../core/supabase/functions/api/exam_requests.ts)
+for a private business filing. Its log records intake only. See the
+[provisional scope](../../walks/harbor-request/notes.md) and [verification](discussion-log.md).
+
+At 2230359 the [exam records handler](../../core/supabase/functions/api/exam_requests.ts)
+and its [database query](../../core/supabase/migrations/20261225160000_exam_wire_records.sql)
+read outgoing wires and existing alerts under a pending business request.
+The [source trace](discussion-log.md) follows the link to the creation event.
+No payment, triage or release action is available on these reads.
+See the [provisional walk](../../walks/harbor-records/walk.md) and its limits.
+
+The [sweep access walk](../../walks/summit-placements/access-walk.md)
+covers the demo’s separate [existing signer sessions](../../core/supabase/migrations/20261225220000_sweep_access.sql).
+At 81d0892 the [dispatcher](../../core/supabase/functions/api/auth.ts)
+also lets these credentials read, sign and exclude a bank for the
+[demo sweep](../../core/supabase/functions/api/sweep_placements.ts) on their own account.
+The [source trace](discussion-log.md) covers the BSA boundary.
+
+The [payments walk](../../walks/summit-payments/walk.md) adds separate
+[payment sessions](../../core/supabase/migrations/20261226031000_payment_access.sql) and
+[wires paid from placements](../../core/supabase/functions/api/wire_funding.ts).
+These sessions reach five wire operations and no sweep or BSA operation.
+A bank reviewer can [undo a release that stopped part way](../../core/supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql).
+Nobody is paid, and what had come back goes to the business's operating account.

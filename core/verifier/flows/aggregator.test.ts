@@ -662,19 +662,42 @@ flow("aggregator: the daily analytics tail is alive — archive watermark, 5300 
 
   await t.step("every structuring flag that owes a lookback has a SAR candidate within two days", async () => {
     const cutoff = new Date(Date.now() - 2 * DAY).toISOString();
-    const flags = await aggregator().from("alert").select("entity_hash, created_at").eq("alert_type", "structuring")
-      .eq("requires_lookback", true).not("entity_hash", "is", null).lt("created_at", cutoff)
-      // inside the 90-day horizon, where the lookback must still find the flagged movement
-      .gt("created_at", new Date(Date.now() - 88 * DAY).toISOString());
-    assert(!flags.error, `alert read: ${flags.error?.message}`);
-    const hashes = [...new Set((flags.data ?? []).map((f: Any) => String(f.entity_hash)))];
+    const since = new Date(Date.now() - 88 * DAY).toISOString();
+    // A single entity can have many daily candidates. Check the entire
+    // population against PostgREST's exact count before deduplicating.
+    async function readHashes(batch?: string[]) {
+      const table = batch ? "sar_candidate" : "alert";
+      const result: string[] = [];
+      let expected: number | null = null;
+      do {
+        const q = aggregator().from(table).select("entity_hash", { count: "exact" });
+        const filtered = batch ? q.in("entity_hash", batch) :
+          q.eq("alert_type", "structuring").eq("requires_lookback", true)
+            .not("entity_hash", "is", null).lt("created_at", cutoff).gt("created_at", since);
+        const { data, error, count } = await filtered.order("id").range(result.length, result.length + 999);
+        if (error || !data || count === null) {
+          throw new Error(`${table} read: ${error?.message ?? "missing count or data"}`);
+        }
+        expected ??= count;
+        assertEq(count, expected, `${table} population changed during the scan`);
+        if (!data.length) break;
+        for (const row of data) result.push(String(row.entity_hash));
+      } while (result.length < expected);
+      assertEq(result.length, expected, `read every matching ${table} row before grouping by entity`);
+      return result;
+    }
+
+    const flags = await readHashes();
+    const hashes = [...new Set(flags)];
     const covered = new Set<string>();
+    let candidates = 0;
     for (let i = 0; i < hashes.length; i += 100) {
-      const s = await aggregator().from("sar_candidate").select("entity_hash").in("entity_hash", hashes.slice(i, i + 100));
-      assert(!s.error, `sar_candidate read: ${s.error?.message}`);
-      for (const r of s.data ?? []) covered.add(String(r.entity_hash));
+      const matches = await readHashes(hashes.slice(i, i + 100));
+      candidates += matches.length;
+      for (const hash of matches) covered.add(hash);
     }
     const owed = hashes.filter((h) => !covered.has(h));
+    console.log(`Lookback review covered ${covered.size} of ${hashes.length} entities across ${flags.length} eligible flags and ${candidates} SAR candidates`);
     // Regression guard (bug found by this flow, fixed 2026-10-06 in 28cec49): the daily analytics workflow had been emptied by b4964da, so archive / BSA lookback / 5300 stopped on 2026-08-17. This goes red if the schedule stops again.
     assertEq(owed.length, 0, `${owed.length} of ${hashes.length} lookback-owed entities have no SAR candidate`);
   });

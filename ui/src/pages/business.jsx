@@ -8,8 +8,7 @@
 // account (GET /accounts), and each listed customer's verification history
 // (GET /entities/{id}/verifications, read for the rows on screen). What is
 // not: who may act for the customer. The core has no record of signers or
-// authorized users yet (GET /entities/{id}/roles is only proposed in
-// core/core-api.yaml), so every row says the authority data is unavailable
+// authorized users yet, so every row says the authority data is unavailable
 // rather than leaving the question blank.
 //
 // Names repeat in the demo data, so every row keeps its reference beside the

@@ -101,8 +101,8 @@ Two runs of the same code produce identical results, which is what makes
 | `RAIL-02` | pass | negative | — | a transfer that is BOTH over-velocity and unaffordable reports only the FIRST control |
 | `RAIL-03` | pass | negative | `bsa:BSA-06` | CG-LGTXN-01 raises an alert on a single movement over $10k |
 | `RAIL-04` | pass | negative | — | CG-VEL-01 blocks across rails, and a REJECTED attempt does not count toward volume |
-| `RAIL-05` | pass | negative | `electronic-payment-systems:EPS-06` | a wire cannot be confirmed by its preparer (EPS-06, end to end) |
-| `RAIL-06` | pass | positive | `electronic-payment-systems:EPS-06` | the same wire confirms once a DIFFERENT actor approves it |
+| `RAIL-05` | pass | negative | `electronic-payment-systems:EPS-06` | a wire cannot be confirmed by its preparer before anyone else approves it (EPS-06) |
+| `RAIL-06` | pass | positive | `electronic-payment-systems:EPS-06` | dual control stops refusing the same wire once a DIFFERENT actor approves it |
 | `RAIL-07` | pass | negative | — | an international wire is refused before it consumes an idempotency key |
 | `RAIL-08` | pass | negative | — | an ACH return code outside the NACHA set is refused |
 | `RAIL-09` | pass | negative | `bsa:BSA-06` | an unauthorized ACH return (R10) raises a BSA alert; R01 does not |

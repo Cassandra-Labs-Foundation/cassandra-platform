@@ -15,17 +15,20 @@ freezeClock();
 seedUUID();
 
 /**
- * evidence -> the rule that recorded it, from the generated table. Two rules
- * can record under one control id (CG-VEL-01: the daily limit holds a wire for
- * review and refuses every other rail); the decision written tells them apart,
- * `hold` for the holding rule and anything else for the other.
+ * Several rules share CG-VEL-01. Use the actual persisted hold reason to
+ * distinguish single-wire from daily excess, and the decision for refusal.
  */
 const RULES_OF: Record<string, string[]> = {};
 for (const [rule, ids] of Object.entries(MONEY_MOVEMENT.records)) for (const id of ids) (RULES_OF[id] ??= []).push(rule);
 const effectOf = (rule: string): string => MONEY_MOVEMENT.effect[rule as keyof typeof MONEY_MOVEMENT.effect];
-function ruleOf(controlId: string, decision: string): string {
+function ruleOf(controlId: string, decision: string, reason: unknown): string {
   const rules = RULES_OF[controlId] ?? [];
   if (rules.length === 1) return rules[0];
+  if (decision === "hold") {
+    if (reason === "per_wire_limit") return "per_wire_limit";
+    if (reason === "daily_outbound_limit") return "daily_limit_review";
+    return "unknown:hold";
+  }
   const pick = rules.find((r) => (effectOf(r) === "hold") === (decision === "hold"));
   return pick ?? `unknown:${controlId}|${decision}`;
 }
@@ -34,7 +37,7 @@ export async function run(c: GateCase): Promise<Observed> {
   const i = c.inputs as {
     amount: number; prior_out: number; prior_in: number; available: number;
     has_dest: boolean; safe_restricted: boolean; ofac_hold: boolean; frozen: boolean;
-    reviewable: boolean; limit_exception: boolean;
+    reviewable: boolean; limit_exception: boolean; wire_limit: number; business_prior: number;
   };
   const dbx = makeDrillDb(), rows = dbx.rows;
   const put = (t: string, r: Record<string, unknown>) => {
@@ -89,10 +92,11 @@ export async function run(c: GateCase): Promise<Observed> {
   const out = await runGate(
     // deno-lint-ignore no-explicit-any
     dbx.client, ledger as any, { ...TRANSFER_RESOURCE(id), heldStatus: "in_review" }, src as any, i.has_dest ? dst as any : null, i.amount, undefined,
-    { reviewable: i.reviewable, limitException: i.limit_exception },
+    { reviewable: i.reviewable, limitException: i.limit_exception, wireLimit: i.wire_limit, businessPrior: i.business_prior },
   );
   const evidence = rows["core.control_result"] ?? [];
-  const fires = evidence.map((r) => ruleOf(String(r.control_id), String(r.decision)));
+  const reason = rows["core.transfer"].find((r) => r.id === id)?.hold_reason;
+  const fires = evidence.map((r) => ruleOf(String(r.control_id), String(r.decision), reason));
   // safe mode leaves safe_mode.transaction.decided evidence, not a control_result
   if (out.blocked && (out.body as { type?: string }).type === "safe_mode_restricted") fires.unshift("safe_mode");
   return {

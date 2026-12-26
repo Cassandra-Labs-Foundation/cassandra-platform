@@ -22,6 +22,85 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /account-openings",
+   "audience": "partner",
+   "actors": null,
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /account-openings/disclosures",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /account-openings/{id}/approve",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /account-openings/{id}/identity-release",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "GET /account-openings/{id}/identity-review",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /account-openings/{id}/recommend",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /account-openings/{id}/savings-follow-up",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /account-openings/{id}/savings-recommendation",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "GET /accounts",
    "audience": "partner",
    "actors": null,
@@ -68,6 +147,57 @@
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /accounts/{id}/payment-access",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /accounts/{id}/payment-mandates",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "GET /accounts/{id}/sweep",
+   "audience": "partner",
+   "actors": [
+    "partner",
+    "cu_admin"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /accounts/{id}/sweep-access",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /accounts/{id}/sweep-mandates",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
   },
   {
    "endpoint": "POST /accounts/{id}/transition",
@@ -249,6 +379,37 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "GET /beneficiary-contacts",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /beneficiary-contacts",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /beneficiary-contacts/{id}/calls",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /bsa/314a",
    "audience": "internal",
    "actors": null,
@@ -263,6 +424,17 @@
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": "handler"
+  },
+  {
+   "endpoint": "GET /bsa/alerts",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
   },
   {
    "endpoint": "POST /bsa/alerts/{id}/triage",
@@ -1009,6 +1181,36 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "POST /client-sessions",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /client-sessions/current",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /client-sessions/current/revoke",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /complaints",
    "audience": "internal",
    "actors": null,
@@ -1217,6 +1419,32 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "GET /documents",
+   "audience": "partner",
+   "actors": null,
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /documents",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /documents/{id}",
+   "audience": "partner",
+   "actors": null,
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /ecommerce/credentials",
    "audience": "internal",
    "actors": null,
@@ -1297,9 +1525,71 @@
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "GET /entities/{id}/account-agreement",
+   "audience": "partner",
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /entities/{id}/account-agreement",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /entities/{id}/cash-permissions",
+   "audience": "partner",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops",
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /entities/{id}/cash-view",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /entities/{id}/owners",
    "audience": "partner",
    "actors": null,
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /entities/{id}/roles",
+   "audience": "partner",
+   "actors": null,
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /entities/{id}/roles",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": null
@@ -1322,6 +1612,14 @@
   },
   {
    "endpoint": "POST /entities/{id}/verifications",
+   "audience": "partner",
+   "actors": null,
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /entities/{id}/verifications/{provider}/link",
    "audience": "partner",
    "actors": null,
    "tier": "write",
@@ -1483,6 +1781,88 @@
    "partner_kept_out_by": "class_check"
   },
   {
+   "endpoint": "GET /exam-requests",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /exam-requests",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "GET /exam-requests/{id}",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "GET /exam-requests/{id}/download",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /exam-requests/{id}/inspect",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /exam-requests/{id}/release",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /exam-requests/{id}/review",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /exam-requests/{id}/working-copy",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /expulsions/{id}/close",
    "audience": "internal",
    "actors": [
@@ -1622,6 +2002,37 @@
    "actors": [
     "cu_admin",
     "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "GET /inbound-wires",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /inbound-wires",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /inbound-wires/{id}/return",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
    ],
    "tier": "write",
    "wiring": "generated",
@@ -2264,6 +2675,26 @@
    "partner_kept_out_by": "handler"
   },
   {
+   "endpoint": "POST /payment-access/{id}/approve",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /payment-mandates/{id}/claims",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
    "endpoint": "POST /payments/ach",
    "audience": "partner",
    "actors": null,
@@ -2338,7 +2769,11 @@
   {
    "endpoint": "POST /payments/wire/prepare",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2346,15 +2781,33 @@
   {
    "endpoint": "POST /payments/wire/{id}/approve",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
   },
   {
+   "endpoint": "POST /payments/wire/{id}/callback",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "POST /payments/wire/{id}/cancel",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2362,7 +2815,11 @@
   {
    "endpoint": "POST /payments/wire/{id}/confirm",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "write",
    "wiring": "hand",
    "partner_kept_out_by": null
@@ -2515,7 +2972,21 @@
   {
    "endpoint": "POST /privacy/connections",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /privacy/connections/{id}/revoke",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": null
@@ -2621,6 +3092,36 @@
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": "handler"
+  },
+  {
+   "endpoint": "POST /privacy/sharing-proposals",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /privacy/sharing-proposals/{id}",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /privacy/sharing-proposals/{id}/revoke",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
   },
   {
    "endpoint": "POST /privacy/state-requests",
@@ -2768,6 +3269,27 @@
    "tier": "write",
    "wiring": "generated",
    "partner_kept_out_by": "handler"
+  },
+  {
+   "endpoint": "GET /referrals",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /referrals",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
   },
   {
    "endpoint": "GET /reports/5300",
@@ -3327,6 +3849,87 @@
    "partner_kept_out_by": "class_check"
   },
   {
+   "endpoint": "GET /support/contacts",
+   "audience": "internal",
+   "actors": [
+    "cu_admin",
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /support/contacts",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "GET /support/inbox",
+   "audience": "internal",
+   "actors": [
+    "pynthia_ops"
+   ],
+   "tier": "read",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /sweep-access/{id}/approve",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
+   "endpoint": "POST /sweep-mandates/{id}/claims",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /sweep/enrollments",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /sweep/enrollments/{id}/exclusions",
+   "audience": "partner",
+   "actors": [
+    "partner"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": null
+  },
+  {
+   "endpoint": "POST /sweep/runs",
+   "audience": "internal",
+   "actors": [
+    "cu_admin"
+   ],
+   "tier": "write",
+   "wiring": "generated",
+   "partner_kept_out_by": "class_check"
+  },
+  {
    "endpoint": "GET /transfers",
    "audience": "partner",
    "actors": null,
@@ -3361,7 +3964,11 @@
   {
    "endpoint": "GET /wire-transfers/{id}",
    "audience": "partner",
-   "actors": null,
+   "actors": [
+    "partner",
+    "cu_admin",
+    "pynthia_ops"
+   ],
    "tier": "read",
    "wiring": "generated",
    "partner_kept_out_by": null

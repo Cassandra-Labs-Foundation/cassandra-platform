@@ -464,17 +464,22 @@ export async function postDestructionLogReconcile(
   if (denied) return denied;
 
   const now = new Date();
-  // Whole registers, not PostgREST's silent first 1000 rows: with ~2,700
-  // records a freshly disposed box was never even looked at, so the control
-  // reported no mismatch for exactly the failure it exists to catch (caught by
-  // the records-admin partner-flow suite).
   const boxes = await selectAll<Any>(db, scope, "storage_box", "id, label, record_ids, destroyed_at");
-  const records = await selectAll<Any>(db, scope, "record", "id, disposed_at, record_class");
-  const disposed = new Set(
-    (records ?? []).filter((r: Any) => r.disposed_at).map((r: Any) => String(r.id)),
-  );
+  // Only disposed ids affect this comparison. Still page the whole filtered
+  // register: even that subset exceeds PostgREST's 1,000-row cap.
+  const disposed = new Set<string>();
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await db.schema(scope).from("record").select("id")
+      .not("disposed_at", "is", null).order("id").range(from, from + pageSize - 1);
+    if (error) throw new Error(`read disposed records: ${error.message}`);
+    for (const record of data) disposed.add(String(record.id));
+    if (data.length < pageSize) break;
+  }
 
-  const mismatches: string[] = [];
+  const provenance = provenanceFor(scope, ctx);
+  const mismatches = [];
+  const evidence = [];
   for (const b of boxes ?? []) {
     const ids: string[] = (Array.isArray(b.record_ids) ? b.record_ids : []).map(String);
     const live = ids.filter((i) => !disposed.has(i));
@@ -488,18 +493,32 @@ export async function postDestructionLogReconcile(
     if (!kind) continue;
 
     const mid = `dlmm_${b.id}`;
-    await db.schema(scope).from("destruction_log_mismatch").upsert({
+    mismatches.push({
       id: mid, box_id: b.id, kind,
       detail: { box: b.label, live_records: live.length, disposed_records: gone.length },
-      detected_at: now.toISOString(), provenance: provenanceFor(scope, ctx),
-    }, { onConflict: "id" });
-    await emit(db, scope, `ev_${mid}_det`, "destruction_log.mismatch.detected",
-      "destruction_log_mismatch", mid, {
-        kind, box_id: b.id, live_records: live.length,
-      }, ctx);
-    await emit(db, scope, `ev_${mid}_entry`, "destruction_log.entry_id",
-      "destruction_log_mismatch", mid, { destruction_log_entry_id: mid, box_id: b.id }, ctx);
-    mismatches.push(mid);
+      detected_at: now.toISOString(), provenance,
+    });
+    const resource = {
+      resource_type: "destruction_log_mismatch", resource_id: `destruction_log_mismatch:${mid}`, provenance,
+    };
+    evidence.push({
+      ...resource, id: `ev_${mid}_det`, code: "destruction_log.mismatch.detected",
+      payload: { kind, box_id: b.id, live_records: live.length },
+    }, {
+      ...resource, id: `ev_${mid}_entry`, code: "destruction_log.entry_id",
+      payload: { destruction_log_entry_id: mid, box_id: b.id },
+    });
+  }
+  // One mismatch and two event writes per box exhausted the request budget.
+  // Keep the same stable ids and write findings before their audit evidence.
+  const batchSize = 250;
+  for (let i = 0; i < mismatches.length; i += batchSize) {
+    const result = await db.schema(scope).from("destruction_log_mismatch")
+      .upsert(mismatches.slice(i, i + batchSize), { onConflict: "id" });
+    if (result.error) throw new Error(`write mismatches: ${result.error.message}`);
+    const audit = await db.schema(scope).from("event")
+      .upsert(evidence.slice(2 * i, 2 * (i + batchSize)), { onConflict: "id", ignoreDuplicates: true });
+    if (audit.error) throw new Error(`write reconciliation evidence: ${audit.error.message}`);
   }
   return jsonResponse({
     data: { boxes: (boxes ?? []).length, mismatches: mismatches.length },
@@ -532,7 +551,7 @@ export async function postDestructionLogResolve(
 
 // --------------------------------------------------------------- RR-08 CDD
 
-/** POST /records/cdd-profiles {id?, entity_id, risk_tier, last_refreshed_at?} */
+/** Existing free-text activity and structured assessments share the refresh cycle. */
 export async function postCddProfile(
   req: Request, db: SupabaseClient, requestId: string,
   ctx: PartnerContext, scope: EvidenceScope = "core",
@@ -560,9 +579,27 @@ export async function postCddProfile(
   // What the client expects to do, where its money comes from, and why it got
   // this rating (CDD-1, ONB-5): the rating alone does not say why.
   const text = (v: unknown) => isNonEmptyString(v) ? v : null;
+  const activity = body.expected_activity;
+  const limit = body.per_wire_limit_cents;
+  const cents = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+  const structured = activity != null && typeof activity !== "string";
+  if (structured || limit != null) {
+    const invalid = (field: string, message: string) =>
+      validationError(requestId, [{ type: "invalid_value", field, message }]);
+    if (!isNonEmptyString(body.entity_id) || !body.entity_id.trim()) return invalid("entity_id", "Identify the client.");
+    if (!isNonEmptyString(body.reasons) || !body.reasons.trim()) return invalid("reasons", "Explain the rating.");
+    if (!cents(limit) || !limit) return invalid("per_wire_limit_cents", "Supply a positive per-wire limit in cents.");
+    const a = activity as Record<string, unknown>;
+    if (!a || typeof a !== "object" || Object.keys(a).length !== 3 ||
+      !cents(a.funding_round_cents) || !cents(a.monthly_payroll_cents) ||
+      typeof a.vendors !== "string" || !["domestic", "international", "both"].includes(a.vendors)) {
+      return invalid("expected_activity", "Provide a funding round and monthly payroll in cents and the vendor geography.");
+    }
+  }
   const { error } = await db.schema(scope).from("cdd_profile").upsert({
     id, entity_id: isNonEmptyString(body.entity_id) ? body.entity_id : null,
-    expected_activity: text(body.expected_activity), source_of_funds: text(body.source_of_funds),
+    expected_activity: structured ? activity : text(activity), per_wire_limit_cents: limit ?? null,
+    source_of_funds: text(body.source_of_funds),
     reasons: text(body.reasons),
     risk_tier: risk, last_refreshed_at: last.toISOString(),
     refresh_due_at: due.toISOString(), provenance: provenanceFor(scope, ctx),
@@ -591,7 +628,7 @@ export async function getCddProfiles(
     }]);
   }
   const { data, error } = await db.schema(scope).from("cdd_profile")
-    .select("id, entity_id, risk_tier, reasons, expected_activity, source_of_funds, last_refreshed_at, refresh_due_at, refreshed_by, updated_at")
+    .select("id, entity_id, risk_tier, reasons, expected_activity, per_wire_limit_cents, source_of_funds, last_refreshed_at, refresh_due_at, refreshed_by, updated_at")
     .eq("entity_id", entityId).order("updated_at", { ascending: false }).limit(10);
   if (error) return internalErrorResponse(requestId, error.message);
   return jsonResponse({ data: data ?? [] }, 200, requestId);

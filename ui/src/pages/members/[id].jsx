@@ -6,18 +6,13 @@
 //
 // Reads go through the proxy in pages/api/core/ (GETs against an allowlist).
 // Due diligence sits on the Overview: ownership traced through every layer, the
-// risk rating with its reasons, and EDD files. The one write is the bank BSA
-// officer's EDD sign-off (pages/api/staff/edd-approval.js). A records export control waits for the core to produce a real
-// export (scenario gap G14): its endpoint today only writes a "completed" event.
+// risk rating with its reasons, and EDD files. The bank BSA officer can sign
+// off an EDD review or file an exam request. Filing produces no export.
+// The bank reviewer can approve a signer's claim to sweep or payment access, and run and
+// check the end-of-day sweep.
 //
-// What the core does not hold is said in words, never filled in:
-//   - who may act for a business, trust or joint customer (signers, authorized
-//     users, the controlling person) has no record yet; GET /entities/{id}/roles
-//     is only proposed in core/core-api.yaml. The page says the service is not
-//     connected. It never implies that nobody is authorized, and nothing on it
-//     grants authority.
-//   - beneficial ownership is kept apart from authority: owning a share of a
-//     business does not make someone a signer.
+// A recorded trustee or control person identifies a party for due diligence.
+// Keep both roles and beneficial ownership separate from signing authority.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/router';
@@ -28,18 +23,16 @@ import { CoverageCard, TabRow } from '../../components/coverage/CoverageParts';
 import { AttentionList, Banner, Field, LoadingPanel, Panel, Pill, StatTile, buttonClass } from '../../components/ui/Console';
 import { fetchEntityNames, fetchMemberProfile, fetchWires, formatCents, formatWhen } from '../../lib/api';
 import { WireTable } from '../../components/wires/WireParts';
+import { SupportInbox } from '../../components/Support';
+import { ExamRequestPanel } from '../../components/ExamRequests';
 import { EddPanel, OwnershipChainPanel, RiskPanel } from '../../components/members/DiligenceParts';
+import { CashPermissionsPanel } from '../../components/members/CashPermissions';
+import { SweepPanel } from '../../components/members/Sweep';
+import { AccessPanel } from '../../components/members/SweepAccess';
 import { useSession } from '../../lib/context/SessionContext';
 import { coverageForEntity, isHeld, summarizeDepositor } from '../../lib/coverage';
-import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase } from '../../lib/attention';
+import { attentionFor, shortRef, statusLabel, statusTone, TYPE_LABEL, heldAccountsPhrase, verificationPill } from '../../lib/attention';
 import { useCharter } from '../../lib/context/CharterContext';
-
-const KYC_PILL = {
-  approved: { tone: 'good', label: 'Verified' },
-  denied: { tone: 'bad', label: 'Verification denied' },
-  none: { tone: 'warn', label: 'No verification on file' },
-  unavailable: { tone: 'muted', label: 'Verification unavailable' },
-};
 
 /** A taxpayer id as its last four digits only, in words, not an SSN-shaped mask. */
 function lastFour(tin) {
@@ -71,9 +64,164 @@ const shortAcct = (id) => (id ?? '').replace(/^acct_/, '').slice(0, 8);
 
 const TRANSFER_TONE = { completed: 'good', rejected: 'bad', pending: 'warn', returned: 'muted', canceled: 'muted' };
 const OFAC_TEXT = { clear: 'No sanctions match', hit: 'Possible sanctions match' };
-const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied' };
+const VERIFY_TEXT = { approved: 'Verified', denied: 'Denied', pending: 'Waiting for the provider', expired: 'Expired before a decision' };
+
+const EXHIBIT = {
+  formation_document: 'Formation document', board_resolution: 'Board resolution',
+  signed_agreement: 'Signed checking agreement', invoice: 'Wire invoice',
+};
+const ROLE = {
+  trustee: 'Trustee', controlling_person: 'Control person',
+  administrator: 'Administrator', approver: 'Approver', viewer: 'Viewer',
+};
+
+function ReceiptTime({ value }) {
+  if (!value) return 'Pending';
+  return <time dateTime={value}>{new Date(value).toLocaleString('en-US', {
+    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    second: '2-digit', fractionalSecondDigits: 3, timeZoneName: 'short',
+  })}</time>;
+}
+
+function CheckingAgreement({ receipt, roles, documents }) {
+  if (!receipt) return null;
+  if (receipt.unavailable) return (
+    <p role="alert" className="text-sm text-rose-700">Could not read the checking agreement. Reload to try again.</p>
+  );
+  const applicant = roles?.find(role => role.person_entity_id === receipt.person_entity_id);
+  const copy = documents?.find(doc => doc.id === receipt.document_id);
+  const matches = copy && copy.type === 'signed_agreement' && copy.subject_ref === receipt.entity_id &&
+    copy.signed_by === receipt.signed_by && receipt.signed_by === receipt.person_entity_id &&
+    copy.agreement_version === receipt.version && copy.content_text === receipt.content_text &&
+    copy.content_sha256 === receipt.content_sha256 && Date.parse(copy.signed_at) === Date.parse(receipt.signed_at);
+  return (
+    <Panel title="Checking account agreement">
+      <section aria-label="Checking account agreement" className="px-5 py-4 text-sm space-y-3 [overflow-wrap:anywhere]">
+        <p className="font-semibold">{applicant?.name || receipt.person_entity_id} · Checking · {receipt.version}</p>
+        <p className="text-ink-muted">{receipt.consent_text}</p>
+        <div className="space-y-1">
+          <p>E-sign consent · <ReceiptTime value={receipt.consented_at} /></p>
+          <p>Electronic delivery · <ReceiptTime value={receipt.delivered_at} /></p>
+          <p>Signature · <ReceiptTime value={receipt.signed_at} /></p>
+        </div>
+        {receipt.signed_at && (matches ? (
+          <a className="inline-block text-accent underline" href={`#${copy.id}`} onClick={() => {
+            const exhibit = document.getElementById(copy.id);
+            if (exhibit) exhibit.open = true;
+          }}>Read signed checking terms</a>
+        ) : <p role="alert" className="text-rose-700">The signed copy could not be matched to the delivery. Review the file before proceeding.</p>)}
+        <p className="text-xs text-ink-muted">These receipts do not verify identity or authorize account access.</p>
+      </section>
+    </Panel>
+  );
+}
+
+function ApplicationEvidence({ rows }) {
+  // Link to exact submissions, even if a newer exhibit covers the same line.
+  const byId = new Map((rows || []).map((row) => [row.id, row]));
+  return (
+    <Panel title="Application documents and wire invoices" meta={rows?.length ? String(rows.length) : null}>
+      <section data-testid="documents" aria-label="Application documents" className="divide-y divide-line">
+        {rows === null ? (
+          <p role="alert" className="px-5 py-4 text-sm text-rose-700">Could not read the application documents. Reload to try again.</p>
+        ) : rows.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-ink-muted">No supporting evidence on file.</p>
+        ) : rows.map((row) => (
+          <details key={row.id} id={row.id} className="scroll-mt-24 px-5 py-3 text-sm [overflow-wrap:anywhere]">
+            <summary className="cursor-pointer font-semibold">
+              {EXHIBIT[row.type] || (row.certifier ? `Ownership chart certified by ${row.certifier}` : `${row.holder} owns ${row.percent}% of ${row.parent}`)}
+              <span className="mt-1 block text-xs font-normal text-ink-muted">
+                {row.type === 'trust_certification' && 'Trust certification · '}{row.attached}
+              </span>
+            </summary>
+            <p className="mt-3 text-xs text-ink-muted">
+              {row.certifier ? 'Certification recorded ' : 'Received '}
+              <time dateTime={row.certified_at || row.created_at}>
+                {new Date(row.certified_at || row.created_at).toLocaleString('en-US', { timeZoneName: 'short' })}
+              </time>
+            </p>
+            {row.type === 'invoice' && (
+              <Link className="mt-2 inline-block text-accent underline" href={`/wires/${row.wire_id}`}>
+                Review wire {row.wire_id}
+              </Link>
+            )}
+            {row.type === 'signed_agreement' && (
+              <div className="mt-3">
+                <p className="font-semibold">Version {row.agreement_version}</p>
+                <p>Signed by {row.signedBy} · <ReceiptTime value={row.signed_at} /></p>
+              </div>
+            )}
+            {row.type === 'board_resolution' && (
+              <div className="mt-3 rounded border border-line p-3">
+                <p className="font-semibold">Account signers</p>
+                <ul aria-label="Account signers" className="mb-2 list-inside list-disc">
+                  {row.signers.map((name, index) => <li key={row.signer_ids[index]}>{name}</li>)}
+                </ul>
+                <p>Signed by {row.signedBy} on{' '}
+                  <time dateTime={row.signed_at}>
+                    {new Date(row.signed_at).toLocaleString('en-US', { timeZoneName: 'short' })}
+                  </time>
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">The partner supplied these details. The signature has not been independently verified.</p>
+              </div>
+            )}
+            <p className="mt-2 whitespace-pre-wrap leading-relaxed">{row.content_text}</p>
+            {row.evidence_ids.length > 0 && (
+              <div className="mt-3 text-xs">
+                <p className="font-semibold">Supporting exhibits at certification</p>
+                <ul className="mt-1 space-y-1">
+                  {row.evidence_ids.map((id) => (
+                    <li key={id}>
+                      {byId.has(id) ? (
+                        <a className="underline" href={`#${id}`} onClick={() => {
+                          const exhibit = document.getElementById(id);
+                          if (exhibit) exhibit.open = true;
+                        }}>{byId.get(id).holder} · {byId.get(id).percent}% of {byId.get(id).parent}</a>
+                      ) : <span role="alert">Exhibit unavailable</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </details>
+        ))}
+      </section>
+    </Panel>
+  );
+}
 
 /** Every identity check on file: who ran it, the result, the OFAC screen, when. */
+const EVIDENCE_TEXT = {
+  simulated: 'Simulated result. No provider was asked, and it cannot support an account opening.',
+  partner_attested: 'Vouched for by the partner. No provider was asked.',
+};
+
+/** The result in words. An approval of somebody else's details verifies nobody here. */
+function verifyText(v) {
+  if (v.status === 'approved' && v.details_match === false) return 'Not verified: details do not match';
+  if (v.status === 'approved' && v.environment === 'test') return 'Verified in test only';
+  if (v.status === 'expired' && v.result === 'inquiry_missing') return 'Expired: the provider no longer has this check';
+  return VERIFY_TEXT[v.status] ?? v.status ?? 'Result not recorded';
+}
+
+const checkTime = (iso) => (iso
+  ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+  : 'at an unrecorded time');
+
+/** A provider's check carries the provider's own time. When we filed it is a separate line. */
+function CheckTimes({ v }) {
+  if (!v.provider_checked_at) return <>Checked {checkTime(v.created_at)}</>;
+  const word = v.status === 'pending' ? 'Last changed'
+    : v.status !== 'expired' ? 'Checked'
+    : v.result === 'inquiry_missing' ? 'Found missing' : 'Expired';
+  return (
+    <>
+      <div>{word} {checkTime(v.provider_checked_at)}</div>
+      <div className="text-xs">Filed here {checkTime(v.created_at)}</div>
+    </>
+  );
+}
+
 function VerificationPanel({ rows }) {
   if (rows === null) {
     return (
@@ -92,14 +240,17 @@ function VerificationPanel({ rows }) {
             <li key={v.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
               <div className="min-w-0">
                 <div className="font-medium">
-                  {VERIFY_TEXT[v.status] ?? v.status ?? 'Result not recorded'}
+                  {verifyText(v)}
                   <span className="font-normal text-ink-muted">{v.provider ? ` · ${v.provider}` : ''}{v.method ? ` · ${v.method}` : ''}</span>
                 </div>
+                {EVIDENCE_TEXT[v.evidence_kind] && <div className="text-ink-muted">{EVIDENCE_TEXT[v.evidence_kind]}</div>}
+                {v.environment === 'test' && <div className="text-ink-muted">Provider test environment. No real person was checked.</div>}
+                {v.details_match === false && <div className="text-rose-700">The name or birth date the provider decided on is not the one on file.</div>}
                 <div className={v.ofac_result === 'hit' ? 'text-rose-700' : 'text-ink-muted'}>
                   OFAC: {OFAC_TEXT[v.ofac_result] ?? (v.ofac_result ? v.ofac_result : 'not recorded')}
                 </div>
               </div>
-              <div className="whitespace-nowrap text-ink-muted">Checked {v.created_at ? new Date(v.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'at an unrecorded time'}</div>
+              <div className="whitespace-nowrap text-ink-muted"><CheckTimes v={v} /></div>
             </li>
           ))}
         </ul>
@@ -112,6 +263,10 @@ function VerificationPanel({ rows }) {
 const VIEWS = ['overview', 'accounts', 'activity'];
 
 export default function CustomerRecord() {
+  const { user, can } = useSession();
+  const staff = Boolean(user.seat);
+  const sweep = can('sweep.approve');
+  const payments = can('payment.approve');
   const { t: terms, productLabel } = useCharter();
   const router = useRouter();
   const { id } = router.query;
@@ -150,11 +305,11 @@ export default function CustomerRecord() {
     if (!id) return;
     let cancelled = false;
     setOwnerNames({});
-    fetchMemberProfile(id)
+    fetchMemberProfile(id, { staff, sweep, payments })
       .then((result) => { if (!cancelled) setLoaded({ forId: id, profile: result, error: '' }); })
       .catch((err) => { if (!cancelled) setLoaded({ forId: id, profile: null, error: err.message }); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, staff, sweep, payments]);
 
   // Next changes the address before it re-renders this page with the new id,
   // so hide the record the moment a move to another record starts and show it
@@ -225,26 +380,97 @@ export default function CustomerRecord() {
     for (const x of transfers) c[x.status] = (c[x.status] ?? 0) + 1;
     return c;
   }, [transfers]);
+  // The core reports a freeze on the account, but not a lock or restriction.
+  // Those are known here only once it has refused a sweep because of one.
+  const accountOf = (access) => profile?.accounts.find((a) => a.id === access?.file?.account_id);
+  const sweepAccount = accountOf(profile?.sweepAccess);
+  const sweptCents = profile?.sweep?.record?.sweep_balance_cents ?? 0;
+
+  // After a sweep the account's own balance has changed too, so the figures on
+  // the rest of the page follow the same read.
+  const onSweepChange = (record, onHold) => setLoaded((prev) => (prev.forId === loaded.forId && prev.profile
+    ? {
+      ...prev,
+      profile: {
+        ...prev.profile,
+        sweep: { record },
+        sweepHeld: onHold ?? prev.profile.sweepHeld,
+        accounts: prev.profile.accounts.map((a) => (a.id === record.account_id
+          ? { ...a, balanceCents: record.operating_balance_cents, balance: formatCents(record.operating_balance_cents) }
+          : a)),
+      },
+    }
+    : prev));
+
   const capped = Object.values(profile?.transactionsByAccount ?? {}).some((l) => l.length >= 50);
 
   const attention = useMemo(() => {
     if (!entity) return [];
-    return attentionFor({
+    const roleSigners = profile?.roles?.some((r) => r.status === 'active' && ['administrator', 'approver'].includes(r.role));
+    const sweepSigners = Boolean(profile?.sweepAccess?.file);
+    const paymentSigners = Boolean(profile?.paymentAccess?.file);
+    const show = (anchor) => () => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const items = attentionFor({
       entity,
       kyc: profile?.kyc,
       coverageStatus: coverage?.error ? null : coverage?.status,
       insuranceKind: terms.insurance.kind,
+      signerSources: [
+        roleSigners && 'the recorded roles',
+        profile?.documents?.some((d) => d.type === 'board_resolution' && d.signers.length) && 'the application documents',
+        sweepSigners && 'the sweep access resolution',
+        paymentSigners && 'the payment access resolution',
+      ].filter(Boolean),
     }).map((it) => {
-      if (it.id === 'authority') return { ...it, linkLabel: 'See who can act', onSelect: () => document.getElementById('who-can-act')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) };
+      if (it.id === 'authority' && paymentSigners && !roleSigners) return { ...it, linkLabel: 'See payment signers', onSelect: show('payment-access') };
+      if (it.id === 'authority' && sweepSigners && !roleSigners) return { ...it, linkLabel: 'See sweep signers', onSelect: show('sweep-access') };
+      if (it.id === 'authority') return { ...it, linkLabel: 'See recorded roles', onSelect: show('who-can-act') };
       if (it.id === 'coverage') return { ...it, linkLabel: 'Open coverage review', href: `/coverage?review=${encodeURIComponent(entity.id)}` };
       return it;
     });
+    for (const [anchor, title, access] of [
+      ['payment-access', 'Payment access claims', profile?.paymentAccess],
+      ['sweep-access', 'Sweep access claims', profile?.sweepAccess],
+    ]) {
+      const claims = access?.file?.signers.filter((s) => s.claim?.status === 'pending').length ?? 0;
+      if (claims) {
+        items.unshift({
+          id: anchor,
+          title,
+          body: `${claims} ${claims === 1 ? 'signer is' : 'signers are'} waiting for the bank's review.`,
+          linkLabel: 'Review claims',
+          onSelect: show(anchor),
+        });
+      }
+    }
+    const run = profile?.sweep?.record?.run;
+    if (run?.status === 'posting') {
+      items.unshift({
+        id: 'sweep-run',
+        title: 'Sweep not finished',
+        body: `The sweep for ${run.as_of} has not finished posting.`,
+        linkLabel: 'Open the sweep',
+        onSelect: show('sweep'),
+      });
+    }
+    for (const a of profile?.accounts ?? []) {
+      if (a.held === true) {
+        items.unshift({
+          id: `held-${a.id}`,
+          title: 'Account suspended',
+          body: `A freeze stops money leaving account ${shortAcct(a.id)}.`,
+          linkLabel: 'Open the account',
+          href: `/accounts/${a.id}`,
+        });
+      }
+    }
+    return items;
   }, [entity, profile, coverage, terms]);
 
   const backHref = entity && !isPerson ? '/business' : '/member-services';
   const backLabel = entity && !isPerson ? 'Back to Business banking' : `Back to ${terms.customerServices}`;
   const typeLabel = TYPE_LABEL[entity?.type] ?? terms.Customer;
-  const kycPill = KYC_PILL[profile?.kyc?.status];
+  const kycPill = verificationPill(profile?.kyc);
 
   return (
     <MainLayout
@@ -270,7 +496,7 @@ export default function CustomerRecord() {
               label="Total account balance"
               value={accountsKnown ? formatCents(openBalance) : 'Unavailable'}
               tone={accountsKnown ? 'default' : 'muted'}
-              note={accountsKnown ? (held.allOpen ? 'Open accounts only' : `Includes ${held.detail}; closed not counted`) : 'The account list could not be read in full'}
+              note={accountsKnown ? `${held.allOpen ? 'Open accounts only' : `Includes ${held.detail}; closed not counted`}${sweptCents ? ` · ${formatCents(sweptCents)} in sweep not counted` : ''}` : 'The account list could not be read in full'}
             />
             <StatTile
               label={held.allOpen ? 'Open accounts' : 'Accounts held'}
@@ -306,6 +532,29 @@ export default function CustomerRecord() {
               >
                 <AttentionList items={attention} emptyText="Nothing on this record needs attention." />
               </Panel>
+
+              {entity.type === 'business' && <>
+                <SweepPanel
+                  key={`sweep-run-${entity.id}`}
+                  sweep={profile.sweep}
+                  accountStatus={sweepAccount?.held ? 'suspended' : sweepAccount?.status}
+                  onChange={onSweepChange}
+                />
+                {[['sweep', 'sweepAccess'], ['payment', 'paymentAccess']].map(([kind, key]) => (
+                  <AccessPanel
+                    key={`${kind}-${entity.id}`}
+                    kind={kind}
+                    access={profile[key]}
+                    account={accountOf(profile[key])}
+                    refused={Boolean(profile.sweepHeld)}
+                    onChange={(file) => setLoaded((prev) => (prev.forId === loaded.forId && prev.profile
+                      ? { ...prev, profile: { ...prev.profile, [key]: { file } } }
+                      : prev))}
+                  />
+                ))}
+                <ExamRequestPanel key={entity.id} business={entity} />
+                {can('support.refer') && <SupportInbox key={`support-${entity.id}`} subject={entity.id} />}
+              </>}
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                 <Panel title={isPerson ? 'Personal details' : `${typeLabel} details`}>
@@ -357,14 +606,46 @@ export default function CustomerRecord() {
                     </Panel>
                   )}
 
+                  {entity.type === 'business' && <>
+                    <CheckingAgreement receipt={profile.agreement} roles={profile.roles} documents={profile.documents} />
+                    <ApplicationEvidence rows={profile.documents} />
+                  </>}
+
                   {!isPerson && (
-                    <Panel id="who-can-act" title="Who can act" action={<Pill tone="muted">Service not connected</Pill>} className="scroll-mt-4">
-                      <div className="space-y-2 px-5 py-4 text-sm text-ink-muted">
-                        <p>Signer, authorized-user and controlling-person records will appear here once that service is connected.</p>
-                        <p className="font-medium text-ink">Authority is unknown in this view. Nothing on this page grants payment or account access.</p>
-                      </div>
+                    <Panel id="who-can-act" title="Recorded roles" className="scroll-mt-4">
+                      <section aria-label="Recorded roles">
+                        {profile.roles === null ? (
+                          <p role="alert" className="px-5 py-4 text-sm text-rose-700">Could not read the recorded roles.</p>
+                        ) : profile.roles.length === 0 ? (
+                          <p className="px-5 py-4 text-sm text-ink-muted">No roles are recorded.</p>
+                        ) : (
+                          <ul className="divide-y divide-line">
+                            {profile.roles.map((assignment) => (
+                              <li key={assignment.id} className="px-5 py-3 text-sm">
+                                <Link href={`/members/${assignment.person_entity_id}`} className="font-semibold text-accent hover:text-accent-deep">
+                                  {assignment.name || shortRef(assignment.person_entity_id)}
+                                </Link>
+                                <div className="text-xs text-ink-muted">
+                                  {ROLE[assignment.role] || assignment.role}
+                                  {assignment.title && ` · ${assignment.title}`}
+                                  {' · '}<span className={assignment.status === 'pending' ? 'font-semibold text-amber-800' : ''}>
+                                    {assignment.status === 'pending' ? 'Pending · No account access' :
+                                      assignment.status === 'active' ? 'Active' : assignment.status}
+                                  </span>
+                                  {' · Recorded '}{formatWhen(assignment.granted_at)}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <p className="border-t border-line px-5 py-3 text-xs text-ink-muted">
+                          Trustee and control person records identify people for due diligence. Check signing authority separately.
+                        </p>
+                      </section>
                     </Panel>
                   )}
+
+                  <CashPermissionsPanel rows={profile.cashPermissions} />
                 </div>
               </div>
 
@@ -412,7 +693,7 @@ export default function CustomerRecord() {
                             <Link href={`/accounts/${a.id}`} title={a.id} className="font-mono text-accent hover:text-accent-deep">{shortAcct(a.id)}</Link>
                           </td>
                           <td className="px-4 py-3" title={a.type ?? undefined}>{productLabel(a.type)}</td>
-                          <td className="px-4 py-3"><Pill tone={a.status === 'open' ? 'good' : a.status === 'closed' ? 'muted' : 'warn'}>{statusLabel(a.status)}</Pill></td>
+                          <td className="px-4 py-3"><Pill tone={a.status === 'open' ? 'good' : a.status === 'closed' ? 'muted' : 'warn'}>{statusLabel(a.status)}</Pill>{a.held === true && <> <Pill tone="bad">Suspended</Pill></>}</td>
                           <td className="px-5 py-3 text-right tabular-nums">{a.balance}</td>
                         </tr>
                       ))}

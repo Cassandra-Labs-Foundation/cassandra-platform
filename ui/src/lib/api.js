@@ -8,13 +8,15 @@
 // teller's transaction form is still a stub for that reason, and says so where
 // it is rendered rather than pretending a write happened.
 
-async function get(path, params = {}) {
+async function get(path, params = {}, { optionalResource, optionalType } = {}) {
   const qs = new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== null),
   );
   const res = await fetch(`/api/core/${path}${qs.toString() ? `?${qs}` : ""}`);
   const body = await res.json().catch(() => null);
   if (!res.ok) {
+    if (res.status === 404 && optionalResource && body?.resource_type === optionalResource) return null;
+    if (res.status === 404 && optionalType && body?.type === optionalType) return null;
     // The core API's error envelope carries `detail`; surface it rather than a
     // bare status, because the useful cases (405 before the function is
     // deployed, 503 with no key configured) are diagnosable only from it.
@@ -210,8 +212,9 @@ export async function fetchMember(memberId) {
  * fields that did load.
  */
 /**
- * KYC posture from the verification history. The newest row decides (the
- * handler orders newest-first); OFAC rides separately because the always-on
+ * KYC posture from the verification history. The newest identity check decides
+ * (the handler orders newest-first), so a document or biometric record filed
+ * later cannot hide one that is still waiting; OFAC rides separately because the always-on
  * floor can deny before any provider runs, and a teller reading "denied"
  * needs to know which kind of denied.
  *
@@ -222,10 +225,13 @@ export async function fetchMember(memberId) {
 function toKycSummary(rows) {
   if (rows === null) return { status: "unavailable", count: 0 };
   if (rows.length === 0) return { status: "none", count: 0 };
-  const latest = rows[0];
+  const latest = rows.find((row) => row.type === "kyc") ?? rows[0];
   return {
-    status: latest.status, // "approved" | "denied"
+    status: latest.status, // "approved" | "denied" | "pending" | "expired"
     ofac: latest.ofac_result, // "clear" | "hit"
+    environment: latest.environment ?? null, // "test" | "live", provider checks only
+    detailsMatch: latest.details_match ?? null, // false: decided on another name or birth date
+    result: latest.result ?? null, // "inquiry_missing": the provider no longer has the check
     provider: latest.provider ?? null,
     when: latest.created_at ?? null,
     count: rows.length,
@@ -243,7 +249,7 @@ export async function fetchVerificationSummary(entityId) {
   return toKycSummary(rows);
 }
 
-export async function fetchMemberProfile(memberId) {
+export async function fetchMemberProfile(memberId, { staff = false, sweep = false, payments = false } = {}) {
   const entity = await get(`entities/${memberId}`);
   // A failed read is kept apart from an empty one: the insurance card must not
   // say "nothing to insure" when it could not see the accounts.
@@ -259,15 +265,61 @@ export async function fetchMemberProfile(memberId) {
     .catch(() => null);
   // Due diligence: the CDD profile (risk rating, its reasons, expected
   // activity) and any EDD files. null means the read failed, never "none".
-  const [cdd, edd] = await Promise.all([
+  const [cdd, edd, roles, documents, agreement, cashPermissions] = await Promise.all([
     get("records/cdd-profiles", { entity_id: memberId }).then((b) => b.data ?? []).catch(() => null),
     get("bsa/edd", { entity_ref: memberId }).then((b) => b.data ?? []).catch(() => null),
+    entity.type === "person" ? [] : getAll(`entities/${memberId}/roles`).then(async (rows) => {
+      if (rows.hitCap) return null;
+      const names = await fetchEntityNames(rows.map((row) => row.person_entity_id));
+      return rows.map((row) => ({ ...row, name: names[row.person_entity_id]?.name }));
+    }).catch(() => null),
+    entity.type !== "business" ? [] : getAll("documents", { subject_ref: memberId }, { pageSize: 25, fresh: true }).then(async (rows) => {
+      if (rows.hitCap) return null;
+      const names = await fetchEntityNames(rows.flatMap((row) => [
+        row.parent_entity_id, row.owner_entity_id, row.certified_by, row.signed_by, ...(row.signer_ids || []),
+      ].filter(Boolean)));
+      return rows.map((row) => ({
+        ...row,
+        parent: names[row.parent_entity_id]?.name || row.parent_entity_id,
+        holder: names[row.owner_entity_id]?.name || row.owner_entity_id,
+        certifier: names[row.certified_by]?.name || row.certified_by,
+        signedBy: names[row.signed_by]?.name || row.signed_by,
+        signers: (row.signer_ids || []).map((id) => names[id]?.name || id),
+      }));
+    }).catch(() => null),
+    staff && entity.type === "business"
+      ? get(`entities/${memberId}/account-agreement`, {}, { optionalResource: "opening_agreement" })
+        .then((receipt) => {
+          if (receipt === null) return null;
+          if (receipt?.entity_id !== memberId) throw new Error("Agreement does not match the business");
+          return receipt;
+        }).catch(() => ({ unavailable: true }))
+      : null,
+    // Staff only. undefined means not read, null a failed read, never "none".
+    staff && entity.type === "business"
+      ? get(`entities/${memberId}/cash-permissions`).then(async ({ data }) => {
+        const names = await fetchEntityNames(data.flatMap((row) => [row.viewer_id, row.granted_by, row.revoked_by]));
+        return data.map((row) => ({
+          ...row,
+          names: { viewer: names[row.viewer_id]?.name, granter: names[row.granted_by]?.name, revoker: names[row.revoked_by]?.name },
+        }));
+      }).catch(() => null)
+      : undefined,
   ]);
 
   // Counterparties here are labelled by account id without the full table
   // walk: the profile already knows whose page it is, and the other side of a
   // member's transfer is almost surely one of the 1,794 holderless accounts.
   const acctTable = new Map(accounts.map((a) => [a.id, { label: a.id, entityId: null }]));
+  const accessFile = (kind) => (entity.type === "business"
+    ? findAccess(kind, memberId, accounts, accountsError || (accounts.hitCap ? "the account list was cut short" : null))
+    : null);
+  const accessRead = sweep ? accessFile("sweep") : null;
+  const paymentRead = payments ? accessFile("payment") : null;
+  // A sweep exists only on an account with a resolution on file.
+  const sweepRead = accessRead?.then((access) => (access?.file
+    ? fetchSweep(memberId, access.file.account_id).then((record) => ({ record }), (err) => ({ error: err.message }))
+    : null));
   const perAccount = await Promise.all(
     accounts.map((a) =>
       get("transfers", { account_id: a.id, limit: 50 })
@@ -313,6 +365,10 @@ export async function fetchMemberProfile(memberId) {
   return {
     member: toMember(entity),
     entity,
+    roles,
+    documents,
+    agreement,
+    cashPermissions,
     wires,
     wiresError,
     wiresTruncated,
@@ -320,6 +376,11 @@ export async function fetchMemberProfile(memberId) {
     verifications,
     cdd,
     edd,
+    // Bank reviewer only: null means no resolution on file, { error } a failed read.
+    sweepAccess: await accessRead,
+    paymentAccess: await paymentRead,
+    // Bank reviewer only: null means no sweep to show, { error } a failed read.
+    sweep: await sweepRead,
     accounts: accounts.map((a) => toAccount(a, new Map([[entity.id, entity.name]]))),
     transactions,
     transactionsByAccount,
@@ -413,6 +474,8 @@ function toAccount(account, nameByEntityId) {
     balanceCents: account.balance,
     type: account.account_type,
     status: account.status,
+    // Staff only: true while a freeze stops money leaving. Undefined when not reported.
+    held: account.held,
     entityId: account.entity_id,
   };
 }
@@ -1142,7 +1205,7 @@ export async function fetchEntityNames(ids) {
 /**
  * Wires, newest first, from GET /wire-transfers. `accountId` narrows to wires
  * sent from one account; `status: "in_review"` is the staff queue of wires
- * held over the daily limit. Each wire carries its account and, when it was
+ * held for a limit exception. Each wire carries its account and, when it was
  * held, its limit exception (who recommended, who decided, the limit, the
  * reasons). Reads every page, so a list never stops quietly at the first 200.
  */
@@ -1150,16 +1213,44 @@ export async function fetchWires({ accountId, status } = {}) {
   return getAll("wire-transfers", { account_id: accountId, status }, { pageSize: 200, cap: 2000 });
 }
 
+export async function fetchIncomingWires(accountId, after) {
+  const result = await get("inbound-wires", { account_id: accountId, after });
+  if (!Array.isArray(result?.data) || typeof result.pagination?.has_more !== "boolean" ||
+    (result.pagination.has_more && (!result.pagination.next_after || result.pagination.next_after === after))) {
+    throw new Error("Incomplete incoming wire history");
+  }
+  return result;
+}
+
+// An already filed recommendation identifies an exact exhibit. Before review
+// the typed wire filter limits the choice to the original for this order.
+export async function fetchWireInvoice(subject, wire) {
+  const cited = wire.limit_exception.document_id;
+  let invoice;
+  if (cited) {
+    invoice = await get(`documents/${encodeURIComponent(cited)}`);
+  } else {
+    const { data, pagination } = await get("documents", { subject_ref: subject, wire_id: wire.id });
+    if (data.length === 0 && !pagination?.has_more) return null;
+    if (data.length !== 1 || pagination?.has_more) throw new Error("Ambiguous invoice");
+    invoice = data[0];
+  }
+  if (invoice.type !== "invoice" || invoice.subject_ref !== subject || invoice.wire_id !== wire.id ||
+      !invoice.id || (cited && invoice.id !== cited)) throw new Error("Invoice does not match the wire");
+  return invoice;
+}
+
 export function fetchWire(wireId) {
   return get(`wire-transfers/${wireId}`);
 }
 
 /** A staff action through the console's server; the core's answer, as is. */
-async function staffPost(path, payload) {
+async function staffPost(path, payload, { timeoutMs } = {}) {
   const res = await fetch(`/api/staff/${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
+    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -1174,12 +1265,494 @@ async function staffPost(path, payload) {
   return body;
 }
 
-export const recommendWire = (wireId, recommendation, reason) =>
-  staffPost("wire-review", { wire_id: wireId, recommendation, reason });
+/** The bank stops a wire that got stuck, or undoes a release that stopped part way. */
+export const cancelWire = (wire_id, reason) => staffPost("wire-cancel", { wire_id, reason });
+export const recommendOpening = (id, reason) => staffPost("opening-recommendation", { id, reason });
+export const approveOpening = (id, reason) => staffPost("opening-approval", { id, reason });
+export const fetchOpenings = (status) => getAll("account-openings", { status });
+export const releaseIdentity = (id, reason, verification_ids) =>
+  staffPost("identity-release", { id, reason, verification_ids });
+export const recommendSavings = (id, reason) => staffPost("savings-recommendation", { id, reason });
+export const followUpSavings = (id, reason) => staffPost("savings-follow-up", { id, reason });
+
+/** One application's identity evidence. Refuses a file for any other application. */
+export async function fetchIdentityReview(id) {
+  const file = await get(`account-openings/${id}/identity-review`);
+  if (file?.opening_id !== id || !Array.isArray(file.subjects) || !Array.isArray(file.releases)) {
+    throw new Error("The identity evidence is incomplete or belongs to another application.");
+  }
+  return file;
+}
+
+export const requestRecords = (subject_ref, requested_for, scope = "full") =>
+  staffPost("exam-request", { subject_ref, requested_for, scope, window_days: 90, filing_key: crypto.randomUUID() });
+
+export const referContact = (subject_ref, contact_id, reason) =>
+  staffPost("support-referral", { subject_ref, contact_id, reason, referral_key: crypto.randomUUID() });
+
+// The operational inbox includes current handoffs. Never use it to reconstruct
+// a past filing, where a referral may fall after the cut-off for its contact.
+function checkSupportRows(rows, subject, request) {
+  const ids = new Set();
+  const start = request && Date.parse(request.window_start);
+  const end = request && Date.parse(request.window_end);
+  if (rows.hitCap) throw new Error("Support history is incomplete.");
+  for (const row of rows) {
+    const time = Date.parse(row.created_at);
+    if (!row.id || ids.has(row.id) || !row.created_by || row.subject_ref !== subject ||
+        !Number.isFinite(time) || (request && !(start <= time && time <= end))) {
+      throw new Error("Could not confirm these records for this business and period.");
+    }
+    ids.add(row.id);
+  }
+  rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return ids;
+}
+
+async function supportContacts(path, params, request) {
+  const contacts = await getAll(path, params);
+  const ids = checkSupportRows(contacts, params.subject_ref, request);
+  if (contacts.some(row => row.channel !== "in_app" || !row.message)) {
+    throw new Error("Could not confirm the original in-app questions.");
+  }
+  return { contacts, ids };
+}
+
+export async function fetchSupportInbox(subject_ref) {
+  const { contacts } = await supportContacts("support/inbox", { subject_ref });
+  if (contacts.some(row => row.referral_id ? row.destination !== "tfe_compliance" :
+      row.referral_id !== null || row.destination !== null)) {
+    throw new Error("Could not confirm the referral receipts.");
+  }
+  return contacts;
+}
+
+export async function fetchExamSupport(request) {
+  const { id: request_ref, subject_ref } = request;
+  if (!request_ref || !subject_ref || request.scope !== "full" || request.status !== "pending") throw new Error("Choose a pending full request.");
+  const params = { subject_ref, request_ref };
+  const [{ contacts, ids }, referrals] = await Promise.all([
+    supportContacts("support/contacts", params, request),
+    getAll("referrals", params),
+  ]);
+  checkReferrals(referrals, ids, request);
+  return { contacts, referrals };
+}
+
+function checkReferrals(referrals, ids, request) {
+  checkSupportRows(referrals, request.subject_ref, request);
+  for (const referral of referrals) {
+    if (!ids.delete(referral.contact_id) || referral.destination !== "tfe_compliance" || !referral.reason) {
+      throw new Error("Could not match a referral to its original support contact.");
+    }
+  }
+}
+
+function sameFiling(record, request) {
+  return ["id", "scope", "subject_ref", "requested_for", "requested_by", "window_days"]
+    .every(field => record[field] === request[field]) &&
+    ["requested_at", "window_start", "window_end"]
+      .every(field => Date.parse(record[field]) === Date.parse(request[field]));
+}
+
+// Keep the evidence in filing order. A source we cannot check has no
+// count. Reporting zero there would assert that the record is absent.
+const examSources = {
+  entity: "Business record",
+  identity: "Independent company verification",
+  screening: "Screening",
+  account_decisions: "Account opening",
+  payments: "Payments",
+  alerts: "Linked alerts",
+  support_contacts: "Support contacts",
+  referrals: "Referrals",
+  ai_conversations: "Win history",
+  older_activity: "Older open or connected activity",
+};
+
+function inspectionRows({ sources, missing }) {
+  return Object.entries(examSources).map(([key, label]) => {
+    const { status, count, detail } = sources[key] ?? {};
+    const valid = status === "available" ? Number.isSafeInteger(count) && count > 0
+      : status === "missing" ? count === 0
+      : (status === "unavailable" || status === "unchecked") && count === null;
+    if (!valid || typeof detail !== "string" || !detail.trim() || missing.includes(key) !== (status !== "available")) {
+      throw new Error("Unconfirmed evidence for " + label);
+    }
+    return { key, label, status, count, detail };
+  });
+}
+
+async function checkedExamDocument({ document, sha256 }) {
+  if (typeof document !== "string") throw new Error("Missing file contents");
+  const bytes = new TextEncoder().encode(document);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  if (Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("") !== sha256) {
+    throw new Error("File digest mismatch");
+  }
+  return JSON.parse(document);
+}
+
+const examText = value => typeof value === "string" && value.trim().length > 0;
+const examVersion = ({ manifest_id, sha256 }) =>
+  examText(manifest_id) && /^[A-Za-z0-9_:-]{1,200}$/.test(manifest_id) &&
+  typeof sha256 === "string" && /^[a-f0-9]{64}$/.test(sha256);
+
+function fixedFiling(request) {
+  const end = Date.parse(request.window_end);
+  return [request.id, request.subject_ref, request.requested_by, request.requested_for].every(examText) &&
+    request.window_days === 90 && end === Date.parse(request.requested_at) &&
+    end - Date.parse(request.window_start) === 90 * 86400000;
+}
+
+// Reopened receipts carry the server's own reviewer and requester permissions.
+// Only the reviewer and, after release, the requester receive a file reference.
+export function hasExamProof(request) {
+  const reviewed = Date.parse(request.reviewed_at);
+  if (!["full", "written_support"].includes(request.scope) || !fixedFiling(request) ||
+      !examVersion(request) || !examText(request.reviewed_by) || request.reviewed_by === request.requested_by ||
+      !(reviewed >= Date.parse(request.requested_at))) return false;
+  if (request.status === "reviewed") {
+    return request.can_release === true && request.can_download === false &&
+      [request.released_by, request.released_at, request.fulfilled_at, request.elapsed_ms].every(v => v === null);
+  }
+  const released = Date.parse(request.released_at);
+  return request.status === "released" && request.can_release === false &&
+    request.released_by === request.reviewed_by && released >= reviewed &&
+    Date.parse(request.fulfilled_at) === released && request.elapsed_ms === released - Date.parse(request.requested_at);
+}
+
+// Coverage comes from the inspection, never from the number of records alone.
+// Reconcile the inventory with the original document, including older links.
+function checkFullFile(file, request, sources) {
+  const { client_file: client, account_decisions, payments, alerts, support_contacts, referrals, ai_conversations } = file;
+  const start = Date.parse(request.window_start);
+  const end = Date.parse(request.window_end);
+  const byFiling = row => Date.parse(row.created_at) <= end;
+  const inPeriod = row => byFiling(row) && Date.parse(row.created_at) >= start;
+  const sections = {
+    identity: client?.verifications, screening: client?.screening,
+    account_decisions, payments, alerts, support_contacts, referrals, ai_conversations,
+  };
+  if (!sameFiling(file.request, request) || file.complete !== true || !Array.isArray(file.missing) || file.missing.length ||
+      client?.entity_id !== request.subject_ref || !examText(client.name)) throw new Error("Unconfirmed full filing");
+
+  for (const [section, rows] of Object.entries(sections)) {
+    const ids = new Set();
+    if (!Array.isArray(rows) || !rows.length) throw new Error("Missing " + section);
+    for (const row of rows) {
+      const id = section === "account_decisions" ? row.account_id : row.id;
+      const key = section === "payments" ? JSON.stringify([row.kind, id, row.account_id]) : id;
+      if (!examText(id) || ids.has(key) || (row.subject_ref !== undefined && row.subject_ref !== request.subject_ref)) {
+        throw new Error("Unconfirmed " + section);
+      }
+      ids.add(key);
+    }
+  }
+  if (sources) {
+    for (const { key, count, status } of sources) {
+      if (status !== "available" || (key !== "older_activity" && count !== (key === "entity" ? 1 : sections[key].length))) {
+        throw new Error("Unconfirmed coverage for " + key);
+      }
+    }
+  }
+  if (!client.verifications.every(row => byFiling(row) && row.status === "approved" && examText(row.provider_reference)) ||
+      !client.screening.every(row => byFiling(row) && row.ofac_result === "clear" && examText(row.screening_ref)) ||
+      !account_decisions.every(row => examText(row.approved_by) && examText(row.reason) && Date.parse(row.approved_at) <= end)) {
+    throw new Error("Unconfirmed client evidence");
+  }
+  const accounts = new Set(account_decisions.map(row => row.account_id));
+  const movements = new Set();
+  for (const row of payments) {
+    if (!accounts.has(row.account_id) || !examText(row.kind) || !byFiling(row) ||
+        !Number.isSafeInteger(row.amount_cents) || row.amount_cents <= 0 ||
+        !examText(row.status) || (row.status_uncertain !== undefined && row.status_uncertain !== false)) {
+      throw new Error("Unconfirmed payment at filing");
+    }
+    movements.add(JSON.stringify([row.kind, row.id]));
+  }
+  if (!alerts.every(row => byFiling(row) && examText(row.status) && examText(row.alert_type) &&
+      movements.has(JSON.stringify([row.kind, row.payment_id])) &&
+      (!["wire_transfer", "inbound_wire"].includes(row.kind) || row.wire_id === row.payment_id))) {
+    throw new Error("Unconfirmed alert linkage");
+  }
+
+  const contacts = new Map(support_contacts.map(row => [row.id, row]));
+  const referred = new Set();
+  for (const row of referrals) {
+    const contact = contacts.get(row.contact_id);
+    if (!contact || !inPeriod(row) || Date.parse(contact.created_at) > Date.parse(row.created_at) ||
+        row.subject_ref !== request.subject_ref || !examText(row.created_by) || !examText(row.reason) ||
+        row.destination !== "tfe_compliance") throw new Error("Unconfirmed referral");
+    referred.add(row.contact_id);
+  }
+  if (!support_contacts.every(row => row.subject_ref === request.subject_ref && examText(row.created_by) &&
+      examText(row.message) && row.channel === "in_app" && byFiling(row) && (inPeriod(row) || referred.has(row.id))) ||
+      !ai_conversations.every(row => row.subject_ref === request.subject_ref && inPeriod(row) &&
+        !contacts.has(row.id) && !referrals.some(referral => referral.id === row.id))) {
+    throw new Error("Unconfirmed support or Win history");
+  }
+}
+
+// On incomplete requests the inspection digest only covers the inventory.
+// On complete requests the two private reads must agree byte for byte.
+export async function readExamCopy(request, inspection) {
+  const { id, subject_ref } = request;
+  const manifest_id = inspection.workingCopyId;
+  if (request.scope !== "full" || request.status !== "pending" || !manifest_id || inspection.manifest_id !== manifest_id) {
+    throw new Error("Choose an inspected full request.");
+  }
+  const copy = await staffPost("exam-review", {
+    action: "working-copy", id, subject_ref, manifest_id, action_key: crypto.randomUUID(),
+  });
+  if (copy.request_id !== id || copy.manifest_id !== manifest_id) throw new Error("Unconfirmed copy");
+  const file = await checkedExamDocument(copy);
+  if (!sameFiling(file.request, request) || file.client_file?.entity_id !== subject_ref ||
+      file.complete !== inspection.complete || !Array.isArray(file.missing) ||
+      JSON.stringify(file.missing) !== JSON.stringify(inspection.originalMissing) ||
+      ![file.account_decisions, file.payments, file.alerts, file.support_contacts, file.referrals].every(Array.isArray) ||
+      [...file.support_contacts, ...file.referrals].some(row => row.subject_ref !== subject_ref)) {
+    throw new Error("Unconfirmed source records");
+  }
+  if (file.complete && (copy.sha256 !== inspection.sha256 || copy.document !== inspection.document)) {
+    throw new Error("The copy differs from the inspection");
+  }
+  return { manifest_id, sha256: copy.sha256, document: copy.document, file };
+}
+
+export async function inspectExamFile(request) {
+  const { id, subject_ref } = request;
+  if (request.status !== "pending" || !fixedFiling(request)) throw new Error("Choose a pending filing.");
+  const result = await staffPost("exam-review", { action: "inspect", id, subject_ref, action_key: crypto.randomUUID() });
+  const { request_id, manifest_id, sha256, complete, missing, findings, document } = result;
+  if (request_id !== id || !examVersion(result) || !Array.isArray(missing)) throw new Error("Unconfirmed inspection");
+  const incomplete = complete === false && document === null && missing.length && missing.every(key => examText(findings[key]));
+  if (request.scope === "full" && result.sources) {
+    const sources = inspectionRows(result);
+    const workingCopyId = result.has_working_copy === true ? manifest_id : null;
+    const inspection = { complete, manifest_id, sources, workingCopyId, originalMissing: missing };
+    if (incomplete) {
+      return { ...inspection, missing: missing.filter(key => !Object.hasOwn(examSources, key)), findings };
+    }
+    if (!workingCopyId || complete !== true || missing.length || Object.keys(result.sources).length !== sources.length) {
+      throw new Error("Unconfirmed full inspection");
+    }
+    checkFullFile(await checkedExamDocument(result), request, sources);
+    return { ...inspection, document, sha256 };
+  }
+  if (incomplete) return { complete, missing, findings };
+  if (request.scope !== "written_support" || complete !== true || missing.length || typeof document !== "string") {
+    throw new Error("Unconfirmed file scope");
+  }
+  const file = await checkedExamDocument(result);
+  const { support_contacts: contacts, referrals } = file;
+  if (Object.keys(file).sort().join() !== "referrals,request,support_contacts" || !sameFiling(file.request, request) ||
+      !Array.isArray(contacts) || !contacts.length || !Array.isArray(referrals) ||
+      contacts.some(row => row.channel !== "in_app" || !row.message)) {
+    throw new Error("Unconfirmed file contents");
+  }
+  const ids = checkSupportRows(contacts, subject_ref, request);
+  checkReferrals(referrals, ids, request);
+  return { complete, manifest_id, sha256, contacts, referrals, document };
+}
+
+export async function confirmExamFile(request, action, inspection, copy) {
+  const { id, subject_ref } = request;
+  const review = action === "review";
+  const { manifest_id, sha256 } = review ? inspection : request;
+  if (review) {
+    if (request.status !== "pending" || !inspection.complete || !examVersion(inspection) ||
+        (request.scope === "full" && (copy?.manifest_id !== manifest_id || copy.sha256 !== sha256 ||
+          copy.document !== inspection.document || !copy.file.complete || !sameFiling(copy.file.request, request)))) {
+      throw new Error("Open the exact inspected file before review.");
+    }
+  } else if (action !== "release" || request.status !== "reviewed" || !hasExamProof(request)) {
+    throw new Error("Choose a reviewed file.");
+  }
+  const status = review ? "reviewed" : "released";
+  const result = await staffPost("exam-review", {
+    action, id, subject_ref, manifest_id, sha256, action_key: crypto.randomUUID(),
+  });
+  const matches = row => row.status === status && row.manifest_id === manifest_id && row.sha256 === sha256;
+  if (result.request_id !== id || !matches(result)) throw new Error("Unconfirmed file action");
+  const saved = await get(`exam-requests/${encodeURIComponent(id)}`, { subject_ref });
+  if (!sameFiling(saved, request) || !matches(saved) || !hasExamProof(saved) ||
+      Date.parse(result.created_at) !== Date.parse(review ? saved.reviewed_at : saved.released_at) ||
+      (!review && (saved.reviewed_by !== request.reviewed_by || saved.reviewed_at !== request.reviewed_at))) {
+    throw new Error("Unconfirmed receipt");
+  }
+  return saved;
+}
+
+// Keep the original UTF-8 bytes intact. Do not offer a save if the authenticated
+// download and the released receipt disagree, even on a newly opened page.
+export async function downloadExamFile(request) {
+  if (!hasExamProof(request) || request.status !== "released" || request.can_download !== true) {
+    throw new Error("Choose a released file.");
+  }
+  const params = new URLSearchParams({ id: request.id, subject_ref: request.subject_ref });
+  const result = await fetch(`/api/staff/exam-download?${params}`, { cache: "no-store", redirect: "error" });
+  if (result.status !== 200 || result.headers.get("content-disposition") !== `attachment; filename="${request.id}.json"`) {
+    throw new Error("Unconfirmed download");
+  }
+  const bytes = await result.arrayBuffer();
+  const document = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  const file = await checkedExamDocument({ document, sha256: request.sha256 });
+  if (!sameFiling(file.request, request)) throw new Error("Wrong filing");
+  if (request.scope === "full") checkFullFile(file, request);
+  return new Blob([bytes], { type: "application/json" });
+}
+
+export async function fetchExamRequests(subject_ref) {
+  if (!/^[A-Za-z0-9_:-]{1,200}$/.test(subject_ref)) throw new Error("Choose a business.");
+  const [business, requests] = await Promise.all([
+    get(`entities/${encodeURIComponent(subject_ref)}`),
+    getAll("exam-requests", { subject_ref }),
+  ]);
+  if (business?.id !== subject_ref || business.type !== "business" ||
+      requests.some((row) => row.subject_ref !== subject_ref)) {
+    throw new Error("Could not confirm the business for these requests.");
+  }
+  return { business, requests };
+}
+
+// Only the pending case can authorize these reads. The ordinary account wire
+// list includes later instructions and must never serve as a fallback here.
+export async function fetchExamWires(request) {
+  const { id: request_ref, subject_ref, window_start, window_end } = request;
+  if (!request_ref || !subject_ref || request.scope !== "full" || request.status !== "pending") throw new Error("Choose a pending full request.");
+  const accounts = await getAll("accounts", { entity_id: subject_ref });
+  const start = Date.parse(window_start);
+  const end = Date.parse(window_end);
+  const inPeriod = row => Date.parse(row.created_at) >= start && Date.parse(row.created_at) <= end;
+  if (accounts.hitCap || accounts.some(a => a.entity_id !== subject_ref || !a.id || !Number.isFinite(Date.parse(a.created_at)))) {
+    throw new Error("Could not confirm all accounts for this business.");
+  }
+
+  const records = [];
+  for (const account of accounts) {
+    if (Date.parse(account.created_at) > end) continue;
+    const [wires, alerts] = await Promise.all([
+      getAll("wire-transfers", { account_id: account.id, request_ref }),
+      getAll("bsa/alerts", { subject_ref: account.id, request_ref }),
+    ]);
+    if (wires.hitCap || alerts.hitCap) throw new Error("The wire or alert list is incomplete.");
+    const byId = new Map();
+    for (const wire of wires) {
+      if (!wire.id || byId.has(wire.id) || wire.account_id !== account.id || !inPeriod(wire)) {
+        throw new Error("Could not confirm the orders for this request.");
+      }
+      byId.set(wire.id, { ...wire, alerts: [] });
+    }
+    for (const alert of alerts) {
+      const wire = byId.get(alert.wire_id);
+      if (!wire || !inPeriod(alert)) throw new Error("Could not match an alert to its original wire.");
+      wire.alerts.push(alert);
+    }
+    records.push({ account: account.id, wires: [...byId.values()] });
+  }
+  return records;
+}
+
+export const recommendWire = (wireId, recommendation, reason, document_id) =>
+  staffPost("wire-review", { wire_id: wireId, recommendation, reason, document_id });
 export const decideWire = (wireId, outcome, reason) =>
   staffPost("wire-decision", { wire_id: wireId, outcome, reason });
 export const approveEdd = (eddId, findings) =>
   staffPost("edd-approval", { edd_id: eddId, findings });
+
+export const approveSweepAccess = (claim_id, reason) =>
+  staffPost("sweep-approval", { claim_id, reason });
+export const approvePaymentAccess = (claim_id, reason) =>
+  staffPost("payment-approval", { claim_id, reason });
+
+/**
+ * One account's sweep or payment access file (`kind`): the bank-held
+ * resolution, the signers it names, and each signer's claim (null until they
+ * make one). null when the account has no resolution. A claim that does not
+ * match a named signer and role fails the read rather than being shown under
+ * someone's name.
+ */
+export async function fetchAccess(kind, entityId, accountId) {
+  const file = await get(`accounts/${accountId}/${kind}-access`, {}, { optionalType: `${kind}_access_unavailable` });
+  if (file === null) return null;
+  const { mandate, claims } = file;
+  if (file.account_id !== accountId || file.entity_id !== entityId || !mandate?.id || !mandate.content_text ||
+      !Number.isFinite(Date.parse(mandate.signed_at)) || !mandate.signers?.length || !Array.isArray(claims)) {
+    throw new Error("the file is incomplete or belongs to another account");
+  }
+  const signers = mandate.signers.map((signer) => ({
+    ...signer,
+    claim: claims.find((c) => c.person_entity_id === signer.person_entity_id && c.role === signer.role) ?? null,
+  }));
+  if (signers.filter((s) => s.claim).length !== claims.length || claims.some((c) => !c.id || c.mandate_id !== mandate.id ||
+      (c.status === "active" && !(c.approved_by && c.reason && Number.isFinite(Date.parse(c.approved_at)))))) {
+    throw new Error("a claim does not match the resolution");
+  }
+  return { ...file, signers };
+}
+
+/**
+ * The business's access file of one kind, looked for on each of its checking
+ * accounts (the core keeps at most one per business). null when every account
+ * was read and none has one; { error } when that could not be established.
+ */
+async function findAccess(kind, entityId, accounts, accountsProblem) {
+  const checking = accounts.filter((a) => a.account_type === "checking");
+  const reads = await Promise.allSettled(checking.map((a) => fetchAccess(kind, entityId, a.id)));
+  const file = reads.find((r) => r.status === "fulfilled" && r.value)?.value;
+  if (file) return { file };
+  const failed = reads.find((r) => r.status === "rejected");
+  if (failed) return { error: failed.reason?.message || "the core did not answer" };
+  return accountsProblem ? { error: accountsProblem } : null;
+}
+
+// Longer than the core may take to answer, so giving up early is rare.
+const SWEEP_TIMEOUT_MS = 150_000;
+
+/**
+ * Post the end-of-day sweep for one account and date, or finish an interrupted
+ * one. The core posts a date once however often it is submitted, so every
+ * submission carries a new key. Anything but a matching posted run throws; an
+ * error with no 4xx status means the outcome is unknown, so read the sweep again.
+ */
+export async function runSweep(account_id, as_of) {
+  const run = await staffPost("sweep-run", { account_id, as_of, run_key: crypto.randomUUID() }, { timeoutMs: SWEEP_TIMEOUT_MS });
+  if (!run?.id || run.account_id !== account_id || run.as_of !== as_of || run.status !== "posted") {
+    throw new Error("the answer did not match this sweep");
+  }
+  return run;
+}
+
+/**
+ * One account's sweep: the signed instruction, the latest run, the balances and
+ * each program bank's amount, with the latest incoming wires credited to the
+ * account. `receipts` is null when those could not be read. `optional` returns
+ * null for an account that has no sweep. What is held for wires stays undefined
+ * when the core does not report it.
+ */
+export async function fetchSweep(entityId, accountId, { optional = false } = {}) {
+  const [sweep, receipts] = await Promise.all([
+    get(`accounts/${accountId}/sweep`, {}, optional ? { optionalType: "sweep_access_unavailable" } : {}),
+    fetchIncomingWires(accountId).then(({ data }) => data.filter((w) => w.status === "credited").slice(0, 3)).catch(() => null),
+  ]);
+  if (optional && sweep === null) return null;
+  const { run, enrollment, placements, disclosure } = sweep ?? {};
+  const known = (cents) => cents === undefined || Number.isSafeInteger(cents);
+  const cents = [sweep?.total_balance_cents, sweep?.operating_balance_cents, sweep?.sweep_balance_cents, sweep?.in_transit_cents];
+  if (sweep?.account_id !== accountId || sweep.entity_id !== entityId || !cents.every(Number.isSafeInteger) ||
+      !Array.isArray(placements) || placements.some((p) => !p.name || !Number.isSafeInteger(p.amount_cents) ||
+        !known(p.reserved_cents) || (p.reserved_cents > 0 && !p.wires?.length)) ||
+      !known(sweep.reserved_cents) || !known(sweep.available_cents) ||
+      !Array.isArray(disclosure?.program_banks) || (sweep.run_id ?? null) !== (run?.id ?? null) ||
+      (run && !(run.as_of && ["posting", "posted"].includes(run.status) && Number.isSafeInteger(run.amount_cents))) ||
+      (enrollment && !(enrollment.signed_by && enrollment.disclosure_version === disclosure.version &&
+        Number.isSafeInteger(enrollment.target_balance_cents) && Number.isFinite(Date.parse(enrollment.signed_at)) &&
+        Array.isArray(enrollment.exclusions)))) {
+    throw new Error("the record is incomplete or belongs to another account");
+  }
+  return { ...sweep, receipts };
+}
 
 /** One EDD file, read again after a sign-off, so the screen shows what the core recorded. */
 export async function fetchEddFiles(entityId) {

@@ -1,14 +1,14 @@
 {
   "meta": {
     "generator": "scripts/extract_controls.py",
-    "generated_at": "2026-12-11T17:43:47+00:00",
-    "repo_root": "cassandra-platform",
+    "generated_at": "2026-12-25T23:13:47+00:00",
+    "repo_root": "merge_summit",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
       "spec_version": "3.2.0",
-      "events": 1478,
-      "fields": 2585,
-      "entities": 273
+      "events": 1509,
+      "fields": 3064,
+      "entities": 309
     }
   },
   "id_collisions": {},
@@ -108275,10 +108275,10 @@
           "trigger_event": "interest.credited",
           "trigger": {
             "object": "interest",
-            "property": "credited",
-            "action": null,
+            "property": null,
+            "action": "credited",
             "canonical": "interest.credited",
-            "conforms": false
+            "conforms": true
           },
           "required_inputs": [
             "account.id",

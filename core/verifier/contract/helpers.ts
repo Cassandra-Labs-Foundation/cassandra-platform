@@ -70,7 +70,8 @@ export async function api(
       break;
     } catch (e) {
       const unsent = e instanceof TypeError && /error sending request|connection/i.test(e.message);
-      if (!unsent || attempt >= 3) throw e;
+      // Some journeys must reconcile even ambiguous connections before another write.
+      if (!unsent || attempt >= 3 || (method !== "GET" && Deno.env.get("CONTRACT_SINGLE_SEND") === "1")) throw e;
       await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
     }
   }

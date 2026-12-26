@@ -1,5 +1,14 @@
 # core/ — architecture, research, verifier
 
+[Cedar Health](verifier/scenarios/README.md) includes the document API in
+[supabase/functions/api/documents.ts](supabase/functions/api/documents.ts),
+[storage and audit](supabase/migrations/20261224231500_onboarding_documents.sql)
+and [its access and evidence flow](verifier/flows/onboarding_documents.test.ts).
+
+Business account applications stay off the ledger until bank approval. See
+[the API](supabase/functions/api/openings.ts), [the atomic decision and account creation](supabase/migrations/20261224235000_business_openings.sql)
+and [the funded regression](verifier/flows/business_opening.test.ts).
+
 Imported from `Cassandra-Labs-Foundation/cassandra-core` @ `af1c062` on 2026-07-24.
 
 | | what it is | lifecycle |
@@ -10,7 +19,7 @@ Imported from `Cassandra-Labs-Foundation/cassandra-core` @ `af1c062` on 2026-07-
 
 ## architecture-decisions.md is the reason this directory exists
 
-The tree cites these decisions **669 times across 74 files** (`python3
+The tree cites these decisions **716 times across 77 files** (`python3
 scripts/check_decision_refs.py` is the count of record) — `-- per D4`, `(D23)`, `D25` —
 and until this import none of those citations resolved, because the log lived in
 another repo. Code compensated by re-narrating decisions inline, which is how a decision
@@ -39,22 +48,17 @@ Two things did **not** come across:
 ## verifier/ — read this before using it
 
 `generator/enumerate.py` turns `core-api.yaml` + `controls.json` + `properties.yaml` +
-`compliance-floor.yaml` into `targets.json` (775 targets: 377 contract, 333 control,
-41 property, 24 state-machine) and `worklist.md`. Deterministic; the model never decides
-*what* to test, only *how*. The parser was ported to OpenAPI 3.0.3 in August 2026;
-`enumerate.py` now runs as a normal step of `scripts/rebuild_artifacts.sh`, so
-`targets.json` regenerates with the rest of the artifact cascade and tracks the live spec.
+`compliance-floor.yaml` into `targets.json` and `worklist.md`. The current
+breakdown is in [STATE.md](../STATE.md). The parser was ported to OpenAPI
+3.0.3 in August 2026. `scripts/rebuild_artifacts.sh` runs `enumerate.py`
+to keep the generated test targets aligned with the live spec.
 
-One caveat:
-
-**Its control tier is already built, better, as `core/supabase/functions/drill/`.** Drill has
-the hermetic backend (`fake_db.ts`), the live one (`live_db.ts`), the case inventory and
-a grader, and produces 333 results in `control-tests.json` / `control-tests-live.json`.
-Verifier's 333 control targets are the same population.
-
-What drill does *not* cover is verifier's other **442** targets — 377 contract (error
-envelope, pagination, versioning, idempotency), 41 property (cross-cutting invariants),
-24 state-machine. That gap is the real remaining value here.
+The control tier in `core/supabase/functions/drill/` covers the same population.
+Drill has the hermetic backend (`fake_db.ts`), the live one (`live_db.ts`),
+the case inventory and a grader. See `control-tests.json` and
+`control-tests-live.json` for results. The verifier also covers contract
+targets (error envelopes, pagination, versioning and idempotency),
+cross-cutting properties and state machines.
 
 `PRINCIPLES.md` P1 says the core "may be regenerated in any language", which is why the
 suite is black-box over HTTP. That premise no longer holds: the Supabase core is the real
@@ -79,6 +83,192 @@ partner, a legal hold re-placed after release is a new active hold, and the
 POST /transfers spec matches the handler. Each has a live flow in
 `core/verifier/flows/` (transfers.test.ts sections 6 and 7, and the re-hold
 flow in retention.test.ts). Still open: whether hold release should require a
-cco/counsel role rather than a free-text `approved_by` (SC-02), and the
-aggregator flow's SAR-lookback step, which found 4 of 32 structuring-flagged
-entities with no SAR candidate. Details are in [discussion-log.md](discussion-log.md).
+cco/counsel role rather than a free-text `approved_by` (SC-02).
+
+On 2026-12-25 UTC the [reporting walk](../walks/reporting-completeness/walk.md)
+verified the deployed [complaint trend and Board report](supabase/functions/api/complaints.ts)
+against 1,068 complaints. The [aggregator flow](verifier/flows/aggregator.test.ts)
+checked all 3,629 matching SAR candidates and found coverage for 73 of 73
+due entities. This resolves the current coverage check. It cannot establish
+the cause of the 2026-11-10 finding or prove the timing of each candidate.
+See [walk limits](../walks/reporting-completeness/notes.md) and [the log](discussion-log.md).
+
+The [dashboard and disposal walk](../walks/heartbeat-and-disposal/walk.md)
+and [coverage notes](../walks/heartbeat-and-disposal/notes.md) cover the
+two timeout regressions verified on the live demo on 2026-12-25 UTC.
+[Event table maintenance](supabase/migrations/20261225001500_event_visibility.sql)
+keeps the existing exact census index useful. [Reconciliation](supabase/functions/api/records_admin.ts)
+pages disposed IDs and batches findings and their audit records.
+The [dashboard](supabase/functions/api/dashboard.ts) also retries one statement
+timeout on the read-only all-time event census. Both windows matched the
+database in a concurrent read. Both windows passed under load in the full 2026-12-25 UTC demo flow run at 3d864e3.
+
+The [retention sweep walk](../walks/retention-sweep/walk.md) and [coverage notes](../walks/retention-sweep/notes.md) describe the checks for [scheduling](supabase/functions/api/retention.ts) and its [legal hold flow](verifier/flows/retention.test.ts). The 2026-12-25 UTC demo run verified both events for the 100 scheduled IDs and preserved their timestamps on replay. The full demo flow run passed all 216 enabled tests and the sweep took one second under load. See [the log](discussion-log.md) for exclusions.
+
+The [Bright Labs sign-in walk](../walks/bright-opening/sessions.md) tests
+[session exchange](supabase/functions/api/client_sessions.ts) and
+[role constraints and revocation](supabase/migrations/20261225035000_client_sessions.sql).
+See [the scenario log](verifier/scenarios/discussion-log.md) for live results.
+
+Staff can now see the business-wide [identity hold](supabase/migrations/20261225065000_opening_identity_hold.sql)
+on their application list. This read-only field mirrors the four markers
+in the [provisioning guard](supabase/migrations/20261225061000_opening_provisioning_guard.sql).
+Absence of the hold does not establish verification. See [the staff walk](../walks/bright-staff/walk.md).
+
+A bank reviewer can [release that hold](supabase/migrations/20261226012000_identity_release.sql) for one application,
+naming a [provider check](supabase/migrations/20261226010000_provider_evidence.sql) for the business and for each
+person its ownership and roles reach. The core refuses a check that is missing, simulated, partner-attested,
+undecided, denied, about someone else, without a Treasury SDN screen, or older than the latest change to owners,
+roles or identity details. The TFE analyst, a partner, and anyone who filed or recommended for the business cannot
+release. A release opens nothing. The bank still approves, and any later change puts the hold back. The staff
+[identity file](supabase/functions/api/opening_reviews.ts) shows each check, its problem and every release.
+Built 2026-12-25, not yet verified live.
+
+[Repairs after review](supabase/migrations/20261226022000_identity_file_gaps_and_age.sql), 2026-12-25, not yet verified live:
+
+- An owning trust at 25% or more needs a trustee, and an owning company at 25% or more must lead to a person. The refusal
+  and the staff screen name what is missing. Below 25% the screen and the release keep the reason the trace stops, and
+  nothing is refused. A missing percentage counts as 25% or more. One SQL function, `core.ownership_trace`, computes every
+  share for [the API's trace](supabase/functions/api/beneficial_owners.ts) and the release.
+  Companies and trusts themselves are still not sanctions-screened.
+- A check counts for 90 days and a sanctions list read for 7, when the hold is released and until the account opens.
+  Both limits are provisional. No policy sets them, and the bank has to confirm them.
+- A business with no owners on file shows a warning, and the release records it. It is not refused, because
+  [scenario decision Q4](verifier/scenarios/DECISIONS.md) is open.
+- An approval waits for any edit in flight on the business, its owners and its role holders.
+- A provider's pending answer can be [followed once by its final one](supabase/migrations/20261226022100_provider_answers.sql).
+  Both are kept, and no role can delete provider evidence.
+- The savings notes [need a named staff credential](supabase/migrations/20261226022200_savings_notes_access.sql). The shared
+  demo credential no longer reads them. Deploy that migration and the API together: the earlier API reads the old field,
+  and the new one needs `core.ownership_trace` for every account opening.
+
+The [database test](supabase/tests/06_identity_release.test.sql) covers these on synthetic evidence.
+
+The [provider boundary](supabase/functions/api/verification_provider.ts) has one entry, Persona, for people only.
+Built 2026-12-25 from Persona's published API and never run against it. It is off: with no settings every request
+gets `verification_provider_not_configured`. Nothing checks a business yet, so no hold can be released.
+
+- **Switch it on** with three secrets: `VERIFICATION_PERSONA_ENVIRONMENT` (`test` or `live`), `VERIFICATION_PERSONA_KEY`
+  (starts `persona_sandbox_` for test, `persona_production_` for live) and `VERIFICATION_PERSONA_PERSON_TEMPLATE`
+  (starts `itmpl_`). Anything missing or mismatched keeps it off. Test supplies demo evidence only, live production only.
+- **One open inquiry per person.** [The database](supabase/migrations/20261226060000_person_inquiries.sql) decides which
+  inquiry a request is about, so two at once share it. Asking again with a new key reads it and files the final answer
+  beside the pending one. There is no webhook: it would need a second secret and a public endpoint, and asking again is enough.
+- **Starting over** after a decline, an expiry or an old check takes `new_inquiry: true`, refused while one is open.
+- **An inquiry Persona no longer has.** When Persona itself answers "Record not found", asking again files nothing and gets
+  `verification_inquiry_missing`. Then `new_inquiry: true` closes that check as `expired` with `result` `inquiry_missing`
+  and starts a new one. A timeout, a refused key, a rate limit, an outage or any other 404 never counts as that.
+- **The person's form** is on Persona. `POST /entities/{id}/verifications/persona/link` returns a one-time link, which is
+  never stored or logged.
+- **Whose details.** The person can edit their name and birth date in the form, so `details_match` compares Persona's with
+  ours. A middle initial matches a middle name that starts with it, and a middle name we do not hold is no mismatch. In live an approval on other details is recorded as denied, and the database refuses it as approved. Sandbox always
+  replaces the name, so there the approval is kept with its test label and `details_match` false.
+- Only the name and birth date are sent. The raw answer is not stored. The record keeps a digest and the reference.
+
+See [the walk](../walks/persona-person/walk.md) and [what is unverified](../walks/persona-person/notes.md).
+
+A [savings request](supabase/migrations/20261226011000_savings_review.sql) that follows a bank decision with a frozen
+wire limit stays on hold until it also has signed savings terms, which nothing records yet. The analyst can advise
+once and the bank can record one follow-up. Neither approves it.
+
+[Electronic delivery consent](supabase/migrations/20261225072000_electronic_delivery_scope.sql)
+is checked at the receipt write. Privacy notices and member deposit disclosures
+require the recipient’s active general consent. The [provisional consent walk](../walks/bright-privacy/walk.md)
+checks that a signed checking agreement cannot be used in its place.
+
+[Inbound demo funding](verifier/scenarios/README.md) uses [Treasury SDN data](supabase/functions/api/sdn.ts),
+[bank receipts](supabase/functions/api/inbound.ts) and an [atomic register](supabase/migrations/20261225080000_inbound_wires.sql).
+The separate [funding gate](verifier/gates/README.md) limits cumulative business receipts.
+The demo does not establish legal clearance or external settlement.
+
+[Demo wire returns](verifier/scenarios/README.md#demo-return-repair-at-352d278-2026-12-25-utc)
+reserve the settled debit before crediting the member. See the [API](supabase/functions/api/wires.ts)
+and [reservation](supabase/migrations/20261225130000_wire_return_settlement.sql).
+
+The [staff register](verifier/scenarios/README.md#incoming-wire-register-2026-12-25-utc)
+separates credited, held and returned receipts on a single demo account.
+The [provisional walk](../walks/bright-inbound-staff/walk.md) checks both staff roles.
+
+The [Harbor request walk](../walks/harbor-request/walk.md) covers a bank
+BSA officer filing a 90-day request and TFE compliance reopening it.
+The [API](supabase/functions/api/exam_requests.ts) limits each read to one
+business and the [migration](supabase/migrations/20261225150000_exam_requests.sql)
+records the original filing and audit event together. See [the scenario log](verifier/scenarios/discussion-log.md)
+for demo verification and outstanding decisions.
+
+The [Harbor support walk](../walks/harbor-contacts/walk.md) covers a partner’s
+written questions and separate analyst referrals to TFE compliance.
+The [support API](supabase/functions/api/support.ts) and
+[receipt storage](supabase/migrations/20261225170000_support_history.sql)
+separate the operating inbox from case-bound reads. See [the limits](../walks/harbor-contacts/notes.md)
+and [verification log](verifier/scenarios/discussion-log.md).
+
+The [provisional review walk](../walks/harbor-review/walk.md) keeps full
+requests pending. A separate demo filing can cover only written support
+questions and their in-period referrals. [The review transaction](supabase/migrations/20261225180000_exam_release.sql)
+saves an inspection, requires the reviewing investigator to release the
+same document and audits each retrieval by the requesting credential.
+See [scope limits](../walks/harbor-review/notes.md) and [the verification record](verifier/scenarios/discussion-log.md).
+
+The [Harbor full inspection walk](../walks/harbor-full-inspection/walk.md)
+keeps the original full case pending. The [source inventory](supabase/migrations/20261225190000_exam_sources.sql)
+preserves earlier summaries and records what TFE could check by the
+filing cutoff. See [the limits](../walks/harbor-full-inspection/notes.md)
+and [verification log](verifier/scenarios/discussion-log.md).
+
+The [Harbor source copy walk](../walks/harbor-bundle/walk.md) compares
+two pending requests. Only TFE compliance can open the private text
+after inspecting that version. See [the assumptions](../walks/harbor-bundle/notes.md),
+[private assembly](supabase/migrations/20261225200000_exam_bundle.sql)
+and [verification log](verifier/scenarios/discussion-log.md).
+
+The [older payment selector](supabase/migrations/20261225210000_exam_payment_scope.sql)
+recognizes partially captured holds and flags payment states obscured
+by later updates. See the [wire cutoff](../walks/harbor-bundle/older-wire.sql)
+and [card attribution check](../walks/harbor-bundle/older-card.sql).
+These checks use real demo records without altering their dates.
+
+The [provisional Summit access walk](../walks/summit-placements/access-walk.md)
+checks two existing owners on an approved demo account. The bank retains
+a [mandate](supabase/migrations/20261225220000_sweep_access.sql) and
+[reviews each MFA claim](supabase/functions/api/sweep_access.ts).
+No onboarding, payment or general account rights follow. See the
+[scenario log](verifier/scenarios/discussion-log.md) for live status.
+
+The demo [end-of-day sweep](supabase/functions/api/sweep_placements.ts) is
+built but not deployed or verified live. An administrator session signs
+one exact disclosure, a target and any excluded bank. Only the bank starts
+a run, and the core picks the amounts. Money leaves operating in one ledger
+debit to the account's own clearing balance, then moves to one ledger balance
+per example program bank. Submitting the same date again finishes an
+interrupted run. A freeze stops the next posting and leaves the rest in
+clearing. The operating debit is a ledger hold first, committed only if what
+is left still covers the target. If a refused run's debit reaches the ledger
+late, the next run [returns it](supabase/migrations/20261226030000_sweep_recovery.sql). The [tables and functions](supabase/migrations/20261225230000_sweep_placements.sql)
+hold the plan and each confirmed posting. The program banks are invented.
+Money returns only to pay a wire, below. Reconciliation and interest are not built.
+See the [walk](../walks/summit-placements/walk.md).
+
+Two more parts for the same demo customer are built but not deployed or
+verified live. The bank can grant [payment access](supabase/migrations/20261226031000_payment_access.sql)
+to the same two people, separately from the sweep. One may prepare,
+cancel and release wires, the other may approve or decline them. Each signs in with
+MFA for a 15 minute session that cannot use the sweep. Once a business has
+an approved payment grant, only those people can prepare, approve and release its wires.
+
+A wire above what operating can give and still cover its signed target is
+[paid from whole placements](supabase/functions/api/wire_funding.ts), newest
+first. Preparing it places one ledger hold for each source, so the total stays the
+same and what is available falls. Cancel, decline and expiry after seven days void
+every hold. After approval, release commits each hold as a return linked to its
+placement, sends any excess back to operating, then pays the wire. Repeating
+the request continues an interrupted one. The [tables and functions](supabase/migrations/20261226032000_wire_funding.sql)
+decide the sources and refuse a second claim on the same money.
+
+Every wire leaves "submitted" through one saved decision, taken before the
+ledger is asked: [who sends how much from which hold, or that it is canceled or
+rejected](supabase/migrations/20261226029000_wire_release_every_wire.sql). The
+database allows only one of the two and refuses any other status change. A repeat
+[reads the ledger](supabase/functions/api/wire_release.ts) and finishes the record
+without paying again. Built, not deployed or verified live.
+See the [payments walk](../walks/summit-payments/walk.md).

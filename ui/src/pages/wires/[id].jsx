@@ -1,18 +1,22 @@
 // One wire: who sent it, to whom, how much, where it stands, the second
-// approver, and, when it was held over the daily limit, the limit exception
-// with the staff decisions on it.
+// approver, the swept money set aside for it, the payee's screening, the
+// client's own people and the payee callback, and, when it was
+// held for review, the limit exception with the staff decisions on it.
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
+import FundingSources from '../../components/wires/FundingSources';
+import { ClientApproval, PayeeCallback, PayeeScreening } from '../../components/wires/ClientWireRecord';
 import WireReconciliation from '../../components/wires/WireReconciliation';
 import { Banner, Field, LoadingPanel, Panel } from '../../components/ui/Console';
 import {
-  LimitException, WireActions, WireStatusPill, beneficiaryName, dualControlText, heldReason,
+  InterruptedRelease, LimitException, WireActions, WireStatusPill, beneficiaryName, dualControlText, heldReason, stoppedBy,
 } from '../../components/wires/WireParts';
-import { fetchAccountProfile, fetchWire, formatCents, formatWhen } from '../../lib/api';
+import { fetchAccountProfile, fetchWire, fetchWireInvoice, formatCents, formatWhen } from '../../lib/api';
 
+import { useSession } from '../../lib/context/SessionContext';
 import { reconciliationDemoWireId } from '../../lib/reconciliationDemo';
 
 export function getServerSideProps({ params }) {
@@ -22,28 +26,37 @@ export function getServerSideProps({ params }) {
 export default function WireDetail({ demoEnabled }) {
   const router = useRouter();
   const { id } = router.query;
+  const { user } = useSession();
+  const staff = Boolean(user.seat);
   const [wire, setWire] = useState(null);
   const [holder, setHolder] = useState(null);
   const [holderRead, setHolderRead] = useState(false);
+  const [frozen, setFrozen] = useState(undefined);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     if (!id) return false;
     try {
       const w = await fetchWire(id);
+      const p = w.account_id ? await fetchAccountProfile(w.account_id).catch(() => undefined) : null;
+      const owner = p === undefined || p?.holderUnknown ? undefined : (p?.holder ?? null);
+      const review = w.limit_exception;
+      const needsInvoice = staff && review && (review.document_id || !review.recommendation);
+      if (needsInvoice) {
+        w.invoice = owner?.id ? await fetchWireInvoice(owner.id, w).catch(() => undefined) : undefined;
+        w.invoiceUnavailable = w.invoice === undefined;
+      }
       setWire(w);
       setError('');
-      if (w.account_id) {
-        const p = await fetchAccountProfile(w.account_id).catch(() => undefined);
-        setHolder(p === undefined || p.holderUnknown ? undefined : (p.holder ?? null));
-      }
+      setHolder(owner);
       setHolderRead(true);
+      setFrozen(p?.raw ? p.raw.held === true || p.raw.status === 'frozen' : undefined);
       return true;
     } catch (err) {
       setError(err.message);
       return false;
     }
-  }, [id]);
+  }, [id, staff]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -74,16 +87,29 @@ export default function WireDetail({ demoEnabled }) {
               />
               <Field label="From account" value={wire.account_id ? <Link href={`/accounts/${wire.account_id}`} className="font-mono text-accent">{wire.account_id}</Link> : null} />
               <Field label="Prepared" value={formatWhen(wire.created_at)} />
+              {stoppedBy(wire) && <Field label="Stopped by" value={stoppedBy(wire)} />}
+              {['canceled', 'rejected'].includes(wire.status) && wire.return_reason && <Field label="Why it was stopped" value={wire.return_reason} />}
+              {!wire.limit_exception && wire.per_wire_limit_cents != null && (
+                <Field label="Per-wire limit" value={formatCents(wire.per_wire_limit_cents)} />
+              )}
+              <PayeeScreening wire={wire} />
+              {!wire.reservation && <Field label="Program bank money" value={wire.reservation === null ? 'None set aside' : null} empty="Not reported here" />}
               <Field label="Second approver" value={dualControlText(wire)} />
               <Field label="Fed reference (IMAD)" value={wire.imad} empty={['completed', 'returned', 'return_requested'].includes(wire.status) ? 'Not recorded' : ['rejected', 'canceled'].includes(wire.status) ? 'None: the wire was not sent' : 'Not sent yet'} />
             </dl>
           </Panel>
+          <InterruptedRelease wire={wire} onDone={load} />
+          <FundingSources wire={wire} frozen={frozen} />
+          <ClientApproval wire={wire} />
+          <PayeeCallback wire={wire} />
           <WireReconciliation wire={wire} showSample={demoEnabled && wire.id === id && wire.status === 'completed'} />
           {wire.limit_exception && (
-            <Panel title={wire.status === 'in_review' ? 'Held over the daily limit' : 'Daily-limit exception (record)'} meta={heldReason(wire)}>
+            <Panel title={wire.status === 'in_review' ? 'Wire held for review' : 'Limit exception record'} meta={heldReason(wire)}>
               <div className="space-y-4 px-5 py-4">
                 <LimitException wire={wire} />
-                <WireActions wire={wire} onDone={load} />
+                {wire.invoiceUnavailable
+                  ? <p role="alert" className="text-sm text-rose-700">Could not verify the invoice file. Reload before acting.</p>
+                  : <WireActions key={wire.id} wire={wire} onDone={load} />}
               </div>
             </Panel>
           )}

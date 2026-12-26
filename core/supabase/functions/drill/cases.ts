@@ -49,6 +49,8 @@ const blnk = (_env: Env) => _rich;
 const blnkPoor = (_env: Env) => _poor;
 
 const SIM = "sim" as const;
+/** The stored wire RAIL-05 and RAIL-06 share. */
+const AWAITING_WIRE = "00000000-0000-4000-8000-00000000d005";
 const R = (b?: unknown, hdrs: Record<string, string> = {}) =>
   new Request("https://drill/x", {
     method: "POST",
@@ -728,55 +730,67 @@ export const CASES: DrillCase[] = [
     what: "CG-VEL-01 blocks across rails, and a REJECTED attempt does not count toward volume",
     expect: "third_blocked_then_headroom",
     run: async (env) => {
-      // acct_6 already moved $12k on RAIL-03's destination side; push it over
-      // via a DIFFERENT rail to prove the aggregate spans rails
-      for (let i = 0; i < 3; i++) {
-        await postAch(
-          R({ source_account_id: "acct_6", amount_cents: 900_000, counterparty: { name: "V" } },
-             { "Idempotency-Key": `vel-${i}` }),
-          env.db, blnk(env), "d", ACTORS.ops,
-        );
-      }
-      // the 3rd ACH ($27k cumulative) is blocked; the blocked amount then does
-      // NOT count, so a later smaller wire legitimately fits under the cap.
-      const rejected = (env.rows["core.ach_transfer"] ?? [])
-        .filter((x) => x.originator?.account_id === "acct_6" && x.status === "rejected").length;
-      const res = await postWirePrepare(
-        R({ source_account_id: "acct_6", amount_cents: 500_000, beneficiary: { name: "B", country: "US" } },
-           { "Idempotency-Key": "vel-wire" }),
+      // $9k by book transfer, then $9k ACH entries: the second ACH makes $27k,
+      // which only a sum across both rails can refuse.
+      await postTransfer(
+        R({ source_account_id: "acct_6", destination_account_id: "acct_5", amount_cents: 900_000 }),
         env.db, blnk(env), "d", ACTORS.ops,
       );
-      return rejected === 1 && res.status === 201
+      const ach = (key: string, amount_cents: number) => postAch(
+        R({ source_account_id: "acct_6", amount_cents, counterparty: { name: "V" } }, { "Idempotency-Key": key }),
+        env.db, blnk(env), "d", ACTORS.ops,
+      );
+      const under = await ach("vel-0", 900_000);
+      const over = await ach("vel-1", 900_000);
+      // The blocked amount does NOT count, so a smaller entry still fits.
+      const after = await ach("vel-2", 500_000);
+      const rejected = (env.rows["core.ach_transfer"] ?? [])
+        .filter((x) => x.originator?.account_id === "acct_6" && x.status === "rejected").length;
+      return under.status === 201 && over.status === 422 && rejected === 1 && after.status === 201
         ? "third_blocked_then_headroom"
-        : `rejected=${rejected} wire=${res.status}`;
+        : `under=${under.status} over=${over.status} rejected=${rejected} after=${after.status}`;
     },
   },
   {
     id: "RAIL-05", controls: ["electronic-payment-systems:EPS-06"], kind: "negative",
-    what: "a wire cannot be confirmed by its preparer (EPS-06, end to end)",
+    // Preparing a wire needs a ledger that proves its own hold, which this
+    // drill's canned one cannot. So these two cases start from a stored wire
+    // awaiting approval; the live wire flow prepares, approves and pays one
+    // (core/verifier/flows/wires.test.ts).
+    what: "a wire cannot be confirmed by its preparer before anyone else approves it (EPS-06)",
     expect: "dual_control_required",
     run: async (env) => {
-      const prep = await postWirePrepare(
-        R({ source_account_id: "acct_2", amount_cents: 20_000, beneficiary: { name: "B", country: "US" } },
-           { "Idempotency-Key": "dc-wire" }),
-        env.db, blnk(env), "d", ACTORS.preparer,
-      );
-      const wid = String((await body(prep)).id ?? "");
-      if (!wid) throw new Error(`prepare failed: ${JSON.stringify(await body(prep))}`);
-      const res = await postWireConfirm(R({}), wid, env.db, blnk(env), "d", ACTORS.preparer);
+      const id = AWAITING_WIRE, at = new Date().toISOString();
+      const by = ACTORS.preparer.tokenId;
+      const wire = await env.db.schema("core").from("wire_transfer").insert({
+        id, amount: 20_000, currency: "USD", direction: "outbound", status: "submitted",
+        originator: { account_id: "acct_2" }, beneficiary: { name: "B", country: "US" }, purpose: "drill",
+        business_prior_cents: null, dual_control_status: "required", created_by: by, partner_id: ACTORS.preparer.ownerPartnerId,
+        blnk_transaction_id: "txn_drill", blnk_reference: `wire_transfer:${id}`, created_at: at,
+      });
+      if (wire.error) throw new Error(`wire: ${wire.error.message}`);
+      const approval = await env.db.schema("core").from("payment_approval").insert({
+        id: `appr_wire_transfer_${id}`, resource_type: "wire_transfer", resource_id: id, created_by: by, created_at: at,
+      });
+      if (approval.error) throw new Error(`approval: ${approval.error.message}`);
+      const res = await postWireConfirm(R({}), id, env.db, blnk(env), "d", ACTORS.preparer);
       return String((await body(res)).type ?? `status=${res.status}`);
     },
   },
   {
     id: "RAIL-06", controls: ["electronic-payment-systems:EPS-06"], kind: "positive",
-    what: "the same wire confirms once a DIFFERENT actor approves it",
-    expect: "completed",
+    // The drill's ledger gives every request one canned answer. A release now
+    // needs proof of its own hold and payment, so the money half of this case
+    // belongs to the live wire flow (core/verifier/flows/wires.test.ts).
+    what: "dual control stops refusing the same wire once a DIFFERENT actor approves it",
+    expect: "approved_not_refused",
     run: async (env) => {
-      const w = (env.rows["core.wire_transfer"] ?? []).find((x) => x.dual_control_status === "required");
+      const w = (env.rows["core.wire_transfer"] ?? []).find((x) => x.id === AWAITING_WIRE);
       if (!w) throw new Error("no wire awaiting approval");
       await postPaymentApproval(R({}), "wire_transfer", String(w.id), env.db, "d", ACTORS.approver);
       const res = await postWireConfirm(R({}), String(w.id), env.db, blnk(env), "d", ACTORS.approver);
-      return String((await body(res)).status ?? `status=${res.status}`);
+      const refused = String((await body(res)).type ?? "").startsWith("dual_control");
+      return `${w.dual_control_status}_${refused ? "refused" : "not_refused"}`;
     },
   },
   {

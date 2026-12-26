@@ -620,6 +620,8 @@ flow("wires: cancel releases a hold; partial confirm settles for less; an approv
     const ret = await api("POST", `/payments/wire/${id}/return`, { reason: "changed mind" }, { key: partner });
     assertEq(ret.status, 409, `return on held wire (${body(ret)})`);
     assertEq(ret.body.type, "invalid_state", "typed refusal");
+    const moved = await core().from("wire_transfer").update({ originator: { account_id: `acct_moved_${id}` } }).eq("id", id);
+    assertEq(moved.error?.message, "wire_account_is_final", "even the service role cannot move a wire to another account");
     const c = await api("POST", `/payments/wire/${id}/cancel`, {}, { key: partner });
     assertEq(c.status, 200, `cancel (${body(c)})`);
     assertEq(c.body.status, "canceled", "status");
@@ -733,5 +735,153 @@ flow("wires: sandbox simulator — network accepts one wire, rejects another", a
     assertEq(late.body.type, "invalid_state", "typed refusal");
     assert(String(late.body.detail).includes("returned"), "the refusal points at the return path");
     assertEq((await wireRow(acc)).status, "completed", "completed wire untouched");
+  });
+});
+
+flow("wires: concurrent acceptance returns only the amount settled from a partial hold", async (t) => {
+  const partner = await actor("partner");
+  const ops = await actor("pynthia_ops");
+  const source = await onboard(partner);
+  let id = "";
+  await t.step("settle $800 of a $2,500 wire and request a return", async () => {
+    const p = await prepare(partner, source, 250_000);
+    assertEq(p.status, 201, "prepare");
+    id = String(p.body.id);
+    assertEq((await api("POST", `/payments/wire/${id}/approve`, {}, { key: ops })).status, 200, "approval");
+    const c = await api("POST", `/payments/wire/${id}/confirm`, { amount_cents: 80_000 }, { key: partner });
+    assertEq(c.status, 200, "partial confirm");
+    await settledBalance(partner, source, OPENING - 80_000, "only settlement debited");
+    const claim = await api("POST", `/payments/wire/${id}/return`, { reason: "partial settlement claim" }, { key: partner });
+    assertEq(claim.status, 200, "claim filed");
+  });
+  await t.step("competing acceptances, including the uppercase UUID, can only return $800 once", async () => {
+    const accept = (wire: string) =>
+      api("POST", `/payments/wire/${wire}/return/resolve`, { outcome: "accepted" }, { key: partner });
+    const results = await Promise.all([accept(id), accept(id.toUpperCase())]);
+    assert(results.some(r => r.status === 200), "an acceptance must succeed");
+    for (const r of results) {
+      if (r.status === 409) assertEq(r.body.type, "idempotency_request_in_progress", "competing claim");
+      else assertEq(r.body.status, "returned", "accepted");
+    }
+    const replay = await accept(id);
+    assertEq(replay.headers.get("Idempotent-Replayed"), "true", "accepted replay");
+    await settledBalance(partner, source, OPENING, "original deposit restored exactly");
+    for (const state of ["completed", "returned"]) {
+      assertEq((await rowById("bookkeeping_entry", `bke_${id}_${state}`))?.amount, 80_000, state);
+      assertEq((await rowById("event", `evt_${id}_${state}`))?.payload?.amount_cents, 80_000, state);
+    }
+  });
+});
+
+/** assertEq for lists, which it compares by identity. */
+const same = (actual: unknown, expected: unknown, msg: string) => assertEq(JSON.stringify(actual), JSON.stringify(expected), msg);
+
+/** One reading of a wire's hold in the ledger: what was paid from it, what was given back, and every other entry under it. */
+async function holdLines(wireId: string, held: number) {
+  const url = (Deno.env.get("BLNK_API_URL") ?? "").replace(/\/$/, ""), key = Deno.env.get("BLNK_API_KEY") ?? "";
+  assert(url && key, "this flow reads the ledger: BLNK_API_URL + BLNK_API_KEY must be set");
+  const search = async (query: Record<string, unknown>): Promise<Any[]> => {
+    const r = await fetch(`${url}/search/transactions`, {
+      method: "POST", headers: { "X-blnk-key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({ query_by: "reference", per_page: 20, ...query }), signal: AbortSignal.timeout(15_000),
+    });
+    const found = await r.json();
+    // The deployed ledger answers a search with 201.
+    assert(r.ok, `ledger search: HTTP ${r.status} (${JSON.stringify(found).slice(0, 200)})`);
+    return (found.hits ?? []).map((h: Any) => h.document);
+  };
+  const reference = `wire_transfer:${wireId}`;
+  let lines: Any[] = [];
+  // The index lags a posting by a few seconds. Wait until the whole hold is
+  // accounted for, then look once more so a second payment cannot hide.
+  for (let i = 0, whole = 0; i < 25 && whole < 2; i++) {
+    const hold = (await search({ q: reference })).find((t) => t.reference === reference);
+    lines = hold ? await search({ q: "*", filter_by: `parent_transaction:=${hold.transaction_id}` }) : [];
+    whole = lines.reduce((sum, t) => sum + Number(t.precise_amount), 0) >= held ? whole + 1 : 0;
+    await new Promise((r) => setTimeout(r, whole ? 3000 : 1000));
+  }
+  const cents = (status: string) => lines.filter((t) => t.status === status).map((t) => Number(t.precise_amount));
+  return {
+    paid: cents("APPLIED"), back: cents("VOID"), ids: lines.map((t) => String(t.transaction_id)),
+    other: lines.map((t) => String(t.status)).filter((status) => status !== "APPLIED" && status !== "VOID"),
+  };
+}
+
+/** The ledger, the wire's row and its completion event must tell the same story. */
+async function oneStory(wireId: string, held: number, sent: number, label: string) {
+  const lines = await holdLines(wireId, held);
+  same(lines.paid, sent ? [sent] : [], `${label}: the ledger paid once, and only that amount`);
+  same(lines.back, sent === held ? [] : [held - sent], `${label}: the rest of the hold went back`);
+  same(lines.other, [], `${label}: nothing else under the hold`);
+  const row = await core().from("wire_transfer").select("status, release_amount_cents, closing_as").eq("id", wireId).single();
+  assertEq(row.error, null, `${label}: row`);
+  assertEq(row.data!.status, sent ? "completed" : "canceled", `${label}: status`);
+  assertEq(row.data!.release_amount_cents, sent || null, `${label}: amount on the row`);
+  const event = await rowById("event", `evt_${wireId}_completed`), entry = await rowById("bookkeeping_entry", `bke_${wireId}_completed`);
+  assertEq(event?.payload?.amount_cents ?? null, sent || null, `${label}: amount in the event`);
+  assertEq(entry?.amount ?? null, sent || null, `${label}: amount in the books`);
+  return lines;
+}
+
+flow("wires: simultaneous partial confirms pay once, and a cancel never hides a payment", async (t) => {
+  const partner = await actor("partner");
+  const ops = await actor("pynthia_ops");
+  const HELD = 5_000, PART = 1_000;
+  const ready = async (source: string) => {
+    const p = await prepare(partner, source, HELD);
+    assertEq(p.status, 201, `prepare (${body(p)})`);
+    const id = String(p.body.id);
+    assertEq((await api("POST", `/payments/wire/${id}/approve`, {}, { key: ops })).status, 200, "approval");
+    return id;
+  };
+  const confirm = (id: string, cents = PART) =>
+    api("POST", `/payments/wire/${id}/confirm`, { amount_cents: cents }, { key: partner });
+  const cancel = (id: string) => api("POST", `/payments/wire/${id}/cancel`, {}, { key: partner });
+
+  await t.step("three $10 confirms of a $50 hold, five times", async () => {
+    const source = await onboard(partner);
+    for (let round = 1; round <= 5; round++) {
+      const id = await ready(source);
+      const answers = await Promise.all([confirm(id), confirm(id), confirm(id)]);
+      assert(answers.some((r) => r.status === 200), `round ${round}: one is sent (${answers.map(body)})`);
+      for (const r of answers) {
+        if (r.status === 200) assertEq(r.body.status, "completed", `round ${round}: sent`);
+        else same([r.status, r.body.type], [409, "release_in_progress"], `round ${round}: the others wait`);
+      }
+      const lines = await oneStory(id, HELD, PART, `round ${round}`);
+      // The ledger names these entries itself, so count them instead.
+      assertEq(new Set(lines.ids).size, 2, `round ${round}: one payment and one return, two separate entries`);
+      const again = await confirm(id);
+      same([again.status, again.headers.get("Idempotent-Replayed")], [200, "true"], `round ${round}: a repeat replays`);
+      const other = await confirm(id, PART * 2);
+      same([other.status, other.body.type], [409, "release_amount_is_final"], `round ${round}: another amount is refused`);
+    }
+    await settledBalance(partner, source, OPENING - 5 * PART, "five payments left, not more");
+  });
+
+  await t.step("a $10 confirm racing a cancel, eight times", async () => {
+    const source = await onboard(partner);
+    let sent = 0;
+    for (let round = 1; round <= 8; round++) {
+      const id = await ready(source);
+      // Alternate who starts first, so both can win.
+      const later = <T>(run: () => Promise<T>) => new Promise((r) => setTimeout(r, round * 15)).then(run);
+      const [c, x] = await Promise.all(round % 2 ? [confirm(id), later(() => cancel(id))] : [later(() => confirm(id)), cancel(id)]);
+      const paid = c.status === 200;
+      assert(paid !== (x.status === 200), `round ${round}: exactly one wins (${body(c)} | ${body(x)})`);
+      if (paid) {
+        sent++;
+        assert(["release_in_progress", "already_released", "invalid_state"].includes(x.body.type), `round ${round}: cancel refused (${body(x)})`);
+      } else {
+        assert(["wire_closing", "not_held", "invalid_state"].includes(c.body.type), `round ${round}: confirm refused (${body(c)})`);
+      }
+      await oneStory(id, HELD, paid ? PART : 0, `round ${round}`);
+      const status = paid ? "completed" : "canceled";
+      for (const next of ["submitted", "completed", "canceled", "rejected"].filter((s) => s !== status)) {
+        const moved = await core().from("wire_transfer").update({ status: next }).eq("id", id);
+        assertEq(moved.error?.message, "invalid_state", `round ${round}: ${status} cannot become ${next}`);
+      }
+    }
+    await settledBalance(partner, source, OPENING - sent * PART, "only the confirmed wires left");
   });
 });

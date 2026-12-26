@@ -9,6 +9,7 @@ import { createDb } from "./lib.ts";
 import { type Route } from "./auth.ts";
 import { postAccountLock, postAccountTransition } from "./accounts.ts";
 import { getAchTransfer, getAchTransfers } from "./ach.ts";
+import { getOpeningAgreement, getOpeningDisclosure, postOpeningAgreement } from "./agreements.ts";
 import {
   postApproveAuditPlan,
   postAuditEngagement,
@@ -89,6 +90,7 @@ import {
   postCashSuspenseSweep,
   putCashAsset,
 } from "./cash_ops.ts";
+import { getCashPermissions, getCashView, revokeCashView } from "./cash_view.ts";
 import {
   postCda,
   postCdaAgreement,
@@ -119,6 +121,7 @@ import {
   postCdaVendorReview,
   putCdaOverlay,
 } from "./cda.ts";
+import { getClientSession, postClientSession, revokeClientSession } from "./client_sessions.ts";
 import {
   postComplaint,
   postComplaintAcknowledge,
@@ -144,6 +147,7 @@ import {
   postServiceRequest,
   postStatement,
 } from "./deposits_member.ts";
+import { getDocument, getDocuments, postDocument } from "./documents.ts";
 import {
   postCredentialIssue,
   postEcommerceRiskAssessment,
@@ -154,6 +158,7 @@ import {
   postRepudiationReview,
 } from "./ecommerce.ts";
 import { getEntities, postEntity, postEntityOwner, postEntityTransition } from "./entities.ts";
+import { getEntityRoles, postEntityRole } from "./entity_roles.ts";
 import { getPendingApprovals, putClientLimit } from "./eps.ts";
 import {
   postAuthEvent,
@@ -162,6 +167,17 @@ import {
   postPospayDecision,
   postPospayException,
 } from "./eps_controls.ts";
+import {
+  downloadExamFile,
+  getExamRequest,
+  getExamRequests,
+  getExamWireAlerts,
+  getExamWorkingCopy,
+  inspectExamFile,
+  postExamRequest,
+  releaseExamFile,
+  reviewExamFile,
+} from "./exam_requests.ts";
 import {
   getObligations,
   postCalendarSweep,
@@ -175,6 +191,7 @@ import {
   postEmployeeTraining,
   postTrainingAssignment,
 } from "./hr.ts";
+import { getInboundWires, receiveInboundWire, returnInboundWire } from "./inbound.ts";
 import {
   postCloseIncident,
   postContainIncident,
@@ -214,7 +231,7 @@ import {
   putLimitSet,
   putUserRole,
 } from "./investment.ts";
-import { getEntityVerifications, postVerification } from "./kyc.ts";
+import { getEntityVerifications, postVerification, postVerificationLink } from "./kyc.ts";
 import {
   postAlcoRatioReview,
   postCollateralPosition,
@@ -246,6 +263,13 @@ import {
 } from "./member_protection.ts";
 import { postAccountNumber, postNumberTransition } from "./numbers.ts";
 import {
+  followUpSavings,
+  getIdentityReview,
+  recommendSavings,
+  releaseIdentityHold,
+} from "./opening_reviews.ts";
+import { approveAccountOpening, getAccountOpenings, recommendAccountOpening } from "./openings.ts";
+import {
   postAccessDeprovision,
   postAccessGrant,
   postAccessReview,
@@ -275,6 +299,12 @@ import {
   postVulnRemediate,
   postVulnTriage,
 } from "./ops_security.ts";
+import {
+  approvePaymentAccess,
+  claimPaymentAccess,
+  getPaymentAccess,
+  recordPaymentMandate,
+} from "./payment_access.ts";
 import { getReport5300 } from "./platform.ts";
 import {
   postAttestation,
@@ -355,6 +385,25 @@ import {
   putRiskAppetite,
 } from "./risk_exceptions.ts";
 import {
+  getCashSharingProposal,
+  proposeCashSharing,
+  withdrawCashSharingProposal,
+} from "./sharing.ts";
+import {
+  getExamContacts,
+  getExamReferrals,
+  getSupportInbox,
+  postReferral,
+  postSupportContact,
+} from "./support.ts";
+import {
+  approveSweepAccess,
+  claimSweepAccess,
+  getSweepAccess,
+  recordSweepMandate,
+} from "./sweep_access.ts";
+import { excludeSweepBank, getSweep, runSweep, signSweepEnrollment } from "./sweep_placements.ts";
+import {
   postAchControlResults,
   postAffiliate,
   postAffiliateTransaction,
@@ -373,6 +422,12 @@ import {
   postSodRule,
   postWireRelease,
 } from "./tail.ts";
+import {
+  getBeneficiaryContacts,
+  postBeneficiaryCall,
+  postBeneficiaryContact,
+  postWireCallback,
+} from "./wire_callback.ts";
 import { getWireTransfer, getWireTransfers } from "./wires.ts";
 
 export const generatedRoutes: Route[] = [
@@ -382,6 +437,69 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postNumberTransition(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/account-openings\/?$/,
+    endpoint: "GET /account-openings", tier: "read", paramNames: [],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await getAccountOpenings(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/account-openings\/disclosures\/?$/,
+    endpoint: "GET /account-openings/disclosures", tier: "read", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await getOpeningDisclosure(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/approve\/?$/,
+    endpoint: "POST /account-openings/{id}/approve", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await approveAccountOpening(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/identity-release\/?$/,
+    endpoint: "POST /account-openings/{id}/identity-release", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await releaseIdentityHold(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/account-openings\/([^\/]+)\/identity-review\/?$/,
+    endpoint: "GET /account-openings/{id}/identity-review", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getIdentityReview(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/recommend\/?$/,
+    endpoint: "POST /account-openings/{id}/recommend", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await recommendAccountOpening(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/savings-follow-up\/?$/,
+    endpoint: "POST /account-openings/{id}/savings-follow-up", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await followUpSavings(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/account-openings\/([^\/]+)\/savings-recommendation\/?$/,
+    endpoint: "POST /account-openings/{id}/savings-recommendation", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await recommendSavings(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/accounts\/([^\/]+)\/lock\/?$/,
@@ -396,6 +514,46 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postAccountNumber(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/accounts\/([^\/]+)\/payment-access\/?$/,
+    endpoint: "GET /accounts/{id}/payment-access", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getPaymentAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/accounts\/([^\/]+)\/payment-mandates\/?$/,
+    endpoint: "POST /accounts/{id}/payment-mandates", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await recordPaymentMandate(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/accounts\/([^\/]+)\/sweep\/?$/,
+    endpoint: "GET /accounts/{id}/sweep", tier: "read", paramNames: ["id"],
+    actors: ["partner", "cu_admin"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getSweep(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/accounts\/([^\/]+)\/sweep-access\/?$/,
+    endpoint: "GET /accounts/{id}/sweep-access", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getSweepAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/accounts\/([^\/]+)\/sweep-mandates\/?$/,
+    endpoint: "POST /accounts/{id}/sweep-mandates", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await recordSweepMandate(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/accounts\/([^\/]+)\/transition\/?$/,
@@ -540,6 +698,30 @@ export const generatedRoutes: Route[] = [
       await postCorrectiveAction(req, params.id, createDb(), requestId, ctx),
   },
   {
+    method: "GET", pattern: /^\/beneficiary-contacts\/?$/,
+    endpoint: "GET /beneficiary-contacts", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getBeneficiaryContacts(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/beneficiary-contacts\/?$/,
+    endpoint: "POST /beneficiary-contacts", tier: "write", paramNames: [],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await postBeneficiaryContact(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/beneficiary-contacts\/([^\/]+)\/calls\/?$/,
+    endpoint: "POST /beneficiary-contacts/{id}/calls", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await postBeneficiaryCall(req, params.id, createDb(), requestId, ctx),
+  },
+  {
     method: "POST", pattern: /^\/bsa\/314a\/?$/,
     endpoint: "POST /bsa/314a", tier: "write", paramNames: [],
     audience: "internal",
@@ -552,6 +734,14 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await post314aResponse(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/bsa\/alerts\/?$/,
+    endpoint: "GET /bsa/alerts", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getExamWireAlerts(req, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/bsa\/alerts\/([^\/]+)\/triage\/?$/,
@@ -1178,6 +1368,30 @@ export const generatedRoutes: Route[] = [
       await postCdaDistributionWindow(req, params.id, createDb(), requestId, ctx),
   },
   {
+    method: "POST", pattern: /^\/client-sessions\/?$/,
+    endpoint: "POST /client-sessions", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await postClientSession(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/client-sessions\/current\/?$/,
+    endpoint: "GET /client-sessions/current", tier: "read", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await getClientSession(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/client-sessions\/current\/revoke\/?$/,
+    endpoint: "POST /client-sessions/current/revoke", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await revokeClientSession(req, createDb(), requestId, ctx),
+  },
+  {
     method: "POST", pattern: /^\/complaints\/?$/,
     endpoint: "POST /complaints", tier: "write", paramNames: [],
     audience: "internal",
@@ -1312,6 +1526,28 @@ export const generatedRoutes: Route[] = [
       await postDisputeResolve(req, params.id, createDb(), requestId, ctx),
   },
   {
+    method: "GET", pattern: /^\/documents\/?$/,
+    endpoint: "GET /documents", tier: "read", paramNames: [],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await getDocuments(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/documents\/?$/,
+    endpoint: "POST /documents", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await postDocument(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/documents\/([^\/]+)\/?$/,
+    endpoint: "GET /documents/{id}", tier: "read", paramNames: ["id"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getDocument(req, params.id, createDb(), requestId, ctx),
+  },
+  {
     method: "POST", pattern: /^\/ecommerce\/credentials\/?$/,
     endpoint: "POST /ecommerce/credentials", tier: "write", paramNames: [],
     audience: "internal",
@@ -1375,11 +1611,58 @@ export const generatedRoutes: Route[] = [
       await postEntity(req, createDb(), requestId, ctx),
   },
   {
+    method: "GET", pattern: /^\/entities\/([^\/]+)\/account-agreement\/?$/,
+    endpoint: "GET /entities/{id}/account-agreement", tier: "read", paramNames: ["id"],
+    actors: ["partner", "cu_admin", "pynthia_ops"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getOpeningAgreement(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/entities\/([^\/]+)\/account-agreement\/?$/,
+    endpoint: "POST /entities/{id}/account-agreement", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await postOpeningAgreement(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/entities\/([^\/]+)\/cash-permissions\/?$/,
+    endpoint: "GET /entities/{id}/cash-permissions", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin", "pynthia_ops", "partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getCashPermissions(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/entities\/([^\/]+)\/cash-view\/?$/,
+    endpoint: "GET /entities/{id}/cash-view", tier: "read", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getCashView(req, params.id, createDb(), requestId, ctx),
+  },
+  {
     method: "POST", pattern: /^\/entities\/([^\/]+)\/owners\/?$/,
     endpoint: "POST /entities/{id}/owners", tier: "write", paramNames: ["id"],
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postEntityOwner(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/entities\/([^\/]+)\/roles\/?$/,
+    endpoint: "GET /entities/{id}/roles", tier: "read", paramNames: ["id"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getEntityRoles(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/entities\/([^\/]+)\/roles\/?$/,
+    endpoint: "POST /entities/{id}/roles", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await postEntityRole(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/entities\/([^\/]+)\/transition\/?$/,
@@ -1401,6 +1684,13 @@ export const generatedRoutes: Route[] = [
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await postVerification(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/entities\/([^\/]+)\/verifications\/([^\/]+)\/link\/?$/,
+    endpoint: "POST /entities/{id}/verifications/{provider}/link", tier: "write", paramNames: ["id", "provider"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await postVerificationLink(req, params.id, params.provider, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/eps\/ach-control-results\/?$/,
@@ -1508,6 +1798,70 @@ export const generatedRoutes: Route[] = [
       await postWireRelease(req, createDb(), requestId, ctx),
   },
   {
+    method: "GET", pattern: /^\/exam-requests\/?$/,
+    endpoint: "GET /exam-requests", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getExamRequests(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/?$/,
+    endpoint: "POST /exam-requests", tier: "write", paramNames: [],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await postExamRequest(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/exam-requests\/([^\/]+)\/?$/,
+    endpoint: "GET /exam-requests/{id}", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getExamRequest(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/exam-requests\/([^\/]+)\/download\/?$/,
+    endpoint: "GET /exam-requests/{id}/download", tier: "read", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await downloadExamFile(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/([^\/]+)\/inspect\/?$/,
+    endpoint: "POST /exam-requests/{id}/inspect", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await inspectExamFile(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/([^\/]+)\/release\/?$/,
+    endpoint: "POST /exam-requests/{id}/release", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await releaseExamFile(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/([^\/]+)\/review\/?$/,
+    endpoint: "POST /exam-requests/{id}/review", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await reviewExamFile(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/exam-requests\/([^\/]+)\/working-copy\/?$/,
+    endpoint: "POST /exam-requests/{id}/working-copy", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await getExamWorkingCopy(req, params.id, createDb(), requestId, ctx),
+  },
+  {
     method: "POST", pattern: /^\/expulsions\/([^\/]+)\/hearing\/?$/,
     endpoint: "POST /expulsions/{id}/hearing", tier: "write", paramNames: ["id"],
     actors: ["cu_admin", "pynthia_ops"],
@@ -1607,6 +1961,30 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await postTrainingAssignment(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/inbound-wires\/?$/,
+    endpoint: "GET /inbound-wires", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getInboundWires(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/inbound-wires\/?$/,
+    endpoint: "POST /inbound-wires", tier: "write", paramNames: [],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await receiveInboundWire(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/inbound-wires\/([^\/]+)\/return\/?$/,
+    endpoint: "POST /inbound-wires/{id}/return", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await returnInboundWire(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/incidents\/?$/,
@@ -2120,6 +2498,30 @@ export const generatedRoutes: Route[] = [
       await postServiceRequest(req, params.id, createDb(), requestId, ctx),
   },
   {
+    method: "POST", pattern: /^\/payment-access\/([^\/]+)\/approve\/?$/,
+    endpoint: "POST /payment-access/{id}/approve", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await approvePaymentAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/payment-mandates\/([^\/]+)\/claims\/?$/,
+    endpoint: "POST /payment-mandates/{id}/claims", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await claimPaymentAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/payments\/wire\/([^\/]+)\/callback\/?$/,
+    endpoint: "POST /payments/wire/{id}/callback", tier: "write", paramNames: ["id"],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await postWireCallback(req, params.id, createDb(), requestId, ctx),
+  },
+  {
     method: "POST", pattern: /^\/primitives\/attestations\/?$/,
     endpoint: "POST /primitives/attestations", tier: "write", paramNames: [],
     actors: ["cu_admin", "pynthia_ops"],
@@ -2199,9 +2601,18 @@ export const generatedRoutes: Route[] = [
   {
     method: "POST", pattern: /^\/privacy\/connections\/?$/,
     endpoint: "POST /privacy/connections", tier: "write", paramNames: [],
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     audience: "partner",
     handler: async (req, _params, requestId, ctx) =>
       await postPrivacyConnection(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/privacy\/connections\/([^\/]+)\/revoke\/?$/,
+    endpoint: "POST /privacy/connections/{id}/revoke", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await revokeCashView(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/privacy\/connections\/([^\/]+)\/scope-violation\/?$/,
@@ -2288,6 +2699,30 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, _params, requestId, ctx) =>
       await postPreferencePropagation(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/privacy\/sharing-proposals\/?$/,
+    endpoint: "POST /privacy/sharing-proposals", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await proposeCashSharing(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/privacy\/sharing-proposals\/([^\/]+)\/?$/,
+    endpoint: "GET /privacy/sharing-proposals/{id}", tier: "read", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await getCashSharingProposal(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/privacy\/sharing-proposals\/([^\/]+)\/revoke\/?$/,
+    endpoint: "POST /privacy/sharing-proposals/{id}/revoke", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await withdrawCashSharingProposal(req, params.id, createDb(), requestId, ctx),
   },
   {
     method: "POST", pattern: /^\/privacy\/state-requests\/?$/,
@@ -2415,6 +2850,22 @@ export const generatedRoutes: Route[] = [
     audience: "internal",
     handler: async (req, params, requestId, ctx) =>
       await postRecordDisposition(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/referrals\/?$/,
+    endpoint: "GET /referrals", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getExamReferrals(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/referrals\/?$/,
+    endpoint: "POST /referrals", tier: "write", paramNames: [],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await postReferral(req, createDb(), requestId, ctx),
   },
   {
     method: "GET", pattern: /^\/reports\/5300\/?$/,
@@ -2823,6 +3274,70 @@ export const generatedRoutes: Route[] = [
       await postVulnTriage(req, params.id, createDb(), requestId, ctx),
   },
   {
+    method: "GET", pattern: /^\/support\/contacts\/?$/,
+    endpoint: "GET /support/contacts", tier: "read", paramNames: [],
+    actors: ["cu_admin", "pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getExamContacts(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/support\/contacts\/?$/,
+    endpoint: "POST /support/contacts", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await postSupportContact(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "GET", pattern: /^\/support\/inbox\/?$/,
+    endpoint: "GET /support/inbox", tier: "read", paramNames: [],
+    actors: ["pynthia_ops"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await getSupportInbox(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep-access\/([^\/]+)\/approve\/?$/,
+    endpoint: "POST /sweep-access/{id}/approve", tier: "write", paramNames: ["id"],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, params, requestId, ctx) =>
+      await approveSweepAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep-mandates\/([^\/]+)\/claims\/?$/,
+    endpoint: "POST /sweep-mandates/{id}/claims", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await claimSweepAccess(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep\/enrollments\/?$/,
+    endpoint: "POST /sweep/enrollments", tier: "write", paramNames: [],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, _params, requestId, ctx) =>
+      await signSweepEnrollment(req, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep\/enrollments\/([^\/]+)\/exclusions\/?$/,
+    endpoint: "POST /sweep/enrollments/{id}/exclusions", tier: "write", paramNames: ["id"],
+    actors: ["partner"],
+    audience: "partner",
+    handler: async (req, params, requestId, ctx) =>
+      await excludeSweepBank(req, params.id, createDb(), requestId, ctx),
+  },
+  {
+    method: "POST", pattern: /^\/sweep\/runs\/?$/,
+    endpoint: "POST /sweep/runs", tier: "write", paramNames: [],
+    actors: ["cu_admin"],
+    audience: "internal",
+    handler: async (req, _params, requestId, ctx) =>
+      await runSweep(req, createDb(), requestId, ctx),
+  },
+  {
     method: "GET", pattern: /^\/wire-transfers\/?$/,
     endpoint: "GET /wire-transfers", tier: "read", paramNames: [],
     audience: "partner",
@@ -2832,6 +3347,7 @@ export const generatedRoutes: Route[] = [
   {
     method: "GET", pattern: /^\/wire-transfers\/([^\/]+)\/?$/,
     endpoint: "GET /wire-transfers/{id}", tier: "read", paramNames: ["id"],
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     audience: "partner",
     handler: async (req, params, requestId, ctx) =>
       await getWireTransfer(req, params.id, createDb(), requestId, ctx),

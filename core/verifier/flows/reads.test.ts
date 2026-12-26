@@ -4,8 +4,10 @@
 // core/supabase/functions/api/{reads,happy_paths,simulate,controls}.test.ts
 // left after the rail flows (see ledger/{reads,happy_paths,simulate,controls}.md).
 //
-// Every fixture is a fresh person + account created by the partner; foreign
-// rows (another partner's) are found in the database, never created.
+// The partner onboards fresh people and accounts. For D23 only, two
+// temporary archives let us read another partner's rejected instructions
+// without picking up unrelated data or changing the active partner.
+import { API } from "../contract/helpers.ts";
 import { actor, type Any, api, assert, assertEq, core, flow, personaName, uid } from "./helpers.ts";
 
 const RICH = 5_000_000; // $50,000
@@ -50,6 +52,51 @@ async function ownersOf(table: string, ids: string[]): Promise<Set<string>> {
 }
 
 const idsOf = (r: { body: Any }): string[] => (r.body.data ?? []).map((x: Any) => String(x.id));
+
+// D18 permits one active partner per instance. Seed retained records for
+// this read-only exercise, never a second active owner or a ledger movement.
+async function withRailArchive(instance: string, includeAch: boolean, read: (archive: {
+  wire: string; ach: string; account: string; purpose: string; run: string;
+}) => Promise<void>) {
+  const run = uid();
+  const owner = `ptnr_d23_${run}`, entity = `ent_d23_${run}`, account = `acct_d23_${run}`;
+  const wire = crypto.randomUUID(), ach = crypto.randomUUID();
+  const purpose = `E2E D23 Maple Parts order ${run}`;
+  const label = `E2E D23 archive ${run}`;
+  const rows: [string, Any][] = [
+    ["partner", { id: owner, name: label, instance_id: instance, status: "offboarded" }],
+    ["entity", { id: entity, partner_id: owner, name: label, type: "business", status: "archived" }],
+    ["account", {
+      id: account, partner_id: owner, entity_id: entity, status: "closed", account_type: "checking", balance: 0,
+    }],
+    ["wire_transfer", {
+      id: wire, partner_id: owner, amount: 500_000, originator: { account_id: account },
+      beneficiary: { ...US_BENEFICIARY, name: "Maple Parts Co." }, purpose,
+      status: "rejected", dual_control_status: "rejected",
+    }],
+  ];
+  if (includeAch) rows.push(["ach_transfer", {
+    id: ach, partner_id: owner, amount: 500_000, originator: { account_id: account },
+    counterparty: COUNTERPARTY, status: "rejected", dual_control_status: "unassessed",
+  }]);
+  const created: [string, string][] = [];
+  try {
+    for (const [table, row] of rows) {
+      const result = await core().from(table).insert(row).select("id").single();
+      assert(!result.error && result.data?.id === row.id, `seed D23 ${table} for ${owner} (${result.error?.message})`);
+      created.push([table, row.id]);
+    }
+    await read({ wire, ach, account, purpose, run });
+  } finally {
+    const failures: string[] = [];
+    for (const [table, id] of created.reverse()) {
+      const guard = table === "partner" ? ["name", label] : ["partner_id", owner];
+      const result = await core().from(table).delete().eq("id", id).eq(guard[0], guard[1]).select("id").single();
+      if (result.error || result.data?.id !== id) failures.push(`${table} ${id}`);
+    }
+    assertEq(failures.length, 0, `D23 cleanup ${owner}: ${failures.join(", ")}`);
+  }
+}
 
 // ===========================================================================
 // 1. rail lists: partner-confined, per-rail vocabulary, 404 for the unshowable
@@ -112,24 +159,101 @@ flow("reads: rail lists are confined to the partner, check each rail's own vocab
     }
   });
 
-  await t.step("operations (D23) lists across partners; the partner never sees the foreign row", async () => {
-    for (const [path, table] of [["/wire-transfers", "wire_transfer"], ["/ach-transfers", "ach_transfer"]]) {
-      const foreign = await core().from(table).select("id, status, created_at")
-        .neq("partner_id", home).order("created_at", { ascending: false }).limit(1).single();
-      assert(!foreign.error && foreign.data, `a foreign ${table} exists to probe (${foreign.error?.message})`);
-      const f = foreign.data as Any;
-      // `after` is strictly-older: just past the foreign row puts it at the top
-      const after = new Date(Date.parse(f.created_at) + 1).toISOString();
-      const qs = `?status=${f.status}&after=${encodeURIComponent(after)}&limit=5`;
-      const ops = await api("GET", `${path}${qs}`);
-      assertEq(ops.status, 200, `ops ${path} (${show(ops)})`);
-      assert(idsOf(ops).includes(String(f.id)), `operations sees the foreign ${table} ${f.id}`);
-      const mine = await api("GET", `${path}${qs}`, undefined, { key: partner });
-      assertEq(mine.status, 200, `partner ${path} (${show(mine)})`);
-      assert(!idsOf(mine).includes(String(f.id)), `the partner's list never carries the foreign ${table}`);
-      const one = await api("GET", `${path}/${f.id}`, undefined, { key: partner });
-      assertEq(one.status, 404, `partner reads the foreign ${table} by id (${show(one)})`);
+  await t.step("operations (D23) lists across partners; the partner never sees the foreign row", async (step) => {
+    const opsKey = await actor("pynthia_ops"), bank = await actor("cu_admin");
+    const owner = await core().from("partner").select("instance_id").eq("id", home).single();
+    assert(!owner.error && owner.data?.instance_id, "active partner's instance");
+    const instance = String(owner.data!.instance_id);
+    const staff = { operations: opsKey, bank };
+    const limited = { partner, "shared demo": undefined };
+
+    async function hidden(role: string, key: string | undefined, wire: string, account: string) {
+      const page = await api("GET", `/wire-transfers?account_id=${account}&status=rejected`, undefined, { key });
+      assertEq(page.status, 200, `${role} wire list`);
+      assert(!idsOf(page).includes(wire), `${role} cannot list the archived wire`);
+      const detail = await api("GET", `/wire-transfers/${wire}`, undefined, { key });
+      assertEq(detail.status, 404, `${role} cannot open the archived wire`);
+      assertEq(detail.body.type, "not_found", `${role} sees the same result as a missing wire`);
     }
+
+    await withRailArchive(instance, true, async ({ wire, ach, account, purpose }) => {
+      const original = await core().from("wire_transfer").select("created_at").eq("id", wire).single();
+      assert(!original.error && original.data?.created_at, "archive instruction time");
+      const historyFields = new Set([
+        "id", "account_id", "amount_cents", "beneficiary", "purpose", "status", "created_at", "dual_control_status",
+      ]);
+      function checkHistory(row: Any, role: string) {
+        assert(Object.keys(row).every((field) => historyFields.has(field)), `${role} only sees payment history fields`);
+        assertEq(Object.keys(row.beneficiary).join(","), "name", `${role} only sees the payee name`);
+        assertEq(row.id, wire, `${role} correct instruction`);
+        assertEq(row.account_id, account, `${role} sending account`);
+        assertEq(row.amount_cents, 500_000, `${role} attempted amount`);
+        assertEq(row.beneficiary.name, "Maple Parts Co.", `${role} payee`);
+        assertEq(row.purpose, purpose, `${role} purpose`);
+        assertEq(row.status, "rejected", `${role} rejected attempt`);
+        assertEq(Date.parse(row.created_at), Date.parse(original.data!.created_at), `${role} original time`);
+        if ("dual_control_status" in row) assertEq(row.dual_control_status, "rejected", `${role} approval status`);
+      }
+      for (const [path, table, id] of [["/wire-transfers", "wire_transfer", wire], ["/ach-transfers", "ach_transfer", ach]]) {
+        await step.step(`operations and partner ${table} lists`, async () => {
+          const foreign = await core().from(table).select("id, status, created_at")
+            .eq("id", id).neq("partner_id", home).order("created_at", { ascending: false }).limit(1).single();
+          assert(!foreign.error && foreign.data, `a foreign ${table} exists to probe (${foreign.error?.message})`);
+          const f = foreign.data as Any;
+          // `after` is strictly-older: just past the foreign row puts it at the top
+          const after = new Date(Date.parse(f.created_at) + 1).toISOString();
+          const qs = `?status=${f.status}&after=${encodeURIComponent(after)}&limit=5`;
+          const ops = await api("GET", `${path}${qs}`, undefined, { key: opsKey });
+          assertEq(ops.status, 200, `ops ${path}`);
+          assert(idsOf(ops).includes(String(f.id)), `operations sees the foreign ${table} ${f.id}`);
+          if (id === wire) checkHistory((ops.body.data as Any[]).find((row) => row.id === wire), "operations");
+          const mine = await api("GET", `${path}${qs}`, undefined, { key: partner });
+          assertEq(mine.status, 200, `partner ${path}`);
+          assert(!idsOf(mine).includes(String(f.id)), `the partner's list never carries the foreign ${table}`);
+          const one = await api("GET", `${path}/${f.id}`, undefined, { key: partner });
+          assertEq(one.status, 404, `partner reads the foreign ${table} by id`);
+        });
+      }
+      for (const [role, key] of Object.entries(staff)) {
+        await step.step(`${role} can find and reopen the same retained wire`, async () => {
+          const page = await api("GET", `/wire-transfers?account_id=${account}&status=rejected`, undefined, { key });
+          assertEq(page.status, 200, `${role} archived wire list`);
+          const listed = (page.body.data as Any[]).find((row) => row.id === wire);
+          assert(listed, `${role} finds the archived wire`);
+          const detail = await api("GET", `/wire-transfers/${wire}`, undefined, { key });
+          assertEq(detail.status, 200, `${role} archived wire detail`);
+          checkHistory(listed, role);
+          checkHistory(detail.body, role);
+        });
+      }
+      for (const [role, key] of Object.entries(limited)) {
+        await step.step(`${role} cannot read another local partner's wire`, () => hidden(role, key, wire, account));
+      }
+      for (const [role, key] of Object.entries({ ...staff, ...limited })) {
+        await step.step(`${role} still sees the active partner's wire`, async () => {
+          const page = await api("GET", `/wire-transfers?account_id=${broke}&status=rejected`, undefined, { key });
+          assertEq(page.status, 200, `${role} active partner list`);
+          assert(idsOf(page).includes(rejectedWire), `${role} active partner's wire`);
+          const one = await api("GET", `/wire-transfers/${rejectedWire}`, undefined, { key });
+          assertEq(one.status, 200, `${role} active partner detail`);
+          assertEq(one.body.id, rejectedWire, `${role} correct rejected order`);
+          if (role === "partner") {
+            const listed = (page.body.data as Any[]).find((row) => row.id === rejectedWire);
+            for (const row of [listed, one.body]) {
+              assertEq(row.beneficiary.routing_number, US_BENEFICIARY.routing_number, "owner retains routing details");
+              assert(Array.isArray(row.control_results), "owner retains control results");
+            }
+          }
+        });
+      }
+    });
+    const otherInstance = `inst_d23_${uid()}`;
+    assert(instance !== otherInstance, "separate archive instance");
+    await withRailArchive(otherInstance, false, async ({ wire, account }) => {
+      for (const [role, key] of Object.entries({ ...staff, ...limited })) {
+        await step.step(`${role} cannot read another instance's wire`, () => hidden(role, key, wire, account));
+      }
+    });
   });
 
   await t.step("each rail refuses a status from ANOTHER rail's vocabulary, naming the field", async () => {
@@ -167,6 +291,114 @@ flow("reads: rail lists are confined to the partner, check each rail's own vocab
       const absent = await api("GET", `${path}/00000000-0000-4000-8000-000000000000`, undefined, { key: partner });
       assertEq(absent.status, 404, `${path} absent uuid (${show(absent)})`);
       assertEq(absent.body.type, junk.body.type, `${path}: shape cannot tell malformed from absent`);
+    }
+  });
+
+  // Deno continues to the next step after an assertion failure.
+  await t.step("withdraw only the held instruction prepared by this run", async () => {
+    if (!heldWire) return;
+    const canceled = await api("POST", `/payments/wire/${heldWire}/cancel`, {}, { key: partner });
+    assertEq(canceled.status, 200, `cancel test hold ${heldWire}`);
+    assertEq(canceled.body.status, "canceled", "test hold canceled");
+    const saved = await api("GET", `/wire-transfers/${heldWire}`, undefined, { key: partner });
+    assertEq(saved.status, 200, "reopen withdrawn test order");
+    assertEq(saved.body.account_id, rich, "this run's sending account");
+    assertEq(saved.body.status, "canceled", "test hold stayed canceled");
+  });
+});
+
+// Keep preparation separate. A baseline run of the other commands must
+// never reserve a request key on an older deployment.
+async function withRejectedArchive(check: (wire: string, account: string, staff: Record<string, string>) => Promise<void>) {
+  assert(API === "https://jynsipdvrgqdkeqrlzcv.functions.supabase.co/api" &&
+    Deno.env.get("SUPABASE_URL") === "https://jynsipdvrgqdkeqrlzcv.supabase.co", "D23 commands are demo only");
+  const home = await homePartner();
+  const owner = await core().from("partner").select("instance_id").eq("id", home).single();
+  assert(!owner.error && owner.data?.instance_id, "active partner's instance");
+  const instance = String(owner.data!.instance_id);
+  const staff = { operations: await actor("pynthia_ops"), bank: await actor("cu_admin") };
+  await withRailArchive(instance, false, async ({ wire, account, purpose, run }) => {
+    const archive = `ptnr_d23_${run}`;
+    const partner = await core().from("partner").select("id").eq("id", archive)
+      .eq("name", `E2E D23 archive ${run}`).eq("status", "offboarded").eq("instance_id", instance).single();
+    assert(archive !== home && !partner.error && partner.data?.id === archive, "only this run's offboarded test partner");
+
+    async function snapshot() {
+      const db = core();
+      const [source, orders, approvals, events, records] = await Promise.all([
+        db.from("account").select("*").eq("id", account).eq("partner_id", archive).single(),
+        db.from("wire_transfer").select("*").eq("originator->>account_id", account).single(),
+        db.from("payment_approval").select("id").eq("resource_id", wire),
+        db.from("event").select("id").in("resource_id", [wire, `wire_transfer:${wire}`]),
+        db.from("originator").select("id").eq("wire_ref", wire),
+      ]);
+      for (const result of [source, orders, approvals, events, records]) {
+        assert(!result.error, `D23 fixture read (${result.error?.message})`);
+      }
+      const a = source.data!, w = orders.data!;
+      assert(a.status === "closed" && a.balance === 0 && a.blnk_balance_id == null && a.blnk_ledger_id == null,
+        "closed, unprovisioned test account");
+      assert(w.id === wire && w.partner_id === archive && w.purpose === purpose && w.amount === 500_000 &&
+        w.status === "rejected" && w.dual_control_status === "rejected" && w.business_prior_cents == null &&
+        w.blnk_transaction_id == null && w.blnk_reference == null && w.callback == null, "one inert rejected test wire");
+      assertEq(approvals.data?.length, 0, "no approval");
+      assertEq(events.data?.length, 0, "no wire event");
+      assertEq(records.data?.length, 0, "no retained originator");
+      return JSON.stringify([a, w]);
+    }
+
+    const before = await snapshot();
+    try {
+      await check(wire, account, staff);
+    } finally {
+      assert((await snapshot()) === before, "the archived wire and account stayed unchanged");
+    }
+  });
+}
+
+async function refusedCommand(key: string, path: string, body: Any, kind: string, id: string, idem?: string) {
+  const result = await api("POST", path, body, { key, idem });
+  assertEq(result.status, 404, `archive command ${path}`);
+  assertEq(result.body.type, "not_found", `archive refusal ${path}`);
+  assertEq(result.body.resource_type, kind, `refuse the resource before resolving state or approvals ${path}`);
+  assertEq(result.body.resource_id, id, `refused reference ${path}`);
+}
+
+flow("reads: rail commands cannot change another partner's retained wire", async () => {
+  await withRejectedArchive(async (wire, _account, staff) => {
+    for (const [role, key] of Object.entries(staff)) {
+      const refuse = (path: string, body: Any) => refusedCommand(key, path, body, "wire_transfer", wire);
+      for (const base of ["/payments/wire", "/sandbox/simulate/wire"]) {
+        await refuse(`${base}/${wire}/confirm`, {});
+        await refuse(`${base}/${wire}/cancel`, {});
+        await refuse(`${base}/${wire}/reject`, { reason: "E2E D23 archived order" });
+      }
+      for (const outcome of ["approve", "reject"]) {
+        await refuse(`/payments/wire/${wire}/approve`, { outcome });
+      }
+      if (role === "operations") await refuse(`/payments/wire/${wire}/callback`, { outcome: "not_attempted" });
+      // Mismatched even before the scope change, so no filing can result.
+      await refuse("/bsa/travel-rule", { wire_ref: wire, amount_cents: 500_001 });
+    }
+  });
+});
+
+flow("reads: archived wire preparation is refused before a reservation", async () => {
+  await withRejectedArchive(async (_wire, account, staff) => {
+    const keys: string[] = [];
+    try {
+      for (const key of Object.values(staff)) {
+        for (const base of ["/payments/wire", "/sandbox/simulate/wire"]) {
+          const idem = `d23_${crypto.randomUUID()}`;
+          keys.push(idem);
+          await refusedCommand(key, `${base}/prepare`, {
+            source_account_id: account, amount_cents: 500_000, beneficiary: US_BENEFICIARY, purpose: "E2E D23",
+          }, "account", account, idem);
+        }
+      }
+    } finally {
+      const reserved = await core().from("idempotency_keys").select("idempotency_key").in("idempotency_key", keys);
+      assert(!reserved.error && reserved.data?.length === 0, "no preparation key reserved for a denied source");
     }
   });
 });

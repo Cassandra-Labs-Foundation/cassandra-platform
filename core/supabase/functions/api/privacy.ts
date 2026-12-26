@@ -13,6 +13,7 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type PartnerContext } from "./auth.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
+import { grantCashView } from "./cash_view.ts";
 import {
   apiError, internalErrorResponse, isNonEmptyString, jsonResponse, notFoundResponse,
   parseJsonBody, validationError,
@@ -125,7 +126,8 @@ export async function postNoticeDelivery(
 
   const reasons = ["initial", "annual", "revision", "member_request"];
   const channels = ["mail", "email", "esign", "in_branch"];
-  if (!reasons.includes(String(body.reason)) || !channels.includes(String(body.channel)) ||
+  if (!isNonEmptyString(body.reason) || !reasons.includes(body.reason) ||
+      !isNonEmptyString(body.channel) || !channels.includes(body.channel) ||
       !isNonEmptyString(body.entity_ref)) {
     return validationError(requestId, [{
       type: "invalid_value", field: "reason",
@@ -133,25 +135,12 @@ export async function postNoticeDelivery(
     }]);
   }
 
-  // E-SIGN: electronic delivery requires prior consent that DEMONSTRATED the
-  // member can access electronic records. Delivering without it is invalid,
-  // not merely undocumented.
-  if (body.channel === "esign") {
-    const cid = isNonEmptyString(body.esign_consent_id) ? body.esign_consent_id : null;
-    if (!cid) {
-      return apiError(409, "esign_consent_missing", requestId, {
-        title: "E-SIGN consent required",
-        detail: "electronic delivery requires prior consent under 15 USC 7001(c)",
-      });
-    }
-    const { data: c } = await db.schema(scope).from("esign_consent")
-      .select("id, captured_at, demonstrated_access, withdrawn_at").eq("id", cid).maybeSingle();
-    if (!c || !c.captured_at || c.demonstrated_access !== true || c.withdrawn_at) {
-      return apiError(409, "esign_consent_invalid", requestId, {
-        title: "E-SIGN consent not valid",
-        detail: "consent must be captured, demonstrate access, and not be withdrawn",
-      });
-    }
+  // The receipt trigger verifies general permission for this recipient
+  // under lock. A checking agreement alone never records that permission.
+  if ((body.channel === "esign" || body.channel === "email") && !isNonEmptyString(body.esign_consent_id)) {
+    return apiError(409, "esign_consent_missing", requestId, {
+      detail: "electronic delivery requires a captured E-SIGN consent",
+    });
   }
 
   const now = new Date();
@@ -164,6 +153,7 @@ export async function postNoticeDelivery(
     esign_consent_id: isNonEmptyString(body.esign_consent_id) ? body.esign_consent_id : null,
     provenance: provenanceFor(scope, ctx),
   }, { onConflict: "id" });
+  if (error?.code === "P4009") return apiError(409, error.message, requestId);
   if (error) return internalErrorResponse(requestId, error.message);
 
   await emit(db, scope, `ev_${id}_del`, "privacy.notice.delivered",
@@ -1185,8 +1175,19 @@ export async function postPrivacyConnection(
   req: Request, db: SupabaseClient, requestId: string,
   ctx: PartnerContext, scope: EvidenceScope = "core",
 ): Promise<Response> {
+  // Personal sessions never enter token issuance. Their one permission is the
+  // cash view, which carries no token.
+  if (ctx.client) return await grantCashView(req, db, requestId, ctx);
   const body = (await parseJsonBody(req).catch(() => null)) as Record<string, unknown> ?? {};
-  const scopes = Array.isArray(body.scopes) ? body.scopes.map(String) : [];
+  // A proposal cannot be interpreted as a legacy grant by dropping fields
+  // or expanding its scopes.
+  if (Object.keys(body).some((k) => !["entity_id", "party_id", "scopes"].includes(k)) ||
+    typeof body.party_id !== "string" || /^oak[ _-]*ventures/i.test(body.party_id.trim()) ||
+    !Array.isArray(body.scopes) || body.scopes.some((s) => typeof s !== "string" ||
+      !/^GET \/[^*\s]+$/.test(s) || /cash-view|sharing-proposals/i.test(s))) {
+    return apiError(403, "unsupported_connection", requestId);
+  }
+  const scopes = body.scopes;
   if (!isNonEmptyString(body.entity_id) || !isNonEmptyString(body.party_id) || scopes.length === 0) {
     return validationError(requestId, [{
       type: "missing_field", field: "scopes",
@@ -1200,8 +1201,18 @@ export async function postPrivacyConnection(
   // exactly that. Entity first; a single-partner instance may fall back to
   // its one partner; ambiguity refuses.
   let partnerId: string | null = null;
-  const { data: ent } = await db.schema(scope).from("entity")
+  const { data: ent, error: subjectError } = await db.schema(scope).from("entity")
     .select("id, partner_id").eq("id", String(body.entity_id)).maybeSingle();
+  if (subjectError) return internalErrorResponse(requestId, subjectError);
+  if (!ent || (ctx.actorType === "partner" && (!ctx.partnerId || ent.partner_id !== ctx.partnerId))) {
+    return apiError(404, "subject_not_found", requestId);
+  }
+  const nominations = await db.schema(scope).from("entity_role").select("id")
+    // Activation gives the client authority over wires, not the partner
+    // authority to connect others. Refuse for these businesses either way.
+    .eq("entity_id", body.entity_id).not("auth_user_id", "is", null).limit(1);
+  if (nominations.error) return internalErrorResponse(requestId, nominations.error);
+  if (nominations.data?.length) return apiError(403, "unsupported_connection", requestId);
   partnerId = (ent as Any)?.partner_id ?? ctx.partnerId ?? null;
   if (!partnerId) {
     const { data: partners } = await db.schema(scope).from("partner")
@@ -1257,7 +1268,9 @@ export async function recordConnectionScopeViolation(
 ): Promise<void> {
   const { data: conn } = await db.schema(scope).from("connection")
     .select("id, token_id, status, violation_count").eq("id", connectionId).maybeSingle();
-  if (!conn) return;
+  // A cash view given to a named person has no token to overstep, and only
+  // the business's administrator may end it.
+  if (!conn?.token_id) return;
   const now = new Date().toISOString();
   await db.schema(scope).from("connection").update({
     status: "revoked", violation_count: Number(conn.violation_count ?? 0) + 1,
@@ -1284,8 +1297,8 @@ export async function postConnectionScopeViolation(
 ): Promise<Response> {
   const body = (await parseJsonBody(req).catch(() => null)) as Record<string, unknown> ?? {};
   const { data: conn } = await db.schema(scope).from("connection")
-    .select("id").eq("id", connectionId).maybeSingle();
-  if (!conn) return notFoundResponse(requestId, "connection", connectionId);
+    .select("id, token_id").eq("id", connectionId).maybeSingle();
+  if (!conn?.token_id) return notFoundResponse(requestId, "connection", connectionId);
   await recordConnectionScopeViolation(
     db, connectionId, String(body.attempted ?? "unspecified"), ctx, scope,
   );

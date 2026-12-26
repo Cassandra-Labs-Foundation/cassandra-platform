@@ -19,8 +19,10 @@
 //   bank reviewer / bank seat                            -> cu_admin token
 //   bank BSA officer                                     -> cu_admin + bsa_officer
 // The core models the chartered institution as `cu_admin`; for a sponsor-bank
-// deployment that seat is the bank. Client users (Ben, Kate, Lily) are not
-// actors in the core today; steps that need them say so.
+// deployment that seat is the bank. Bright's three people sign in personally
+// with MFA (bright_clients.ts). Their session carries no payment authority
+// until the bank opens the account and activates their roles. After that only
+// the administrator prepares and sends a wire and only the approver approves.
 //
 // Run: scripts/scenarios.sh [-f <filter>]   (needs .env.local, like flow.sh)
 
@@ -107,7 +109,7 @@ export interface Step {
   check(label: string, opts: { gap?: string; controls?: string[]; standIn?: string; assume?: string }, fn: () => Promise<void>): Promise<boolean>;
 }
 
-class Blocked extends Error {}
+export class Blocked extends Error {}
 
 export interface Scenario {
   step(id: string, title: string, controls: string[], fn: (x: Step) => Promise<void>): Promise<void>;
@@ -150,7 +152,7 @@ export function scenario(slug: string, name: string, fn: (s: Scenario) => Promis
               message = e instanceof Error ? e.message : String(e);
               const broke = e instanceof TypeError || e instanceof ReferenceError || e instanceof SyntaxError;
               const fiveXX = calls.some((c) => c.status >= 500 && c.status !== 501);
-              result = broke || fiveXX || !opts.gap ? "error" : "gap";
+              result = broke || fiveXX ? "error" : e instanceof Blocked ? "blocked" : opts.gap ? "gap" : "error";
               if (fiveXX && !broke) message = `core answered 5xx: ${message}`;
             }
             const rec: CheckRec = {
@@ -234,7 +236,37 @@ export async function trust(key: string, name: string): Promise<string> {
   return String(r.body.id);
 }
 
-/** KYC/KYB through the adapter; returns the verification row id. */
+// Lorenzo decided on 2026-12-25 that no identity provider is connected for now.
+// Persona is the intended one. When that changes, IDENTITY_PROVIDER names the
+// connected provider, so no scored check depends on a vendor's name.
+const connectedProvider = () => Deno.env.get("IDENTITY_PROVIDER")?.trim() || null;
+export const NO_PROVIDER = "no identity provider is connected, by decision (Lorenzo, 2026-12-25)";
+
+/**
+ * Ask for an identity or business check. With a provider connected this is a
+ * real check or a refusal, never a simulation. With none, the core records its
+ * default simulation, which realResult() never accepts.
+ */
+export function identityCheck(key: string, subject: string) {
+  const provider = connectedProvider();
+  return api("POST", `/entities/${subject}/verifications`, provider ? { provider, independent: true } : {}, { key });
+}
+
+/** Stop unless this saved check is a real result, with its own reference and sanctions screen. */
+export function realResult(row: Any, what: string) {
+  const proof = typeof row?.provider_result === "string" ? JSON.parse(row.provider_result) : row?.provider_result;
+  const provider = connectedProvider();
+  const real = proof && !("simulated" in proof) && !("attested_by" in proof) && proof.id && row.screening_reference;
+  if (!provider || !real) {
+    throw new Blocked(`${what} needs a real, saved provider result and sanctions screen: ${provider ? `none on file from ${provider}` : NO_PROVIDER}`);
+  }
+  assertEq(row.provider, provider, `${what}: checked by the connected provider`);
+}
+
+/** True when a real check can be asked for at all. */
+export const providerConnected = () => connectedProvider() !== null;
+
+/** Scenario 2 only: a simulated KYC/KYB result, reported as simulated. */
 export async function verify(key: string, entityId: string, provider?: string): Promise<Any> {
   const r = await api("POST", `/entities/${entityId}/verifications`,
     { simulate: "approve", ...(provider ? { provider } : {}) }, { key });

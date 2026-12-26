@@ -1,16 +1,16 @@
 {
   "meta": {
     "generator": "scripts/build_control_vocabulary.py",
-    "generated_at": "2026-12-11T17:43:53+00:00",
+    "generated_at": "2026-12-25T23:13:49+00:00",
     "source": "controls.json",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
       "spec_version": "3.2.0",
-      "events": 1478,
-      "fields": 2585,
-      "entities": 273
+      "events": 1509,
+      "fields": 3064,
+      "entities": 309
     },
-    "controls_generated_at": "2026-12-11T17:43:47+00:00"
+    "controls_generated_at": "2026-12-25T23:13:47+00:00"
   },
   "stats": {
     "entities": 264,
@@ -16388,7 +16388,7 @@
           "code": "connection.id",
           "status": "field",
           "spec": {
-            "entity": "connection",
+            "entity": "Connection",
             "type": "string",
             "pii": false,
             "required": false,
@@ -16406,7 +16406,7 @@
           "code": "connection.party_id",
           "status": "field",
           "spec": {
-            "entity": "connection",
+            "entity": "Connection",
             "type": "string",
             "pii": false,
             "required": false,

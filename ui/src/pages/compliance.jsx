@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { CalendarClock, CalendarOff, ArrowUpRight } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
+import { ExamRequestQueue } from '../components/ExamRequests';
 import { fetchObligations, formatWhen, OBLIGATIONS_CAP } from '../lib/api';
 import { useControlIndex, monitoringUrlForControl, reportsUrlForControl } from '../lib/complianceLinks';
 
@@ -45,6 +46,16 @@ function monthOf(iso) {
 }
 
 export default function Compliance() {
+  const { query } = useRouter();
+  if (query.subject_ref === undefined) return <ComplianceCalendar />;
+  return (
+    <MainLayout title="Exam requests" eyebrow="Compliance" subtitle="Private business record requests">
+      <ExamRequestQueue key={query.subject_ref} subject={query.subject_ref} />
+    </MainLayout>
+  );
+}
+
+function ComplianceCalendar() {
   const router = useRouter();
   // The control catalogue, for linking an obligation's control_uid to the
   // control's monitoring surface and its recorded decisions in Reports.

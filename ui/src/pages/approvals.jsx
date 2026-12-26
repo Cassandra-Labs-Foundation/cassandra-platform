@@ -26,6 +26,7 @@ import { useRouter } from 'next/router';
 import {
   AlertTriangle, ShieldCheck, ShieldAlert, ArrowUpRight, Ban, XCircle, PauseCircle,
 } from 'lucide-react';
+import OpeningQueue from '../components/OpeningQueue';
 import MainLayout from '../components/layout/MainLayout';
 import {
   APPROVALS_CAP, GATE_FLAG_DECISIONS,
@@ -110,7 +111,7 @@ function SubjectCell({ subjectRef }) {
 }
 
 
-/** Wires held over the daily limit, waiting for TFE then the bank. */
+/** Wires awaiting limit review by TFE and the bank. */
 function HeldWires() {
   const { can } = useSession();
   const [rows, setRows] = useState(null);
@@ -149,11 +150,14 @@ function HeldWires() {
   const nextStep = (w) => {
     const ex = w.limit_exception ?? {};
     if (w.status === 'pending_approval') {
-      return { text: 'Bank approved, but the console has no record of the wire being sent. It may not have reached the ledger: raise it with engineering before anyone acts (no console action)', mine: false, action: 'Open' };
+      return { text: 'Bank approved, but the money is not set aside yet. If this lasts more than five minutes, the bank can approve it again, decline it or cancel it', mine: can('wire.decide'), action: 'Decide' };
     }
     if (!ex.recommendation) return { text: 'Needs a TFE recommendation', mine: can('wire.recommend'), action: 'Recommend' };
+    if (ex.outcome === 'approve') {
+      return { text: 'Bank approved, but setting the money aside did not finish. The bank can approve it again, decline it or cancel it', mine: can('wire.decide'), action: 'Decide' };
+    }
     if (ex.outcome) {
-      return { text: `The bank's ${ex.outcome} is recorded but did not finish`, mine: can('wire.decide'), action: 'Finish' };
+      return { text: "The bank's decline is recorded but did not finish", mine: can('wire.decide'), action: 'Finish' };
     }
     return {
       text: `TFE recommends ${ex.recommendation}; needs the bank's decision`,
@@ -167,14 +171,13 @@ function HeldWires() {
       <div className="flex items-center justify-between mb-1">
         <h2 id="held-wires" className="text-lg font-semibold flex items-center">
           <PauseCircle size={18} className="mr-2 text-amber-600" />
-          Wires held over the daily limit
+          Wire limit exceptions
         </h2>
         <span className="text-sm text-slate-500">{rows ? `${partial ? 'At least ' : ''}${rows.length} waiting` : '…'}</span>
       </div>
       <p className="text-sm text-slate-500 mb-4">
-        A TFE analyst recommends release or decline, then the bank decides. An approved wire goes back through the
-        payment checks, which can still stop it, and then to the client&rsquo;s second approver; one the console shows
-        as approved but never sent stays listed here.
+        A TFE analyst recommends release or decline, then the bank decides. An approved exception still requires
+        payment checks and any required client approvals. Wires that remain in preparation after approval stay listed here.
       </p>
       {partial && <div className="mb-3 bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800" role="alert">{partial}</div>}
       {error ? (
@@ -186,7 +189,7 @@ function HeldWires() {
           {partial ? 'No held wire was found, but the check above was incomplete, so some may be missing.' : 'No wire is waiting for a limit exception.'}
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto relative">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>
@@ -342,6 +345,7 @@ export default function Approvals() {
       )}
 
       {/* Read on its own, so a slow approvals read does not hide it. */}
+      <OpeningQueue />
       <HeldWires />
 
       {isLoading ? (
@@ -504,7 +508,7 @@ export default function Approvals() {
               {data.pending.length > 0 && (
                 <div className="bg-slate-50 px-4 py-2 border-t border-slate-200 text-xs text-slate-500">
                   These payments wait for their second approver, who records the approval through the core
-                  API, not on this page. Wires held over the daily limit are decided in the section above.
+                  API, not on this page. Staff review wire limit exceptions in the section above.
                 </div>
               )}
             </div>

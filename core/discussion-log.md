@@ -1040,3 +1040,249 @@ Asked by Lorenzo ("let's do the EDD file and the risk rating with its reasons �
 - Codex was over its usage limit, so the pre-push reviews ran as fresh Claude agents ("fallback: Claude"). Rounds 1-3 failed and were fixed: a re-opened EDD file kept the old sign-off; a signed-off file could be overwritten (now 409 `edd_already_completed`); fixed event ids dropped every later cycle's events (now keyed by the time the file opened); a business with no owners counted as complete (now `ownership_owners_recorded: false`, shown, not refused); a lost sign-off answer was reported as "not signed off". Round 4: READY.
 - Open decision for Lorenzo: should the core refuse an account for a business or trust with no owners recorded (Q4)?
 - Minor follow-ups from round 4: after an unknown outcome a retry says findings were not saved when they were (F1); waiting text for non-senior EDD files; no announcement or focus after a sign-off; a company with unknown owners still labelled "Beneficial owner"; path text omits the last layer's share; stale demo data on an older Hill EDD file.
+
+## 2026-12-20: restricted business types refused at entry (scenario 1 step 1, gap G12 / T11)
+
+Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged since 2026-12-09) he picked "Restricted business types" as the next gap. Built by Claude Code in the worktree `cassandra-platform-wt/restricted-types` (detached, from origin/main aaaa7da). Deployed and verified live the same day (entry below); **not committed, not pushed.**
+
+- Before building (`start-build`):
+  - Who it is for. Said: "TFE screens eligibility and restricted business types before the application. RiverBank sets both lists." (framework v0.6 ONB-1, in `founders-bank-prototype/docs/sponsor-bank/riverbank-due-diligence/framework-requirements.md`). Assumed: the caller is the TFE onboarding side using the client key, as scenario 1 does.
+  - What they are trying to get done. Said: "A restricted business type (a money services business) is refused before the application starts" (scenario 1 step 1, `DECISIONS.md`). Said: "The draft excludes consumers, sole proprietors, non-US entities, money services businesses, third-party payment processors, cannabis-related businesses and types RiverBank restricts." (same framework file, eligible clients). Assumed: a match is a hard refusal, not a referral to review (Q11 asks this and is not answered; the scenario's wording and its check both say refused). Assumed: until RiverBank supplies its list, the list is the three business types the draft names.
+  - How they would know it worked. Said: ONB-1's evidence is an "Eligibility result". Assumed: the refusal answers 4xx naming the type, nothing is created, and an event records the refusal.
+  - Walk: scenario 1 step 1's check (`s1_founder_account_opening.test.ts`, "a money services business is refused at entry"), written 2026-12-08 by an earlier session from TFE's scenario text, before this build. Provisional: no one at TFE or RiverBank has shown us this step being done. The check was not changed.
+- Spec first: `Entity.business_type` (optional, lowercase code); new schema `RestrictedBusinessType`; event `entity.eligibility.refused` in `x-events` and in `crosswalk-emitted-events.json`; the 422 description on `create_entity`.
+- Handler (`api/entities.ts`): a `business_type` that is not a plain code is a validation error; one on the list is refused with a validation error of type `restricted_business_type` (HTTP 400, as every validation error from this handler is) before the idempotency claim, and `entity.eligibility.refused` is written; a failed list lookup answers 500 instead of letting the type through. The field is stored and returned on entity reads. A request without `business_type` behaves as before, so Pynthia's flows are untouched.
+- Migration `20261220000100_restricted_business_types.sql`: `core.entity.business_type`, table `core.restricted_business_type` with the three rows. Applied to the demo core 2026-12-20 by psql in one transaction, with the history row (same route as 2026-12-08). The first attempt failed and rolled back because it altered `sim.entity`, which does not exist (sim copies only some core tables); the sim statements were removed.
+- Checks run: `scripts/rebuild_artifacts.sh` exit 0 (doc claims OK, access and gate proofs pass); `check_schema_parity.py` 463 findings, 0 new; `deno check entities.ts` clean. No flow or scenario has been run against the new code, because it is not deployed.
+- Deploy note: `git diff 7aedf08 origin/main -- core/supabase/functions` is empty, so deploying this worktree changes only `entities.ts` on the demo core.
+- Pending: Lorenzo's OK to deploy the api function; then `scripts/scenarios.sh -f "scenario 1"` live and the regenerated COVERAGE / CHECKLIST / GAPS; then the pre-push review, commit and push when he asks.
+- Not built: a route for the bank to change the list; the rest of the eligibility screen (consumers, sole proprietors, non-US entities); any console change.
+
+### 2026-12-20 (later): deployed and verified live
+
+- Lorenzo: "Deploy and run". The api function was deployed to the demo core (jynsipdvrgqdkeqrlzcv) from the worktree with the access token in `.env.local`; the first try without the token answered 403 (wrong CLI identity). The only function file that differs from the previous deploy is `entities.ts`.
+- Live on the demo core, 2026-12-21 03:25 to 03:32 UTC:
+  - Scenario 1 step 1 passes. All four scenarios: 63 of 106 checks (was 62); scenario 1 is 32 of 50 checks, 13 of 24 steps (was 31 and 12). Scenarios 2 to 4 unchanged. COVERAGE.md, CHECKLIST.md and GAPS.md regenerated from this run.
+  - Direct calls as a partner: `money_services_business` and ` Cannabis_Related_Business ` (spaces and capitals) answer 400 with `restricted_business_type` and the type's label; `software` answers 201 and reads back with `business_type: software`; `Not A Code!` answers 400 `invalid_value`.
+  - In the database: the refusal left an `entity.eligibility.refused` event with the name, type and reason, and no entity row.
+  - Test data left on the demo core: one entity named "E2E probe restricted-types ..." (`ent_a85c4a64-b2ef-46ce-bf8a-ab70f70a4031`), pending, plus the scenario run's own clients as on every run.
+- **The console could not be walked: https://cassandra-platform.vercel.app answers 402 `DEPLOYMENT_DISABLED` ("Payment required") as of 2026-12-21 03:33 UTC.** That is the Vercel account, not this change. The console part of GAPS.md says "not run". Owner: Lorenzo.
+- `scripts/scenario_coverage.py` needs the repo-root `.venv` on PATH (PyYAML); `scripts/scenarios.sh` calls it with system python3 and fails at that step without it.
+- Pending: commit and push when Lorenzo asks, with the pre-push review first. Open with RiverBank (Q11): its own list, and whether a match is always a hard refusal.
+
+## 2026-12-24 | Cedar Health roles on the demo
+
+- Follow the [scenario ledger](verifier/scenarios/discussion-log.md) and [goal](verifier/scenarios/README.md) for the Cedar Health, Bright Labs, Harbor Analytics and Summit Bio sequence.
+- Added partner-scoped due diligence roles and recorded trustee names in the ownership trace. Neither role carries transaction authority. Red demo runs returned 404 for both assignments, and staff could not see either assignment or John on the trust's 27% line.
+
+## 2026-12-24 | Cedar ownership evidence
+- The demo now stores ownership text exhibits against direct holdings and records the control person's attestation with its supporting document IDs. See [the scenario ledger](verifier/scenarios/discussion-log.md).
+- Verified the existing roles table, columns, constraints, indexes, trigger and function against 20261224230000_entity_roles.sql. Its history row was missing. Applied 20261224231500_onboarding_documents.sql and recorded both migrations in one demo transaction. The dry run reported remote-only 20261119000100, 20261119000200, 20261119000300 and 20261119000400. Left all four untouched.
+- 2026-12-24. Business applications now wait outside the ledger until a cu_admin decision. The demo received 20261224235000_business_openings.sql after a rollback rehearsal. The funded regression verified a pending EDD blocks release, retries do not duplicate funds and the original approval event persists. See [scenario log](verifier/scenarios/discussion-log.md).
+
+## 2026-12-25 UTC | Complaint reporting and SAR lookback release checks
+
+- The existing E2E brief names “Member Services and Compliance” and “the BSA approver” in complaints.test.ts and aggregator.test.ts. Their jobs include “report the register to the Board” and checking that “every structuring flag that owes a lookback has a SAR candidate within two days.” Lorenzo requested “keep iterating until everything passes end to end.” Assumptions for this repair are that staff need the complete register regardless of page boundaries, and a verifier must establish coverage for all due entities from persisted alerts and candidates. The cumulative register and existing 2-to-88-day lookback due window stay unchanged.
+- The previous release run stopped at 1,000 complaints and missed 50 of 73 entities on a one-page read. The live demo API download matched the pre-change candidate. This is a live-level project using a provisional walk written by a separate Codex agent (pagination_walk).
+- [Reporting completeness walk](../walks/reporting-completeness/walk.md), [limits](../walks/reporting-completeness/notes.md). Before deployment the trend and Board report returned 1,000 of 1,064 complaints and the privacy lens returned 298 of 318. SAR read 1,000 of 3,629 matches. The complaint API now uses the shared selectAll for the register and trends. The independent SAR check orders by id and reconciles each filtered population to its exact count.
+- Verified on the deployed demo (jynsipdvrgqdkeqrlzcv). Downloaded bundle matches, both flows passed all 13 steps on 1,068 complaints and 159 trends with matches for 73 of 73 entities across 187 eligible flags. Stored logs in ~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-25-walk-check-reporting-completeness/. The earlier flow wrapper discarded the unfiltered Deno failures, so the unnamed failure still needs a full run with raw logs.
+
+## 2026-12-25 UTC | Dashboard and disposal timeouts
+
+- Lorenzo requested “keep iterating until everything passes end to end.” The dashboard flow brief names the “CCO or examiner” and requires “panels report exactly it” for known evidence. The records brief names “the credit union's records staff” and says “Every claim is read back from the core tables an examiner would read.” Assumptions here are that recent and weekly heartbeat responses show both settlement and rejection, and the staff member can immediately read the saved box mismatches after reconciliation. The independent timeout_walk agent wrote [the provisional walk](../walks/heartbeat-and-disposal/walk.md) and [coverage notes](../walks/heartbeat-and-disposal/notes.md) for this live-level project before changes.
+- Demo diagnostics at cccbdaa reproduced a 24-hour heartbeat failure. The last-seen index scan fetched 202,218 heap rows. The last automatic vacuum ran on 2026-11-19, with 72,506 subsequent insertions. The records handler read all 21,803 records and sent three separate requests per discrepancy.
+- Applied 20261225001500_event_visibility.sql and its history row in one demo transaction. Per-table automatic vacuum triggers at a 1% scale factor for inserts and for changes. Ordinary VACUUM (ANALYZE, TRUNCATE FALSE, SKIP_LOCKED) core.event refreshed visibility. The exact all-time query then did five heap fetches, down from 202,218. No deadline or query semantics changed. The deployed API now reads disposed IDs in pages and writes findings and their two events in batches. All 53 downloaded files matched.
+- The 24-hour heartbeat had returned 500 and reconciliation took 28 seconds (earlier timed out). On the deployed demo the complete dashboard and records_admin flows passed 10 tests, 62 steps. Heartbeats returned in 726 and 549 ms, reconciliation in 2 seconds. SQL readback found both audit events for all 62 flow findings. The clean database replay passed 101 migrations and 27 assertions. The independent walk remains provisional. Evidence in ~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-25-walk-check-heartbeat-and-disposal/.
+- Correction after the full run at cf88902. Both lanes passed. The parallel tests had 186 passes, 5 ignored and one timeout at retention.test.ts:348 in the retention sweep, separate from disposal reconciliation which still passed in 2 seconds. Serial tests had 17 passes and one failure. The first 24-hour heartbeat after this load again timed out. The seven-day view then passed. Before calling the dashboard reliable, add one bounded re-read for a statement timeout on its cold, read-only history aggregate. Keep the original deadline per query and propagate any repeat failure. Raw files in the same private QA folder.
+- Round one, 2026-12-25 UTC. The dashboard now repeats only a PostgreSQL 57014 statement timeout on event_last_seen_json, once. Any second error and any non-array payload surface as errors. All 53 downloaded sources matched. Demo dashboard passed all 30 steps after deployment. Concurrent daily and weekly requests returned HTTP 200 in 1.42s and 1.65s. Counts and latest timestamps matched a separate SQL query for all 1,015 source/code pairs at each response timestamp. An inbox backlog event arrived just after both responses. See dashboard-after-load.log and concurrent.log in the private evidence folder. The focused run did not prove that the timeout branch fired. Repeat the full load on the next release candidate after resolving the separate retention sweep.
+
+## 2026-12-25 UTC | Retention sweep under load
+
+- Lorenzo asked to “keep iterating until everything passes end to end.” The retention flow brief names “the credit union's records staff” and says “the sweep (operations) schedules what is eligible, skips a record still held by a surviving matter, and destroys NOTHING”. Its evidence is read back from “core.record / core.legal_hold / core.record_hold / core.event”. Assume operations runs the sweep for staff, and staff reconcile the returned IDs and both audit entries, including evidence from earlier idempotent scheduling. The independent retention_walk agent wrote [the provisional walk](../walks/retention-sweep/walk.md) and [coverage notes](../walks/retention-sweep/notes.md) before the change. Review level live.
+- The demo timed out at 30 seconds in the previous full suite, confirmed in the raw parallel log for cf88902. At 7e3dafb a standalone sweep step passed in 29 seconds (red.log in the private QA folder for retention-sweep). The endpoint issues two serial database writes per returned ID, up to 200 calls.
+- The demo now batches the two event rows per ID in a single idempotent write, preserves the 100-record limit with ID as an expiry tie-breaker, and surfaces a write failure instead of silently reporting fewer IDs. A download matched all 53 deployed API files. The deployed retention suite passed all 31 steps, including the strengthened check for both audit records across the entire page in one second. Two additional sweeps at 672 and 533 ms matched the first 100 of 15,109 eligible rows, with all 200 audit payloads and timestamps intact on replay. See ~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-25-walk-check-retention-sweep/ for green.log, replay.log and raw suite output.
+- 2026-12-25 UTC. The complete default live flow suite on 3d864e3 passed 216 tests and 1,396 steps in 760 seconds. The sweep step took one second under load. The daily dashboard passed in six seconds, weekly in one. The existing suite leaves five ledger fault injections opt-in and one cash deviation policy step ignored. No tests or deadlines relaxed. Raw logs and candidate ID are in the private folder above. Clean artifact replay found the prior event migration missing from the generated count and handler lines shifted. Refreshed STATE.md and docs/architecture/system.json. The other differences were timestamps or the temporary directory name. Local documentation and architecture gates passed.
+
+## 2026-12-25 UTC | Pending client sessions
+
+- The [provisional Bright sign-in walk](../walks/bright-opening/sessions.md) passed against the deployed demo API. The owning partner submits the intended role alongside the user’s real MFA proof. Personal sessions allow only reading and revoking that session, with no account, payment or staff access. See the [scenario log](verifier/scenarios/discussion-log.md) for the test setup and remaining independent verification, authorization and console work.
+
+## 2026-12-25 UTC | Bright staff evidence
+
+- The read-only [identity hold](supabase/migrations/20261225065000_opening_identity_hold.sql) on the staff queue mirrors the existing four business markers. The bank's write trigger continues to decide under the business lock. No trigger or decision rule changed. The [staff walk](../walks/bright-staff/walk.md) supplements the provisional opening case. The deployed demo API showed the hold on both requests before any analyst recommendation and omitted it from partner responses. See [the scenario log](verifier/scenarios/discussion-log.md).
+
+## 2026-12-25 UTC | General electronic delivery consent
+
+- Updated the API contract for PR-11 and TIS-01. The [delivery trigger](supabase/migrations/20261225072000_electronic_delivery_scope.sql) separates ordinary electronic deliveries from the existing personal checking agreement transaction. Member disclosures resolve the recipient through the membership and check the account if supplied. The deposit drill and live flow now obtain general consent for the actual member. See [the scenario log](verifier/scenarios/discussion-log.md) for demo evidence and scope.
+
+## 2026-12-25 UTC | Independent inbound funding
+
+- The [scenario log](verifier/scenarios/discussion-log.md) covers the provisional bank receipt assumptions, real Treasury data, screening limits, audit records and Blnk reconciliation. The inbound gate has its own [comparison adapter](verifier/gates/inbound_funding.ts). This is separate from the scored application and any external wire service.
+
+## 2026-12-25 UTC | Demo returns on negative clearing
+
+- The [scenario record](verifier/scenarios/discussion-log.md) covers the provisional wire return walk, two original pending claims, the APPLIED settlement check and verified fresh demo acceptance, partial concurrent acceptance and rejection at 352d278. The [architecture log](../docs/architecture/discussion-log.md) explains the unchanged BSA-06 review boundary.
+
+## 2026-12-25 UTC | Incoming wire register
+
+- The [scenario record](verifier/scenarios/discussion-log.md) covers the provisional incoming wire check for analysts and reviewers. The account-scoped cursor resolves one receipt's original review time inside the authenticated owner's register. Updated the repository citation count after documenting this pagination decision. No schema change.
+
+## 2026-12-25 UTC | Harbor intake
+
+- The [independent provisional walk](../walks/harbor-request/walk.md) reproduced a 404 for filing on demo v152. The first implementation binds the request to the active partner, business and authenticated officer. It measures 90 elapsed days ending at server receipt and records no completion. Both staff duties need to reopen the same private filing. Public dashboard traces exclude these events. Outbox deliveries use the independent event reference and omit the audit payload. See [the scenario log](verifier/scenarios/discussion-log.md) for deployment status and unresolved policy.
+
+## 2026-12-25 UTC | Written support and compliance referrals
+
+- Demo API v154 returned 404 for the first question in the [provisional walk](../walks/harbor-contacts/walk.md). The partner submits a question in the app. A separate analyst can refer it once. Both receipts keep the writer, text and time. Exam reads require a pending case, the same business and records within its fixed bounds. Public dashboard traces exclude these events. Outbox projections use independent event IDs. No external message, reply, acceptance or release. See the [scenario log](verifier/scenarios/discussion-log.md) for deployment and live verification.
+
+## 2026-12-25 UTC | Exam review and internal retrieval
+
+- In the [independent provisional walk](../walks/harbor-review/walk.md) by review_walk, “the bank's BSA officer” requests records and “TFE's compliance analyst checks completeness and releases it, without removing anything”. The acceptance criterion includes “the bank seat sees the full export and how long it took”. The demo assumption is a separate, express filing for written support questions and related referrals. A limited filing cannot establish a full export. At v155 the first limited request returned HTTP 400. Design for the demo only. Staff identities are credentials, elapsed time ends at internal availability and each file access is recorded privately. See [the scenario log](verifier/scenarios/discussion-log.md) for deployment and live status.
+
+## 2026-12-25 UTC | Pending full filing
+
+- In the [provisional inspection walk](../walks/harbor-full-inspection/walk.md) by full_walk, “the bank's BSA officer” requests Harbor's file and “TFE's compliance analyst checks completeness and releases it, without removing anything”. Original success means “the bank seat sees the full export and how long it took” with “every access to it logged”. Assume TFE can inspect available sources independently while an incomplete case stays pending. The existing v156 summary lacked the entity finding. Keep its private audit intact and record a new inventory using the same cutoff. A source receipt alone cannot establish completeness. The officer sees no partial release. See the [scenario log](verifier/scenarios/discussion-log.md) for deployment and live status.
+
+## 2026-12-25 UTC | Private source copies for pending full requests
+
+- In the [provisional walk](../walks/harbor-bundle/walk.md) by bundle_walk, “the bank's BSA officer requests Harbor's full record for the last 90 days” and “TFE's compliance analyst checks completeness and releases it, without removing anything”. Original success means “the bank seat sees the full export and how long it took” with “every access to it logged”. Assume TFE can privately read available records under the original cutoff, including older open or directly connected activity. The two retained cases have different evidence. Neither has a complete client file. Win stays disabled. On demo v156 the original working copy returned HTTP 404 after inspection. See [the scenario log](verifier/scenarios/discussion-log.md) for deployment and live verification.
+
+## 2026-12-25 UTC | Older payment evidence
+
+- The [provisional source copy walk](../walks/harbor-bundle/walk.md) by bundle_walk retains the same roles and job above. Its extension at ee3eed5 found a labeled wire absent at the review cutoff on demo v157. Assume an older payment with dated demo ownership and unclear filing status should stay in the private copy for investigation. Keep later states out and withhold the full file until uncertainty is resolved. A retained partially captured business card lacks dated demo attribution. Its stored status can test the open-hold rule only. See [the scenario log](verifier/scenarios/discussion-log.md) for deployment and live status.
+
+## 2026-12-25 UTC | Summit Bio existing signers
+
+- In scenario 3 of Nichol and Steff’s Built-out scenarios 3, 2026-11-29, “CFO: Dan Wu. Controller: Lily Shah.” The job begins when “Dan turns on the sweep and sets $240,000 as the amount to keep in the operating account.” Success includes “Record his signature.” The provisional prerequisite by summit_walk assumes bank-held test authority, two prebound logins, separate MFA and individual bank decisions. The initial demo check reached HTTP 404 after approval of the empty checking account. Preserve the existing identity hold and keep all authority separate from onboarding and general account rights. No original identity evidence, money movement or signature claim. See the [scenario log](verifier/scenarios/discussion-log.md).
+
+## 2026-12-25 UTC | Summit end-of-day sweep, built only
+
+- For steps 1 to 4 of the [placement walk](../walks/summit-placements/walk.md). The [handler](supabase/functions/api/sweep_placements.ts) and [migration](supabase/migrations/20261225230000_sweep_placements.sql) are not deployed, and no demo record was written.
+- Money path: one Blnk debit from operating to a clearing balance per account, then one posting per program bank balance. Chosen over a single multi-destination posting because Blnk was not shown to apply one all or nothing. Each reference comes from a saved run or placement row, so a repeat is refused by Blnk. The 25 rows in sweep_ledger_entry leave out the clearing side, which nets to zero.
+- Recovery: a run holds a 60 second lease. A later request for the same date resumes it, looks for an unsaved debit when clearing is not empty, and posts only what is missing. Lookup by reference uses Blnk's search index, which can lag. The request then returns 503 and a retry is needed.
+- Freeze, sanctions hold or safe mode: checked before every posting. Before the debit nothing moves. After it, placed amounts stay, the rest waits in clearing and one sweep_run.held event is saved. The bank submits the same date again after release. A posting already sent to Blnk when the freeze lands still completes.
+- Local evidence only: full migration replay with the pending freeze fix, and the SQL functions under concurrent signing, starts, repeats, resume and freezes. The handler's Blnk calls have not run anywhere. Assumptions: the run date is the UTC date, and placements fill the signed list in order.
+
+## 2026-12-25 | Personal wire authority and payee callback for Bright Labs (Claude Code)
+
+- Job, from scenario 1: Ana prepares a wire, Ben approves it, each as themself, and Kate only looks. Someone calls a previously verified contact before Ben can approve a new payee. Built from c192e04 in a separate checkout. No deploy, remote migration, sign-in or demo write.
+- Opening an account now activates its nominated roles in the same transaction. A session opened while the role was pending reads the live status, so it gains wire access only after the bank's decision. The session checks MFA, revocation, role, company, account state and freezes on every act.
+- The rule for a wire follows the business: any active administrator or approver means personal sessions only. The insert trigger and the approval guard enforce this for every writer, and stamp the person and role from the session.
+- The callback gate (x-gates wire_beneficiary) now accepts a completed call or a payee the same business already confirmed and paid. Operations attest to a call and file its evidence. The core never creates one.
+- Found on the way: default privileges let the API's role update entity_role. The migration revokes that. A connection request for a business with nominated logins stays refused after activation.
+- Provisional decisions and what remains are in [the scenarios README](verifier/scenarios/README.md).
+
+## 2026-12-25: identity release repaired after review (Claude Code)
+
+- An independent review of the identity release found seven faults. Fixed in migrations [022000](supabase/migrations/20261226022000_identity_file_gaps_and_age.sql), [022100](supabase/migrations/20261226022100_provider_answers.sql) and [022200](supabase/migrations/20261226022200_savings_notes_access.sql). Each has a check in [the database test](supabase/tests/06_identity_release.test.sql) that fails without them.
+- Age limits: the policies and architecture decisions were searched. BSA-04 and BSA-05 cover clients already open, and nothing covers a check relied on before opening. So 90 and 7 days are provisional (`core.provisional_identity_limits`) and wait for the bank.
+- Behavior change outside the hold: [the ownership trace](supabase/functions/api/beneficial_owners.ts) now calls a trust at 25% or more with no trustee incomplete. Every account opening reads that trace, so such a business is refused until a trustee is recorded.
+- The control person of an owning company at 25% or more is now on the file and needs a check.
+- Corrected before review: the owner rule first refused at any percentage. It now uses the CDD rule's 25% line, like the trace, and keeps a note below it. The walk and the sums moved into one SQL function that both read, so a loop below 25% no longer blocks any account opening. It did before.
+- The release path could deadlock before this when two businesses owned part of each other (2 deadlocks in 40 rounds on a private Postgres, none after). Both decisions now take the same locks in id order.
+- Not decided here: no owners on file (Q4), the age limits (Q16) and screening owning companies and trusts (Q17), all in [the decisions](verifier/scenarios/DECISIONS.md).
+- Verified on a private Postgres only, on synthetic evidence. No deploy, no live call, and no provider exists to give a real answer.
+
+## 2026-12-25: a named investor's cash view for Bright Labs (Claude Code)
+
+- Job, from scenario 1: Ana lets Kate Hall at Oak Ventures see balance, monthly spend and runway, and can stop it at any time. Built from 77b5432 in a separate checkout. No deploy, remote migration or demo write.
+- The permission is a row in `core.connection` that names the viewer and has no token. [The migration](supabase/migrations/20261226040000_cash_view_permission.sql) lets only its own functions write such a row. App-held connections keep their columns, privileges and code path.
+- Rejected: turning the earlier sharing proposal into a permission, because a withdrawn one must never come back, and issuing Kate a token, because a token would outlive her sign-in.
+- [The handler](supabase/functions/api/cash_view.ts) checks the permission, reads the ledger, then calls one function that checks again, adds up the spend and saves the view in a single transaction. That function and the removal lock the same row. A removal waits for a view in progress, and a view that waited for a removal is refused.
+- Spend is counted from completion events, because a wire can settle for less than it reserved. A recent completed payment with no event is an error.
+- Checked on a private Postgres: 79 SQL checks, and two-session runs of a view against a removal in both orders, 40 rounds in random order (no view dated after its removal), four removals at once, four grants at once and a sign-out during a view. The real handlers also ran over that database with a local listener answering for the ledger. That proves the handler's logic, not the real ledger.
+- Not verified live. Granting needs an active administrator, and none can exist until an identity provider is configured.
+- Deploy the migrations first, then the function, then the console. The old function keeps working after the migration.
+
+## 2026-12-25: two review fixes on owners (Claude Code)
+
+- `POST /entities/{id}/owners` refused 1,146 of the 10,000 valid two-decimal percentages, 75.01 among them, because of floating-point multiplication. It now accepts all of them and still refuses a third decimal.
+- A company holding 25% or more with a control person and no owners on file was refused by the API and accepted by the database's identity release. [A new migration](supabase/migrations/20261226040100_owning_company_needs_owners.sql) makes the database refuse too. The problem is now called `no_owners_on_file`, and the evidence screen says to record who owns the company. Below 25% nothing changes.
+- Whether the applying business itself may open with no owners on file is still open (Q4) and unchanged.
+- Checked on a private Postgres only. Not deployed.
+## 2026-12-25 UTC | Four reviewed sweep findings fixed, built only
+
+- From the placement review in the [scenario log](verifier/scenarios/discussion-log.md). The [handler](supabase/functions/api/sweep_placements.ts) and [migration](supabase/migrations/20261226030000_sweep_recovery.sql) are not deployed and their ledger calls have not run anywhere.
+- The operating debit is now a Blnk hold. The run reads what is left with the hold in place, then commits it or voids it, so a payment in between cannot take operating below the signed target. The saved debit is the entry that commit creates.
+- A refused run stays open until the ledger has been checked ten minutes later. A hold it left is voided. A debit that landed in clearing goes back to operating, both entries are saved and the run stays refused. The next run for the account does this before it reads a balance.
+- The sweep view reads again when clearing appears between its two reads.
+- GET /accounts and GET /accounts/{id} return held to bank and operations staff only. Partners get no field, and nobody gets the reason.
+- Checked on a private local Postgres: every migration and the sweep checks in [the Summit test](supabase/tests/06_summit.test.sql).
+
+## 2026-12-25 UTC | Payment access and wires paid from placements, built only
+
+- For the provisional [Summit payments walk](../walks/summit-payments/walk.md): Dan pays Delta $1,200,000 while $240,000 sits in operating and $5,760,000 is placed. Nothing is deployed or migrated, and no ledger call below has run anywhere.
+- [Payment access](supabase/migrations/20261226031000_payment_access.sql) copies the sweep access pattern into its own tables: a mandate the bank holds, a claim with live MFA, the bank's approval and a 15 minute session with a scope. An approved grant counts as an activated role in the existing wire triggers. The person still comes from the session, never from the caller.
+- [Wire funding](supabase/migrations/20261226032000_wire_funding.sql) plans under the lock a starting sweep takes. Each source gets one Blnk hold to a balance that belongs to that wire. The wire is submitted only when every hold is saved. A unique index stops two wires from claiming one placement, and the ledger refuses an overdrawn hold.
+- Undo voids every hold. Where a request got no answer from the ledger, it first claims that reference, so nothing can land later. The scheduled job undoes declined, expired and abandoned reservations. Once a release has started only the administrator can finish it, by sending the same request again.
+- Found on the way: answers to a client's wire request were stored under a different key from the claim, so a repeat never replayed them. Fixed. A declined client wire also kept its ledger hold. The decline now voids it and closes the wire as rejected.
+- Two sessions raced on a private local Postgres: two plans, plan and sweep, cancel and approve, cancel and release, two releases, freeze and posting. It showed that a wire could be approved while its cancel was unfinished. That is now refused. The [database test](supabase/tests/06_summit.test.sql) covers the rest with synthetic callback rows.
+- Provisional: newest placements first, seven days to expiry, whole amounts only on release, excess back to operating. The signed sweep terms do not say any of this yet.
+- Open: sandbox_reset already fails on a fresh local database, at inbound_wire. It would also need these tables.
+
+## 2026-12-25 UTC | Every wire is sent, canceled or rejected once, built only
+
+- A review of the deployed code (v162) sent $20 from a $10 partial confirm when two arrived together, and got "canceled" for a wire that had paid. The release claim of [021100](supabase/migrations/20261226021100_wire_release.sql) covered protected wires only.
+- [029000](supabase/migrations/20261226029000_wire_release_every_wire.sql) makes every wire take that claim. An ordinary partner wire keeps its approval rule (approved or not_required) and needs nothing new. Cancel and reject now save their own decision first. Each blocks the other, under the row's lock. The database also refuses every status change outside prepare, send, close and return, so completed can no longer become canceled or submitted.
+- [One module](supabase/functions/api/wire_release.ts) reads the ledger, takes the claim, pays, closes and finishes records, for confirm, cancel, reject and a decline. The payment has a fixed ledger reference. It reads the ledger directly before the search index, and accepts a transaction id the webhook replaced. If the ledger cannot say what happened, it neither pays nor closes.
+- A wire paid from placements takes the same claim inside begin_wire_release, before its first posting. The separate approval and administrator checks there are gone, because the claim's guard makes them. The release hold is added once the payout hold exists.
+- Wires submitted before this deploys carry no decision and take one like any other. One the old code paid without recording is claimed for the amount the ledger shows.
+- Deploy the functions first, then the migrations at once. In between, confirm, cancel and prepare fail before any money moves. The other way round, the old code can pay a partner wire and then be refused the record. For the same reason the functions cannot go back to v162 after the migrations.
+- The drill's ledger gives one canned answer, so it can no longer show a wire completing. [RAIL-06](supabase/functions/drill/cases.ts) now checks only that approval by another person ends the dual control refusal. The live wire flow covers the payment.
+- Checked locally only: SQL tests, two-session races, and the real handlers against a private Postgres and a stand-in ledger kept outside the repository. The [live flow](verifier/flows/wires.test.ts) with simultaneous confirms and a confirm racing a cancel has not run.
+
+## 2026-12-25 UTC | Two ways a wire could get stuck, fixed after review, built only
+
+- The Summit payments review failed. A release from placements interrupted after its first return could only be finished by the business's administrator. With the account frozen, or that person disabled, the money was stuck. Reproduced first, on a private Postgres with a local stand-in for the ledger.
+- Lorenzo's rule, relayed by the coordinator: the bank gets a safe exit that never pays out. `POST /payments/wire/{id}/cancel` now takes a `reason`, and a bank reviewer (cu_admin) can use it on an interrupted release. [The migration](supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql) extends the undo every canceled wire takes: what came back goes to the business's operating account in one posting, the rest is voided and the wire closes as canceled, with the reviewer and the reason on the wire and in the event.
+- Undo and pay cannot both happen. A payout is committed only after its hold was saved while the wire was "releasing", and undo ends that state under the same lock. If a payout hold already exists, the ledger decides: undo starts only once that hold is voided, and a paid one answers `already_released`. While the ledger cannot say, nothing changes.
+- The scheduled job finishes an undo the bank began. It still never touches a release nobody decided on.
+- An approved limit exception whose reservation failed stayed in pending_approval and refused everything. It now goes back to in_review and stops counting toward the limit. The same reviewer can approve again, or the bank can decline, reject or cancel. An attempt that died can be taken over after five minutes ([migration](supabase/migrations/20261226050010_reserved_and_unfinished_exceptions.sql)).
+- A partly reserved wire nobody returns to is still undone and canceled by the scheduled job ten minutes after its last attempt, as before.
+- `reserved_cents` also counts wires that operating pays alone. The console shows a freeze on the sweep balances and on a wire's funding sources, and placement amounts no longer break on phones.
+- The client does not see why a wire was canceled, because those may be a bank officer's words.
+- Not built: a console button for the bank's exit. It is an API call for now.
+- Deploy the migrations first, then the function, then the console. The old function keeps working on the new schema.
+- Later migrations that replace `begin_wire_undo`, `finish_wire_undo`, `record_wire_return`, `record_wire_leg`, `wire_reservation_view` or `read_sweep` must start from these versions.
+- Not verified live. [The live check](../walks/summit-payments/undo.ts) needs a deploy, and its second half a real call to Delta.
+
+## 2026-12-25: Persona checks one person, built and switched off (Claude Code)
+
+- Lorenzo asked for the connection to be written now from Persona's published API (version 2026-09-29, commit cd55ea9). This replaces the same day's decision to leave Persona out. No account, key or template exists, so it stays off.
+- [The entry](supabase/functions/api/verification_provider.ts) checks people only. [One open inquiry per person](supabase/migrations/20261226060000_person_inquiries.sql) is kept in the database. A new status, `expired`, records an inquiry that ran out of time, because calling it denied or pending would be untrue.
+- Persona saves every answer under its key for a day, refusals included. After a refusal the next request looks for the inquiry by our reference, then starts it under a new key.
+- Checked: requests and Persona's published examples against its schema, the database suites, and three simultaneous requests for each of 40 people on a private Postgres. Each got one inquiry. [How, and what is unverified](../walks/persona-person/notes.md). No call to Persona, no deploy.
+- For Lorenzo: whether a labeled Sandbox answer counts toward the scenarios. An inquiry Persona no longer has, for example after changing accounts, stays open here and blocks that person until someone closes it in the database.
+- To deploy: the migration first, then the functions. The new functions read a column the migration adds, and the earlier ones work with it.
+
+## 2026-12-25: Persona person check, fixes after the first review (Claude Code)
+
+- A waiting, expired or mismatched check now needs attention on the [person's record](../ui/src/lib/attention.js). The badge says when a result is from the test environment, and is green only for an approval of the person's own details outside it. The [identity evidence](../ui/src/components/IdentityEvidence.jsx) panel had the same green line for test and mismatched approvals. A document or biometric record filed later no longer hides a waiting identity check.
+- Corrects the last entry on inquiries Persona no longer has: `new_inquiry` now closes one as expired, with `result` `inquiry_missing`, and starts another. Only Persona's own "Record not found" counts. An ordinary request files nothing and says what to do. The [migration](supabase/migrations/20261226060000_person_inquiries.sql) was edited, because it is deployed nowhere.
+- A middle initial matches a middle name that starts with it. Reproducing this showed the old comparison also joined words, so "Ana M." matched "Anam" and "C. Ruz" matched "Cruz". It no longer does.
+- A form link refused because the check is no longer waiting says so. Provider checks show the provider's time, with our filing time under it.
+- The [flow's](verifier/flows/persona_identity.test.ts) temporary partner is offboarded, so it cannot lock out staff tokens.
+- Checked locally only, against a throwaway responder. [Details and what is unverified](../walks/persona-person/notes.md).
+- For Lorenzo: a simulated approval still shows a green "Verified". A mismatched Sandbox approval can still support a role or release a demo identity hold, because Sandbox always replaces the name. The [console scenario](verifier/scenarios/console_walk.cjs) looks for "Verified" on each owner, which a mismatched approval no longer shows.
+
+## 2026-12-25 UTC | Summit payments, last fix round, built only
+
+- Four findings from the second review, each reproduced first on a private Postgres with a stand-in for the ledger kept outside the repo.
+- **Who reads the bank's reason.** A cancel that finished a failed decline showed the bank's words to the client and the partner. Decided (relayed by the coordinator): they are for bank and operations staff only. The wire now saves who stopped it (`closer`) and, apart, what a partner or client wrote (`customer_reason`), with the decision itself, so whoever finishes it cannot change either. Every wire answer is built in one place that needs the reader, and answers `closed_by_party`. The same holds for cancel, reject, decline, returns, lists, the limit decision, and every event that leaves the core. The shared demo credential counts as a customer here.
+- **What the console offers.** `GET /wire-transfers/{id}` gives dedicated staff `staff_actions`: what the core would accept from that credential now, or why nobody can act yet. It asks the ledger too. The [wire page](../ui/src/components/wires/WireParts.jsx) draws only that. A second bank reviewer can now approve again after a failed approval, and each approval is kept as its own event.
+- **One hold per wire.** The wire's ledger reference is saved before its operating hold is asked for. A repeat asks under the same reference, so it gets the first hold or takes one, never two. While the ledger cannot say, the answer is 503 and nothing else is set aside. Canceling voids that hold before the wire closes, and a wire somebody decided to stop can take no new money. A wire whose prepare never finished can now be canceled by its owner too.
+- **The canceled event** is written by the database in the step that closes the wire, once, for every wire a person cancels. Before, one was missing after a crash.
+- The unpublished [migration](supabase/migrations/20261226050000_bank_undoes_interrupted_release.sql) was edited. Order as before: migrations, then the function, then the console.
+- Wires closed before this have no saved author, so partners and clients see no reason on them, even one they wrote.
+- The Approvals page scrolled sideways on a phone, from before this round. Fixed.
+- Two scenario checks and the invoice walk read the bank's decision reason with the partner's token. They now check that it is absent there and read it as staff.
+- Not verified live: nothing is deployed, and an interrupted release still needs a real call to Delta.
+
+## 2026-12-26: TFE scenarios branch merged into main (Claude Code)
+
+- Lorenzo asked for `codex/tfe-scenarios-full` to be merged into `main`. The merge takes the branch as it is, apart from the drill and database test changes below. `main` only had an archive sweep that the branch lacked.
+- It brings the fixes for two money bugs that were live on `main`: a partner could place an ACH or card hold on another partner's account, and simultaneous confirms could pay a wire more than once. It also fixes accepted wire returns, which `main` refused with 502.
+- A separate version of the two fixes was written for `main` first (local commit 32241e1, never pushed). Its independent review ended UNVERIFIED, because the reviewer had no wire owned by another partner and could not write to the database. That version is dropped: the branch has its own, already deployed.
+- The core code is the same as v165 on the demo. Open scenario checks and decisions are in [the scenarios README](verifier/scenarios/README.md).
+- The drill had lost three cases on the branch. Its canned ledger cannot prove a wire hold, so RAIL-04, RAIL-05 and RAIL-06 failed, and a regeneration (6d84ee4) saved the failures as the new baseline, which hid them. All 60 cases pass again. RAIL-04 now adds up a book transfer and ACH entries, and RAIL-05 and RAIL-06 start from a stored wire that awaits approval. With the dual control check removed, the drill fails as it should.
+- Four database tests for payment account ownership were added to `04_constraint_behavior.test.sql`.

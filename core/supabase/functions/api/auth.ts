@@ -64,7 +64,23 @@ export interface EndpointScope {
   actors?: ActorType[];
 }
 
+// The scope determines which closed list of operations is available.
+export type ClientSession = {
+  session_id: string;
+  entity_id: string;
+  person_entity_id: string;
+  role: "administrator" | "approver" | "viewer";
+  expires_at: string;
+} & (
+  | { status: "pending" | "active"; scope?: never; account_id?: never }
+  | {
+    status: "active"; scope: "sweep" | "wire_prepare" | "wire_approve"; account_id: string;
+    role: "administrator" | "approver";
+  }
+);
+
 export interface PartnerContext {
+  client?: ClientSession;
   tokenId: string;
   tokenPrefix: string;
   actorType: ActorType;
@@ -147,6 +163,38 @@ export function scopeAllows(
   return endpointOk && tierOk;
 }
 
+// An activated administrator or approver may reach these wire operations. The
+// handler and the database still check the role, company and account per act.
+const CLIENT_PAYMENTS = [
+  "POST /payments/wire/prepare", "POST /payments/wire/{id}/approve", "POST /payments/wire/{id}/confirm",
+  "POST /payments/wire/{id}/cancel", "GET /wire-transfers/{id}",
+];
+
+// What a bank-approved payment grant may reach, by scope. The administrator
+// cannot decide and the approver cannot prepare, cancel or release.
+const GRANT_PAYMENTS: Record<string, string[]> = {
+  wire_prepare: CLIENT_PAYMENTS.filter((e) => !e.endsWith("/approve")),
+  wire_approve: ["POST /payments/wire/{id}/approve", "GET /wire-transfers/{id}"],
+};
+
+function clientPayment(session: ClientSession, scope: EndpointScope | null): boolean {
+  const allowed = session.scope ? GRANT_PAYMENTS[session.scope] : CLIENT_PAYMENTS;
+  return session.status === "active" && session.role !== "viewer" && !!scope && !!allowed?.includes(scope.endpoint) &&
+    scope.tier === (scope.endpoint.startsWith("GET ") ? "read" : "write");
+}
+
+// Once the bank opens the account, its administrator may give one viewer the
+// cash view, list it and take it back, and that viewer may read it. The handler and
+// the database still check the person, business and permission per request.
+function clientSharing(session: ClientSession, scope: EndpointScope | null): boolean {
+  if (session.status !== "active") return false;
+  if (session.role === "viewer") return scope?.endpoint === "GET /entities/{id}/cash-view" && scope.tier === "read";
+  if (session.role !== "administrator") return false;
+  if (scope?.tier === "read") return scope.endpoint === "GET /entities/{id}/cash-permissions";
+  return scope?.tier === "write" &&
+    (scope.endpoint === "POST /privacy/connections" || scope.endpoint === "POST /privacy/connections/{id}/revoke");
+}
+
 interface TokenRow {
   id: string;
   token_prefix: string;
@@ -207,7 +255,7 @@ export interface DemoKeyConfig {
 export async function authenticate(
   req: Request,
   db: SupabaseClient,
-  scope: EndpointScope,
+  scope: EndpointScope | null,
   instanceId: string,
   requestId: string,
   demo?: DemoKeyConfig,
@@ -215,6 +263,53 @@ export async function authenticate(
   const token = extractToken(req);
   if (!token) return { ok: false, response: unauthorized(requestId) };
 
+  // Personal tokens never enter the general-purpose API token namespace.
+  // Check all revocation sources on every use. No cached authorization and
+  // no implicit inheritance of the issuing partner's endpoint or duty roles.
+  if (token.startsWith("cass_cs_")) {
+    const sweep = token.startsWith("cass_cs_sw_");
+    const payment = token.startsWith("cass_cs_pay_");
+    const lookup = sweep ? "current_sweep_session" : payment ? "current_payment_session" : "current_client_session";
+    const { data: session, error } = await db.schema("core").rpc(lookup, {
+      p_hash: await sha256Hex(token), p_instance: instanceId,
+    }).maybeSingle();
+    if (error) return { ok: false, response: serviceUnavailableResponse(requestId) };
+    if (!session) return { ok: false, response: unauthorized(requestId) };
+    const self = scope?.endpoint === "GET /client-sessions/current" && scope.tier === "read" ||
+      scope?.endpoint === "POST /client-sessions/current/revoke" && scope.tier === "write";
+    const payments = !sweep && clientPayment(session as ClientSession, scope);
+    const application = !sweep && !payment && (
+      clientSharing(session as ClientSession, scope) ||
+      scope?.endpoint === "GET /entities/{id}/account-agreement" && scope.tier === "read" ||
+      scope?.endpoint === "POST /entities/{id}/account-agreement" && scope.tier === "write" ||
+      scope?.endpoint === "POST /privacy/sharing-proposals" && scope.tier === "write" ||
+      scope?.endpoint === "GET /privacy/sharing-proposals/{id}" && scope.tier === "read" ||
+      scope?.endpoint === "POST /privacy/sharing-proposals/{id}/revoke" && scope.tier === "write"
+    );
+    // The handler also requires the session's own account, and the
+    // administrator role to sign or exclude. No payment operation belongs here.
+    const placements = sweep && (
+      scope?.endpoint === "GET /accounts/{id}/sweep" && scope.tier === "read" ||
+      scope?.endpoint === "POST /sweep/enrollments" && scope.tier === "write" ||
+      scope?.endpoint === "POST /sweep/enrollments/{id}/exclusions" && scope.tier === "write"
+    );
+    if (!scope?.actors?.includes("partner") || !(self || payments || application || placements)) {
+      return { ok: false, response: forbidden(requestId, sweep ? "Sweep session only." : payment ? "Payment session only." : "Application session only.") };
+    }
+    const { partner_id, provenance, ...client } = session as ClientSession & {
+      partner_id: string; provenance: PartnerContext["evidenceProvenance"];
+    };
+    return {
+      ok: true,
+      ctx: {
+        client, tokenId: client.session_id, tokenPrefix: "cass_cs_", actorType: "partner", roles: [],
+        partnerId: partner_id, ownerPartnerId: partner_id, instanceId,
+        idempotencyScope: `client:${client.session_id}`, evidenceProvenance: provenance,
+      },
+    };
+  }
+
+  if (!scope) return { ok: false, response: forbidden(requestId, "No endpoint scope.") };
   let row: TokenRow | null = null;
 
   let usedDemoKey = false;

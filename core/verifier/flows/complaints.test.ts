@@ -51,7 +51,20 @@ async function complaintsNarrated(marker: string): Promise<number> {
 async function countComplaints(filter: (q: Any) => Any = (q) => q): Promise<number> {
   const r = await filter(core().from("complaint").select("id", { count: "exact", head: true }));
   assert(!r.error, `complaint count: ${r.error?.message}`);
-  return r.count ?? 0;
+  assert(typeof r.count === "number", "the register returned an exact count");
+  return r.count;
+}
+
+// Independent counts bracket the report because other staff can log or resolve cases.
+async function boardCounts() {
+  const [complaints, unresolved, udaap, trends] = await Promise.all([
+    countComplaints(),
+    countComplaints((q) => q.is("resolved_at", null)),
+    countComplaints((q) => q.eq("udaap_flag", true)),
+    core().from("complaint_trend").select("id", { count: "exact", head: true }),
+  ]);
+  assert(!trends.error && trends.count !== null, `trend count: ${trends.error?.message}`);
+  return { complaints, unresolved, udaap, trends: trends.count! };
 }
 
 /** a fresh member the partner onboarded, with a funded checking account */
@@ -467,23 +480,33 @@ flow("complaints: the trend is COUNTED from the register by lens; a disparity ov
     for (const category of ["fees", "fees", "privacy"]) {
       assertEq((await logComplaint(staff, { category })).status, 201, `log ${category}`);
     }
-    const old = await logComplaint(staff, { category: "service", received_at: iso(-90) });
+    const old = await logComplaint(staff, { category: "service", received_at: iso(-90), udaap_flag: true });
     assertEq(old.status, 201, `log overdue (${body(old)})`);
     overdueId = String(old.body.data.id);
   });
 
   await t.step("enterprise trend: totals are counted from the register — a supplied total is ignored", async () => {
     const before = await countComplaints();
+    console.log(`Enterprise register has ${before} complaints`);
     const feesBefore = await countComplaints((q) => q.eq("category", "fees"));
+    const flaggedBefore = await countComplaints((q) => q.eq("udaap_flag", true));
     const now = new Date().toISOString();
     const overdueBefore = await countComplaints((q) => q.is("resolved_at", null).lt("final_response_due_at", now));
     const r = await api("POST", "/complaints/trends", { period, lens: "enterprise", total: 999 }, { key: staff });
     assertEq(r.status, 201, `trend (${body(r)})`);
     const after = await countComplaints();
+    const flaggedAfter = await countComplaints((q) => q.eq("udaap_flag", true));
     const tr = (await core().from("complaint_trend").select("*").eq("id", r.body.data.id).single()).data as Any;
     assert(tr, "complaint_trend row written");
     assert(tr.total >= before && tr.total <= after, `total ${tr.total} counted from the register (${before}..${after}), not supplied`);
     assertEq(r.body.data.total, tr.total, "response total matches the row");
+    assertEq(r.body.data.overdue_count, tr.overdue_count, "response overdue count matches the row");
+    for (const field of ["by_category", "by_root_cause"]) {
+      const counts = Object.values<number>(tr[field]);
+      assertEq(counts.reduce((sum, n) => sum + n, 0), tr.total, `${field} accounts for the complete register`);
+    }
+    assert(tr.udaap_count >= flaggedBefore && tr.udaap_count <= flaggedAfter,
+      `UDAAP count ${tr.udaap_count} from the register (${flaggedBefore}..${flaggedAfter})`);
     assert(tr.by_category.fees >= feesBefore, `fees counted (${tr.by_category.fees} >= ${feesBefore})`);
     assert(tr.overdue_count >= 1, "our unresolved 90-day-old complaint counts as overdue");
     assert(tr.overdue_count >= overdueBefore - 2 && tr.overdue_count <= overdueBefore + 2,
@@ -535,14 +558,23 @@ flow("complaints: the trend is COUNTED from the register by lens; a disparity ov
   });
 
   await t.step("PR-10: the quarterly privacy Board pack is delivered — with no ad hoc report", async () => {
-    const before = await countComplaints();
+    const before = await boardCounts();
+    console.log(`Board register has ${before.complaints} complaints and ${before.trends} trends`);
     const r = await api("POST", "/complaints/board-report", { period, audience: "privacy" }, { key: staff });
     assertEq(r.status, 201, `board report (${body(r)})`);
-    const after = await countComplaints();
-    assert(r.body.data.complaints >= before && r.body.data.complaints <= after, "pack counts the register");
+    const after = await boardCounts();
     const id = String(r.body.data["privacy.metrics_package_id"]);
     const ev = await eventsFor("complaint_trend", id);
     assert(ev.has("privacy.board_report.delivered"), `privacy.board_report.delivered (got ${[...ev.keys()]})`);
+    const delivered = ev.get("privacy.board_report.delivered")!.payload;
+    for (const field of ["complaints", "unresolved", "udaap", "trends"] as const) {
+      const value = r.body.data[field];
+      const low = Math.min(before[field], after[field]);
+      const high = Math.max(before[field], after[field]);
+      assert(Number.isInteger(value) && value >= low && value <= high, `Board pack ${field} ${value} (${low}..${high})`);
+      assertEq(delivered[field], value, `delivered ${field} count matches the pack`);
+    }
+    assertEq(delivered["complaint.trend_summary"]?.length, delivered.trends, "every reported trend has a summary");
     assert(!ev.has("privacy.board_adhoc.delivered"), "no ad hoc report without a material incident");
   });
 

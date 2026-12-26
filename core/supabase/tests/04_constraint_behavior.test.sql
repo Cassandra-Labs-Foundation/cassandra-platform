@@ -17,6 +17,7 @@
 --   23502  not_null_violation         partner_id on core.entity / core.account
 --   P0001  raise_exception            freeze_provenance, freeze_disposal,
 --                                     freeze_attestation
+--   P4004  account not found          ach_account_owner, card_account_owner
 --
 -- NOTE: docs/drill.md calls the account->entity FK "fk_account_entity"; its
 -- real name (20260719001300_account_entity_link.sql) is "fk_account_entity_id".
@@ -29,7 +30,7 @@
 -- `supabase db reset`). Everything rolls back; nothing persists.
 
 begin;
-select plan(27);
+select plan(31);
 
 -- ------------------------------------------------------------------- seeds
 -- Plain inserts: these MUST succeed or the file aborts, which is the correct
@@ -219,6 +220,31 @@ select lives_ok(
   $$insert into "core"."account" ("id", "status", "partner_id", "entity_id")
     values ('t04_acct_nulltype', 'open', 't04_partner', 't04_entity')$$,
   'account_type NULL is still accepted — deliberately, see 20260816000100');
+
+-- ------------------------- ach_account_owner, card_account_owner (P4004)
+-- A payment belongs to the partner that owns the account it debits.
+insert into "core"."partner" ("id", "name", "instance_id", "status")
+  values ('t04_partner_2', 'other test partner', 't04_instance', 'offboarded');
+insert into "core"."account" ("id", "status", "partner_id", "entity_id")
+  values ('t04_acct_owned', 'open', 't04_partner', 't04_entity');
+select lives_ok(
+  $$insert into "core"."ach_transfer" ("id", "partner_id", "originator", "amount", "status")
+    values ('00000000-0000-4000-8000-000000000404', 't04_partner', '{"account_id":"t04_acct_owned"}', 100, 'pending_approval')$$,
+  'ach_transfer: an entry on the partner''s own account is accepted');
+select throws_ok(
+  $$insert into "core"."ach_transfer" ("id", "partner_id", "originator", "amount", "status")
+    values (gen_random_uuid(), 't04_partner_2', '{"account_id":"t04_acct_owned"}', 100, 'pending_approval')$$,
+  'P4004', 'account not found',
+  'ach_account_owner: a partner cannot debit an account another partner owns');
+select throws_ok(
+  $$update "core"."ach_transfer" set "partner_id" = 't04_partner_2' where "id" = '00000000-0000-4000-8000-000000000404'$$,
+  'P4004', 'account not found',
+  'ach_account_owner: an entry cannot be handed to another partner');
+select throws_ok(
+  $$insert into "core"."card_authorization" ("id", "partner_id", "originator", "amount", "status")
+    values ('t04_card', 't04_partner_2', '{"account_id":"t04_acct_owned"}', 100, 'authorized')$$,
+  'P4004', 'account not found',
+  'card_account_owner: nor can a card hold be placed on it');
 
 select * from finish();
 rollback;

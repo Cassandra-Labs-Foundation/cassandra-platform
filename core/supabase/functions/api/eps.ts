@@ -31,11 +31,14 @@
 // so no policy value is needed and dual control is enforced outright.
 
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { callbackRequired, decideClientWire, ownsWireAccount } from "./wire_callback.ts";
 import { type PartnerContext } from "./auth.ts";
+import { isConfined, scopeToPartner } from "./ownership.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
 import {
   apiError,
   internalErrorResponse,
+  isUuid,
   jsonResponse,
   notFoundResponse,
   parseJsonBody,
@@ -218,6 +221,42 @@ export async function postPaymentApproval(
     }]);
   }
 
+  // An approval is an owner action even for staff with history access.
+  // Check before loading an approval or replaying an earlier decision.
+  let needsCallback = false;
+  const ownedWire = resourceType === "wire_transfer" && (ctx.actorType === "partner" || scope === "core");
+  if (ownedWire) {
+    const fields: string = scope === "core"
+      ? "id, status, originator, business_prior_cents, prepared_by_person, payee_check"
+      : "id, status";
+    const wire = await db.schema(scope).from("wire_transfer")
+      .select(fields).eq("id", resourceId).eq("partner_id", ctx.ownerPartnerId)
+      .maybeSingle<{
+        id: string; status: string; originator?: { account_id?: string } | null;
+        business_prior_cents?: number | null; prepared_by_person?: string | null; payee_check?: string | null;
+      }>();
+    if (wire.error) return internalErrorResponse(requestId, wire.error);
+    if (!wire.data) return notFoundResponse(requestId, "wire_transfer", resourceId);
+    // The wire itself says which rule applies. One a client prepared needs a
+    // client's decision, and no partner or staff token can stand in for it.
+    if (scope === "core" && ctx.client && !await ownsWireAccount(db, ctx, wire.data.originator?.account_id)) {
+      return notFoundResponse(requestId, "wire_transfer", resourceId);
+    }
+    if (scope === "core" && (ctx.client || wire.data.prepared_by_person)) {
+      return await decideClientWire(db, wire.data.id, outcome, rec.note, requestId, ctx);
+    }
+    if (wire.data.status === "in_review") {
+      return apiError(409, "review_required", requestId, { detail: "The bank must first decide the exception." });
+    }
+    needsCallback = scope === "core" && callbackRequired(wire.data);
+  } else if (isConfined(ctx)) {
+    const ach = isUuid(resourceId)
+      ? await scopeToPartner(db.schema(scope).from("ach_transfer").select("id").eq("id", resourceId), ctx).maybeSingle()
+      : { data: null, error: null };
+    if (ach.error) return internalErrorResponse(requestId, ach.error);
+    if (!ach.data) return notFoundResponse(requestId, "ach_transfer", resourceId);
+  }
+
   const apprId = `appr_${resourceType}_${resourceId}`;
   const { data, error: selErr } = await db.schema(scope).from("payment_approval")
     .select("id, resource_type, resource_id, created_by, approved_by, approved_at, rejected_at, basis")
@@ -244,6 +283,12 @@ export async function postPaymentApproval(
     });
   }
 
+  if (outcome === "approve" && needsCallback) {
+    return apiError(409, "callback_required", requestId, {
+      detail: "Independent beneficiary confirmation is required before second approval.",
+    });
+  }
+
   const nowIso = new Date().toISOString();
   const patch = outcome === "approve"
     ? { approved_by: ctx.tokenId, approved_at: nowIso, decision_note: rec.note ?? null }
@@ -253,9 +298,11 @@ export async function postPaymentApproval(
     .update(patch).eq("id", apprId);
   if (updErr) return internalErrorResponse(requestId, updErr);
 
-  const { error: railErr } = await db.schema(scope).from(resourceType)
+  let rail = db.schema(scope).from(resourceType)
     .update({ dual_control_status: outcome === "approve" ? "approved" : "rejected" })
     .eq("id", resourceId);
+  if (ownedWire) rail = rail.eq("partner_id", ctx.ownerPartnerId);
+  const { error: railErr } = await rail;
   if (railErr) return internalErrorResponse(requestId, railErr);
 
   try {

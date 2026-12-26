@@ -2,6 +2,14 @@
   "_generated": "scripts/gen_ui_contract.py \u2014 from core-api.yaml x-ui-surface operations. Do not edit; edit the spec.",
   "paths": [
     {
+      "path": "/account-openings",
+      "pattern": "^account\\-openings$"
+    },
+    {
+      "path": "/account-openings/{id}/identity-review",
+      "pattern": "^account\\-openings/[A-Za-z0-9_:-]+/identity\\-review$"
+    },
+    {
       "path": "/accounts",
       "pattern": "^accounts$"
     },
@@ -10,8 +18,24 @@
       "pattern": "^accounts/[A-Za-z0-9_:-]+$"
     },
     {
+      "path": "/accounts/{id}/payment-access",
+      "pattern": "^accounts/[A-Za-z0-9_:-]+/payment\\-access$"
+    },
+    {
+      "path": "/accounts/{id}/sweep",
+      "pattern": "^accounts/[A-Za-z0-9_:-]+/sweep$"
+    },
+    {
+      "path": "/accounts/{id}/sweep-access",
+      "pattern": "^accounts/[A-Za-z0-9_:-]+/sweep\\-access$"
+    },
+    {
       "path": "/ach-transfers/{id}",
       "pattern": "^ach\\-transfers/[A-Za-z0-9_:-]+$"
+    },
+    {
+      "path": "/bsa/alerts",
+      "pattern": "^bsa/alerts$"
     },
     {
       "path": "/bsa/edd",
@@ -42,12 +66,32 @@
       "pattern": "^control\\-results$"
     },
     {
+      "path": "/documents",
+      "pattern": "^documents$"
+    },
+    {
+      "path": "/documents/{id}",
+      "pattern": "^documents/[A-Za-z0-9_:-]+$"
+    },
+    {
       "path": "/entities",
       "pattern": "^entities$"
     },
     {
       "path": "/entities/{id}",
       "pattern": "^entities/[A-Za-z0-9_:-]+$"
+    },
+    {
+      "path": "/entities/{id}/account-agreement",
+      "pattern": "^entities/[A-Za-z0-9_:-]+/account\\-agreement$"
+    },
+    {
+      "path": "/entities/{id}/cash-permissions",
+      "pattern": "^entities/[A-Za-z0-9_:-]+/cash\\-permissions$"
+    },
+    {
+      "path": "/entities/{id}/roles",
+      "pattern": "^entities/[A-Za-z0-9_:-]+/roles$"
     },
     {
       "path": "/entities/{id}/verifications",
@@ -58,16 +102,44 @@
       "pattern": "^eps/pending\\-approvals$"
     },
     {
+      "path": "/exam-requests",
+      "pattern": "^exam\\-requests$"
+    },
+    {
+      "path": "/exam-requests/{id}",
+      "pattern": "^exam\\-requests/[A-Za-z0-9_:-]+$"
+    },
+    {
+      "path": "/exam-requests/{id}/download",
+      "pattern": "^exam\\-requests/[A-Za-z0-9_:-]+/download$"
+    },
+    {
       "path": "/governance/obligations",
       "pattern": "^governance/obligations$"
+    },
+    {
+      "path": "/inbound-wires",
+      "pattern": "^inbound\\-wires$"
     },
     {
       "path": "/records/cdd-profiles",
       "pattern": "^records/cdd\\-profiles$"
     },
     {
+      "path": "/referrals",
+      "pattern": "^referrals$"
+    },
+    {
       "path": "/reports/5300",
       "pattern": "^reports/5300$"
+    },
+    {
+      "path": "/support/contacts",
+      "pattern": "^support/contacts$"
+    },
+    {
+      "path": "/support/inbox",
+      "pattern": "^support/inbox$"
     },
     {
       "path": "/transfers",
@@ -103,9 +175,11 @@
     "last_seen",
     "limit",
     "provenance",
+    "request_ref",
     "src",
     "status",
     "subject_ref",
-    "type"
+    "type",
+    "wire_id"
   ]
 }

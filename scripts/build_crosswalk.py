@@ -452,7 +452,7 @@ def render_md(data):
       f"replicated into every policy that references them, and are counted once "
       f"here). ")
     A(f"Implemented: **{counts['cg_controls']}** `CG-*` controls. ")
-    A(f"Event codes the core can emit: **{counts['emitted_events']}**. ")
+    A(f"Event codes the core can emit: **{counts['emitted_events']}**.")
     A(f"Distinct trigger events the catalogue demands: **{counts['demanded_triggers']}**.")
     A("")
     A("## How to read this")

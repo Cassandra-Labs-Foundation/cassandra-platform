@@ -37,7 +37,7 @@ import {
   misconfiguredResponse,
   notFoundResponse,
 } from "./lib.ts";
-import { authenticate, type PartnerContext, type Route } from "./auth.ts";
+import { authenticate, extractToken, type PartnerContext, type Route } from "./auth.ts";
 import { generatedRoutes } from "./routes.gen.ts";
 
 // The sentinel ctx for public routes. Deliberately hostile defaults: if a
@@ -303,6 +303,7 @@ const routes: Route[] = [
     pattern: /^\/payments\/wire\/prepare\/?$/,
     endpoint: "POST /payments/wire/prepare",
     tier: "write",
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     paramNames: [],
     handler: async (req, _params, requestId, ctx) => {
       const db = createDb();
@@ -315,6 +316,7 @@ const routes: Route[] = [
     pattern: /^\/payments\/wire\/([^/]+)\/confirm\/?$/,
     endpoint: "POST /payments/wire/{id}/confirm",
     tier: "write",
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     paramNames: ["id"],
     handler: async (req, params, requestId, ctx) => {
       const db = createDb();
@@ -327,6 +329,7 @@ const routes: Route[] = [
     pattern: /^\/payments\/wire\/([^/]+)\/cancel\/?$/,
     endpoint: "POST /payments/wire/{id}/cancel",
     tier: "write",
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     paramNames: ["id"],
     handler: async (req, params, requestId, ctx) => {
       const db = createDb();
@@ -423,6 +426,7 @@ const routes: Route[] = [
     paramNames: ["id"],
     endpoint: "POST /payments/wire/{id}/approve",
     tier: "write",
+    actors: ["partner", "cu_admin", "pynthia_ops"],
     handler: async (req, params, requestId, ctx) =>
       await postPaymentApproval(req, "wire_transfer", params.id, createDb(), requestId, ctx),
   },
@@ -591,11 +595,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const matched = matchRoute(path, req.method);
 
-  // Route resolution BEFORE auth, because the scope check needs to know which
-  // endpoint is being asked for. The 404/405 below therefore leak the shape of
-  // the route table to an unauthenticated caller — an accepted trade: the route
-  // table is public API surface documented in the README, and the alternative
-  // (authenticate against an unknown scope) cannot be done coherently.
+  // Application sessions have a closed allowlist. Even an unsupported path
+  // is outside their authority. Check revocation first, without echoing the
+  // requested resource. Other callers retain the ordinary 404/405 contract.
+  if (typeof matched === "string" && extractToken(req)?.startsWith("cass_cs_")) {
+    const auth = await authenticate(req, createDb(), null, instanceId, requestId);
+    if (!auth.ok) return withCors(auth.response);
+  }
   if (matched === "not_found") {
     return notFoundResponse(requestId, "route", path);
   }

@@ -1,14 +1,47 @@
 # ui/ — the staff console
 
+Bank reviewers can approve a business application from
+[Approvals](src/components/OpeningQueue.jsx) through the
+[signed-in approval route](src/pages/api/staff/opening-approval.js).
+
 A Next.js (Pages Router) staff console — teller, member (or customer)
 services, accounting, compliance, approvals, the call report. It reads
 **live core data** through a read-only server-side proxy; the mock layer
 remains only where the core itself has nothing to serve (see
 `src/lib/mock.js`, which documents why each mock survives).
 
-There are four deliberate exceptions to banking read-only access, each a
-dedicated POST route through `lib/coreWrite.js`, not a general write proxy:
+These staff actions use dedicated POST routes through `lib/coreWrite.js`.
 
+- A TFE analyst can [refer a support question](src/pages/api/staff/support-referral.js)
+  to TFE compliance with a written reason.
+- A bank BSA officer can [file an exam request](src/pages/api/staff/exam-request.js)
+  for one business. The core identifies the officer and fixes the 90-day period.
+- TFE compliance can [inspect, review and release](src/pages/api/staff/exam-review.js)
+  a separate demo filing for written support and referrals.
+- A signed-in TFE analyst can [recommend approval](src/pages/api/staff/opening-recommendation.js)
+  for a pending application. The bank retains the [separate decision](src/pages/api/staff/opening-approval.js).
+  The core checks the staff credential for each action.
+- Staff can read the [identity evidence](src/components/IdentityEvidence.jsx) behind an application, and a bank seat
+  can [release its identity hold](src/pages/api/staff/identity-release.js) when the core says every check holds up.
+  The screen dates every check, calls an old one old, names a trust or company at 25% or more that leads to nobody, notes
+  where the trace stops below that, and warns when no owners are on file.
+  Approval stays a separate step. On a later savings request the analyst can
+  [advise once](src/pages/api/staff/savings-recommendation.js) and the bank can
+  [record one follow-up](src/pages/api/staff/savings-follow-up.js). Built 2026-12-25, not yet verified live.
+- A bank reviewer can [approve a signer's sweep access](src/pages/api/staff/sweep-approval.js)
+  on the business record, next to the [board resolution on file](src/components/members/SweepAccess.jsx).
+  Only that seat can read the resolution. Built 2026-12-25, not yet verified live.
+- A bank reviewer can [run the end-of-day sweep](src/pages/api/staff/sweep-run.js)
+  for a signed account and check every program bank's amount in the
+  [Sweep panel](src/components/members/Sweep.jsx) on the business record. The core
+  chooses the banks and amounts. Demo money and example banks only. Built
+  2026-12-25, not yet verified live.
+- A bank reviewer can [approve a signer's payment access](src/pages/api/staff/payment-approval.js),
+  a separate resolution and claim from sweep access, in the same place on the
+  business record. Staff also read [where a wire's money comes from](src/components/wires/FundingSources.jsx),
+  what is held for wires on the sweep and the account, and whether a freeze
+  suspends the account. Built 2026-12-25, not yet verified live: the core that
+  returns these fields was not deployed.
 - The compliance event flag form (`pages/api/compliance/flag.js`) routes an
   escalation. Source describes its evidence scope as demo/sim; the November 2026
   UI review did not live-verify escalation persistence or authorization.
@@ -85,8 +118,7 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
 - `/members/[id]` (customer record) has three tiles (held balance, held
   accounts, status), then Overview / Accounts / Activity tabs. Overview lists
   what needs attention, the details (Tax ID shows its last four only), the
-  beneficial owners, a "Who can act" panel that says authority is unknown
-  (the core has no role records), and the coverage card.
+  beneficial owners, a "Recorded roles" panel and the coverage card.
 - `/coverage` is insurance per depositor for the whole book, every figure
   labelled a prototype estimate. It follows the "Recommended" layout of
   Winnie's Deposit_Coverage reference (2026-12-08): totals tiles, data
@@ -174,11 +206,12 @@ The core's product vocabulary has been charter-neutral since 2026-08-21
   `GET /deposit-insurance/coverage`.
   If the read stops before the end, no depositor's insurance is shown as
   determined: a missing account would change its figure.
-- Who may act for an entity (signers, authorized users, the controlling
-  person, trustees, beneficiaries) is not in the core. The entity page shows
-  the empty roster with the fields the proposed `GET/POST /entities/{id}/roles`
-  will fill. Both endpoints are declared under `x-proposed-paths` in
-  `core/core-api.yaml` and listed in `docs/proposed-surface.md`.
+- A business record shows the ownership evidence from `GET /documents`.
+  Each exhibit expands to show its original text. A certification links
+  to the precise exhibits on file when the partner submitted it.
+- The record reads due diligence roles and pending client nominations from
+  `GET /entities/{id}/roles`. Trustee and control person records do not grant
+  signing authority. Pending nominations confer no account access.
 
 ## The contract comes from the spec
 
@@ -302,3 +335,125 @@ To enable the example, set `CONSOLE_RECONCILIATION_DEMO_WIRE_ID` on the server
 to the ID of a sent synthetic demo wire. The December 10 Bright Labs example
 uses `5311de75-b3b0-43d1-b6ea-a917ada3cc43`. With the setting absent, the
 queue and wire panel report that bank data is unavailable.
+
+## Bright Labs staff review
+
+The 2026-12-25 UTC [provisional staff walk](../walks/bright-staff/walk.md)
+covers the [business record](src/pages/members/[id].jsx) and
+[opening queue](src/components/OpeningQueue.jsx). Both staff seats can reopen
+the original checking copy, consent text, delivery and signature times.
+The link to the signed exhibit requires matching content, signer, application,
+version, signature time and digest. The read proxy uses the staff credential
+for the queue, agreement and exhibits. Demo guests cannot read the queue,
+receipts or signed checking exhibit. The rest of the demo exhibits remain
+available under the existing guest setting.
+
+The analyst's recommendation is final. Filing it puts all pending requests
+for the same business on hold until independent checks and bank confirmation.
+The bank cannot approve through the console while this hold is set or unknown.
+A bank release from the identity evidence lifts it for one application until the facts change.
+A cleared hold alone cannot establish verified identity. The core retains
+the independent decision gate. See the [scenario log](../core/verifier/scenarios/discussion-log.md)
+for test evidence and remaining verification.
+
+The [wire queue](src/pages/approvals.jsx) and [exception record](src/components/wires/WireParts.jsx)
+use the original hold reason and threshold. The [wire detail](src/pages/wires/[id].jsx)
+shows the approved per-wire limit on ordinary requests when available.
+The [provisional staff supplement](../walks/bright-wire-staff/walk.md)
+tests these displays and the separate bank decision through signed-in seats.
+
+## Harbor record requests
+
+The [business overview](src/pages/members/%5Bid%5D.jsx) links to the
+[Compliance queue](src/pages/compliance.jsx) for that business. Only bank BSA
+officers and TFE compliance staff can read the [private receipts](src/components/ExamRequests.jsx).
+The bank officer files the purpose from the overview. Check the queue before
+filing again if no receipt arrives. Filing creates no export.
+
+On 2026-12-25 UTC the [provisional staff walk](../walks/harbor-request/walk.md)
+passed on an isolated local production build using the deployed demo API.
+Hosted verification, a complete record and its release remain open.
+See [discussion-log.md](discussion-log.md).
+
+The separate [provisional records walk](../walks/harbor-records/walk.md)
+checks outgoing wires and linked alerts under a pending request. Use
+`scripts/scenarios.sh --harbor-records-staff` with the demo environment
+and four labeled Harbor logins. In Compliance, select **View wires and alerts**
+on a pending full receipt to inspect orders by account. The request period
+determines which orders and alerts appear. Their statuses are current.
+[The read proxy](src/pages/api/core/%5B...path%5D.js) requires the same
+two duties and the [data layer](src/lib/api.js) matches each alert by
+wire ID. The 2026-12-25 UTC signed-in walk passed against demo v154 on
+an isolated local production build. See [discussion-log.md](discussion-log.md)
+for limits and remaining approval rows.
+
+On a business overview, the TFE analyst can read partner questions in the
+[Support inbox](src/components/Support.jsx) and refer each once to TFE
+compliance. Check the receipt after reload before acting again if the
+submission result is uncertain. This internal action sends no reply.
+
+In Compliance, the two exam duties can select **View support contacts
+and referrals** on a pending full receipt to match written questions to
+handoffs by contact ID. Both entries must fall within the filing period
+for the handoff to appear. The [provisional walk](../walks/harbor-contacts/walk.md)
+passed on 2026-12-25 UTC on an isolated local production build using demo
+v155. Run `scripts/scenarios.sh --harbor-contacts-staff` with the four
+Harbor test logins. See [discussion-log.md](discussion-log.md) for scope.
+
+On the demo, **Full record** remains the default. The separate **Written
+support and referrals only** option covers in-app questions and their
+linked referrals within the same period. It grants no direct history access.
+In Compliance, TFE staff with exam duties select **Inspect file** to see
+[findings or a preview](src/components/ExamReview.jsx). An incomplete file
+stays pending. For a complete written-support file, compare the preview
+and original JSON before selecting **Mark complete**. Only the same
+investigator can then select **Release to bank** for that reviewed copy.
+If a result is uncertain, reload the request to check its status.
+
+The requesting officer can [download the exact JSON file](src/pages/api/staff/exam-download.js)
+after release. The receipt names the investigator and measures time from
+filing to availability in the console. Each download is recorded separately.
+No outside message is sent. The [provisional review walk](../walks/harbor-review/walk.md)
+passed on 2026-12-25 UTC using an isolated local production build with
+demo v156. Run `scripts/scenarios.sh --harbor-review-staff` with demo
+settings and the four Harbor logins. A full export and the scope decision
+under Q13 remain open. See [discussion-log.md](discussion-log.md).
+
+The [provisional source copy walk](../walks/harbor-bundle/walk.md)
+checks two existing pending full filings separately. Run
+`scripts/scenarios.sh --harbor-bundle-staff` in the same isolated demo
+environment with [the two original receipts](../walks/harbor-bundle/notes.md).
+This check never recreates either business or payment history.
+
+On a pending full request, TFE compliance can select **Inspect file**
+and open **What these counts cover** for the [scope of each finding](src/components/ExamReview.jsx).
+Choose **View source copy** to see available records and the exact
+stored JSON. The [console](src/lib/api.js) verifies the copy's own
+SHA-256 and matches the original filing, business and inspection before
+displaying the file. **Hide source copy** clears it from the view.
+Each opening requires the inspecting investigator's own credential
+and creates a [private access entry](../core/supabase/migrations/20261225200000_exam_bundle.sql).
+The bank still sees a pending request. Win remains disabled and
+full-file release remains open.
+
+On 2026-12-25 UTC the [source copy walk](../walks/harbor-bundle/staff.ts),
+[inspection walk](../walks/harbor-full-inspection/walk.md) and separate
+[written-support release](../walks/harbor-review/walk.md) passed on an
+isolated local production build with demo v157. The hosted console remains
+unverified. See [discussion-log.md](discussion-log.md).
+
+For a future complete full request, the [console](src/lib/api.js) checks
+the filing, coverage, linked records and digest. An unresolved payment
+status blocks review. The investigator must open the private copy.
+**Mark complete** appears only if it matches the inspection byte for byte.
+Check all sections before confirming. After review, reopen the receipt to
+check the file ID and digest before the separate **Release to bank**
+action. The requesting officer’s download checks the original filing
+and released digest before saving the file. The positive full workflow
+is unverified. Keep Win disabled and those checks open.
+
+On 2026-12-25 UTC the isolated signed-in console with demo v157 and
+[migration 20261225210000](../core/supabase/migrations/20261225210000_exam_payment_scope.sql)
+reopened both pending copies. The earlier inspection, staff restrictions
+and the separate written-support release also passed. See
+[discussion-log.md](discussion-log.md) for what remains unverified.

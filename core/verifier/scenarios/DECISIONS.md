@@ -2,7 +2,9 @@
 
 Written 2026-12-08 from the live run in [COVERAGE.md](COVERAGE.md): 107 checks against the deployed demo core, 52 pass (7 only through a stand-in), 55 stop on a named gap, 0 blocked, 0 errors. Gap numbers (G1…) are the ledger in [README.md](README.md).
 
-Nothing in this file is built. Each decision below is Lorenzo's (or the bank's) to make before the matching gap is built. Where I have a recommendation it is marked, with the reason.
+**Corrected 2026-12-25.** The step tables below describe the 2026-12-08 run and are kept as history. Much of what they call missing is now built. The dated status lines under Q2, Q3, Q6, Q8, Q13 and Q14 say what changed, and the [alignment](../../../walks/scenario-alignment.md) says how the tests follow it. The changed checks have never run.
+
+Each decision below is Lorenzo's (or the bank's). Building something did not settle its decision: the tests and the product follow the assumption written there until Lorenzo or the bank confirms it. Where I have a recommendation it is marked, with the reason.
 
 ## How to read the coverage
 
@@ -89,12 +91,14 @@ This was "setup only" before because the test asked for one export route that do
 - Do they come from the risk rating and the account's age (PAY-3, PAY-7), and if so what is the table?
 - *Recommendation:* the bank approves a default table by risk tier, which TFE applies at account opening, and an exception changes one client's numbers. That keeps every limit traceable to a bank decision.
 
-**Q2. Who opens an account (G3).** Today `POST /accounts` opens immediately.
+**Q2. Who opens an account (G3).** When this was written, `POST /accounts` opened immediately.
+- *Status 2026-12-25:* built as recommended. An application waits, and the bank first releases the identity hold on current provider results, then opens the account. Any owner or role filed after a check makes that check out of date. No identity provider is connected, by decision (Lorenzo, 2026-12-25; Persona is the intended one, Middesk was never selected), so Bright Labs cannot open yet. Provisional: either bank seat may release the hold. A savings request filed after checking needs its own signed savings terms, which nothing can record.
 - Does every pilot account wait for a bank reviewer, or only some (by risk tier or ownership complexity)?
 - Is opening refused until beneficial ownership is complete (scenario 2 step 1)?
 - *Recommendation:* every pilot account waits for the bank, and opening is refused while ownership is incomplete. The pilot volume is small, and it gives the bank the approval record scenario 4 asks for.
 
-**Q3. Client users and roles (G4).** This is the largest design choice, because the core has no notion of individual people at a client. Ana, Ben and Kate would all act through the same company token.
+**Q3. Client users and roles (G4).** This was the largest design choice: when it was written, the core had no notion of individual people at a client, and Ana, Ben and Kate would all have acted through the same company token.
+- *Status 2026-12-25:* (a) is built. Each person signs in with MFA, the bank's opening activates the roles, only the administrator prepares and sends a wire, only the approver approves, and the viewer can do neither. It has not run end to end.
 - (a) The core stores each client's users and roles (administrator, approver, viewer, control person, trustee). The TFE app says which user is acting on each call, and the core checks the role and the two-person rule against that user.
 - (b) The TFE app owns users and roles entirely, and the core only records whatever name the app passes.
 - *Recommendation: (a).* Dual control and "who approved" are compliance evidence. If the core only records a name the app passes, it cannot prove two different people approved. `/entities/{id}/roles` is already designed (in `x-proposed-paths`).
@@ -108,7 +112,7 @@ This was "setup only" before because the test asked for one export route that do
 
 **Q5. An EDD category for layered ownership (G6).** Add a layered-ownership category that only the bank's BSA officer can sign off, or route these cases under an existing category? *Recommendation:* add it. Filing them under `pep` would mislabel the evidence.
 
-**Q6. Documents (G7).** `/documents` is designed but not built, and its type list lacks the formation document, the board resolution and the ownership certification.
+**Q6. Documents (G7).** When this was written, `/documents` was not built. It now stores the formation document, board resolution, signed agreement, invoice and ownership certification (status 2026-12-25). The questions stay open.
 - Which document types are in the pilot?
 - Is a document linked to the entity, to a single owner line, or to both?
 - Who certifies, and what does the certification record?
@@ -116,6 +120,7 @@ This was "setup only" before because the test asked for one export route that do
 **Q7. Inbound wires (G8).** For the pilot, is it enough to simulate receiving a wire, as long as the sender screening and the comparison with expected activity are real? Or does it need the real rail? *Recommendation:* simulate the receipt, but run the real screening on it. Today the test works around this by depositing the round when the account opens.
 
 **Q8. The payee callback (G9).** Who calls the number on file: TFE operations or the client? Which wires need it (every new or changed beneficiary, or only above an amount)? Does it hold the wire until it is recorded?
+- *Status 2026-12-25:* built on provisional answers. TFE operations verify the payee's number, call it and file both. A first wire to a new or changed payee waits for that call. A payee the same business already confirmed and paid needs no new one, and one call supports one wire. The core keeps the operator's evidence but cannot prove a call took place.
 
 **Q9. Expected activity (G10).** Which fields are stored? For example: monthly amount in and out, number of payments, countries, and kinds of counterparty. Are the rating's reasons free text or picked from a list?
 
@@ -123,17 +128,31 @@ This was "setup only" before because the test asked for one export route that do
 - Is it in the pilot? If not, mark those steps post-pilot as with the sweep.
 - If it is in: record who granted it, add a client revoke, and log each view.
 
+*Built 2026-12-25, not deployed:* the personal cash view, demo only. [The rules it chose](../../../walks/bright-cash-view/notes.md) need confirming, and step 5 of scenario 1 asks for the grant before Ana can be active.
+
+*Order question, open for Lorenzo and RiverBank (2026-12-25).* The test keeps the written order: Ana grants at step 5, the bank opens the account and activates her at step 9. The source file says the scenario records Ana's permission at the start, and it also says nobody gets access before the account opens. Step 8 checks the second half: Kate sees nothing while the application waits. The product refuses any grant before step 9, so checks 5, 17, 17b and 5b cannot pass as built. Moving the grant after step 9 would hide that. Choose one:
+- the core files Ana's permission before opening and it takes effect when the bank activates her and Kate, which is what the source describes, or
+- RiverBank agrees that the permission is given after opening, and then the step moves.
+
 **Q11. Eligibility (G12).** Who supplies the restricted business types (the bank)? Is a match a hard refusal, or a referral to review?
 
 **Q12. Sweep (G13).** Confirm it stays post-pilot. Nothing is to be built now; the tests stay as the acceptance test for later.
+- *Added 2026-12-25:* which placements come back first? The source leaves it to the agreement ("first in last out or equivalent share"). The core returns the last placed first, and the terms Dan signs do not say so. The returns check stays blocked until they do.
 
 **Q13. The bank's record request (G14, G16).** This decides the shape of scenario 4.
+- *Status 2026-12-25:* built for the demo close to the recommendation. TFE compliance inspects, reviews and releases one file, and only the bank officer who asked can download it. While a request is pending that officer can also list the client's wires, alerts, referrals and support contacts. No full request can be released yet, because every full file reports Win history as unavailable and older activity as unchecked. Lorenzo asked for Win to stay disabled and those checks to stay open.
 - *Access:* does the bank seat read client records directly at any time (that needs the G16 list routes), or only through an export TFE releases after a completeness check, as the story says? If export-only, G16 is not needed.
 - *Contents:* which sections are in the pilot export? Win logs cannot be included while Win is off.
 - *Window:* the story asks for 90 days, but its flagged transaction is nine months old. Does the export cover activity in the window only, or also every alert or case still open, or connected to activity in the window, whatever its date?
 - *Form and timing:* one file or a set of files, and what fulfilment time is promised?
 - *Recommendation:* export-only through TFE's release, which is what the story describes and keeps TFE the gate. Include anything still open, or connected to activity in the window, whatever its date, so a nine-month-old alert is not silently left out.
 
-**Q14. Stand-ins to retire.** These pass today only through a substitution, and each goes away with its decision: an analyst token plays Ben or Lily (Q3); the round is deposited when the account opens (Q7); the $38k wire is released through a limit exception (Q1); the EDD file is opened as `pep` (Q5).
+**Q14. Stand-ins to retire.** *Status 2026-12-25:* scenario 1 no longer uses any of these. Its checks stay blocked instead. On 2026-12-08 these passed only through a substitution, and each goes away with its decision: an analyst token plays Ben or Lily (Q3); the round is deposited when the account opens (Q7); the $38k wire is released through a limit exception (Q1); the EDD file is opened as `pep` (Q5).
 
 **Q15. A scope violation revokes the permission at once (found in this run).** If Kate's view token is ever used outside its scope, the core revokes it immediately (privacy.ts). That is safe, but it means one mistake by the investor's software cuts off its access with no warning to Ana. Keep it, or refuse the call and alert instead? *Recommendation:* keep it for the pilot, but tell the client when it happens.
+
+*Built 2026-12-25, not deployed:* a personal cash view is not ended by a refused request. App-held connections keep the behavior above.
+
+**Q16. How old may a check be when an account opens?** The build uses 90 days for identity and business checks and 7 days for reading the sanctions list. Both are provisional, and the bank has to confirm them. No policy gives an age for a check relied on before opening. The nearest rules, for clients already open, are in [the BSA policy](../../../compliance/policies/bsa/bsa.md): refresh every 12 to 36 months by risk (BSA-04), and re-screen within one business day of a new list (BSA-05). The second is stricter than 7 days.
+
+**Q17. Are owning companies and trusts screened?** Today the business and every person behind it are screened by name. A company or trust in between is not screened itself, whatever its share. At 25% or more it must lead to a person, or a trustee for a trust. Below 25% the trace may stop there, with the reason kept on the release.

@@ -46,7 +46,7 @@ const TRANSITIONS: Record<string, string[]> = {
   archived: [],
 };
 
-const ENTITY_COLS = "id, type, name, status, email, date_of_birth, tin, jurisdiction, address, owners, created_at";
+const ENTITY_COLS = "id, type, name, status, email, date_of_birth, tin, jurisdiction, business_type, address, owners, created_at";
 
 function entityResponse(row: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -58,6 +58,7 @@ function entityResponse(row: Record<string, unknown>): Record<string, unknown> {
     date_of_birth: row.date_of_birth ?? null,
     tin: row.tin ?? null,
     jurisdiction: row.jurisdiction ?? null,
+    business_type: row.business_type ?? null,
     address: row.address ?? null,
     owners: row.owners ?? [],
     created_at: row.created_at,
@@ -110,9 +111,40 @@ export async function postEntity(
       }
     }
   }
+  // business_type is optional and free-form, but must be a plain code so it
+  // can be matched against the bank's restricted list exactly.
+  let businessType: string | null = null;
+  if (body.business_type !== undefined && body.business_type !== null && body.business_type !== "") {
+    const code = typeof body.business_type === "string" ? body.business_type.trim().toLowerCase() : "";
+    if (!/^[a-z0-9_]+$/.test(code)) {
+      errors.push({
+        type: "invalid_value", field: "business_type",
+        message: "must be a code of lowercase letters, digits and underscores",
+      });
+    } else businessType = code;
+  }
   if (errors.length) return validationError(requestId, errors);
 
-  const fields = {
+  // ONB-1: a business type the bank does not accept is refused before the
+  // application starts. The list is the bank's (core.restricted_business_type),
+  // not code. Checked before the idempotency claim, so a refused request claims
+  // nothing, and a failed lookup refuses rather than letting the type through.
+  if (businessType) {
+    const { data: restricted, error: listError } = await db.schema("core")
+      .from("restricted_business_type").select("code, label").eq("code", businessType).maybeSingle();
+    if (listError) return internalErrorResponse(requestId, listError);
+    if (restricted) {
+      await emitEntityEvent(db, "entity.eligibility.refused", "entity", `elig_${crypto.randomUUID()}`, {
+        type, name: body.name, business_type: businessType, reason: "restricted_business_type",
+      });
+      return validationError(requestId, [{
+        type: "restricted_business_type", field: "business_type",
+        message: `${restricted.label} is a business type the bank does not accept`,
+      }]);
+    }
+  }
+
+  const fields: Record<string, unknown> = {
     type,
     name: body.name,
     email: isNonEmptyString(body.email) ? body.email : null,
@@ -121,6 +153,9 @@ export async function postEntity(
     jurisdiction: isNonEmptyString(body.jurisdiction) ? body.jurisdiction : null,
     address: isNonEmptyString(body.address) ? body.address : null,
   };
+  // Added only when sent, so the idempotency fingerprint of a request without
+  // it is what it was before the field existed.
+  if (businessType) fields.business_type = businessType;
 
   // D6, as the spec declares for create_entity: a partner retrying a timed-out
   // create with the same Idempotency-Key gets the first member back, and the
@@ -300,7 +335,7 @@ export async function postEntityOwner(
   // whole or two-decimal percents in (0, 100]
   if (
     typeof percent !== "number" || percent <= 0 || percent > 100 ||
-    Math.round(percent * 100) !== percent * 100
+    Number(percent.toFixed(2)) !== percent
   ) {
     errors.push({
       type: "invalid_value",

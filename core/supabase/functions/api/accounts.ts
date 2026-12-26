@@ -26,7 +26,7 @@ import {
   idempotencyInProgressResponse,
 } from "./lib.ts";
 import { scopeToPartner } from "./ownership.ts";
-import { traceOwnership } from "./beneficial_owners.ts";
+import { ownershipGaps, traceOwnership } from "./beneficial_owners.ts";
 import { setRetentionClocks } from "./retention.ts";
 import { type PartnerContext } from "./auth.ts";
 
@@ -83,6 +83,7 @@ export function canonicalAccountType(input: string): string {
 
 export interface AccountRow {
   id: string;
+  entity_id?: string | null;
   account_type: string;
   balance: number;
   blnk_ledger_id: string | null;
@@ -182,7 +183,7 @@ export async function postAccount(
   // the caller gets a 400 naming the field, scoped so one partner cannot
   // probe another's entity ids.
   const { data: ownerEntity, error: ownerErr } = await scopeToPartner(
-    db.schema("core").from("entity").select("id").eq("id", entityId as string),
+    db.schema("core").from("entity").select("id,type,name,partner_id").eq("id", entityId as string),
     ctx,
   ).maybeSingle();
   if (ownerErr) throw new Error(`entity lookup: ${ownerErr.message}`);
@@ -195,13 +196,13 @@ export async function postAccount(
   }
 
   // ONB-3: no account while a company holding 25% or more of the business has
-  // no owners recorded, because its beneficial owners are unknown.
+  // no owners recorded, or a trust there has no trustee, because its
+  // beneficial owners are unknown.
   const chain = await traceOwnership(db, entityId as string, ctx);
   if (!chain.complete) {
-    const open = chain.lines.filter((l) => l.owners_unknown).map((l) => `${l.name ?? l.entity_id} (${l.effective_percent}%)`);
     return apiError(409, "ownership_incomplete", requestId, {
       title: "Ownership Incomplete",
-      detail: `the owners of ${open.join(", ")} are not recorded, so the beneficial owners of ${entityId} are unknown`,
+      detail: `the beneficial owners of ${entityId} are unknown. ${ownershipGaps(chain).join("; ")}`,
     });
   }
 
@@ -234,6 +235,25 @@ export async function postAccount(
       });
     }
     accountId = claim.kind === "resume" ? claim.transferId : freshId;
+  }
+
+  // ONB-6. A pending business application cannot be spent from, funded,
+  // unlocked or transitioned. Only the bank approval creates its account.
+  if (ownerEntity.type === "business") {
+    const { error: submission } = await db.schema("core").from("account_opening").upsert({
+      id: accountId, entity_id: ownerEntity.id, entity_name: ownerEntity.name,
+      partner_id: ownerEntity.partner_id, account_type: productType,
+      opening_deposit_cents: openingDeposit ?? null, submitted_by: ctx.tokenId,
+      entity_hash: await sha256Hex(accountId), provenance: ctx.evidenceProvenance,
+    }, { onConflict: "id", ignoreDuplicates: true });
+    if (submission) return internalErrorResponse(requestId, submission);
+    const application = {
+      id: accountId, entity_id: ownerEntity.id, account_type: productType, status: "pending",
+    };
+    if (idemKeyToStore) {
+      await storeIdempotencyResponse(db, ctx.idempotencyScope, idemKeyToStore, 201, application);
+    }
+    return jsonResponse(application, 201, requestId);
   }
 
   const createdAt = new Date().toISOString();
@@ -359,6 +379,28 @@ const ACCOUNT_STATUSES = ["open", "frozen", "closed"];
  * belongs to another partner must narrow this page to nothing rather than
  * reach across.
  */
+/**
+ * Which of these accounts a live freeze stops now. For staff only: a partner
+ * must not learn of a freeze from a read, so it gets undefined and the field
+ * is left out. The reason is never returned.
+ */
+async function heldAccounts(
+  db: SupabaseClient, ctx: PartnerContext, ids: string[],
+): Promise<(id: string) => boolean | undefined> {
+  const staff = (ctx.actorType === "cu_admin" || ctx.actorType === "pynthia_ops") && ctx.tokenId !== "tok_demo_bootstrap";
+  if (!staff || !ids.length) return () => undefined;
+  const core = db.schema("core");
+  const [frozen, blocked, institution] = await Promise.all([
+    core.from("account_freeze").select("account_ref").in("account_ref", ids).is("released_at", null),
+    core.from("account").select("id").in("id", ids).eq("debits_blocked", true),
+    core.from("institution_freeze").select("id").not("activated_at", "is", null).is("released_at", null).limit(1),
+  ]);
+  const error = frozen.error ?? blocked.error ?? institution.error;
+  if (error) throw new Error(`freeze lookup: ${error.message}`);
+  const held = new Set([...frozen.data!.map((f) => f.account_ref), ...blocked.data!.map((a) => a.id)]);
+  return (id) => institution.data!.length > 0 || held.has(id);
+}
+
 export async function getAccounts(
   req: Request,
   db: SupabaseClient,
@@ -399,7 +441,14 @@ export async function getAccounts(
     (data ?? []) as Record<string, unknown>[],
     limit,
   );
-  return jsonResponse(pageEnvelope(page, { limit, has_more, next_after }), 200, requestId);
+  let accounts;
+  try {
+    const held = await heldAccounts(db, ctx, page.map((row) => row.id as string));
+    accounts = page.map((row) => ({ ...row, held: held(row.id as string) }));
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  return jsonResponse(pageEnvelope(accounts, { limit, has_more, next_after }), 200, requestId);
 }
 
 export async function getAccount(
@@ -418,7 +467,19 @@ export async function getAccount(
   if (error) return internalErrorResponse(requestId, error);
   if (!data) return notFoundResponse(requestId, "account", accountId);
 
-  return jsonResponse(data, 200, requestId);
+  let held;
+  try {
+    held = (await heldAccounts(db, ctx, [data.id]))(data.id);
+  } catch (err) {
+    return internalErrorResponse(requestId, err);
+  }
+  if (ctx.actorType === "cu_admin") {
+    const decision = await db.schema("core").from("account_opening")
+      .select("approved_by,approved_at,reason").eq("id", accountId).maybeSingle();
+    if (decision.error) return internalErrorResponse(requestId, decision.error);
+    if (decision.data) return jsonResponse({ ...data, held, decision: decision.data }, 200, requestId);
+  }
+  return jsonResponse({ ...data, held }, 200, requestId);
 }
 
 // ------------------------------------------------- locks + transitions (24/29)

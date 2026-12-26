@@ -596,7 +596,7 @@
         "electronic-payment-systems:EPS-06"
       ],
       "kind": "negative",
-      "what": "a wire cannot be confirmed by its preparer (EPS-06, end to end)",
+      "what": "a wire cannot be confirmed by its preparer before anyone else approves it (EPS-06)",
       "status": "drill_passed",
       "expected": "dual_control_required",
       "actual": "dual_control_required"
@@ -607,10 +607,10 @@
         "electronic-payment-systems:EPS-06"
       ],
       "kind": "positive",
-      "what": "the same wire confirms once a DIFFERENT actor approves it",
+      "what": "dual control stops refusing the same wire once a DIFFERENT actor approves it",
       "status": "drill_passed",
-      "expected": "completed",
-      "actual": "completed"
+      "expected": "approved_not_refused",
+      "actual": "approved_not_refused"
     },
     {
       "id": "RAIL-07",

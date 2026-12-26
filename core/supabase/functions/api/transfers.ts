@@ -29,6 +29,7 @@ import {
   idempotencyInProgressResponse,
 } from "./lib.ts";
 import { scopeToPartner } from "./ownership.ts";
+import { partnerRailRefused } from "./wire_callback.ts";
 import { type PartnerContext } from "./auth.ts";
 import { safeModeGate } from "./member_protection.ts";
 import { GATE_RULE_SET, MONEY_MOVEMENT as G } from "./gate_rules.gen.ts";
@@ -57,7 +58,13 @@ export interface ControlResultRef {
  * (only for a rail that passed `reviewable`). Nothing is held or moved in the
  * ledger; the gate runs again, with `limitException`, if the bank approves.
  */
-type GateBlocked = { blocked: true; held?: boolean; status: number; body: Record<string, unknown> };
+type GateBlocked = {
+  blocked: true;
+  held?: boolean;
+  holdReason?: "per_wire_limit" | "daily_outbound_limit";
+  status: number;
+  body: Record<string, unknown>;
+};
 type GatePassed = { blocked: false; controlResults: ControlResultRef[] };
 
 export type GateOutcome = GateBlocked | GatePassed;
@@ -68,6 +75,11 @@ export interface GateOptions {
   reviewable?: boolean;
   /** the bank approved a limit exception for this movement; default false */
   limitException?: boolean;
+  /** Server-side reservation snapshot. The default policy has no business cap. */
+  wireLimit?: number;
+  businessPrior?: number;
+  /** Cents that whole placements can add for a funded wire; see wire_funding.ts */
+  placedFunds?: number;
 }
 
 /**
@@ -350,11 +362,16 @@ export async function runGate(
     (sum, row) => sum + (row as { amount: number }).amount,
     0,
   );
-  // CG-VEL-01, first form: a rail that can wait (an outbound wire) is held for
-  // review instead of refused. The row is parked, nothing is held in the
-  // ledger, and the gate stops here; the alerts and the funds check run when
-  // the bank's limit exception sends the movement through the gate again.
-  if (G.when.daily_limit_review({ reviewable, limit_exception: limitException, prior_out: priorSum, amount: amountCents })) {
+  // Keep the account sweep for structuring, even when the bank has
+  // authorized a different outbound wire limit for the business.
+  const inputs = {
+    reviewable, limit_exception: limitException, prior_out: priorSum, amount: amountCents,
+    wire_limit: opts.wireLimit ?? 0, business_prior: opts.businessPrior ?? 0,
+  };
+  const perWire = G.when.per_wire_limit(inputs);
+  if (perWire || G.when.daily_limit_review(inputs)) {
+    const reason = perWire ? "per_wire_limit" : "daily_outbound_limit";
+    const limit = inputs.wire_limit || G.limits.daily_outbound_limit;
     const { error: crErr } = await db.schema("core").from("control_result").insert({
       id: `cr_${crypto.randomUUID()}`,
       provenance: provenanceFor("core", ctx),
@@ -368,16 +385,17 @@ export async function runGate(
     if (crErr) throw new Error(`control_result insert (CG-VEL-01 hold): ${crErr.message}`);
     if (!resource.heldStatus) throw new Error(`${resource.table} has no review status to hold a movement in`);
     const { error: holdErr } = await db.schema("core").from(resource.table)
-      .update({ status: resource.heldStatus })
-      .eq("id", transferId);
+      .update({ status: resource.heldStatus, hold_reason: reason })
+      .eq("id", transferId).eq("status", "pending_approval").select("id").single();
     if (holdErr) throw new Error(`${resource.table} hold update (velocity): ${holdErr.message}`);
     return {
       blocked: true,
       held: true,
+      holdReason: reason,
       status: 201,
       body: {
         type: "held_for_review",
-        detail: `Daily outbound volume would exceed ${usd(G.limits.daily_outbound_limit)}; ` +
+        detail: `${perWire ? "Wire amount" : "Daily outbound volume"} would exceed ${usd(limit)}; ` +
           `held for a limit exception (a TFE analyst recommends, the bank decides)`,
         control_results: [{ control_id: "CG-VEL-01", decision: "hold" }],
       },
@@ -559,50 +577,60 @@ export async function runGate(
   // insufficient_funds with CG-NSF-01 evidence (caught by the partner-flow
   // suite: two $900 wires against $1,000).
   const available = typeof blnkBal.balance === "number"
-    ? blnkBal.balance - (blnkBal.inflight_debit_balance ?? 0)
+    ? blnkBal.balance - (blnkBal.inflight_debit_balance ?? 0) + (opts.placedFunds ?? 0)
     : 0;
 
   if (G.when.enough_money({ available, amount: amountCents })) {
-    const crId = `cr_${crypto.randomUUID()}`;
-    const { error: crErr } = await db.schema("core").from("control_result").insert({
-      id: crId,
-      // evidence written under the shared bootstrap credential is
-      // `demo`: real evaluation of manufactured traffic (seed.sh)
-      provenance: provenanceFor("core", ctx),
-      control_id: "CG-NSF-01",
-      rule_set: GATE_RULE_SET,
-      decision: "reject",
-      event: transferId,
-      subject_ref: sourceAccountId,
-    });
-    if (crErr) throw new Error(`control_result insert (CG-NSF-01): ${crErr.message}`);
-    controlResults.push({ control_id: "CG-NSF-01", decision: "reject" });
-
-    const { error: rejErr } = await db.schema("core").from(resource.table)
-      .update({ status: resource.rejectedStatus })
-      .eq("id", transferId);
-    if (rejErr) throw new Error(`${resource.table} reject update (NSF): ${rejErr.message}`);
-
-    const detail =
-      `Insufficient funds: available $${dollarsFromCents(available)}, ` +
-      `requested $${dollarsFromCents(amountCents)}`;
-
-    return {
-      blocked: true,
-      status: 422,
-      body: {
-        status: 422,
-        type: "insufficient_funds",
-        title: "Insufficient Funds",
-        detail,
-        doc_url: "https://api.cassandra.bank/docs/errors/insufficient-funds",
-        resource_id: transferId,
-        resource_type: resource.type,
-      },
-    };
+    return await refuseForFunds(db, resource, sourceAccountId, amountCents, available, ctx);
   }
 
   return { blocked: false, controlResults };
+}
+
+/**
+ * CG-NSF-01: record that the money is not there and reject the movement. Also
+ * used when a wire passes the gate and the ledger then refuses its hold.
+ */
+export async function refuseForFunds(
+  db: SupabaseClient, resource: GateResource, sourceAccountId: string, amountCents: number, available: number, ctx?: PartnerContext,
+): Promise<GateBlocked> {
+  const transferId = resource.id;
+  const crId = `cr_${crypto.randomUUID()}`;
+  const { error: crErr } = await db.schema("core").from("control_result").insert({
+    id: crId,
+    // evidence written under the shared bootstrap credential is
+    // `demo`: real evaluation of manufactured traffic (seed.sh)
+    provenance: provenanceFor("core", ctx),
+    control_id: "CG-NSF-01",
+    rule_set: GATE_RULE_SET,
+    decision: "reject",
+    event: transferId,
+    subject_ref: sourceAccountId,
+  });
+  if (crErr) throw new Error(`control_result insert (CG-NSF-01): ${crErr.message}`);
+
+  const { error: rejErr } = await db.schema("core").from(resource.table)
+    .update({ status: resource.rejectedStatus })
+    .eq("id", transferId);
+  if (rejErr) throw new Error(`${resource.table} reject update (NSF): ${rejErr.message}`);
+
+  const detail =
+    `Insufficient funds: available $${dollarsFromCents(available)}, ` +
+    `requested $${dollarsFromCents(amountCents)}`;
+
+  return {
+    blocked: true,
+    status: 422,
+    body: {
+      status: 422,
+      type: "insufficient_funds",
+      title: "Insufficient Funds",
+      detail,
+      doc_url: "https://api.cassandra.bank/docs/errors/insufficient-funds",
+      resource_id: transferId,
+      resource_type: resource.type,
+    },
+  };
 }
 
 /**
@@ -752,7 +780,7 @@ async function validateAccount(
 ): Promise<{ ok: true; account: AccountRow } | { ok: false; body: Record<string, unknown> }> {
   const { data, error } = await scopeToPartner(
     db.schema("core").from("account")
-      .select("id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
+      .select("id, entity_id, account_type, balance, blnk_ledger_id, blnk_balance_id, balance_synced_at, lock_type, status, created_at")
       .eq("id", accountId),
     ctx,
   ).maybeSingle();
@@ -951,6 +979,12 @@ export async function postTransfer(
   const sourceAccount = sourceCheck.account;
   const destAccount = destCheck.account;
 
+  const refused = await partnerRailRefused(db, requestId, ctx, sourceAccount.entity_id ?? null, destAccount.entity_id);
+  if (refused) {
+    await storeIdempotencyResponse(db, ctx.idempotencyScope, idempotencyKey, 403, await refused.clone().json());
+    return refused;
+  }
+
   const { data: existingTransfer, error: xferFetchErr } = await scopeToPartner(
     db.schema("core").from("transfer")
       .select("id, amount, status, originator, beneficiary, counterparty, blnk_transaction_id, blnk_reference, synced_at, created_at")
@@ -972,7 +1006,9 @@ export async function postTransfer(
       counterparty: null,
       created_at: createdAt,
       partner_id: ctx.ownerPartnerId,
+      created_by: ctx.tokenId,
     });
+    if (insErr?.code === "P4003") return apiError(403, insErr.message, requestId);
     if (insErr) throw new Error(`transfer insert: ${insErr.message}`);
     transferRow = {
       id: transferId,

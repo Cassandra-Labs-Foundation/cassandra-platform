@@ -42,10 +42,10 @@ ITEMS = {
                core_build="Read each client's per-wire and daily limits from its onboarding profile in the x-gates rule instead of the fixed $25,000 daily limit; set them when the account opens.",
                console_build="Show the client's limits on the record and on each held wire.", size="M"),
     "T2": dict(core=["G3"], title="The bank approves account openings",
-               core_build="New accounts start pending; only the bank seat (cu_admin) can open them; the approval is an event naming the approver.",
+               core_build="Built and deployed (v161, 2026-12-25): applications stay pending, the bank releases the identity hold on current provider results, then opens the account. Still needed: a real provider result for the business and each owner and role holder, and a way to record signed savings terms.",
                console_build="An account-opening queue on Approvals and an approve control for the bank seat (needs K5).", size="M"),
     "T3": dict(core=["G4"], title="Client users and roles (administrator, approver, viewer, control person, trustee)",
-               core_build="Build the proposed /entities/{id}/roles: store each person's role on the business, and check wire approvers against it.",
+               core_build="Built and deployed (v161, 2026-12-25): roles are stored, the bank's opening activates them, and wires are checked against the signed-in person. Still needed: a real provider result, without which Bright Labs' account cannot open.",
                console_build="Wire the record's \"Who can act\" panel (today \"Service not connected\") to the roles.", size="L"),
     "T4": dict(core=["G5"], title="Layered ownership: indirect shares, trace-stop reasons, beneficial owners",
                core_build="Compute effective ownership through every layer, record why a trace stops, list owners at 25% or more, and refuse an account while the chain is incomplete.",
@@ -60,7 +60,7 @@ ITEMS = {
                core_build="Receive inbound wires through the core: OFAC screening and an expected-activity comparison before credit.",
                console_build="Inbound wires on the account's activity (with K1).", size="L"),
     "T8": dict(core=["G9"], title="Payee callback before a first wire",
-               core_build="Record a callback to the number on file and hold a first wire to a new payee until it is recorded.",
+               core_build="Built and deployed (v161, 2026-12-25): operations file a verified contact and a call, and the wire waits until the call is attached. Still needed: a real call, made and filed by a person.",
                console_build="Show the callback on the wire.", size="M"),
     "T9": dict(core=["G10"], title="Risk rating, expected activity and reasons, readable by staff",
                core_build="Store expected activity and rating reasons on the CDD profile, and add a read route (GET /records/cdd-profiles?entity_id=).",
@@ -75,10 +75,10 @@ ITEMS = {
                 core_build="Model enrollments, program-bank allocations, availability, returns and reconciliation.",
                 console_build="A sweep section on the account.", size="L"),
     "T13": dict(core=["G14"], title="The bank's exam record request",
-                core_build="An exam-request object: logged, scoped, fulfilled as one bundle, every access logged.",
+                core_build="Built (demo only): request, inspection, source copy, completeness review, release, download and access log. Still needed: Win history and a check of older activity. Every full request reports both as missing, so none can be released. Win stays off on Lorenzo's instruction.",
                 console_build="An exam-request queue and a release control for TFE (needs K5).", size="L"),
     "T14": dict(core=["G16"], title="Client-level lists for the bank seat: payments, alerts, referrals, support",
-                core_build="List routes by client for wires, BSA alerts, referrals and support contacts, open to the bank seat.",
+                core_build="Built (demo only): the bank's BSA officer lists a client's wires, alerts, referrals and support contacts while a full exam request is pending.",
                 console_build="Alerts, referrals and support contacts on the record.", size="M"),
     "K1": dict(core=[], title="Wires are invisible in the console",
                core_build="",
@@ -398,7 +398,8 @@ def checklist(runs: list[dict], console: dict | None, items: dict[str, dict]) ->
                 else:
                     w(f"- [ ] {verb}: {c['label']} — *{c.get('item') or 'gap'}: {c['finding']}*")
             for a in dict.fromkeys(assumed):
-                w(f"- *Assumed ({a.split(':', 1)[0]}):* {a.split(':', 1)[1].strip()}")
+                label, sep, text = a.partition(":")
+                w(f"- *Assumed ({label}):* {text.strip()}" if sep else f"- *Assumed:* {a}")
         w("")
     w("## The gaps")
     w("")

@@ -459,32 +459,38 @@ export async function postDisposalSweep(
 
   const nowIso = new Date().toISOString();
   const { data, error } = await db.schema(scope).from("record")
-    .select(RECORD_COLS)
+    .select("id, record_class, retention_expires_at")
     .is("disposed_at", null)
     .eq("legal_hold_flag", false)
     .lt("retention_expires_at", nowIso)
     .order("retention_expires_at", { ascending: true })
+    .order("id", { ascending: true })
     .limit(SWEEP_LIMIT);
   if (error) return internalErrorResponse(requestId, error);
 
-  const rows = (data ?? []) as unknown as Record<string, unknown>[];
-  const eligible: string[] = [];
-  for (const r of rows) {
-    const id = String(r.id);
-    try {
-      await emitRetentionEvent(db, scope, `evt_${id}_disposal_scheduled`, "disposal.scheduled", id, {
-        record_class: r.record_class,
-        retention_expires_at: r.retention_expires_at,
-        awaiting: "records-retention approval (SC-02 condition c)",
-      }, ctx);
-      await emitRetentionEvent(
-        db, scope, `evt_${id}_destruction_log`, "destruction_log.entry.created", id,
-        { record_class: r.record_class, scheduled_at: nowIso }, ctx,
-      );
-      eligible.push(id);
-    } catch (e) {
-      console.error(`disposal scheduling failed for ${id}: ${e}`);
-    }
+  // One bounded statement records both events for the whole page. Repeated
+  // sweeps retain the original audit rows, including their first timestamps.
+  // Never report a shorter or empty list because a scheduling write failed.
+  const rows = data ?? [];
+  const eligible = rows.map((row) => row.id);
+  if (rows.length) {
+    const provenance = provenanceFor(scope, ctx);
+    const events = rows.flatMap(({ id, record_class, retention_expires_at }) => {
+      const record = { resource_type: "record", resource_id: `record:${id}`, provenance };
+      return [
+        {
+          ...record, id: `evt_${id}_disposal_scheduled`, code: "disposal.scheduled",
+          payload: { record_class, retention_expires_at, awaiting: "records-retention approval (SC-02 condition c)" },
+        },
+        {
+          ...record, id: `evt_${id}_destruction_log`, code: "destruction_log.entry.created",
+          payload: { record_class, scheduled_at: nowIso },
+        },
+      ];
+    });
+    const { error: writeError } = await db.schema(scope).from("event")
+      .upsert(events, { onConflict: "id", ignoreDuplicates: true });
+    if (writeError) return internalErrorResponse(requestId, writeError);
   }
 
   return jsonResponse({

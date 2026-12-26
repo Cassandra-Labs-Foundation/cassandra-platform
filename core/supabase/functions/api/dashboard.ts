@@ -28,7 +28,7 @@ import {
 } from "./lib.ts";
 import { type PartnerContext } from "./auth.ts";
 import { type EvidenceScope, provenanceFor } from "./bsa.ts";
-import { redactForBoundary } from "./events.ts";
+import { privateRecordCodes, publicEventFields } from "./events.ts";
 
 const WINDOW_HOURS = 168; // 7 days
 const ROW_CAP = 1000;
@@ -59,9 +59,9 @@ function provenanceParam(req: Request): string {
   return (PROVENANCES as readonly string[]).includes(p) ? p : "all";
 }
 
-// deno-lint-ignore no-explicit-any
 function scoped<T>(q: T, prov: string): T {
-  return prov === "all" ? q : (q as any).eq("provenance", prov);
+  const query = q as T & { eq(column: string, value: string): T };
+  return prov === "all" ? q : query.eq("provenance", prov);
 }
 
 async function capped(
@@ -380,7 +380,7 @@ export async function getDashboardData(
 //                                           every gate decision about it
 //
 // Payloads are inspectable but pass the SAME PII boundary the aggregator
-// enforces (redactForBoundary) — the dashboard is a window, not a leak.
+// enforces (publicEventFields) — the dashboard is a window, not a leak.
 
 const HB_DEFAULT_HOURS = 168;
 // 30 days. It was 90, which aggregates essentially the whole event table:
@@ -413,9 +413,19 @@ async function rpcAll(
   fn: string,
   args: Record<string, unknown>,
 ): Promise<Row[]> {
-  const { data, error } = await db.schema("core").rpc(`${fn}_json`, args);
-  if (error) throw new Error(`${fn}_json: ${error.message}`);
-  return (Array.isArray(data) ? data : []) as Row[];
+  const read = () => db.schema("core").rpc(`${fn}_json`, args);
+  let result = await read();
+  // A cold all-time census can exhaust the statement budget after a burst
+  // of writes. Only retry this complete, read-only aggregate, once. Never
+  // turn a cancelled query into an empty or truncated evidence history.
+  if (fn === "event_last_seen" && result.error?.code === "57014" &&
+    result.error.message.includes("statement timeout")) {
+    console.warn("event_last_seen_json statement timed out, retrying once");
+    result = await read();
+  }
+  if (result.error) throw new Error(`${fn}_json: ${result.error.message}`);
+  if (!Array.isArray(result.data)) throw new Error(`${fn}_json: missing heartbeat rows`);
+  return result.data as Row[];
 }
 
 export async function getDashboardHeartbeat(
@@ -470,10 +480,11 @@ export async function getDashboardHeartbeat(
 const EVENT_COLS =
   "id, code, type, resource_id, payload, provenance, created_at, delivered_at";
 
-type EventRow = Row & { payload?: unknown; created_at?: unknown };
-
-function redactRows(rows: Row[], src: string): Row[] {
-  return rows.map((r) => ({ ...r, payload: redactForBoundary((r as EventRow).payload), src }));
+function redactRows(rows: Row[], src: string): Promise<Row[]> {
+  // Even a masked event would confirm a filing in the public resource trace.
+  return Promise.all(rows.filter(row => !privateRecordCodes.includes(String(row.code))).map(async (row) => ({
+    ...row, ...await publicEventFields(row, "dashboard"), src,
+  })));
 }
 
 export async function getDashboardEvents(
@@ -499,6 +510,7 @@ export async function getDashboardEvents(
       let q = db.schema(schema).from("event")
         .select(EVENT_COLS)
         .in("code", codes)
+        .not("code", "in", `(${privateRecordCodes.join(",")})`)
         .order("created_at", { ascending: false })
         .limit(limit);
       if (before) q = q.lt("created_at", before);
@@ -547,10 +559,10 @@ export async function getDashboardTrace(
           .limit(TRACE_CAP),
       ),
     ]);
-    const events = [
-      ...redactRows(coreEvents, "core"),
-      ...redactRows(simEvents, "sim"),
-    ].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    const [coreRows, simRows] = await Promise.all([
+      redactRows(coreEvents, "core"), redactRows(simEvents, "sim"),
+    ]);
+    const events = [...coreRows, ...simRows].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
     return jsonResponse({
       resource_id: resourceId,
       events,

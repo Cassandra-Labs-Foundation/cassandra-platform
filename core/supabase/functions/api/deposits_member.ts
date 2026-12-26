@@ -124,6 +124,22 @@ export async function postDisclosureDelivery(
       message: "kind and member_ref are required",
     }]);
   }
+  if (body.kind === "account_agreement") {
+    return validationError(requestId, [{
+      type: "invalid_value", field: "kind", message: "Only an applicant can receive their checking agreement.",
+    }]);
+  }
+  const channel = body.channel === undefined ? "mail" : body.channel;
+  if (!isNonEmptyString(channel) || !["mail", "in_branch", "email", "esign", "electronic"].includes(channel)) {
+    return validationError(requestId, [{
+      type: "invalid_value", field: "channel", message: "Unsupported disclosure delivery channel.",
+    }]);
+  }
+  if (body.account_ref != null && !isNonEmptyString(body.account_ref)) {
+    return validationError(requestId, [{
+      type: "invalid_value", field: "account_ref", message: "Provide an account ID or omit the field.",
+    }]);
+  }
   const now = new Date();
   const days = body.kind === "change_in_terms" ? CHANGE_IN_TERMS_DAYS
     : body.kind === "maturity" ? MATURITY_NOTICE_DAYS
@@ -131,10 +147,9 @@ export async function postDisclosureDelivery(
   const dueAt = plusDays(now, days);
   const delivered = body.delivered !== false;
 
-  // E-SIGN 101(c): electronic delivery without prior consent is not delivery.
-  // Refused rather than recorded — a row saying "we emailed it" would otherwise
-  // read as a discharged obligation.
-  if (body.channel === "esign" && !isNonEmptyString(body.esign_consent_id)) {
+  // The receipt trigger also matches general consent to membership
+  // and any supplied account before the delivery can be recorded.
+  if (channel !== "mail" && channel !== "in_branch" && !isNonEmptyString(body.esign_consent_id)) {
     return apiError(409, "esign_consent_missing", requestId, {
       detail: "electronic delivery requires a captured E-SIGN consent",
     });
@@ -155,7 +170,7 @@ export async function postDisclosureDelivery(
     account_ref: isNonEmptyString(body.account_ref) ? body.account_ref : null,
     trigger_event: isNonEmptyString(body.trigger_event) ? body.trigger_event : "unspecified",
     due_at: dueAt, delivered_at: delivered ? now.toISOString() : null,
-    channel: isNonEmptyString(body.channel) ? body.channel : "mail",
+    channel,
     error_detected: body.error_detected === true,
     error_detail: isNonEmptyString(body.error_detail) ? body.error_detail : null,
     // SNAPSHOT, not a pointer. See the migration's second-pass header: an APY
@@ -164,7 +179,7 @@ export async function postDisclosureDelivery(
     entity_esign_consent_id: isNonEmptyString(body.esign_consent_id)
       ? body.esign_consent_id
       : null,
-    member_delivery_channel: isNonEmptyString(body.channel) ? body.channel : "mail",
+    member_delivery_channel: channel,
     member_delivery_failure_reason: isNonEmptyString(body.failure_reason)
       ? body.failure_reason
       : null,
@@ -193,6 +208,7 @@ export async function postDisclosureDelivery(
     address_id: isNonEmptyString(body.address_id) ? body.address_id : null,
     provenance: provenanceFor(scope, ctx),
   }, { onConflict: "id" });
+  if (error?.code === "P4009") return apiError(409, error.message, requestId);
   if (error) return internalErrorResponse(requestId, error.message);
 
   const payload = {

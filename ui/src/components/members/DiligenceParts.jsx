@@ -7,10 +7,10 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Field, Panel, Pill, buttonClass } from '../ui/Console';
-import { approveEdd, fetchEddFiles, formatWhen } from '../../lib/api';
+import { approveEdd, fetchEddFiles, formatCents, formatWhen } from '../../lib/api';
 import { useSession } from '../../lib/context/SessionContext';
 
-const pct = (n) => `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+const pct = (n) => n == null ? 'Share unknown' : `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
 const TYPE = { business: 'Company', trust: 'Trust', person: 'Person', joint: 'Joint' };
 
 /** The path to a party, through the companies between it and the client. */
@@ -37,7 +37,7 @@ export function OwnershipChainPanel({ entity }) {
   }
   if (!lines.length) {
     // A business or trust with no owners recorded: its beneficial owners are unknown.
-    if (entity.ownership_owners_recorded !== false) return null;
+    if (entity.ownership_owners_recorded !== false || entity.type === 'trust') return null;
     return (
       <Panel title="Ownership traced through every layer" action={<Pill tone="bad">No owners recorded</Pill>}>
         <p className="px-5 py-4 text-sm text-rose-700" role="alert" data-testid="ownership-chain">
@@ -57,8 +57,8 @@ export function OwnershipChainPanel({ entity }) {
     >
       {entity.ownership_complete === false && (
         <p className="border-b border-line px-5 py-3 text-sm text-rose-700" role="alert">
-          A company holding 25% or more has no owners recorded, so the beneficial owners are unknown. The core refuses
-          an account until they are.
+          A company holding 25% or more has no owners recorded, or a trust holding 25% or more has no trustee on file,
+          so the beneficial owners are unknown. The core refuses an account until they are recorded.
         </p>
       )}
       <ul className="divide-y divide-line" data-testid="ownership-chain">
@@ -68,6 +68,12 @@ export function OwnershipChainPanel({ entity }) {
               <div>
                 <Link href={`/members/${l.entity_id}`} className="font-semibold text-accent hover:text-accent-deep">{l.name ?? l.entity_id}</Link>
                 {' '}<span className="text-xs text-ink-muted">{TYPE[l.type] ?? 'Unknown'}</span>
+                {l.trustees?.map((t) => (
+                  <div key={t.entity_id} className="mt-1 text-xs text-ink-muted">
+                    Trustee{' '}
+                    <Link href={`/members/${t.entity_id}`} className="font-semibold text-accent hover:text-accent-deep">{t.name}</Link>
+                  </div>
+                ))}
                 {l.trace_stopped_reason && (
                   <span className="text-xs text-ink-muted"> · trace stops here: {l.trace_stopped_reason}</span>
                 )}
@@ -77,7 +83,7 @@ export function OwnershipChainPanel({ entity }) {
                 {l.beneficial_owner && (
                   <Pill tone="good">{l.type === 'trust' ? 'Beneficial owner (through its trustee)' : 'Beneficial owner'}</Pill>
                 )}
-                {l.owners_unknown && <Pill tone="bad">Owners not recorded</Pill>}
+                {l.owners_unknown && <Pill tone="bad">{l.type === 'trust' ? 'Trustee not recorded' : 'Owners not recorded'}</Pill>}
               </div>
             </div>
             {layered && <div className="mt-0.5 text-xs text-ink-muted">{pathText(l.paths ?? [])}</div>}
@@ -86,7 +92,7 @@ export function OwnershipChainPanel({ entity }) {
       </ul>
       <p className="border-t border-line px-5 py-3 text-xs text-ink-muted">
         Shares multiply through each layer and add across paths. A company whose owners are recorded is looked
-        through. A trust&rsquo;s beneficial owner is its trustee, which is not recorded in the core yet.
+        through. Trustees represent the trust’s share and do not add a separate share.
       </p>
     </Panel>
   );
@@ -111,6 +117,7 @@ export function RiskPanel({ cdd }) {
       </Panel>
     );
   }
+  const activity = p.expected_activity;
   const tier = TIER[p.risk_tier] ?? { tone: 'muted', label: p.risk_tier };
   return (
     <Panel title="Risk rating" action={<Pill tone={tier.tone}>{tier.label} risk</Pill>} meta={`Rated ${formatWhen(p.last_refreshed_at)}`}>
@@ -118,7 +125,14 @@ export function RiskPanel({ cdd }) {
         <Field label="Risk rating" value={tier.label} />
         <Field label="Next review due" value={formatWhen(p.refresh_due_at)} />
         <Field label="Reasons for the rating" value={p.reasons} empty="No reasons recorded" />
-        <Field label="Expected activity" value={p.expected_activity} empty="Not recorded" />
+        {activity && typeof activity === 'object' ? (
+          <>
+            <Field label="Expected funding round" value={formatCents(activity.funding_round_cents)} />
+            <Field label="Monthly payroll" value={formatCents(activity.monthly_payroll_cents)} />
+            <Field label="Vendor payments" value={activity.vendors === 'both' ? 'Domestic and international' : activity.vendors} />
+            <Field label="Recorded per-wire limit" value={formatCents(p.per_wire_limit_cents)} />
+          </>
+        ) : <Field label="Expected activity" value={activity} empty="Not recorded" />}
         <Field label="Source of funds" value={p.source_of_funds} empty="Not recorded" />
       </dl>
     </Panel>

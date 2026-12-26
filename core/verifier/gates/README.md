@@ -5,7 +5,17 @@ used to be typed by hand into the handler. They are now declared once, in
 `x-gates` in [core/core-api.yaml](../../core-api.yaml), and everything else is
 derived from that declaration or checked against it.
 
-## Current state (2026-12-02)
+## Current state (2026-12-25 UTC)
+
+The outbound rules below now share a fingerprint with the demo inbound
+funding rules. [The inbound adapter](inbound_funding.ts) passes boundary
+inputs directly to the [funding decision](../../supabase/functions/api/inbound.ts).
+The [separate demo walk](../scenarios/bright_inbound.test.ts) checks real
+source data, receipts, balances and alert handling. A name match or cumulative
+excess is held. Missing screening or ineligible accounts cannot receive a
+new credit. See [the scenario log](../scenarios/discussion-log.md) for limits.
+
+## Historical state (2026-12-02)
 
 - **One gate is declared:** `money_movement`, the gate every outbound rail goes
   through (`runGate` in

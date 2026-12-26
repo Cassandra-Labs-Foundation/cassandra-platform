@@ -1,16 +1,64 @@
 {
   "meta": {
     "generator": "verifier/generator/enumerate.py",
-    "total": 775,
+    "total": 833,
     "inputs": {
-      "core_api_resources": 67,
-      "endpoints": 377,
+      "core_api_resources": 104,
+      "endpoints": 435,
       "controls": 333,
       "properties": 41,
       "floor_controls": 7
     }
   },
   "targets": [
+    {
+      "target_id": "contract:GET:/account-openings",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /account-openings",
+      "payload": {
+        "method": "GET",
+        "path": "/account-openings",
+        "operation": "list_account_openings"
+      }
+    },
+    {
+      "target_id": "contract:GET:/account-openings/disclosures",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /account-openings/disclosures",
+      "payload": {
+        "method": "GET",
+        "path": "/account-openings/disclosures",
+        "operation": "get_opening_disclosure"
+      }
+    },
+    {
+      "target_id": "contract:GET:/account-openings/{id}/identity-review",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /account-openings/{id}/identity-review",
+      "payload": {
+        "method": "GET",
+        "path": "/account-openings/{id}/identity-review",
+        "operation": "get_identity_review"
+      }
+    },
     {
       "target_id": "contract:GET:/accounts",
       "kind": "contract",
@@ -60,6 +108,54 @@
       }
     },
     {
+      "target_id": "contract:GET:/accounts/{id}/payment-access",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /accounts/{id}/payment-access",
+      "payload": {
+        "method": "GET",
+        "path": "/accounts/{id}/payment-access",
+        "operation": "get_payment_access"
+      }
+    },
+    {
+      "target_id": "contract:GET:/accounts/{id}/sweep",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /accounts/{id}/sweep",
+      "payload": {
+        "method": "GET",
+        "path": "/accounts/{id}/sweep",
+        "operation": "get_sweep"
+      }
+    },
+    {
+      "target_id": "contract:GET:/accounts/{id}/sweep-access",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /accounts/{id}/sweep-access",
+      "payload": {
+        "method": "GET",
+        "path": "/accounts/{id}/sweep-access",
+        "operation": "get_sweep_access"
+      }
+    },
+    {
       "target_id": "contract:GET:/ach-transfers",
       "kind": "contract",
       "pillars": [
@@ -89,6 +185,38 @@
         "method": "GET",
         "path": "/ach-transfers/{id}",
         "operation": "get_ach_transfer"
+      }
+    },
+    {
+      "target_id": "contract:GET:/beneficiary-contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /beneficiary-contacts",
+      "payload": {
+        "method": "GET",
+        "path": "/beneficiary-contacts",
+        "operation": "list_beneficiary_contact"
+      }
+    },
+    {
+      "target_id": "contract:GET:/bsa/alerts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /bsa/alerts",
+      "payload": {
+        "method": "GET",
+        "path": "/bsa/alerts",
+        "operation": "list_exam_wire_alerts"
       }
     },
     {
@@ -188,6 +316,22 @@
       }
     },
     {
+      "target_id": "contract:GET:/client-sessions/current",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /client-sessions/current",
+      "payload": {
+        "method": "GET",
+        "path": "/client-sessions/current",
+        "operation": "get_client_session"
+      }
+    },
+    {
       "target_id": "contract:GET:/compliance/dashboard",
       "kind": "contract",
       "pillars": [
@@ -284,6 +428,38 @@
       }
     },
     {
+      "target_id": "contract:GET:/documents",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /documents",
+      "payload": {
+        "method": "GET",
+        "path": "/documents",
+        "operation": "list_documents"
+      }
+    },
+    {
+      "target_id": "contract:GET:/documents/{id}",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /documents/{id}",
+      "payload": {
+        "method": "GET",
+        "path": "/documents/{id}",
+        "operation": "get_document"
+      }
+    },
+    {
       "target_id": "contract:GET:/entities",
       "kind": "contract",
       "pillars": [
@@ -313,6 +489,70 @@
         "method": "GET",
         "path": "/entities/{id}",
         "operation": "get_entity"
+      }
+    },
+    {
+      "target_id": "contract:GET:/entities/{id}/account-agreement",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /entities/{id}/account-agreement",
+      "payload": {
+        "method": "GET",
+        "path": "/entities/{id}/account-agreement",
+        "operation": "get_opening_agreement"
+      }
+    },
+    {
+      "target_id": "contract:GET:/entities/{id}/cash-permissions",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /entities/{id}/cash-permissions",
+      "payload": {
+        "method": "GET",
+        "path": "/entities/{id}/cash-permissions",
+        "operation": "list_cash_permissions"
+      }
+    },
+    {
+      "target_id": "contract:GET:/entities/{id}/cash-view",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /entities/{id}/cash-view",
+      "payload": {
+        "method": "GET",
+        "path": "/entities/{id}/cash-view",
+        "operation": "get_cash_view"
+      }
+    },
+    {
+      "target_id": "contract:GET:/entities/{id}/roles",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /entities/{id}/roles",
+      "payload": {
+        "method": "GET",
+        "path": "/entities/{id}/roles",
+        "operation": "list_entity_role"
       }
     },
     {
@@ -348,6 +588,54 @@
       }
     },
     {
+      "target_id": "contract:GET:/exam-requests",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /exam-requests",
+      "payload": {
+        "method": "GET",
+        "path": "/exam-requests",
+        "operation": "list_exam_requests"
+      }
+    },
+    {
+      "target_id": "contract:GET:/exam-requests/{id}",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /exam-requests/{id}",
+      "payload": {
+        "method": "GET",
+        "path": "/exam-requests/{id}",
+        "operation": "get_exam_request"
+      }
+    },
+    {
+      "target_id": "contract:GET:/exam-requests/{id}/download",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /exam-requests/{id}/download",
+      "payload": {
+        "method": "GET",
+        "path": "/exam-requests/{id}/download",
+        "operation": "download_exam_file"
+      }
+    },
+    {
       "target_id": "contract:GET:/governance/obligations",
       "kind": "contract",
       "pillars": [
@@ -361,6 +649,38 @@
         "method": "GET",
         "path": "/governance/obligations",
         "operation": "get_obligations"
+      }
+    },
+    {
+      "target_id": "contract:GET:/inbound-wires",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /inbound-wires",
+      "payload": {
+        "method": "GET",
+        "path": "/inbound-wires",
+        "operation": "list_inbound_wires"
+      }
+    },
+    {
+      "target_id": "contract:GET:/privacy/sharing-proposals/{id}",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /privacy/sharing-proposals/{id}",
+      "payload": {
+        "method": "GET",
+        "path": "/privacy/sharing-proposals/{id}",
+        "operation": "get_cash_sharing_proposal"
       }
     },
     {
@@ -380,6 +700,22 @@
       }
     },
     {
+      "target_id": "contract:GET:/referrals",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /referrals",
+      "payload": {
+        "method": "GET",
+        "path": "/referrals",
+        "operation": "list_exam_referrals"
+      }
+    },
+    {
       "target_id": "contract:GET:/reports/5300",
       "kind": "contract",
       "pillars": [
@@ -393,6 +729,38 @@
         "method": "GET",
         "path": "/reports/5300",
         "operation": "get_report_5_3_0_0"
+      }
+    },
+    {
+      "target_id": "contract:GET:/support/contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /support/contacts",
+      "payload": {
+        "method": "GET",
+        "path": "/support/contacts",
+        "operation": "list_exam_contacts"
+      }
+    },
+    {
+      "target_id": "contract:GET:/support/inbox",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints GET /support/inbox",
+      "payload": {
+        "method": "GET",
+        "path": "/support/inbox",
+        "operation": "list_support_inbox"
       }
     },
     {
@@ -476,6 +844,86 @@
       }
     },
     {
+      "target_id": "contract:POST:/account-openings/{id}/approve",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/approve",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/approve",
+        "operation": "approve_account_opening"
+      }
+    },
+    {
+      "target_id": "contract:POST:/account-openings/{id}/identity-release",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/identity-release",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/identity-release",
+        "operation": "release_identity_hold"
+      }
+    },
+    {
+      "target_id": "contract:POST:/account-openings/{id}/recommend",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/recommend",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/recommend",
+        "operation": "recommend_account_opening"
+      }
+    },
+    {
+      "target_id": "contract:POST:/account-openings/{id}/savings-follow-up",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/savings-follow-up",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/savings-follow-up",
+        "operation": "follow_up_savings_opening"
+      }
+    },
+    {
+      "target_id": "contract:POST:/account-openings/{id}/savings-recommendation",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /account-openings/{id}/savings-recommendation",
+      "payload": {
+        "method": "POST",
+        "path": "/account-openings/{id}/savings-recommendation",
+        "operation": "recommend_savings_opening"
+      }
+    },
+    {
       "target_id": "contract:POST:/accounts",
       "kind": "contract",
       "pillars": [
@@ -521,6 +969,38 @@
         "method": "POST",
         "path": "/accounts/{id}/numbers",
         "operation": "post_account_number"
+      }
+    },
+    {
+      "target_id": "contract:POST:/accounts/{id}/payment-mandates",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /accounts/{id}/payment-mandates",
+      "payload": {
+        "method": "POST",
+        "path": "/accounts/{id}/payment-mandates",
+        "operation": "record_payment_mandate"
+      }
+    },
+    {
+      "target_id": "contract:POST:/accounts/{id}/sweep-mandates",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /accounts/{id}/sweep-mandates",
+      "payload": {
+        "method": "POST",
+        "path": "/accounts/{id}/sweep-mandates",
+        "operation": "record_sweep_mandate"
       }
     },
     {
@@ -793,6 +1273,38 @@
         "method": "POST",
         "path": "/bcp/pirs/{id}/actions",
         "operation": "post_corrective_action"
+      }
+    },
+    {
+      "target_id": "contract:POST:/beneficiary-contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /beneficiary-contacts",
+      "payload": {
+        "method": "POST",
+        "path": "/beneficiary-contacts",
+        "operation": "post_beneficiary_contact"
+      }
+    },
+    {
+      "target_id": "contract:POST:/beneficiary-contacts/{id}/calls",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /beneficiary-contacts/{id}/calls",
+      "payload": {
+        "method": "POST",
+        "path": "/beneficiary-contacts/{id}/calls",
+        "operation": "post_beneficiary_call"
       }
     },
     {
@@ -2140,6 +2652,38 @@
       }
     },
     {
+      "target_id": "contract:POST:/client-sessions",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /client-sessions",
+      "payload": {
+        "method": "POST",
+        "path": "/client-sessions",
+        "operation": "create_client_session"
+      }
+    },
+    {
+      "target_id": "contract:POST:/client-sessions/current/revoke",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /client-sessions/current/revoke",
+      "payload": {
+        "method": "POST",
+        "path": "/client-sessions/current/revoke",
+        "operation": "revoke_client_session"
+      }
+    },
+    {
       "target_id": "contract:POST:/complaints",
       "kind": "contract",
       "pillars": [
@@ -2460,6 +3004,22 @@
       }
     },
     {
+      "target_id": "contract:POST:/documents",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /documents",
+      "payload": {
+        "method": "POST",
+        "path": "/documents",
+        "operation": "create_document"
+      }
+    },
+    {
       "target_id": "contract:POST:/ecommerce/credentials",
       "kind": "contract",
       "pillars": [
@@ -2588,6 +3148,22 @@
       }
     },
     {
+      "target_id": "contract:POST:/entities/{id}/account-agreement",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /entities/{id}/account-agreement",
+      "payload": {
+        "method": "POST",
+        "path": "/entities/{id}/account-agreement",
+        "operation": "post_opening_agreement"
+      }
+    },
+    {
       "target_id": "contract:POST:/entities/{id}/owners",
       "kind": "contract",
       "pillars": [
@@ -2601,6 +3177,22 @@
         "method": "POST",
         "path": "/entities/{id}/owners",
         "operation": "post_entity_owner"
+      }
+    },
+    {
+      "target_id": "contract:POST:/entities/{id}/roles",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /entities/{id}/roles",
+      "payload": {
+        "method": "POST",
+        "path": "/entities/{id}/roles",
+        "operation": "create_entity_role"
       }
     },
     {
@@ -2633,6 +3225,22 @@
         "method": "POST",
         "path": "/entities/{id}/verifications",
         "operation": "post_verification"
+      }
+    },
+    {
+      "target_id": "contract:POST:/entities/{id}/verifications/{provider}/link",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /entities/{id}/verifications/{provider}/link",
+      "payload": {
+        "method": "POST",
+        "path": "/entities/{id}/verifications/{provider}/link",
+        "operation": "post_verification_link"
       }
     },
     {
@@ -2860,6 +3468,86 @@
       }
     },
     {
+      "target_id": "contract:POST:/exam-requests",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests",
+        "operation": "create_exam_request"
+      }
+    },
+    {
+      "target_id": "contract:POST:/exam-requests/{id}/inspect",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests/{id}/inspect",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests/{id}/inspect",
+        "operation": "inspect_exam_file"
+      }
+    },
+    {
+      "target_id": "contract:POST:/exam-requests/{id}/release",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests/{id}/release",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests/{id}/release",
+        "operation": "release_exam_file"
+      }
+    },
+    {
+      "target_id": "contract:POST:/exam-requests/{id}/review",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests/{id}/review",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests/{id}/review",
+        "operation": "review_exam_file"
+      }
+    },
+    {
+      "target_id": "contract:POST:/exam-requests/{id}/working-copy",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /exam-requests/{id}/working-copy",
+      "payload": {
+        "method": "POST",
+        "path": "/exam-requests/{id}/working-copy",
+        "operation": "get_exam_working_copy"
+      }
+    },
+    {
       "target_id": "contract:POST:/expulsions/{id}/close",
       "kind": "contract",
       "pillars": [
@@ -3065,6 +3753,38 @@
         "method": "POST",
         "path": "/hr/training-assignments",
         "operation": "post_training_assignment"
+      }
+    },
+    {
+      "target_id": "contract:POST:/inbound-wires",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /inbound-wires",
+      "payload": {
+        "method": "POST",
+        "path": "/inbound-wires",
+        "operation": "receive_inbound_wire"
+      }
+    },
+    {
+      "target_id": "contract:POST:/inbound-wires/{id}/return",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /inbound-wires/{id}/return",
+      "payload": {
+        "method": "POST",
+        "path": "/inbound-wires/{id}/return",
+        "operation": "return_inbound_wire"
       }
     },
     {
@@ -4140,6 +4860,38 @@
       }
     },
     {
+      "target_id": "contract:POST:/payment-access/{id}/approve",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payment-access/{id}/approve",
+      "payload": {
+        "method": "POST",
+        "path": "/payment-access/{id}/approve",
+        "operation": "approve_payment_access"
+      }
+    },
+    {
+      "target_id": "contract:POST:/payment-mandates/{id}/claims",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payment-mandates/{id}/claims",
+      "payload": {
+        "method": "POST",
+        "path": "/payment-mandates/{id}/claims",
+        "operation": "claim_payment_access"
+      }
+    },
+    {
       "target_id": "contract:POST:/payments/ach",
       "kind": "contract",
       "pillars": [
@@ -4313,6 +5065,22 @@
         "method": "POST",
         "path": "/payments/wire/{id}/approve",
         "operation": "post_payment_approval"
+      }
+    },
+    {
+      "target_id": "contract:POST:/payments/wire/{id}/callback",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /payments/wire/{id}/callback",
+      "payload": {
+        "method": "POST",
+        "path": "/payments/wire/{id}/callback",
+        "operation": "post_wire_callback"
       }
     },
     {
@@ -4588,6 +5356,22 @@
       }
     },
     {
+      "target_id": "contract:POST:/privacy/connections/{id}/revoke",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /privacy/connections/{id}/revoke",
+      "payload": {
+        "method": "POST",
+        "path": "/privacy/connections/{id}/revoke",
+        "operation": "revoke_cash_view"
+      }
+    },
+    {
       "target_id": "contract:POST:/privacy/connections/{id}/scope-violation",
       "kind": "contract",
       "pillars": [
@@ -4777,6 +5561,38 @@
         "method": "POST",
         "path": "/privacy/preferences/propagate",
         "operation": "post_preference_propagation"
+      }
+    },
+    {
+      "target_id": "contract:POST:/privacy/sharing-proposals",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /privacy/sharing-proposals",
+      "payload": {
+        "method": "POST",
+        "path": "/privacy/sharing-proposals",
+        "operation": "propose_cash_sharing"
+      }
+    },
+    {
+      "target_id": "contract:POST:/privacy/sharing-proposals/{id}/revoke",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /privacy/sharing-proposals/{id}/revoke",
+      "payload": {
+        "method": "POST",
+        "path": "/privacy/sharing-proposals/{id}/revoke",
+        "operation": "withdraw_cash_sharing_proposal"
       }
     },
     {
@@ -5033,6 +5849,22 @@
         "method": "POST",
         "path": "/records/{id}/dispose-with-method",
         "operation": "post_record_disposition"
+      }
+    },
+    {
+      "target_id": "contract:POST:/referrals",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /referrals",
+      "payload": {
+        "method": "POST",
+        "path": "/referrals",
+        "operation": "create_support_referral"
       }
     },
     {
@@ -5881,6 +6713,102 @@
         "method": "POST",
         "path": "/security/vulns/{id}/triage",
         "operation": "post_vuln_triage"
+      }
+    },
+    {
+      "target_id": "contract:POST:/support/contacts",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /support/contacts",
+      "payload": {
+        "method": "POST",
+        "path": "/support/contacts",
+        "operation": "create_support_contact"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep-access/{id}/approve",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep-access/{id}/approve",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep-access/{id}/approve",
+        "operation": "approve_sweep_access"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep-mandates/{id}/claims",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep-mandates/{id}/claims",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep-mandates/{id}/claims",
+        "operation": "claim_sweep_access"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/enrollments",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/enrollments",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/enrollments",
+        "operation": "sign_sweep_enrollment"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/enrollments/{id}/exclusions",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/enrollments/{id}/exclusions",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/enrollments/{id}/exclusions",
+        "operation": "exclude_sweep_bank"
+      }
+    },
+    {
+      "target_id": "contract:POST:/sweep/runs",
+      "kind": "contract",
+      "pillars": [
+        "functional",
+        "security"
+      ],
+      "tier": "light_api",
+      "status": "ready",
+      "source": "core-api.yaml endpoints POST /sweep/runs",
+      "payload": {
+        "method": "POST",
+        "path": "/sweep/runs",
+        "operation": "run_sweep"
       }
     },
     {
@@ -15306,8 +16234,7 @@
             "within": "Immediate",
             "subject": "connection",
             "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/privacy.ts"
+              "via": "emitted_trigger"
             }
           }
         ]
@@ -19056,7 +19983,8 @@
         "states": [
           "pending",
           "approved",
-          "denied"
+          "denied",
+          "expired"
         ]
       }
     },

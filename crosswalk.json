@@ -2,7 +2,7 @@
   "meta": {
     "generator": "scripts/build_crosswalk.py",
     "controls_source": "controls.json",
-    "controls_generated_at": "2026-12-11T17:43:47+00:00",
+    "controls_generated_at": "2026-12-25T23:13:47+00:00",
     "mappings_source": "crosswalk-mappings.json",
     "emitted_source": "crosswalk-emitted-events.json",
     "under_claim_policy": "'discharges' asserts no further work is needed and is enforced to carry zero gaps. Claims are proposals until reviewed_by is set."
@@ -13,7 +13,7 @@
     "id_collisions": {},
     "policies": 27,
     "cg_controls": 4,
-    "emitted_events": 813,
+    "emitted_events": 845,
     "demanded_triggers": 787,
     "verdicts": {
       "partially_discharges": 4,
@@ -23,11 +23,11 @@
     "needs_review": 0,
     "reviewed": 5,
     "reach": {
-      "reachable": 77,
-      "partially_reachable": 121,
+      "reachable": 78,
+      "partially_reachable": 120,
       "unreachable": 118
     },
-    "completable": 60,
+    "completable": 61,
     "blocked_by_namespace": [
       [
         "vendor",
@@ -7110,15 +7110,14 @@
       "control_id": "PR-15",
       "policy": "privacy",
       "title": "Third-Party App and Account Connections",
-      "reachability": "partially_reachable",
+      "reachability": "reachable",
       "triggers_total": 3,
       "triggers_firable": [
         "connection.consent.granted",
+        "connection.revoke.requested",
         "connection.scope_violation.detected"
       ],
-      "triggers_missing": [
-        "connection.revoke.requested"
-      ],
+      "triggers_missing": [],
       "produced_total": 5,
       "produced_firable": [
         "connection.consent.granted",
@@ -7128,7 +7127,7 @@
         "connection.token.revoked"
       ],
       "produced_missing": [],
-      "completable": false,
+      "completable": true,
       "note": null
     },
     {

@@ -161,18 +161,18 @@ export async function postCapitalPosition(
 
   const id = `cap_${asOf.replace(/-/g, "")}`;
 
-  // The 45-day clock is anchored on the FIRST classification into a band that
-  // requires a restoration plan. Re-posting the quarter (a restatement) that is
-  // still restricted keeps the deadline it already has; resetting it on every
-  // upsert would let a restatement silently push the plan out by 45 days.
-  const { data: existing, error: exErr } = await db.schema(scope).from("capital_position")
-    .select("id, nwrp_due_at").eq("id", id).maybeSingle();
-  if (exErr) return internalErrorResponse(requestId, exErr.message);
-  const priorDue = (existing as Record<string, unknown> | null)?.nwrp_due_at as string | null ?? null;
-  const now = new Date();
-  const nwrpDue = !restricted
-    ? null
-    : priorDue ?? new Date(now.getTime() + NWRP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  // An unrestricted position always clears the restoration deadline, so it
+  // needs no prior read. A still-restricted restatement must keep the first
+  // deadline. If the lookup fails, stop before writing a new 45-day clock.
+  let nwrpDue: string | null = null;
+  if (restricted) {
+    const { data: existing, error: exErr } = await db.schema(scope).from("capital_position")
+      .select("nwrp_due_at").eq("id", id).maybeSingle();
+    if (exErr) return internalErrorResponse(requestId, exErr.message);
+    const priorDue = (existing as { nwrp_due_at: string | null } | null)?.nwrp_due_at;
+    nwrpDue = priorDue ??
+      new Date(Date.now() + NWRP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  }
 
   const { data, error } = await db.schema(scope).from("capital_position").upsert({
     id,

@@ -1,0 +1,7 @@
+# Script and limitations
+
+Independent Codex walk author, 2026-12-25 UTC. The existing [CP-08 and CP-09 flow](../../core/verifier/flows/internal_controls.test.ts#L378) uses CFO and partner credentials against the demo API. The builder can run it with `scripts/flow.sh --no-deploy -f 'internal_controls: CP-08/CP-09'` using the demo environment. Keep the original assertions. The [release record](../../core/verifier/scenarios/README.md#bright-release-retry-at-9bd90ee-2026-12-25-utc) reports the failure at 9bd90ee. The archived raw-NIbz4D log at line 1395 records HTTP 500 on the first position. The later missing-position failures do not establish that the decision rules failed. Reconcile any uncertain write against saved records before repeating it.
+
+The script picks unused historical dates so these positions do not replace the current one. It verifies the saved distribution flag at both ratios. It does not independently recalculate the entire capital report. The separate [capital flow](../../core/verifier/flows/capital.test.ts) exercises restoration deadlines and restatements. The action script attempts cleanup for positions it successfully created and their actions. Check for cleanup errors separately.
+
+The CFO’s sequence and evidence handoff are assumptions. This is an API walk. It does not establish approval authenticity, separate CCO sign-off, actual Board or regulator action, settlement, post-action ratio recomputation or staff screen behavior. It adds no scenario credit.

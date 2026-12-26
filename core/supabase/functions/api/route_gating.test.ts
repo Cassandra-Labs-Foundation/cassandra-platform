@@ -47,14 +47,37 @@ async function selfGates(mod: string, fn: string): Promise<boolean> {
 // actors gate nor an in-handler gate. Additions here are a conscious decision
 // to expose a surface to partner tokens.
 const PARTNER_SURFACE = new Set([
+  // Only the owning partner can submit. Intake, referral and exam reads remain internal.
+  "POST /support/contacts",
   "POST /privacy/connections",
+  // Personal application session only. A partner credential alone cannot propose or withdraw.
+  "POST /privacy/sharing-proposals", "GET /privacy/sharing-proposals/{id}",
+  "POST /privacy/sharing-proposals/{id}/revoke",
+  // Personal sessions of an opened business only: its administrator removes, its viewer reads.
+  "POST /privacy/connections/{id}/revoke", "GET /entities/{id}/cash-view",
+  // Staff, or that administrator for their own business. A partner credential alone gets 404.
+  "GET /entities/{id}/cash-permissions",
+  // Personal exchange requires partner + MFA. Read/revoke require the resulting personal token.
+  // The owning partner submits a pending claim with the bank-bound owner’s MFA proof.
+  "POST /sweep-mandates/{id}/claims",
+  "POST /payment-mandates/{id}/claims",
+  // Sweep sessions only. A partner credential gets 404 and staff cannot sign or exclude.
+  "GET /accounts/{id}/sweep", "POST /sweep/enrollments", "POST /sweep/enrollments/{id}/exclusions",
+  "POST /client-sessions", "GET /client-sessions/current", "POST /client-sessions/current/revoke",
+  // Applications can be tracked by their partner. Approval remains cu_admin only.
+  "GET /account-openings", "GET /account-openings/disclosures",
+  // Writes require the pending administrator's personal session. Staff may read receipts.
+  "GET /entities/{id}/account-agreement", "POST /entities/{id}/account-agreement",
   "POST /accounts", "GET /accounts", "GET /accounts/{id}",
   "POST /accounts/{id}/numbers", "GET /accounts/{id}/numbers",
   "POST /accounts/{id}/lock", "POST /accounts/{id}/transition",
   "POST /account-numbers/{id}/transition",
   "POST /entities", "GET /entities", "GET /entities/{id}",
+  "GET /entities/{id}/roles", "POST /entities/{id}/roles",
+  "GET /documents", "GET /documents/{id}", "POST /documents",
   "POST /entities/{id}/transition", "POST /entities/{id}/owners",
   "GET /entities/{id}/verifications", "POST /entities/{id}/verifications",
+  "POST /entities/{id}/verifications/{provider}/link",
   "POST /transfers", "GET /transfers", "GET /transfers/{id}",
   "GET /wire-transfers", "GET /wire-transfers/{id}",
   "GET /ach-transfers", "GET /ach-transfers/{id}",
@@ -80,7 +103,7 @@ const PARTNER_SURFACE = new Set([
   "POST /compliance/dashboard/flag",
 ]);
 
-const entries = indexText.match(/\{\s*(?:\/\/[^\n]*\n\s*)*method:[\s\S]*?\n  \},/g) ?? [];
+const entries = indexText.match(/\{\s*(?:\/\/[^\n]*\n\s*)*method:[\s\S]*?\n {2}\},/g) ?? [];
 
 Deno.test("every route is authorization-accounted-for (actors, self-gate, or declared partner surface)", async () => {
   assert(entries.length > 300, `route parser found only ${entries.length} entries`);

@@ -51,8 +51,8 @@ export class CoreApiError extends Error {
 }
 
 /** GET an allowlisted path. Throws CoreApiError on a non-2xx. */
-export async function coreGet(path, searchParams) {
-  if (!BASE_URL || !API_KEY) {
+export async function coreGet(path, searchParams, apiKey = API_KEY) {
+  if (!BASE_URL || !apiKey) {
     throw new CoreApiError(503, {
       detail:
         "CORE_API_URL and CORE_API_KEY are unset — copy ui/.env.local.example to " +
@@ -68,7 +68,8 @@ export async function coreGet(path, searchParams) {
   }
 
   const res = await fetch(url, {
-    headers: { "X-Api-Key": API_KEY, accept: "application/json" },
+    cache: "no-store",
+    headers: { "X-Api-Key": apiKey, accept: "application/json" },
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new CoreApiError(res.status, body);

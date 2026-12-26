@@ -355,14 +355,31 @@ flow("retention: two matters hold one expired record → both must release → t
     if (!r.body.truncated) {
       assert(r.body.eligible.includes(bystander), "an expired, unheld record is scheduled");
     }
-    // whatever it found: still on the shelf, and scheduled in the event log
-    const sample = (r.body.eligible as string[]).slice(0, 5).concat([bystander]);
-    for (const id of sample) assertEq((await recordRow(id))?.disposed_at, null, `${id} not destroyed by the sweep`);
-    if (r.body.eligible.length) {
-      const codes = await eventCodes(r.body.eligible[0]);
-      assert(codes.includes("disposal.scheduled"), "disposal.scheduled emitted for what it found");
-      assert(codes.includes("destruction_log.entry.created"), "destruction log entry for what it found");
+    const eligible = r.body.eligible as string[];
+    assert(eligible.length > 0, "the unheld fixture guarantees there is work even if the list is capped");
+    assertEq(new Set(eligible).size, eligible.length, "each scheduled record is listed once");
+    // Previously scheduled IDs can reuse their audit entries. Check the entire
+    // returned list in small batches to stay within URL and readback limits.
+    for (let i = 0; i < eligible.length; i += 50) {
+      const ids = eligible.slice(i, i + 50);
+      const rows = await core().from("record").select("id, disposed_at").in("id", ids);
+      assert(!rows.error, `scheduled records: ${rows.error?.message}`);
+      assertEq(rows.data?.length, ids.length, "every scheduled record still exists");
+      for (const row of rows.data ?? []) assertEq(row.disposed_at, null, `${row.id} not destroyed by the sweep`);
+      const codes = ["disposal.scheduled", "destruction_log.entry.created"];
+      const events = await core().from("event").select("resource_id, code")
+        .in("resource_id", ids.map((id) => `record:${id}`)).in("code", codes);
+      assert(!events.error, `sweep evidence: ${events.error?.message}`);
+      for (const code of codes) {
+        const seen = new Set((events.data ?? []).filter((e) => e.code === code).map((e) => e.resource_id));
+        for (const id of ids) assert(seen.has(`record:${id}`), `${id} missing ${code}`);
+      }
     }
+    assertEq((await recordRow(bystander))?.disposed_at, null, "unheld fixture remains intact");
+    const held = await recordRow(rec);
+    assertEq(held?.disposed_at, null, "held fixture remains intact");
+    assertEq(held?.legal_hold_flag, true, "surviving matter still protects the record");
+    assert(!(await eventCodes(rec)).includes("disposal.scheduled"), "held fixture has no scheduling event");
   });
 
   await t.step("the other order: releasing the FIRST hold also leaves the record held, by matter B", async () => {

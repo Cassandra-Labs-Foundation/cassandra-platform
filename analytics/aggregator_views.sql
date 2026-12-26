@@ -35,7 +35,7 @@ select * from agg_events_hot;
 create or replace view agg_money_events as
 select *, cast(json_extract_string(payload, '$.amount_cents') as bigint) as amount_cents
 from agg_events_all
-where code in ('transfer.settled', 'wire_transfer.completed',
+where code in ('transfer.settled', 'wire_transfer.completed', 'inbound_wire.credited',
                'ach_transfer.settled', 'card_authorization.captured',
                'ach_pull.settled')
   and json_extract_string(payload, '$.amount_cents') is not null;

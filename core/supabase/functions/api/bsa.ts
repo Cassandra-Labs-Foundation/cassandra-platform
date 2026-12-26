@@ -586,20 +586,6 @@ export async function postTimerSweep(
     .limit(SWEEP_LIMIT);
   if (aErr) return internalErrorResponse(requestId, aErr);
 
-  for (const a of (alerts ?? []) as unknown as Record<string, unknown>[]) {
-    const id = String(a.id);
-    try {
-      await emitBsaEvent(
-        db, scope, `evt_${id}_triage_overdue`, "bsa_alert.triage.overdue",
-        "bsa_alert", id,
-        { due_at: a.triage_due_at, alert_type: a.alert_type, detected_at: nowIso }, ctx,
-      );
-      breaches.push({ kind: "triage_overdue", id, due_at: String(a.triage_due_at) });
-    } catch (e) {
-      console.error(`triage-overdue event failed for ${id}: ${e}`);
-    }
-  }
-
   const { data: cases, error: cErr } = await db.schema(scope).from("case")
     .select("id, alert_id, sar_decision_due_at, decided_at")
     .is("decided_at", null)
@@ -608,18 +594,40 @@ export async function postTimerSweep(
     .limit(SWEEP_LIMIT);
   if (cErr) return internalErrorResponse(requestId, cErr);
 
-  for (const c of (cases ?? []) as unknown as Record<string, unknown>[]) {
+  // Keep the two oldest-first pages in response order, including breaches
+  // already recorded by earlier sweeps. One bounded insert preserves their
+  // first detection timestamps without a round trip for each overdue row.
+  const provenance = provenanceFor(scope, ctx);
+  const events = [];
+  for (const a of alerts ?? []) {
+    const id = String(a.id);
+    events.push({
+      id: `evt_${id}_triage_overdue`,
+      code: "bsa_alert.triage.overdue",
+      resource_type: "bsa_alert",
+      resource_id: `bsa_alert:${id}`,
+      payload: { due_at: a.triage_due_at, alert_type: a.alert_type, detected_at: nowIso },
+      provenance,
+    });
+    breaches.push({ kind: "triage_overdue", id, due_at: String(a.triage_due_at) });
+  }
+  for (const c of cases ?? []) {
     const id = String(c.id);
-    try {
-      await emitBsaEvent(
-        db, scope, `evt_${id}_decision_overdue`, "case.sar_decision.overdue",
-        "case", id,
-        { due_at: c.sar_decision_due_at, alert_id: c.alert_id ?? null, detected_at: nowIso }, ctx,
-      );
-      breaches.push({ kind: "sar_decision_overdue", id, due_at: String(c.sar_decision_due_at) });
-    } catch (e) {
-      console.error(`decision-overdue event failed for ${id}: ${e}`);
-    }
+    events.push({
+      id: `evt_${id}_decision_overdue`,
+      code: "case.sar_decision.overdue",
+      resource_type: "case",
+      resource_id: `case:${id}`,
+      payload: { due_at: c.sar_decision_due_at, alert_id: c.alert_id ?? null, detected_at: nowIso },
+      provenance,
+    });
+    breaches.push({ kind: "sar_decision_overdue", id, due_at: String(c.sar_decision_due_at) });
+  }
+
+  if (events.length) {
+    const { error } = await db.schema(scope).from("event")
+      .upsert(events, { onConflict: "id", ignoreDuplicates: true });
+    if (error) return internalErrorResponse(requestId, error);
   }
 
   return jsonResponse({

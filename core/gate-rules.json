@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:ed60fe7d57a4c8f67fabdf16a716a7a7430bd57bb86f32d2485d9e5ccb82ca02",
+ "rule_set": "sha256:3be941905889932add13876a3563e54dd0b52b9a333ac28a8cc0d4d1e2edea66",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
@@ -10,7 +10,7 @@
     "daily_outbound_limit": {
      "value": 2500000,
      "unit": "cents",
-     "meaning": "the most one account may send in a UTC day, all rails together"
+     "meaning": "the default UTC daily account cap across rails, replaced for wires with an approved business limit"
     },
     "reporting_line": {
      "value": 1000000,
@@ -31,6 +31,18 @@
      "meaning": "today's other outbound from the source account, all four rails",
      "assume": "prior_out >= 0"
     },
+    "wire_limit": {
+     "type": "int",
+     "unit": "cents",
+     "meaning": "approved business cap per wire and per UTC day, zero for the default account policy",
+     "assume": "wire_limit >= 0"
+    },
+    "business_prior": {
+     "type": "int",
+     "unit": "cents",
+     "meaning": "prior volume across the approved business's accounts, including outstanding wire reservations",
+     "assume": "business_prior >= 0"
+    },
     "prior_in": {
      "type": "int",
      "unit": "cents",
@@ -40,7 +52,7 @@
     "available": {
      "type": "int",
      "unit": "cents",
-     "meaning": "ledger balance minus funds already held"
+     "meaning": "ledger balance minus funds already held, plus whole placements a personally prepared wire may use"
     },
     "has_dest": {
      "type": "bool",
@@ -97,9 +109,18 @@
      ]
     },
     {
+     "id": "per_wire_limit",
+     "name": "Single wire over the approved business limit",
+     "when": "reviewable and not limit_exception and wire_limit > 0 and amount > wire_limit",
+     "effect": "hold",
+     "records": [
+      "CG-VEL-01"
+     ]
+    },
+    {
      "id": "daily_limit_review",
      "name": "Daily sending limit, held for review",
-     "when": "reviewable and not limit_exception and prior_out + amount > daily_outbound_limit",
+     "when": "reviewable and not limit_exception and ((wire_limit > 0 and business_prior + amount > wire_limit) or (wire_limit == 0 and prior_out + amount > daily_outbound_limit))",
      "effect": "hold",
      "records": [
       "CG-VEL-01"
@@ -168,15 +189,29 @@
     },
     {
      "id": "daily_total_capped",
-     "statement": "After an accepted movement the day's outbound total is at most the daily sending limit, unless the bank approved a limit exception for it.",
-     "given": "accepted and not limit_exception",
+     "statement": "Without an approved business wire limit or an exception the default account daily limit always applies.",
+     "given": "accepted and not limit_exception and (not reviewable or wire_limit == 0)",
      "then": "prior_out + amount <= daily_outbound_limit",
      "expect": "holds"
     },
     {
      "id": "over_limit_waits_or_refused",
-     "statement": "A movement over the daily sending limit without an approved exception never goes ahead; a wire waits for review and every other rail is refused.",
-     "given": "not limit_exception and prior_out + amount > daily_outbound_limit",
+     "statement": "A movement exceeding its applicable daily limit without a bank exception never proceeds.",
+     "given": "not limit_exception and (((not reviewable or wire_limit == 0) and prior_out + amount > daily_outbound_limit) or (reviewable and wire_limit > 0 and business_prior + amount > wire_limit))",
+     "then": "not accepted",
+     "expect": "holds"
+    },
+    {
+     "id": "business_wire_capped",
+     "statement": "An ordinary business wire fits both the single and cumulative limits.",
+     "given": "accepted and reviewable and wire_limit > 0 and not limit_exception",
+     "then": "amount <= wire_limit and business_prior + amount <= wire_limit",
+     "expect": "holds"
+    },
+    {
+     "id": "per_wire_excess",
+     "statement": "A wire above the business threshold needs an explicit bank exception.",
+     "given": "reviewable and wire_limit > 0 and amount > wire_limit and not limit_exception",
      "then": "not accepted",
      "expect": "holds"
     },
@@ -237,6 +272,367 @@
      "then": "not alerted",
      "expect": "fails",
      "open_question": "The funds check runs after the alert checks, so a movement refused for insufficient funds can already have opened an alert. Whether that alert is wanted is a policy decision (Patrick, open since 2026-12-02)."
+    }
+   ]
+  },
+  "inbound_funding": {
+   "title": "Demo inbound funding",
+   "handler": "inbound.fundingDecision",
+   "description": "Only bank staff may submit domestic instructions to eligible demo checking accounts. An unavailable source or restricted destination stops a new credit. A name match or cumulative excess opens one alert and waits.",
+   "limits": {},
+   "inputs": {
+    "eligible": {
+     "type": "bool",
+     "meaning": "Open approved business checking, current structured activity and no freeze, lock, owner hold or safe mode"
+    },
+    "screened": {
+     "type": "bool",
+     "meaning": "Dated SDN primary and alternate names both available"
+    },
+    "matched": {
+     "type": "bool",
+     "meaning": "Exact normalized match on a primary name or alias"
+    },
+    "amount": {
+     "type": "int",
+     "assume": "amount > 0",
+     "meaning": "Domestic instruction in cents"
+    },
+    "prior": {
+     "type": "int",
+     "assume": "prior >= 0",
+     "meaning": "Posted and reserved receipts for this business in cents"
+    },
+    "expected": {
+     "type": "int",
+     "assume": "expected >= 0",
+     "meaning": "Expected funding round in cents"
+    }
+   },
+   "rules": [
+    {
+     "id": "unavailable",
+     "name": "Refuse when eligibility or screening cannot be established",
+     "when": "not eligible or not screened",
+     "effect": "refuse",
+     "records": [
+      "CG-OFAC-01",
+      "ONB-7"
+     ]
+    },
+    {
+     "id": "investigate",
+     "name": "Flag name match or cumulative excess",
+     "when": "matched or prior + amount > expected",
+     "effect": "alert",
+     "records": [
+      "BSA-06"
+     ]
+    },
+    {
+     "id": "hold",
+     "name": "Withhold funds pending investigation",
+     "when": "matched or prior + amount > expected",
+     "effect": "hold",
+     "records": [
+      "PAY-4"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "screened_credit",
+     "statement": "Every credit requires screening, a valid destination and remaining capacity.",
+     "given": "accepted",
+     "then": "eligible and screened and not matched and prior + amount <= expected",
+     "expect": "holds"
+    },
+    {
+     "id": "hold_alert",
+     "statement": "Every eligible screened exception waits with an alert.",
+     "given": "eligible and screened and (matched or prior + amount > expected)",
+     "then": "held and alerted",
+     "expect": "holds"
+    }
+   ]
+  },
+  "sweep_placement": {
+   "title": "Demo end-of-day sweep placement",
+   "handler": "sweep_placements.placementDecision",
+   "description": "Checked for each planned placement before the operating debit, and again before that placement posts. The bank supplies no destination or amount. Limits come from the signed disclosure version.",
+   "limits": {},
+   "inputs": {
+    "eligible": {
+     "type": "bool",
+     "meaning": "Approved open demo checking with a signed instruction and no freeze, lock, owner hold or safe mode"
+    },
+    "excluded": {
+     "type": "bool",
+     "meaning": "The signer removed this program bank"
+    },
+    "amount": {
+     "type": "int",
+     "assume": "amount > 0",
+     "meaning": "Planned placement in cents"
+    },
+    "placed": {
+     "type": "int",
+     "assume": "placed >= 0",
+     "meaning": "Already posted at this program bank for this account in cents"
+    },
+    "bank_limit": {
+     "type": "int",
+     "assume": "bank_limit >= 0",
+     "meaning": "Limit per client at this program bank in the signed disclosure in cents"
+    },
+    "debited": {
+     "type": "bool",
+     "meaning": "The run's operating debit is already confirmed on the ledger"
+    },
+    "operating_after": {
+     "type": "int",
+     "meaning": "Available operating balance less the whole run in cents"
+    },
+    "target": {
+     "type": "int",
+     "assume": "target >= 0",
+     "meaning": "Signed operating target in cents"
+    }
+   },
+   "rules": [
+    {
+     "id": "unavailable",
+     "name": "Stop while the account cannot move money",
+     "when": "not eligible",
+     "effect": "refuse",
+     "records": [
+      "REC-2"
+     ]
+    },
+    {
+     "id": "excluded_bank",
+     "name": "Never place at a program bank the signer removed",
+     "when": "excluded",
+     "effect": "refuse",
+     "records": [
+      "MKT-3"
+     ]
+    },
+    {
+     "id": "over_bank_limit",
+     "name": "Never exceed the disclosed limit at one program bank",
+     "when": "placed + amount > bank_limit",
+     "effect": "refuse",
+     "records": [
+      "MKT-3"
+     ]
+    },
+    {
+     "id": "below_target",
+     "name": "Leave the signed target in the operating account",
+     "when": "not debited and operating_after < target",
+     "effect": "refuse",
+     "records": [
+      "REC-2"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "placement_within_instruction",
+     "statement": "Every placement is eligible, not excluded and within the disclosed limit at that bank.",
+     "given": "accepted",
+     "then": "eligible and not excluded and placed + amount <= bank_limit",
+     "expect": "holds"
+    },
+    {
+     "id": "target_kept",
+     "statement": "No operating debit starts when it would leave less than the signed target.",
+     "given": "accepted and not debited",
+     "then": "operating_after >= target",
+     "expect": "holds"
+    }
+   ]
+  },
+  "wire_funding": {
+   "title": "Demo wire paid from program bank placements",
+   "handler": "wire_funding.fundingDecision",
+   "description": "Checked while money is set aside for a wire and again before it is released. The core picks whole placements, newest first. The caller supplies no source. The ledger holds are what stop two requests using one dollar.",
+   "limits": {},
+   "inputs": {
+    "eligible": {
+     "type": "bool",
+     "meaning": "The account has a signed sweep and no freeze, lock, owner hold or safe mode"
+    },
+    "releasing": {
+     "type": "bool",
+     "meaning": "The money is about to move, not only be set aside"
+    },
+    "approved": {
+     "type": "bool",
+     "meaning": "A second person approved and a new payee is confirmed"
+    },
+    "all_held": {
+     "type": "bool",
+     "meaning": "The ledger holds the money from every source"
+    },
+    "amount": {
+     "type": "int",
+     "assume": "amount > 0",
+     "meaning": "Wire amount in cents"
+    },
+    "operating_part": {
+     "type": "int",
+     "assume": "operating_part >= 0",
+     "meaning": "Cents taken from operating"
+    },
+    "placed_part": {
+     "type": "int",
+     "assume": "placed_part >= 0",
+     "meaning": "Cents taken from whole placements"
+    },
+    "operating_left": {
+     "type": "int",
+     "meaning": "Available operating balance with this wire's part already held in cents"
+    },
+    "target": {
+     "type": "int",
+     "assume": "target >= 0",
+     "meaning": "Signed operating target in cents"
+    },
+    "unreserved": {
+     "type": "int",
+     "assume": "unreserved >= 0",
+     "meaning": "Placement money no wire holds in cents"
+    }
+   },
+   "rules": [
+    {
+     "id": "unavailable",
+     "name": "Stop while the account cannot move money",
+     "when": "not eligible",
+     "effect": "refuse",
+     "records": [
+      "REC-2"
+     ]
+    },
+    {
+     "id": "not_ready",
+     "name": "Move nothing before the second approval and every hold",
+     "when": "releasing and (not approved or not all_held)",
+     "effect": "refuse",
+     "records": [
+      "PAY-2"
+     ]
+    },
+    {
+     "id": "short_of_money",
+     "name": "Never send a wire its sources do not cover",
+     "when": "operating_part + placed_part < amount",
+     "effect": "refuse",
+     "records": [
+      "CG-NSF-01"
+     ]
+    },
+    {
+     "id": "below_target",
+     "name": "Use placements before going below the signed target",
+     "when": "not releasing and operating_part > 0 and unreserved > 0 and operating_left < target",
+     "effect": "refuse",
+     "records": [
+      "REC-2"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "release_after_approval",
+     "statement": "No reserved money moves before a second person approves and the ledger holds every source.",
+     "given": "accepted and releasing",
+     "then": "eligible and approved and all_held",
+     "expect": "holds"
+    },
+    {
+     "id": "wire_covered",
+     "statement": "The reserved sources always cover the whole wire.",
+     "given": "accepted",
+     "then": "operating_part + placed_part >= amount",
+     "expect": "holds"
+    },
+    {
+     "id": "target_before_placements",
+     "statement": "A reservation takes operating below the target only when no placement is left to use.",
+     "given": "accepted and not releasing and operating_part > 0 and unreserved > 0",
+     "then": "operating_left >= target",
+     "expect": "holds"
+    }
+   ]
+  },
+  "wire_beneficiary": {
+   "title": "Business wire beneficiary screening and callback",
+   "handler": "wire_callback.beneficiaryDecision",
+   "description": "Applies to each wire under a bank-approved business limit and to each wire a client prepared personally. Second approval and release need a completed callback to a contact verified before the wire existed, for this exact payee, routing number and account number. A repeat payment by the same business to a payee already confirmed and paid is not new. A later call that did not confirm the details ends that exemption.",
+   "limits": {},
+   "inputs": {
+    "profiled": {
+     "type": "bool",
+     "meaning": "A bank-approved business limit governed preparation, or a client prepared it personally"
+    },
+    "screened": {
+     "type": "bool",
+     "meaning": "Current Treasury primary and alternate names both checked"
+    },
+    "matched": {
+     "type": "bool",
+     "meaning": "Exact normalized match on a primary name or alias"
+    },
+    "confirmed": {
+     "type": "bool",
+     "meaning": "A completed callback for these exact payee details is linked to this wire"
+    },
+    "known_payee": {
+     "type": "bool",
+     "meaning": "The same business already paid these exact, confirmed payee details"
+    },
+    "releasing": {
+     "type": "bool",
+     "meaning": "A second approval or ledger commit is requested"
+    }
+   },
+   "rules": [
+    {
+     "id": "callback_required",
+     "name": "Refuse second approval and release to a new or changed payee without a completed callback",
+     "when": "profiled and releasing and not confirmed and not known_payee",
+     "effect": "refuse",
+     "records": [
+      "PAY-2"
+     ]
+    },
+    {
+     "id": "screening_required",
+     "name": "Refuse preparation without a clear name comparison",
+     "when": "profiled and (not screened or matched)",
+     "effect": "refuse",
+     "records": [
+      "CG-OFAC-01"
+     ]
+    }
+   ],
+   "properties": [
+    {
+     "id": "beneficiary_protected",
+     "statement": "A protected wire needs a clear name check, and its release needs a confirmed payee.",
+     "given": "profiled and accepted",
+     "then": "screened and not matched and (not releasing or confirmed or known_payee)",
+     "expect": "holds"
+    },
+    {
+     "id": "legacy_policy",
+     "statement": "Accounts without the bank profile retain their ordinary payment checks.",
+     "given": "not profiled",
+     "then": "accepted",
+     "expect": "holds"
     }
    ]
   }

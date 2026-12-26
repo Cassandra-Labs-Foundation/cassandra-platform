@@ -2,10 +2,12 @@
 // The wire contract of the operations the staff console proxies.
 
 export interface Entity {
+  identity_changed_at?: string | null;
   address?: string | null;
   address_change?: string | null;
   address_new?: string | null;
   address_previous?: string | null;
+  business_type?: string | null;
   contact?: string | null;
   contact_preference?: string | null;
   date_of_birth?: string | null;
@@ -62,6 +64,7 @@ export interface Transfer {
   blnk_reference?: string | null;
   blnk_transaction_id?: string | null;
   counterparty?: Record<string, unknown> | null;
+  created_by?: string | null;
   created_at?: string | null;
   partner_id?: string | null;
   synced_at?: string | null;

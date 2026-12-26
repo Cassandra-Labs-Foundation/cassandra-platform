@@ -7,21 +7,22 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:ed60fe7d57a4c8f67fabdf16a716a7a7430bd57bb86f32d2485d9e5ccb82ca02";
+export const GATE_RULE_SET = "sha256:3be941905889932add13876a3563e54dd0b52b9a333ac28a8cc0d4d1e2edea66";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
   limits: {
-    /** the most one account may send in a UTC day, all rails together (cents) */
+    /** the default UTC daily account cap across rails, replaced for wires with an approved business limit (cents) */
     daily_outbound_limit: 2500000,
     /** the $10,000 line above which a movement, or a day of movements, is brought to the BSA Officer (cents) */
     reporting_line: 1000000,
   },
-  order: ["safe_mode", "sanctions_hold", "freeze", "daily_limit_review", "daily_limit", "large_movement", "outbound_structuring", "inbound_structuring", "enough_money"],
+  order: ["safe_mode", "sanctions_hold", "freeze", "per_wire_limit", "daily_limit_review", "daily_limit", "large_movement", "outbound_structuring", "inbound_structuring", "enough_money"],
   effect: {
     safe_mode: "refuse",
     sanctions_hold: "refuse",
     freeze: "refuse",
+    per_wire_limit: "hold",
     daily_limit_review: "hold",
     daily_limit: "refuse",
     large_movement: "alert",
@@ -33,6 +34,7 @@ export const MONEY_MOVEMENT = {
     safe_mode: ["RS-03"],
     sanctions_hold: ["CG-OFAC-01"],
     freeze: ["RS-05", "RS-04"],
+    per_wire_limit: ["CG-VEL-01"],
     daily_limit_review: ["CG-VEL-01"],
     daily_limit: ["CG-VEL-01"],
     large_movement: ["CG-LGTXN-01"],
@@ -47,8 +49,10 @@ export const MONEY_MOVEMENT = {
     sanctions_hold: (i: { ofac_hold: boolean }): boolean => i.ofac_hold,
     /** Freeze: frozen -> refuse */
     freeze: (i: { frozen: boolean }): boolean => i.frozen,
-    /** Daily sending limit, held for review: reviewable and not limit_exception and prior_out + amount > daily_outbound_limit -> hold */
-    daily_limit_review: (i: { reviewable: boolean; limit_exception: boolean; prior_out: number; amount: number }): boolean => (i.reviewable && !(i.limit_exception) && ((i.prior_out + i.amount) > 2500000)),
+    /** Single wire over the approved business limit: reviewable and not limit_exception and wire_limit > 0 and amount > wire_limit -> hold */
+    per_wire_limit: (i: { reviewable: boolean; limit_exception: boolean; wire_limit: number; amount: number }): boolean => (i.reviewable && !(i.limit_exception) && (i.wire_limit > 0) && (i.amount > i.wire_limit)),
+    /** Daily sending limit, held for review: reviewable and not limit_exception and ((wire_limit > 0 and business_prior + amount > wire_limit) or (wire_limit == 0 and prior_out + amount > daily_outbound_limit)) -> hold */
+    daily_limit_review: (i: { reviewable: boolean; limit_exception: boolean; wire_limit: number; business_prior: number; amount: number; prior_out: number }): boolean => (i.reviewable && !(i.limit_exception) && (((i.wire_limit > 0) && ((i.business_prior + i.amount) > i.wire_limit)) || ((i.wire_limit === 0) && ((i.prior_out + i.amount) > 2500000)))),
     /** Daily sending limit: not reviewable and prior_out + amount > daily_outbound_limit -> refuse */
     daily_limit: (i: { reviewable: boolean; prior_out: number; amount: number }): boolean => (!(i.reviewable) && ((i.prior_out + i.amount) > 2500000)),
     /** Large movement: amount > reporting_line -> alert */
@@ -59,5 +63,109 @@ export const MONEY_MOVEMENT = {
     inbound_structuring: (i: { has_dest: boolean; amount: number; prior_in: number }): boolean => (i.has_dest && (i.amount <= 1000000) && ((i.prior_in + i.amount) > 1000000)),
     /** Enough money: available < amount -> refuse */
     enough_money: (i: { available: number; amount: number }): boolean => (i.available < i.amount),
+  },
+} as const;
+
+/** Demo inbound funding. Rules in the order the gate must evaluate them. */
+export const INBOUND_FUNDING = {
+  limits: {
+  },
+  order: ["unavailable", "investigate", "hold"],
+  effect: {
+    unavailable: "refuse",
+    investigate: "alert",
+    hold: "hold",
+  },
+  records: {
+    unavailable: ["CG-OFAC-01", "ONB-7"],
+    investigate: ["BSA-06"],
+    hold: ["PAY-4"],
+  },
+  when: {
+    /** Refuse when eligibility or screening cannot be established: not eligible or not screened -> refuse */
+    unavailable: (i: { eligible: boolean; screened: boolean }): boolean => (!(i.eligible) || !(i.screened)),
+    /** Flag name match or cumulative excess: matched or prior + amount > expected -> alert */
+    investigate: (i: { matched: boolean; expected: number; prior: number; amount: number }): boolean => (i.matched || ((i.prior + i.amount) > i.expected)),
+    /** Withhold funds pending investigation: matched or prior + amount > expected -> hold */
+    hold: (i: { matched: boolean; expected: number; prior: number; amount: number }): boolean => (i.matched || ((i.prior + i.amount) > i.expected)),
+  },
+} as const;
+
+/** Demo end-of-day sweep placement. Rules in the order the gate must evaluate them. */
+export const SWEEP_PLACEMENT = {
+  limits: {
+  },
+  order: ["unavailable", "excluded_bank", "over_bank_limit", "below_target"],
+  effect: {
+    unavailable: "refuse",
+    excluded_bank: "refuse",
+    over_bank_limit: "refuse",
+    below_target: "refuse",
+  },
+  records: {
+    unavailable: ["REC-2"],
+    excluded_bank: ["MKT-3"],
+    over_bank_limit: ["MKT-3"],
+    below_target: ["REC-2"],
+  },
+  when: {
+    /** Stop while the account cannot move money: not eligible -> refuse */
+    unavailable: (i: { eligible: boolean }): boolean => !(i.eligible),
+    /** Never place at a program bank the signer removed: excluded -> refuse */
+    excluded_bank: (i: { excluded: boolean }): boolean => i.excluded,
+    /** Never exceed the disclosed limit at one program bank: placed + amount > bank_limit -> refuse */
+    over_bank_limit: (i: { bank_limit: number; placed: number; amount: number }): boolean => ((i.placed + i.amount) > i.bank_limit),
+    /** Leave the signed target in the operating account: not debited and operating_after < target -> refuse */
+    below_target: (i: { debited: boolean; operating_after: number; target: number }): boolean => (!(i.debited) && (i.operating_after < i.target)),
+  },
+} as const;
+
+/** Demo wire paid from program bank placements. Rules in the order the gate must evaluate them. */
+export const WIRE_FUNDING = {
+  limits: {
+  },
+  order: ["unavailable", "not_ready", "short_of_money", "below_target"],
+  effect: {
+    unavailable: "refuse",
+    not_ready: "refuse",
+    short_of_money: "refuse",
+    below_target: "refuse",
+  },
+  records: {
+    unavailable: ["REC-2"],
+    not_ready: ["PAY-2"],
+    short_of_money: ["CG-NSF-01"],
+    below_target: ["REC-2"],
+  },
+  when: {
+    /** Stop while the account cannot move money: not eligible -> refuse */
+    unavailable: (i: { eligible: boolean }): boolean => !(i.eligible),
+    /** Move nothing before the second approval and every hold: releasing and (not approved or not all_held) -> refuse */
+    not_ready: (i: { releasing: boolean; approved: boolean; all_held: boolean }): boolean => (i.releasing && (!(i.approved) || !(i.all_held))),
+    /** Never send a wire its sources do not cover: operating_part + placed_part < amount -> refuse */
+    short_of_money: (i: { amount: number; operating_part: number; placed_part: number }): boolean => ((i.operating_part + i.placed_part) < i.amount),
+    /** Use placements before going below the signed target: not releasing and operating_part > 0 and unreserved > 0 and operating_left < target -> refuse */
+    below_target: (i: { releasing: boolean; operating_part: number; unreserved: number; operating_left: number; target: number }): boolean => (!(i.releasing) && (i.operating_part > 0) && (i.unreserved > 0) && (i.operating_left < i.target)),
+  },
+} as const;
+
+/** Business wire beneficiary screening and callback. Rules in the order the gate must evaluate them. */
+export const WIRE_BENEFICIARY = {
+  limits: {
+  },
+  order: ["callback_required", "screening_required"],
+  effect: {
+    callback_required: "refuse",
+    screening_required: "refuse",
+  },
+  records: {
+    callback_required: ["PAY-2"],
+    screening_required: ["CG-OFAC-01"],
+  },
+  when: {
+    /** Refuse second approval and release to a new or changed payee without a completed callback: profiled and releasing and not confirmed and not known_payee -> refuse */
+    callback_required: (i: { profiled: boolean; releasing: boolean; confirmed: boolean; known_payee: boolean }): boolean => (i.profiled && i.releasing && !(i.confirmed) && !(i.known_payee)),
+    /** Refuse preparation without a clear name comparison: profiled and (not screened or matched) -> refuse */
+    screening_required: (i: { profiled: boolean; matched: boolean; screened: boolean }): boolean => (i.profiled && (!(i.screened) || i.matched)),
   },
 } as const;

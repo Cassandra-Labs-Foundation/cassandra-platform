@@ -72,6 +72,22 @@
       "source": "core/supabase/functions/api/ops_security.ts:155"
     },
     {
+      "code": "account.opening.reviewed",
+      "source": "core/supabase/functions/api/openings.ts"
+    },
+    {
+      "code": "account.opening.approved",
+      "source": "core/supabase/functions/api/openings.ts"
+    },
+    {
+      "code": "account.opening.held",
+      "source": "core/supabase/functions/api/opening_reviews.ts"
+    },
+    {
+      "code": "account.opening_identity.released",
+      "source": "core/supabase/functions/api/opening_reviews.ts"
+    },
+    {
       "code": "account.created",
       "source": "core/supabase/functions/api/deposits_member.ts:426"
     },
@@ -343,6 +359,16 @@
     {
       "code": "balance.inquiry.received",
       "source": "core/supabase/functions/api/deposits_member.ts:834"
+    },
+    {
+      "code": "beneficiary.callback.filed",
+      "source": "core/supabase/functions/api/wire_callback.ts",
+      "note": "PAY-2: an operator filed a call with its evidence."
+    },
+    {
+      "code": "beneficiary.contact.verified",
+      "source": "core/supabase/functions/api/wire_callback.ts",
+      "note": "PAY-2: the clock a contact must predate the wire by."
     },
     {
       "code": "blnk.balance_drift",
@@ -1154,13 +1180,31 @@
       "source": "core/supabase/functions/api/investment.ts:668"
     },
     {
+      "code": "connection.cash_view.viewed",
+      "source": "core/supabase/functions/api/cash_view.ts",
+      "note": "saved by core.record_cash_view in the transaction that allows the answer"
+    },
+    {
       "code": "connection.consent.granted",
       "source": "core/supabase/functions/api/privacy.ts:1234"
+    },
+    {
+      "code": "connection.revoke.requested",
+      "source": "core/supabase/functions/api/cash_view.ts",
+      "note": "saved by core.revoke_cash_view with the removal"
     },
     {
       "code": "connection.scope_violation.detected",
       "source": "core/supabase/functions/api/privacy.ts:1266",
       "note": "via recordConnectionScopeViolation, called from routed postConnectionScopeViolation"
+    },
+    {
+      "code": "connection.sharing.proposed",
+      "source": "core/supabase/functions/api/sharing.ts"
+    },
+    {
+      "code": "connection.sharing.revoked",
+      "source": "core/supabase/functions/api/sharing.ts"
     },
     {
       "code": "connection.suspended",
@@ -1345,6 +1389,10 @@
       "source": "core/supabase/functions/api/ops_security.ts:784"
     },
     {
+      "code": "document.onboarding.recorded",
+      "source": "core/supabase/functions/api/documents.ts"
+    },
+    {
       "code": "document.required_set",
       "source": "core/supabase/functions/api/investment.ts:707"
     },
@@ -1433,8 +1481,21 @@
       "source": "core/supabase/functions/api/entities.ts"
     },
     {
+      "code": "entity.eligibility.refused",
+      "source": "core/supabase/functions/api/entities.ts"
+    },
+    {
       "code": "entity.owner.added",
       "source": "core/supabase/functions/api/entities.ts"
+    },
+    {
+      "code": "entity.role.activated",
+      "source": "core/supabase/migrations/20261226020000_client_role_activation.sql",
+      "note": "Written in the transaction that opens the account."
+    },
+    {
+      "code": "entity.role.added",
+      "source": "core/supabase/functions/api/entity_roles.ts"
     },
     {
       "code": "eps.auth.challenged",
@@ -1613,6 +1674,10 @@
     {
       "code": "exam.export.delivered",
       "source": "core/supabase/functions/api/cash_ops.ts:1510"
+    },
+    {
+      "code": "exam_request.requested",
+      "source": "core/supabase/functions/api/exam_requests.ts:58"
     },
     {
       "code": "exception.expiring",
@@ -2519,6 +2584,10 @@
       "source": "core/supabase/functions/api/deposits_member.ts:491"
     },
     {
+      "code": "referral.created",
+      "source": "core/supabase/functions/api/support.ts:46"
+    },
+    {
       "code": "regulator.contacts.verified",
       "source": "core/supabase/functions/api/liquidity.ts:813"
     },
@@ -2863,6 +2932,10 @@
       "source": "core/supabase/functions/api/cash_ops.ts:1515"
     },
     {
+      "code": "support_contact.received",
+      "source": "core/supabase/functions/api/support.ts:32"
+    },
+    {
       "code": "survival.adhoc_computed",
       "source": "core/supabase/functions/api/liquidity.ts:389"
     },
@@ -3029,6 +3102,11 @@
       "source": "core/supabase/functions/api/member_protection.ts:110"
     },
     {
+      "code": "verification.expired",
+      "source": "core/supabase/functions/api/kyc.ts",
+      "note": "saved by core.record_provider_verification when a provider's inquiry ran out of time"
+    },
+    {
       "code": "vuln.finding.confirmed",
       "source": "core/supabase/functions/api/ops_security.ts:396"
     },
@@ -3081,6 +3159,16 @@
       "source": "core/supabase/functions/api/liquidity.ts:857"
     },
     {
+      "code": "wire_transfer.callback.recorded",
+      "source": "core/supabase/functions/api/wire_callback.ts",
+      "note": "PAY-2: a filed call attached to a wire, or a receipt that no contact was available. The payload says which."
+    },
+    {
+      "code": "wire_transfer.canceled",
+      "source": "core/supabase/functions/api/wires.ts",
+      "note": "A client administrator withdrew a personally prepared wire."
+    },
+    {
       "code": "wire_transfer.completed",
       "source": "core/supabase/functions/api/wires.ts"
     },
@@ -3110,6 +3198,18 @@
       "note": "EPS-06 + BSA-05 + BSA-10 trigger"
     },
     {
+      "code": "inbound_wire.credited",
+      "source": "core/supabase/functions/api/inbound.ts"
+    },
+    {
+      "code": "inbound_wire.held",
+      "source": "core/supabase/functions/api/inbound.ts"
+    },
+    {
+      "code": "inbound_wire.returned",
+      "source": "core/supabase/functions/api/inbound.ts"
+    },
+    {
       "code": "wire_transfer.held",
       "source": "core/supabase/functions/api/wires.ts",
       "note": "CG-VEL-01: a wire over the daily limit held for a limit exception (PAY-3)"
@@ -3123,6 +3223,42 @@
       "code": "wire_transfer.limit_exception.decided",
       "source": "core/supabase/functions/api/wires.ts",
       "note": "PAY-3: the bank's decision on a held wire's limit exception"
+    },
+    {
+      "code": "sweep_enrollment.signed",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_exclusion.recorded",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.held",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.posted",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.refused",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.started",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "sweep_run.returned",
+      "source": "core/supabase/functions/api/sweep_placements.ts"
+    },
+    {
+      "code": "wire_transfer.reservation.held",
+      "source": "core/supabase/functions/api/wire_funding.ts"
+    },
+    {
+      "code": "wire_transfer.reservation.released",
+      "source": "core/supabase/functions/api/wire_funding.ts"
     }
   ],
   "templated": [

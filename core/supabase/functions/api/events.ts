@@ -11,7 +11,7 @@
 // own /sandbox/event-sink, so the loop is provable end-to-end with no
 // external dependency; EVENT_WEBHOOK_URL overrides it for a real consumer.
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { internalErrorResponse, jsonResponse } from "./lib.ts";
+import { internalErrorResponse, jsonResponse, sha256Hex } from "./lib.ts";
 import { signInstanceJwt } from "../aggregator/auth.ts";
 
 // 500, not 50: the control-writer tier emits far more evidence than the money
@@ -60,6 +60,14 @@ interface OutboxRow {
   created_at: string;
 }
 
+// Only internal audit records link to a filing or written communication.
+// Outbound consumers get an independent event ID and no staff information.
+export const privateRecordCodes = ["exam_request.requested", "support_contact.received", "referral.created"];
+
+function publicResource(row: OutboxRow) {
+  return privateRecordCodes.includes(row.code) ? row.id : row.resource_id;
+}
+
 export async function deliverEvents(
   db: SupabaseClient,
   deps: DeliverDeps,
@@ -93,11 +101,10 @@ export async function deliverEvents(
           ...(deps.apiKey ? { "X-Api-Key": deps.apiKey } : {}),
         },
         body: JSON.stringify({
-          id: row.id,
+          ...await publicEventFields(row, "webhook"),
           code: row.code,
           type: row.type,
-          resource_id: row.resource_id,
-          payload: row.payload,
+          resource_id: publicResource(row),
           created_at: row.created_at,
         }),
       });
@@ -138,11 +145,54 @@ export async function deliverEvents(
 // RAW_PII_KEYS in ../aggregator/handler.ts.
 const BOUNDARY_PII_KEYS = ["name", "ssn", "date_of_birth", "dob", "address", "email", "phone"];
 
-export function redactForBoundary(payload: unknown): unknown {
-  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return payload;
-  const copy = { ...(payload as Record<string, unknown>) };
+const WIRE_STOPS = [
+  "wire_transfer.canceled", "wire_transfer.rejected", "wire_transfer.returned", "wire_transfer.reservation.released",
+];
+
+// Use the same projection on stored history and new deliveries. Never edit
+// the source event: the wire review and outbox marks still need its original
+// payload and key. An invoice event's key is itself "evt_" + the document ID.
+export async function publicEventFields(
+  { id, code, payload }: { id?: unknown; code?: unknown; payload?: unknown },
+  target: "dashboard" | "aggregator" | "webhook",
+) {
+  const data = payload && typeof payload === "object" && !Array.isArray(payload)
+    ? payload as Record<string, unknown> : null;
+  if (code === "document.onboarding.recorded" && data?.document_type === "invoice") {
+    return { id: `evt_invoice_${await sha256Hex(String(id))}`, payload: { document_type: "invoice" } };
+  }
+  // Decisions have no document_id. Neither event can safely publish the
+  // staff text or authors, even before a decision or after cancellation.
+  if (code === "wire_transfer.limit_exception.reviewed" || code === "wire_transfer.limit_exception.decided") {
+    const { wire_id, amount_cents, limit_cents, hold_reason, outcome } = data ?? {};
+    return { id, payload: { wire_id, amount_cents, limit_cents, hold_reason, outcome } };
+  }
+  // Who at the bank or in operations stopped a wire, and what they wrote, is
+  // for their own staff. Only a partner's or client's own words go out. An
+  // event from before the two were kept apart shows no words at all.
+  if (data && WIRE_STOPS.includes(String(code))) {
+    const { reason, customer_reason, note: _note, canceled_by, rejected_by, closed_by, recorded_by: _by, ...shared } = data;
+    const theirs = data.closed_by_party === "partner" || data.closed_by_party === "client";
+    return {
+      id,
+      payload: {
+        ...shared,
+        ...(theirs ? { canceled_by, rejected_by, closed_by } : {}),
+        // On a reservation this is the core's own word for the outcome.
+        ...(code === "wire_transfer.reservation.released" ? { reason } : customer_reason ? { reason: customer_reason } : {}),
+      },
+    };
+  }
+  if (privateRecordCodes.includes(String(code))) return { id, payload: {} };
+  // Who shares a company's cash with whom is between them and the bank.
+  if (code === "connection.sharing.proposed" || code === "connection.sharing.revoked" ||
+    code === "connection.cash_view.viewed" || (String(code).startsWith("connection.") && data?.viewer_id)) {
+    return { id, payload: {} };
+  }
+  if (!data || target === "webhook") return { id, payload };
+  const copy = { ...data };
   for (const k of BOUNDARY_PII_KEYS) delete copy[k];
-  return copy;
+  return { id, payload: copy };
 }
 
 /** One batched push to the aggregator's ingest (card 55). */
@@ -161,14 +211,13 @@ async function deliverBatchToAggregator(
         authorization: `Bearer ${agg.jwt}`,
       },
       body: JSON.stringify({
-        events: rows.map((r) => ({
-          id: r.id,
+        events: await Promise.all(rows.map(async (r) => ({
+          ...await publicEventFields(r, "aggregator"),
           code: r.code,
-          resource_id: r.resource_id,
+          resource_id: publicResource(r),
           entity_hash: r.entity_hash ?? null,
-          payload: redactForBoundary(r.payload),
           schema_version: 1,
-        })),
+        }))),
       }),
     });
     ok = res.ok;
