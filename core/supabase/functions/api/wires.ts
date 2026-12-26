@@ -1538,8 +1538,8 @@ function wireReadResponse(row: WireReadRow, ctx: PartnerContext, filed?: Readonl
   };
 }
 
-function reservationResponse(r: Awaited<ReturnType<typeof wireReservation>>) {
-  if (!r) return null;
+function reservationResponse(r: Awaited<ReturnType<typeof wireReservation>> | undefined) {
+  if (!r) return r;
   return {
     run_id: r.run_id,
     status: r.status,
@@ -1706,7 +1706,8 @@ export async function getWireTransfer(
   let filed;
   let record: Awaited<ReturnType<typeof clientWireRecord>> | null = null;
   let names = new Map<string, string>();
-  let r: Awaited<ReturnType<typeof wireReservation>> = null;
+  // Stays undefined on another partner's wire, which answers payment history fields only.
+  let r: Awaited<ReturnType<typeof wireReservation>> | undefined;
   let actions: StaffActions | null = null;
   try {
     if (ctx.client && !await ownsWireAccount(db, ctx, (data as unknown as WireReadRow).originator?.account_id)) {

@@ -136,3 +136,8 @@
 ## 2026-12-26: a card capture is charged once (Claude Code)
 
 - Reread [cards.ts](../../core/supabase/functions/api/cards.ts). Authorizing a card is unchanged, so what the traced slice says about it still holds: the hold passes the same gate and counts toward the daily cap. Capture, reversal and expiry moved to [card_moves.ts](../../core/supabase/functions/api/card_moves.ts), which saves each one before the ledger call. They pass no gate, as before. The README gained one sentence. Source review plus the live card flows.
+
+## 2026-12-26: card captures, two leftovers (Claude Code)
+
+- Reread [cards.ts](../../core/supabase/functions/api/cards.ts): the only change is that a new capture of a fully captured card is refused. Authorizing a card is unchanged, so the hold still passes the same gate and counts toward the daily cap. [card_moves.ts](../../core/supabase/functions/api/card_moves.ts) now keeps the amount of a capture that was never charged.
+- Reread [the wire read](../../core/supabase/functions/api/wires.ts): another partner's wire no longer carries an empty `reservation` field for staff. No payment path changed. No traced claim or line refers to either place. Source review plus the live card and read flows.

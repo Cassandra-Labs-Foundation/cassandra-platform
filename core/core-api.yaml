@@ -13911,7 +13911,11 @@ paths:
       description: 'Repeating a capture with the same Idempotency-Key charges once and answers what the first one did, with
         Idempotent-Replayed true. A new key is a new capture, even for the same amount. Captures, reversals and expiries of
         one authorization run one at a time: `card_move_in_progress` means an earlier one is not finished and nothing was
-        done for this request. After a 5xx, repeat with the same key; it never charges twice.'
+        done for this request. After a 5xx, repeat with the same key; it never charges twice. A key keeps the amount it was
+        first saved with, also when that capture stopped before anything was charged: repeated without an amount it takes
+        that amount, with another amount it is 409 `idempotency_key_reused`, and if that much is no longer held it is 422
+        `capture_exceeds_authorization`. A new capture of an authorization that is fully captured, reversed, expired or declined
+        is 409 `invalid_state`.'
       parameters:
       - name: Idempotency-Key
         in: header
@@ -19993,6 +19997,13 @@ components:
           nullable: true
           x-internal: true
           description: The reason given for a reversal under way.
+        abandoned_captures:
+          type: object
+          additionalProperties:
+            type: integer
+          x-internal: true
+          description: Captures that were saved and never charged, as capture id to cents. A repeat of the Idempotency-Key
+            means that amount.
         amount:
           type: integer
         control_results:

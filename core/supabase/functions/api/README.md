@@ -266,7 +266,13 @@ Takes part of a card hold, or all that is left when `amount_cents` is omitted.
 `Idempotency-Key` header is required: two captures of the same amount can both be
 real, so only the key tells a repeat from a new one. The same key charges once
 and answers what the first capture did (`Idempotent-Replayed: true`); the same
-key for another amount is `409 idempotency_key_reused`.
+key for another amount is `409 idempotency_key_reused`. That also holds for a
+capture that stopped before anything was charged: its key keeps the saved amount
+(`abandoned_captures` on the card), so repeating it without `amount_cents` takes
+that amount, or answers `422 capture_exceeds_authorization` if less is held.
+
+A new capture of a fully captured, reversed, expired or declined authorization is
+`409 invalid_state`. Nothing is left to charge.
 
 Captures, reversals and expiries of one hold run one at a time. Each is saved on
 the card (`moving_*`) before the ledger is asked, and the next request finishes

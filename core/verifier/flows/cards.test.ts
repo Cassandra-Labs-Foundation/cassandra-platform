@@ -86,6 +86,7 @@ flow("cards: authorize → partial capture → over-capture refused → incremen
   let acct = "";
   let card = "";
   let hold = "";
+  const last = uid(); // the $700 capture's key
 
   await t.step("onboard a member with $50,000", async () => {
     acct = (await member(partner, 5_000_000)).account;
@@ -160,7 +161,7 @@ flow("cards: authorize → partial capture → over-capture refused → incremen
   });
 
   await t.step("capture the exact $700 remainder: terminal captured", async () => {
-    const r = await api("POST", `/payments/card/${card}/capture`, { amount_cents: 70_000 }, { key: partner });
+    const r = await api("POST", `/payments/card/${card}/capture`, { amount_cents: 70_000 }, { key: partner, idem: last });
     // Regression guard (bug found by this flow, fixed 2026-10-03): 502 bank_error — the capture commits against the child txn id the webhook wrote into blnk_inflight_id (blnk-webhook/handlers.ts:144)
     assertEq(r.status, 200, `capture (${brief(r.body)})`);
     assertEq(r.body.status, "captured", "exact-boundary capture is terminal");
@@ -180,10 +181,22 @@ flow("cards: authorize → partial capture → over-capture refused → incremen
     assertEq(all.reduce((s, e) => s + e.amount, 0), 100_000, "entries sum to what actually moved");
   });
 
-  await t.step("re-capturing a captured authorization replays and commits nothing", async () => {
-    const r = await api("POST", `/payments/card/${card}/capture`, {}, { key: partner });
-    assertEq(r.status, 200, `re-capture (${brief(r.body)})`);
+  await t.step("a new capture of a fully captured authorization is refused, because nothing is left to charge", async () => {
+    for (const body of [{ amount_cents: 2_345 }, {}]) {
+      const r = await api("POST", `/payments/card/${card}/capture`, body, { key: partner, idem: uid() });
+      assertEq(r.status, 409, `a new capture (${brief(r.body)})`);
+      assertEq(r.body.type, "invalid_state", "typed refusal");
+      assertEq(r.headers.get("Idempotent-Replayed"), null, "not marked as a replay");
+    }
+    assertEq((await authRow(card))?.blnk_committed_amount, 100_000, "running total unchanged");
+    assertEq((await bookkeeping(`bke_${card}_captured`)).length, 2, "no third entry");
+  });
+
+  await t.step("a repeat of the capture that finished it still answers what it did", async () => {
+    const r = await api("POST", `/payments/card/${card}/capture`, { amount_cents: 70_000 }, { key: partner, idem: last });
+    assertEq(r.status, 200, `the repeat (${brief(r.body)})`);
     assertEq(r.headers.get("Idempotent-Replayed"), "true", "marked as a replay");
+    assertEq(r.body.status, "captured", "status");
     assertEq(r.body.captured_cents, 100_000, "running total unchanged");
     assertEq((await bookkeeping(`bke_${card}_captured`)).length, 2, "no third entry");
   });
@@ -440,19 +453,17 @@ async function ledgerTakes(hold: string, cents: number): Promise<void> {
   assertEq(res.status, 200, `ledger commit (${(await res.text()).slice(0, 200)})`);
 }
 
-flow("cards: a repeated capture charges once, and captures sent together all count", async (t) => {
-  const partner = await actor("partner");
-  let acct = "";
-
+/** Holds on one member's account: place one, capture from it, and check what was charged. */
+function holds(partner: string, acct: () => string) {
   const authorize = async (cents: number) => {
     const a = await api("POST", "/payments/card/authorize",
-      { source_account_id: acct, amount_cents: cents, merchant: "Acme Coffee" }, { key: partner });
+      { source_account_id: acct(), amount_cents: cents, merchant: "Acme Coffee" }, { key: partner });
     assertEq(a.status, 201, `authorize (${brief(a.body)})`);
     return String(a.body.id);
   };
   const capture = (card: string, cents: number | undefined, idem: string | null) =>
     api("POST", `/payments/card/${card}/capture`, cents === undefined ? {} : { amount_cents: cents }, { key: partner, idem });
-  const balance = async () => (await ledger(acct)).balance;
+  const balance = async () => (await ledger(acct())).balance;
   /** The ledger, the card and the books must name the same amount. */
   const charged = async (card: string, before: number, cents: number) => {
     const taken = before - await balance();
@@ -473,6 +484,13 @@ flow("cards: a repeated capture charges once, and captures sent together all cou
     assert(!error, `interrupted capture: ${error?.message}`);
     return String(row.blnk_inflight_id);
   };
+  return { authorize, capture, balance, charged, interrupted };
+}
+
+flow("cards: a repeated capture charges once, and captures sent together all count", async (t) => {
+  const partner = await actor("partner");
+  let acct = "";
+  const { authorize, capture, balance, charged } = holds(partner, () => acct);
 
   await t.step("onboard a member with $50,000", async () => {
     acct = (await member(partner, 5_000_000)).account;
@@ -561,6 +579,16 @@ flow("cards: a repeated capture charges once, and captures sent together all cou
     assertEq((await authRow(card))?.status, "reversed", "the cancellation stands");
     await charged(card, before, cap.status === 200 ? 30_000 : 0);
   });
+});
+
+flow("cards: an interrupted capture is finished once, and its key keeps its amount", async (t) => {
+  const partner = await actor("partner");
+  let acct = "";
+  const { authorize, capture, balance, charged, interrupted } = holds(partner, () => acct);
+
+  await t.step("onboard a member with $50,000", async () => {
+    acct = (await member(partner, 5_000_000)).account;
+  });
 
   await t.step("a capture whose answer was lost after the ledger took the money is finished, not charged again", async () => {
     const before = await balance();
@@ -620,6 +648,48 @@ flow("cards: a repeated capture charges once, and captures sent together all cou
     const all = await Promise.all([capture(card, 30_000, idem), capture(card, 30_000, idem)]);
     assertEq(all.map((r) => r.status).join(), "200,200", `the repeats (${all.map((r) => brief(r.body)).join(" | ")})`);
     await charged(card, before, 30_000);
+  });
+
+  await t.step("an interrupted $300 capture repeated without an amount takes $300, not the whole hold", async () => {
+    const before = await balance();
+    const card = await authorize(100_000);
+    const idem = uid();
+    await interrupted(card, idem, 30_000, 11);
+    const all = await Promise.all([capture(card, undefined, idem), capture(card, undefined, idem)]);
+    assertEq(all.map((r) => r.status).join(), "200,200", `the repeats (${all.map((r) => brief(r.body)).join(" | ")})`);
+    assertEq(all.map((r) => r.body.captured_cents).join(), "30000,30000", "captured_cents");
+    await charged(card, before, 30_000);
+  });
+
+  await t.step("after another capture cleared an interrupted one, its key still means its own amount", async () => {
+    const before = await balance();
+    const card = await authorize(100_000);
+    const idem = uid();
+    await interrupted(card, idem, 30_000, 11);
+    const other = await capture(card, 17_500, uid());
+    assertEq(other.body.captured_cents, 17_500, `the other capture (${brief(other.body)})`);
+    const changed = await capture(card, 21_000, idem);
+    assertEq(changed.status, 409, `its key for another amount (${brief(changed.body)})`);
+    assertEq(changed.body.type, "idempotency_key_reused", "typed refusal");
+    await charged(card, before, 17_500);
+    const own = await capture(card, undefined, idem);
+    assertEq(own.status, 200, `its key without an amount (${brief(own.body)})`);
+    assertEq(own.body.captured_cents, 47_500, "it took its own $300");
+    const again = await capture(card, 30_000, idem);
+    assertEq(JSON.stringify(again.body), JSON.stringify(own.body), "a repeat answers the same");
+    await charged(card, before, 47_500);
+  });
+
+  await t.step("an interrupted capture that no longer fits is refused, not made smaller", async () => {
+    const before = await balance();
+    const card = await authorize(100_000);
+    const idem = uid();
+    await interrupted(card, idem, 30_000, 11);
+    assertEq((await capture(card, 80_000, uid())).status, 200, "another capture leaves $200");
+    const own = await capture(card, undefined, idem);
+    assertEq(own.status, 422, `the $300 capture (${brief(own.body)})`);
+    assertEq(own.body.type, "capture_exceeds_authorization", "typed refusal");
+    await charged(card, before, 80_000);
   });
 });
 

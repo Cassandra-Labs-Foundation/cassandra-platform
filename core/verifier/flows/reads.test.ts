@@ -183,7 +183,7 @@ flow("reads: rail lists are confined to the partner, check each rail's own vocab
         "id", "account_id", "amount_cents", "beneficiary", "purpose", "status", "created_at", "dual_control_status",
       ]);
       function checkHistory(row: Any, role: string) {
-        assert(Object.keys(row).every((field) => historyFields.has(field)), `${role} only sees payment history fields`);
+        assertEq(Object.keys(row).filter((field) => !historyFields.has(field)).join(), "", `${role} only sees payment history fields`);
         assertEq(Object.keys(row.beneficiary).join(","), "name", `${role} only sees the payee name`);
         assertEq(row.id, wire, `${role} correct instruction`);
         assertEq(row.account_id, account, `${role} sending account`);
@@ -237,6 +237,7 @@ flow("reads: rail lists are confined to the partner, check each rail's own vocab
           const one = await api("GET", `/wire-transfers/${rejectedWire}`, undefined, { key });
           assertEq(one.status, 200, `${role} active partner detail`);
           assertEq(one.body.id, rejectedWire, `${role} correct rejected order`);
+          assertEq(one.body.reservation, null, `${role} sees that no swept money is set aside for it`);
           if (role === "partner") {
             const listed = (page.body.data as Any[]).find((row) => row.id === rejectedWire);
             for (const row of [listed, one.body]) {

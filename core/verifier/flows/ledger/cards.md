@@ -12,7 +12,7 @@ Disposition key:
 
 The stub tests also assert on what was sent to Blnk (`sent.length === 0`, `precise_amount` on the wire, `{status: "void"}`). Those are not ported as such. The flows check the effect a user can see instead: the row's `blnk_committed_amount` is unchanged after a refusal, and no `bookkeeping_entry` exists for a move that did not happen.
 
-Flow names below are shortened: A = `cards: authorize → partial capture → …`, B = `cards: reverse an under-captured hold → …`, C = `cards: NSF declines before any hold → …`, D = `cards: sandbox simulate → …`, E = `cards: a repeated capture charges once, …`, F = `cards: a partner cannot see or move another partner's card`.
+Flow names below are shortened: A = `cards: authorize → partial capture → …`, B = `cards: reverse an under-captured hold → …`, C = `cards: NSF declines before any hold → …`, D = `cards: sandbox simulate → …`, E = `cards: a repeated capture charges once, …`, F = `cards: a partner cannot see or move another partner's card`, G = `cards: an interrupted capture is finished once, …`.
 
 | # | Unit test | Disposition | Where |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Flow names below are shortened: A = `cards: authorize → partial capture → �
 | 3 | incremental capture accumulates onto what was already captured | flow | A → "capture the exact $700 remainder: terminal captured"; D → "simulated partial then incremental capture accumulate" |
 | 4 | over-capture by a single cent is refused, and never reaches Blnk | added | A → "over-capture is refused, not clamped — even by a single cent" (70,001 against a 70,000 remainder; the row's committed amount is unchanged) |
 | 5 | capture is refused for non-positive or non-integer amounts | added | A → "capture is refused for zero, negative and fractional amounts" |
-| 6 | re-capturing an already-captured authorization replays, never double-commits | flow | A → "re-capturing a captured authorization replays and commits nothing" (checks `Idempotent-Replayed` and that no third entry is written) |
+| 6 | re-capturing an already-captured authorization replays, never double-commits | flow, changed 2026-12-26 | A → "a repeat of the capture that finished it still answers what it did" (same key: 200, `Idempotent-Replayed`) and "a new capture of a fully captured authorization is refused, because nothing is left to charge" (new key: 409 `invalid_state`). Neither writes a third entry |
 | 7 | capturing a reversed authorization is a 409, not a silent no-op | added | B → "capturing a reversed authorization is a 409, not a silent no-op" |
 | 8 | capturing a declined authorization is a 409 | added | C → "a declined authorization cannot be captured" |
 | 9 | capture on an unknown authorization is a 404 | added | C → "capturing an authorization that does not exist is a 404" |
@@ -38,8 +38,9 @@ Flow names below are shortened: A = `cards: authorize → partial capture → �
 | 20 | re-expiring replays rather than double-voiding | added | D → "re-expiring replays rather than double-voiding" |
 | 21 | expiry and reversal stay distinct terminal states | flow | D → row status `expired` with `decline_reason = authorization_expired`; B → row status `reversed` |
 | 22 | a repeated or simultaneous capture | added 2026-12-26, no unit test | E: the same key charges once and answers the same, a new key is a new capture, two at once both count, and a capture racing a reversal agrees with the ledger |
-| 23 | a capture that stops halfway | added 2026-12-26, no unit test | E: charged but not recorded is finished, never charged again, by its repeat or by the next capture; not charged is charged once when repeated after ten minutes; until then nothing else moves the hold |
-| 24 | another partner's card | added 2026-12-26, no unit test | F: read, capture, reverse and expire all answer like a missing card and move nothing |
+| 23 | a capture that stops halfway | added 2026-12-26, no unit test | G: charged but not recorded is finished, never charged again, by its repeat or by the next capture; not charged is charged once when repeated after ten minutes; until then nothing else moves the hold |
+| 24 | the amount an interrupted capture was saved with | added 2026-12-26, no unit test | G: repeated without an amount it takes that amount; after another capture cleared it, its key refuses another amount (409) and still takes its own; if that much is no longer held it is refused (422), not made smaller |
+| 25 | another partner's card | added 2026-12-26, no unit test | F: read, capture, reverse and expire all answer like a missing card and move nothing |
 
 Totals: 10 `flow`, 14 `added`, 0 `contract`, 0 `drop`.
 

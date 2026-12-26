@@ -37,10 +37,13 @@ interface MovingRow extends CardAuthRow {
   moving_base_cents: number | null;
   moving_at: string | null;
   moving_reason: string | null;
+  /** Captures that were saved and never charged: id to cents. */
+  abandoned_captures: Record<string, number> | null;
   updated_at: string;
 }
 
-const MOVING_COLS = `${CARD_COLS}, moving_id, moving_as, moving_cents, moving_base_cents, moving_at, moving_reason, updated_at`;
+const MOVING_COLS =
+  `${CARD_COLS}, moving_id, moving_as, moving_cents, moving_base_cents, moving_at, moving_reason, abandoned_captures, updated_at`;
 const IDLE = {
   moving_id: null, moving_as: null, moving_cents: null, moving_base_cents: null, moving_at: null, moving_reason: null,
 };
@@ -53,7 +56,7 @@ const WAITS_MS = [0, 250, 500, 1000, 1500, 2000];
 export interface CardMove {
   id: string;
   as: "capture" | "reverse" | "expire";
-  /** A capture's amount. Undefined takes everything that is left. */
+  /** A capture's amount. Undefined takes what this key was saved with, or else everything that is left. */
   cents?: number;
   reason?: string;
   /** The answer when this change cannot start from the card's status, or null. */
@@ -160,7 +163,10 @@ async function settle(
     }
   } else if (moves.voided) return { state: "done", row: await record(db, row, moves) };
   if (!refused && Date.now() - Date.parse(row.moving_at!) < ABANDONED_MS) return { state: "waiting" };
-  const { error } = await onlyThis(db, row, {});
+  // Its key keeps meaning this amount, whoever clears it.
+  const { error } = await onlyThis(db, row, row.moving_as === "capture"
+    ? { abandoned_captures: { ...row.abandoned_captures, [row.moving_id!]: Number(row.moving_cents) } }
+    : {});
   if (error) throw new Error(`clear ${row.moving_as} of ${row.id}: ${error.message}`);
   return { state: "none" };
 }
@@ -196,6 +202,9 @@ export async function moveCard(
         if (known && move.cents !== undefined && move.cents !== known.cents) return keyReused();
         if (known) return { row: afterCapture(row, known.total), replayed: true };
       }
+      const saved = row.abandoned_captures?.[move.id];
+      if (saved !== undefined && move.cents !== undefined && move.cents !== saved) return keyReused();
+      const asked = move.cents ?? saved;
       const refusal = move.refuse(row);
       if (refusal) return { response: refusal };
       if (!row.blnk_inflight_id) {
@@ -206,15 +215,15 @@ export async function moveCard(
       const exceeds = (remaining: number) => ({
         response: apiError(422, "capture_exceeds_authorization", requestId, {
           title: "Capture Exceeds Authorization",
-          detail: `cannot capture ${move.cents === undefined ? "the rest" : `${move.cents} cents`}; only ${remaining} of the ` +
+          detail: `cannot capture ${asked === undefined ? "the rest" : `${asked} cents`}; only ${remaining} of the ` +
             `${row.amount} authorization remains held`,
         }),
       });
       // More than the whole authorization is never held, whatever the ledger says.
-      if ((move.cents ?? 0) > row.amount) return exceeds(row.amount - (row.blnk_committed_amount ?? 0));
+      if ((asked ?? 0) > row.amount) return exceeds(row.amount - (row.blnk_committed_amount ?? 0));
       const { taken, voided } = await holdMoves(cfg, row.blnk_inflight_id, row.id);
       const remaining = row.amount - taken;
-      const cents = move.as === "capture" ? move.cents ?? remaining : 0;
+      const cents = move.as === "capture" ? asked ?? remaining : 0;
       if (move.as === "capture" && (voided || cents > remaining || remaining <= 0)) {
         // Another request, perhaps this same capture, may have moved the hold
         // after the card was read. Only an unchanged card makes this a refusal.

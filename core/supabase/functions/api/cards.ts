@@ -282,12 +282,9 @@ export async function postCardCapture(
     id: await captureId(ctx, authId, idempotencyKey),
     as: "capture",
     cents: cents as number | undefined,
+    // moveCard answers a repeat before it asks this, so only a new capture gets here.
     refuse: (row) =>
-      row.status === "captured"
-        ? jsonResponse(cardResponse(row), 200, requestId, { "Idempotent-Replayed": "true" })
-        : row.status === "authorized" || row.status === "partially_captured"
-        ? null
-        : closedHold(row, "captured", requestId),
+      row.status === "authorized" || row.status === "partially_captured" ? null : closedHold(row, "captured", requestId),
   }, requestId, ctx);
   if ("response" in moved) return moved.response;
   return jsonResponse(cardResponse(moved.row), 200, requestId, moved.replayed ? { "Idempotent-Replayed": "true" } : {});
