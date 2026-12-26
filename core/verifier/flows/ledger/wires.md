@@ -54,7 +54,7 @@ Disposition key:
 | 40 | prepare records the originator and marks dual control required | added | `wires: $11k wire …` → "the row records its originator and that dual control is REQUIRED" |
 | 41 | a partial confirm repeated after its ten minute window never pays twice | added | `wires: a partial confirm repeated after its window never pays twice` (only with `WIRE_RETRY_WINDOW=1`): one never sent, one sent with its record missing |
 
-**Counts:** flow 12 · added 18 · contract 5 · drop 5 (total 40).
+**Counts:** flow 12 · added 19 · contract 5 · drop 5 (total 41).
 
 ## Flow steps beyond the unit file
 

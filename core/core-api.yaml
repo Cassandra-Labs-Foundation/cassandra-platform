@@ -14486,11 +14486,11 @@ paths:
         but the record was not saved, repeating the request finishes the record without paying again, and staff or the partner
         may do that too. A partial amount is sent only once. If the ledger cannot show that payment ten minutes later, repeating
         the request releases the hold instead of paying, which shows whether the amount went out. If it did, the record is
-        finished; if not, the answer is 409 not_held and the wire can only be canceled. Completion evidence uses the canonical
-        wire UUID regardless of the path spelling. A wire holding placements is sent whole. One linked return per placement
-        is posted, anything above the wire amount goes to operating, then the wire leaves. A freeze, sanctions hold or safe
-        mode is checked before each posting. If a step fails, repeating the request continues from there and posts nothing
-        twice. A reservation older than seven days is released instead (reservation_expired).
+        finished; if not, the answer is 409 not_held and the wire can only be canceled or rejected. Completion evidence uses
+        the canonical wire UUID regardless of the path spelling. A wire holding placements is sent whole. One linked return
+        per placement is posted, anything above the wire amount goes to operating, then the wire leaves. A freeze, sanctions
+        hold or safe mode is checked before each posting. If a step fails, repeating the request continues from there and
+        posts nothing twice. A reservation older than seven days is released instead (reservation_expired).
       operationId: post_wire_confirm
       requestBody:
         x-generated-from: handler
