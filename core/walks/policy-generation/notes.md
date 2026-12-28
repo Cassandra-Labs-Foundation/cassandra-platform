@@ -8,4 +8,6 @@ From the repository root with Python 3.12+ and PyYAML installed, run `python -B 
 
 The expanded checks reject malformed or incomplete drafts, a pending activation prerequisite and a delay introduced during automatic replacement. Changing the API name in a temporary copy must reach both a cached authoring prompt and a new input declaration.
 
+The 2026-12-28 review of `d0d5dd9` found a mismatch after installing MP-01. The coverage report counted 2,668 codes and 224 gaps. The [catalogue](../../../controls.json) still contained 2,933 distinct source codes with 28 gaps. The walk checks the exact sets from `9e428bb`, the citing controls and policies in both snapshots, and the totals in the [measurement command](../../core-api-loop/regenerate.py) and [coverage report](../../core-api-loop/prepare/control_oracle.py).
+
 The portable check compares the write contract and row-by-row bindings with the 2026-12-28 catalogue checked against the local review prototype. It covers caller fields, roles, selectors, ordered producer assignments and action requirements. Review any intentional change to these fingerprints against the [maintenance guide](../../policy-api.md). The prototype and its separate replay of a pending provider match and 494 reviews are outside this checkout. External prose generation, staff sign-off and real service permissions remain unverified.

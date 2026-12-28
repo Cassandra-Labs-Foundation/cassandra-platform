@@ -14,6 +14,9 @@ MEMBER = POLICIES / "member/member.md"
 # Ordered catalogue in this checkout before migration. Includes status predicates,
 # precise clock text, timers, original caller fields, outputs and file ownership.
 BASELINE = "1fe6b05073f9b3b6ff642144db8f2a29c9874da4b060b4593fcbd5d8b63a6002"
+# Sorted unique api_references from the pre-migration catalogue at 9e428bb.
+DEMAND = "9d995f51af3fd158e559138ae9f19c6531fbd7c18064ae7f10381b788dfa804b"
+GAPS = "f0773255000352fbbe0ea4e3355f453a1180048f95a6836ea4ecffd71fd783b6"
 # Independent of the checked-in generated files. These pin the 2026-12-28
 # contract and the per-event bindings checked against the local review host.
 WRITE_CONTRACT = "8f96338c5a7169cefae1564bc98778a35970d8e17da8d7be549148dfac43ae2b"
@@ -112,17 +115,51 @@ def rejected_drafts(work):
     require(not accepted, f"accepted invalid member drafts {accepted}")
 
 
+def coverage_after_install(work, loop):
+    """Follow the installed policy through the author's demand and gap reports."""
+    measured = json.loads(run(loop, "measure", "--slug", "member", cwd=work))
+    run(loop, "snapshot", "--tag", "after", cwd=work)
+    report = json.loads(run("core/core-api-loop/prepare/control_oracle.py", "--json", cwd=work))
+    controls = extract(work)
+    require(controls == read(ROOT / "controls.json")["controls"], "install changed the published catalogue")
+    demand, gaps = {}, set()
+    for control in controls:
+        refs = control["api_references"]
+        gaps.update(refs["unregistered"])
+        for code in refs["all"]:
+            entry = demand.setdefault(code, {"policies": set(), "controls": set()})
+            entry["policies"].add(control["policy"])
+            entry["controls"].add(control["control_id"])
+    expected = {code: {k: sorted(v) for k, v in entry.items()} for code, entry in demand.items()}
+    require(fingerprint(sorted(expected)) == DEMAND and fingerprint(sorted(gaps)) == GAPS,
+            "changed original transport demand or unregistered codes")
+    require(report["unregistered"] == sorted(gaps) and report["demand_codes"] == len(expected)
+            and report["unregistered_count"] == len(gaps),
+            f"oracle reports {report['demand_codes']} codes and {report['unregistered_count']} gaps, "
+            f"expected {len(expected)} codes and {len(gaps)} gaps")
+    for tag in ("before", "after"):
+        snapshot = read(work / f"core/core-api-loop/.regen/demand.{tag}.json")
+        require(snapshot["codes"] == expected, f"{tag} snapshot changed source codes or citing controls")
+        require(measured[tag] == {"codes": len(expected), "controls": len(controls)}
+                and measured[f"unregistered_{tag}"] == len(gaps), f"incorrect {tag} coverage in measure")
+    require(measured["codes_added"] == measured["codes_removed"] == measured["unregistered_delta"] == 0,
+            "install changed reported demand")
+
+
 def replacement(work):
     member = work / MEMBER
     before = member.read_text()
     draft = work / "member.generated.md"
-    command = ("core/core-api-loop/regenerate.py", "apply", "member", "--from", draft)
+    loop = "core/core-api-loop/regenerate.py"
+    command = (loop, "apply", "member", "--from", draft)
     original = before.replace("`policy_decision.check_result` `from verification`",
                               "`verification.provider_result`")
     draft.write_text(original)
+    run(loop, "snapshot", "--tag", "before", cwd=work)
     run(*command, cwd=work)
     require(member.read_text() == before and draft.read_text() == original,
             "install did not compile a valid draft or changed its source")
+    coverage_after_install(work, loop)
     delayed = original.replace("Same business day as CIP pass", "Seven days after CIP pass")
     require(delayed != original, "activation deadline example missing")
     draft.write_text(delayed)

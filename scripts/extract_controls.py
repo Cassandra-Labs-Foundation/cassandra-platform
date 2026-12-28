@@ -39,6 +39,8 @@ import os
 import re
 import sys
 from datetime import datetime, timezone
+from functools import lru_cache
+from pathlib import Path
 from generated import PROJECT_NAME, write_catalogue
 
 from code_format import event_struct, timer_struct, canonical_code  # object.property.action + object.task_type.due_at
@@ -339,7 +341,28 @@ def normalize_rules(control_id: str, policy: str, events: list[dict],
     return rules
 
 
-def parse_control_body(body: str) -> dict:
+def _parser_vocabulary(vocab):
+    from policy_api import Contract
+    vocab = vocab or {}
+    contract = Contract(vocab["policy_api"]) if vocab.get("policy_api") else None
+    return contract, set(vocab.get("event_types", [])), set(vocab.get("task_types", []))
+
+
+@lru_cache(maxsize=1)
+def _published_vocabulary(path: Path, version: int):
+    # Standalone readers (including the coverage oracle) parse one control at
+    # a time. Decode the published policies independently of any candidate
+    # spec being scored, reloading only when the checkout's vocabulary changes.
+    return _parser_vocabulary(json.loads(path.read_text(encoding="utf-8")))
+
+
+def parse_control_body(body: str, *, vocabulary=None) -> dict:
+    if vocabulary is None:
+        path = Path(__file__).resolve().parents[1] / "core-vocabulary.json"
+        vocabulary = _published_vocabulary(path, path.stat().st_mtime_ns)
+    contract, actions, task_types = vocabulary
+    if contract:
+        body = contract.restore(body)
     sections = split_sections(body)
 
     why = sections.get("why", "")
@@ -359,7 +382,7 @@ def parse_control_body(body: str) -> dict:
         "system_behavior": clean_inline(sections.get("system_behavior", "")),
         "alerts_metrics": clean_inline(sections.get("alerts_metrics", "")),
         "events": events,
-        "_all_dotted": all_dotted,
+        "_all_dotted": [canonical_code(c, actions, task_types) for c in all_dotted],
         "_all_status": all_status,
     }
 
@@ -423,12 +446,10 @@ def classify_codes(dotted: list[str], event_codes: set, field_paths: set) -> dic
 # --------------------------------------------------------------------------- #
 
 def build(root: str) -> dict:
-    from policy_api import Contract
     vocab_path = os.path.join(root, "core-vocabulary.json")
     event_codes, field_paths, api_meta, vocab = load_api_index(vocab_path)
-    contract = Contract(vocab["policy_api"]) if (vocab or {}).get("policy_api") else None
-    actions = set((vocab or {}).get("event_types", []))
-    task_types = set((vocab or {}).get("task_types", []))
+    vocabulary = _parser_vocabulary(vocab)
+    contract, actions, task_types = vocabulary
     # Canonicalize the registered index (supply) so it matches the canonicalized cited codes
     # (demand) — both sides go through the same event/timer canonicalization, so a fused timer
     # registers as its dotted form rather than spuriously reading as unregistered.
@@ -442,8 +463,6 @@ def build(root: str) -> dict:
     for path in policy_files:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
-        if contract:
-            text = contract.restore(text)
         fm = parse_frontmatter(text)
         slug = slug_from_path(root, path)
 
@@ -463,8 +482,8 @@ def build(root: str) -> dict:
             end = later[0] if later else len(text)
             body = text[start:end]
 
-            parsed = parse_control_body(body)
-            dotted = [canonical_code(c, actions, task_types) for c in parsed.pop("_all_dotted")]
+            parsed = parse_control_body(body, vocabulary=vocabulary)
+            dotted = parsed.pop("_all_dotted")
             api = classify_codes(dotted, event_codes, field_paths)
             statuses = parsed.pop("_all_status")
             rules = normalize_rules(hm.group("id"), slug, parsed["events"], actions, task_types)
