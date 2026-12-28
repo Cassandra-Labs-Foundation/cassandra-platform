@@ -300,7 +300,8 @@ def stale_report(work):
     oracle = "core/core-api-loop/prepare/control_oracle.py"
     result = subprocess.run([sys.executable, "-B", oracle, "--json"], cwd=work, text=True, timeout=180,
                             capture_output=True, env={"PATH": os.environ["PATH"], "HOME": str(work)})
-    require(result.returncode and "scripts/parse_core_api.py" in result.stderr,
+    require(result.returncode and "is behind core/core-api.yaml" in result.stderr
+            and "`python3 scripts/parse_core_api.py`" in result.stderr,
             f"coverage report did not name the rebuild after the API changed: {result.stderr[-300:]}")
     # Finish the rename in the published policies, rebuild and ask again.
     for path in (work / POLICIES).rglob("*.md"):
@@ -308,13 +309,10 @@ def stale_report(work):
         if "`policy_decision.check_result`" in text:
             path.write_text(text.replace("`policy_decision.check_result`", "`policy_decision.outcome_of_check`"))
     run("scripts/parse_core_api.py", cwd=work)
-    report = json.loads(run(oracle, "--json", cwd=work))
-    controls = extract(work)
-    cited = {code for control in controls for code in control["api_references"]["all"]}
-    gaps = {code for control in controls for code in control["api_references"]["unregistered"]}
-    require(report["demand_codes"] == len(cited) and report["unregistered"] == sorted(gaps),
-            f"after the rebuild the coverage report has {report['demand_codes']} codes and "
-            f"{report['unregistered_count']} gaps, the catalogue {len(cited)} and {len(gaps)}")
+    extract(work)
+    # Exact: every code, the controls and policies citing it, and every gap.
+    agreed = run("scripts/check_demand_parity.py", cwd=work)
+    require("coverage report and catalogue agree" in agreed, f"after the rebuild: {agreed[-300:]}")
 
 
 def main():

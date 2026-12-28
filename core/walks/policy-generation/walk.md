@@ -21,7 +21,7 @@ Written on 2026-12-28 by the independent Codex walk author before implementation
 7. Change the shared check result name in a copy of the API, keeping the previous prompt cache and published vocabulary. Prepare the member prompt again and draft a new provider check. Both must use the updated name.
 8. Snapshot demand and install a replacement draft using the original provider spelling. Compare it with the published text. Measure coverage and check the same source codes and citing controls in both snapshots, the saved catalogue and the gap report. The report must still flag `exception.approver_id` and must not describe a shared decision field as a missing caller input.
 9. Try again with a delayed activation deadline and confirm the draft and published policy stay separate and unchanged.
-10. After step 7, ask for the coverage report while the published vocabulary still has the previous name. It must stop and name the command that rebuilds the vocabulary. Finish the rename in the published policies, rebuild and ask again. The report and the catalogue must cite the same codes and the same gaps.
+10. After step 7, ask for the coverage report while the published vocabulary still has the previous name. It must stop, say the vocabulary is behind the spec and name the command that rebuilds it. Replace the previous name in the published policies by hand (no command does this yet), rebuild and ask again. The report and the catalogue must cite the same codes, from the same controls and policies, and the same gaps.
 
 ## Sources and assumptions
 

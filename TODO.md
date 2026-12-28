@@ -855,7 +855,12 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
 - [ ] Step 8 of the generation walk pins fingerprints of the `9e428bb` codes and gaps, so a policy
       that cites a new code, or a spec change that closes a gap, fails the walk until someone
       puts in a new value. The walk's writer decides whether to keep that or compare sets.
-- [ ] The walk's writer (Codex) has not yet looked at the check added for step 10.
+- [x] Independent look at the check added for step 10 (fresh Claude agent, 2026-12-28): nothing
+      weakened or removed. It found the step compared codes by count, matched the error loosely
+      and overstated two notes; all three tightened the same day.
+- [ ] Renaming a shared field in `x-policy-api` has no command that carries the published policies
+      over: `regenerate_policy.py --all` stops on the previous name. Once the vocabulary is rebuilt,
+      the coverage report stops on a plain "Unknown policy field" error for policies still using it.
 - [ ] `core/core-api-loop/prepare/demand.json` is refreshed by hand (last on 2026-12-28). Nothing
       goes red when it falls behind the live policies.
 - [ ] No workflow runs the generation walk itself. It is run by hand before a push.
