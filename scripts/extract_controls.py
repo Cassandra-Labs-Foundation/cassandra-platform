@@ -341,11 +341,34 @@ def normalize_rules(control_id: str, policy: str, events: list[dict],
     return rules
 
 
-def _parser_vocabulary(vocab):
+def _parser_vocabulary(vocab, source=None):
     from policy_api import Contract
     vocab = vocab or {}
     contract = Contract(vocab["policy_api"]) if vocab.get("policy_api") else None
-    return contract, set(vocab.get("event_types", [])), set(vocab.get("task_types", []))
+    return contract, set(vocab.get("event_types", [])), set(vocab.get("task_types", [])), source
+
+
+def _restore(contract, body: str, source) -> str:
+    """Translate shared policy fields back to the caller's fields.
+
+    The compiler reads core/core-api.yaml; this reader uses the published
+    core-vocabulary.json. Between a spec edit and the next rebuild they can
+    disagree, and the policies then name fields this reader has never seen.
+    Say so, with the command that fixes it, instead of a bare parse error."""
+    try:
+        return contract.restore(body)
+    except ValueError as err:
+        try:
+            from policy_api import vocabulary
+            behind = source is not None and vocabulary(Path(source).parent)["policy_api"] != contract.api
+        except Exception:  # no spec beside it, or no YAML reader: keep the original error
+            behind = False
+        if not behind:
+            raise
+        raise ValueError(
+            f"{err}. {Path(source).name} is behind core/core-api.yaml: its x-policy-api changed "
+            "after the vocabulary was built. Rebuild it with `python3 scripts/parse_core_api.py`, "
+            "then run this again.") from err
 
 
 @lru_cache(maxsize=1)
@@ -353,16 +376,16 @@ def _published_vocabulary(path: Path, version: int):
     # Standalone readers (including the coverage oracle) parse one control at
     # a time. Decode the published policies independently of any candidate
     # spec being scored, reloading only when the checkout's vocabulary changes.
-    return _parser_vocabulary(json.loads(path.read_text(encoding="utf-8")))
+    return _parser_vocabulary(json.loads(path.read_text(encoding="utf-8")), path)
 
 
 def parse_control_body(body: str, *, vocabulary=None) -> dict:
     if vocabulary is None:
         path = Path(__file__).resolve().parents[1] / "core-vocabulary.json"
         vocabulary = _published_vocabulary(path, path.stat().st_mtime_ns)
-    contract, actions, task_types = vocabulary
+    contract, actions, task_types, source = vocabulary
     if contract:
-        body = contract.restore(body)
+        body = _restore(contract, body, source)
     sections = split_sections(body)
 
     why = sections.get("why", "")
@@ -448,8 +471,8 @@ def classify_codes(dotted: list[str], event_codes: set, field_paths: set) -> dic
 def build(root: str) -> dict:
     vocab_path = os.path.join(root, "core-vocabulary.json")
     event_codes, field_paths, api_meta, vocab = load_api_index(vocab_path)
-    vocabulary = _parser_vocabulary(vocab)
-    contract, actions, task_types = vocabulary
+    vocabulary = _parser_vocabulary(vocab, vocab_path)
+    contract, actions, task_types, _ = vocabulary
     # Canonicalize the registered index (supply) so it matches the canonicalized cited codes
     # (demand) — both sides go through the same event/timer canonicalization, so a fused timer
     # registers as its dotted form rather than spuriously reading as unregistered.

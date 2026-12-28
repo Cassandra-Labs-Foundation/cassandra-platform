@@ -834,3 +834,28 @@ Gate: `scripts/check_spec_architecture.py --check` against `architecture-baselin
 - [ ] Field types for generated shapes.
 - [ ] `reason` on the two `/retention/holds` writes is documented but never read: fix handler or comment.
 - [ ] 65 write endpoints no flow sends a body to: their request shapes are unchecked.
+
+## 16. Policy generation from the shared API — follow-ups (started 2026-12-28)
+
+Released as `d0d5dd9` and `12a7c05` on 2026-12-28. Background: `core/discussion-log.md`, same date.
+Review reports: `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2026-12-28-review-d0d5dd9/report.md`
+and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
+
+- [x] The coverage report and the catalogue are held to each other on every rebuild:
+      `scripts/check_demand_parity.py`, with a self-test, in `scripts/rebuild_artifacts.sh`.
+- [x] A coverage report run while `core-vocabulary.json` is behind the spec names the rebuild
+      command instead of stopping on a bare parse error.
+- [ ] A staged member draft whose MP-02 approval status was changed to `pending` installs with
+      `core/core-api-loop/regenerate.py apply member --from`, and `regenerate_policy.py member --check`
+      accepts it. The reviewer rated this Blocker, uncommon. It was already so before `d0d5dd9`.
+      Likely cause, not confirmed: MP-01 has an action check in `x-policy-api` and MP-02 has none.
+- [ ] `core/core-api-loop/regenerate.py prep member` writes a usable prompt and exits 1.
+- [ ] After `apply member --from`, the vocabulary report names a temporary file that is already
+      deleted, and the list of codes is cut off mid-code (`scripts/check_vocab_refs.py` has the full list).
+- [ ] Step 8 of the generation walk pins fingerprints of the `9e428bb` codes and gaps, so a policy
+      that cites a new code, or a spec change that closes a gap, fails the walk until someone
+      puts in a new value. The walk's writer decides whether to keep that or compare sets.
+- [ ] The walk's writer (Codex) has not yet looked at the check added for step 10.
+- [ ] `core/core-api-loop/prepare/demand.json` is refreshed by hand (last on 2026-12-28). Nothing
+      goes red when it falls behind the live policies.
+- [ ] No workflow runs the generation walk itself. It is run by hand before a push.

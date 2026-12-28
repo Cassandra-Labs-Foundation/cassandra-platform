@@ -39,6 +39,7 @@ on:
       - "vocab-migration.json"
       - "architecture-baseline.json"                  # spec-vs-architecture ratchet
       - "core/core-api-loop/prepare/architecture*"   # its checklist and checker
+      - "core/core-api-loop/prepare/control_oracle.py"  # the coverage report check_demand_parity.py holds to controls.json
       - "core/architecture-decisions.md"  # the checklist is generated from its requires blocks
       - "core/supabase/functions/drill/**"     # drill sources -> drill.json + docs/drill.md
       - "crosswalk-emitted-events.json"        # inventory the drill cross-references
@@ -75,6 +76,7 @@ on:
       - "vocab-migration.json"
       - "architecture-baseline.json"                  # spec-vs-architecture ratchet
       - "core/core-api-loop/prepare/architecture*"   # its checklist and checker
+      - "core/core-api-loop/prepare/control_oracle.py"  # the coverage report check_demand_parity.py holds to controls.json
       - "core/architecture-decisions.md"  # the checklist is generated from its requires blocks
       - "core/supabase/functions/drill/**"     # drill sources -> drill.json + docs/drill.md
       - "crosswalk-emitted-events.json"        # inventory the drill cross-references

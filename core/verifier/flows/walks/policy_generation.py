@@ -292,6 +292,29 @@ def changed_api(work):
     compile_policy(work, "verification-review", "--compile-only")
     require("`policy_decision.outcome_of_check` `from verification`" in target.read_text(),
             "draft used the published vocabulary instead of the current spec")
+    stale_report(work)
+
+
+def stale_report(work):
+    """The spec now leads the published vocabulary. Ask for coverage anyway."""
+    oracle = "core/core-api-loop/prepare/control_oracle.py"
+    result = subprocess.run([sys.executable, "-B", oracle, "--json"], cwd=work, text=True, timeout=180,
+                            capture_output=True, env={"PATH": os.environ["PATH"], "HOME": str(work)})
+    require(result.returncode and "scripts/parse_core_api.py" in result.stderr,
+            f"coverage report did not name the rebuild after the API changed: {result.stderr[-300:]}")
+    # Finish the rename in the published policies, rebuild and ask again.
+    for path in (work / POLICIES).rglob("*.md"):
+        text = path.read_text()
+        if "`policy_decision.check_result`" in text:
+            path.write_text(text.replace("`policy_decision.check_result`", "`policy_decision.outcome_of_check`"))
+    run("scripts/parse_core_api.py", cwd=work)
+    report = json.loads(run(oracle, "--json", cwd=work))
+    controls = extract(work)
+    cited = {code for control in controls for code in control["api_references"]["all"]}
+    gaps = {code for control in controls for code in control["api_references"]["unregistered"]}
+    require(report["demand_codes"] == len(cited) and report["unregistered"] == sorted(gaps),
+            f"after the rebuild the coverage report has {report['demand_codes']} codes and "
+            f"{report['unregistered_count']} gaps, the catalogue {len(cited)} and {len(gaps)}")
 
 
 def main():

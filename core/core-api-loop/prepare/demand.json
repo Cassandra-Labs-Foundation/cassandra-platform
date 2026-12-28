@@ -1,7 +1,7 @@
 {
   "meta": {
     "generator": "core-api-loop/prepare/control_oracle.py::extract_demand",
-    "extracted_at": "2026-12-05T20:01:32+00:00",
+    "extracted_at": "2026-12-28T22:43:51+00:00",
     "repo_root": "cassandra-platform",
     "policies": 27,
     "controls": 333,
@@ -13797,7 +13797,7 @@
         "e-commerce"
       ]
     },
-    "incident_trend.review_due": {
+    "incident_trend.review.due": {
       "controls": [
         "EC-09"
       ],

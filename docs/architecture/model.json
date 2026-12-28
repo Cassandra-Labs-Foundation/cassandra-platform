@@ -440,7 +440,7 @@
       "core/supabase/functions/api/wires.ts": "cf2e7d82eea9581e99ba029aa57347ea99da897507d1ae6182144d7882605d0a",
       "core/supabase/functions/api/cards.ts": "7806d533f2a69e6d56833533bf840982474c192d1a9568ed1605f813496d8538",
       "core/supabase/functions/api/cda.ts": "1b9c725c7e39949e409a3204d92fa0f3cc4084a5bd942939d746528d6f7d9e0a",
-      "scripts/rebuild_artifacts.sh": "b75175fee73f9c651ea7f77673efcdf3b532da4539826fecedfa59b4c2ab5c14",
+      "scripts/rebuild_artifacts.sh": "fda535e37b83d2f8707334017a93c8bc894d2ad645b23f768457d82b20fcde78",
       "core/supabase/functions/api/sharing.ts": "9951223989d360e296e6da28b7dda17adbaae0d8929d68090d7eb0b6919f9e07",
       "core/supabase/functions/api/agreements.ts": "7a471242d40c4f08f4e22072b6e8b79206f30dac8c2926927cd8ed5d9154e3c2",
       "core/supabase/functions/api/wire_callback.ts": "abf344e4cfb90a10398f44228b8e10999dad5a9427967f8d2f536c3429e502f4",

@@ -7,6 +7,10 @@ The [policy API guide](policy-api.md) explains how the standard generator uses
 keeps verification as the source of the shared decision result.
 Run the [generation walk](walks/policy-generation/walk.md) when changing
 these mappings. Generated requirements do not grant permission to act.
+The rebuild runs [a check](../scripts/check_demand_parity.py) that the coverage
+report in [control_oracle.py](core-api-loop/prepare/control_oracle.py) and
+[controls.json](../controls.json) cite the same codes and gaps. Open items are
+in section 16 of [TODO.md](../TODO.md).
 
 [Cedar Health](verifier/scenarios/README.md) includes the document API in
 [supabase/functions/api/documents.ts](supabase/functions/api/documents.ts),
