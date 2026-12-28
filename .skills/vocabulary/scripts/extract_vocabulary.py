@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract the engineering vocabulary as structured Markdown.
 
-Reads core-vocabulary.json (the parsed spec of engineering's API) and emits a
+Parses the current core/core-api.yaml or reads an explicit vocabulary and emits a
 regulator-readable Markdown block suitable for Section 5 ("System Design
 Notes") of a policy prompt.md.
 
@@ -15,7 +15,7 @@ By design this script does NOT filter the vocabulary to a particular
 policy's concerns — the downstream meta-prompt decides what is relevant.
 
 Usage:
-  python3 extract_vocabulary.py                 # default: read ../../../core-vocabulary.json, write to stdout
+  python3 extract_vocabulary.py                 # default: read the checkout's spec, write to stdout
   python3 extract_vocabulary.py -i /path/to/core-vocabulary.json
   python3 extract_vocabulary.py -o out.md       # write to file
   python3 extract_vocabulary.py --max-desc 140  # cap one-line descriptions
@@ -36,6 +36,7 @@ DEFAULT_INPUT = SCRIPT_DIR.parent.parent.parent / "core-vocabulary.json"
 # meta-prompt rule 1 ("reuse the exact registered spelling") faithfully reproduces fused codes and
 # the new scheme is only adopted for newly-composed codes. See scripts/code_format.py.
 sys.path.insert(0, str(SCRIPT_DIR.parent.parent.parent / "scripts"))
+import policy_api
 try:
     import code_format  # noqa: E402
 except Exception:  # pragma: no cover — degrade to raw codes if the canonicalizer is unavailable
@@ -86,11 +87,10 @@ def render_meta(data):
     stats = data.get("stats", {})
     lines = ["# System Design Notes — Engineering Vocabulary", ""]
     lines.append(
-        f"> Generated from `core-vocabulary.json` — "
+        f"> Vocabulary from `core/core-api.yaml` — "
         f"**{meta.get('spec_title', 'Unknown spec')}** "
         f"v{meta.get('spec_version', '?')}"
     )
-    lines.append(f"> Parsed at {meta.get('parsed_at', 'unknown')}")
     lines.append(
         "> Totals: "
         f"{stats.get('entities', 0)} entities · "
@@ -103,9 +103,8 @@ def render_meta(data):
     )
     lines.append("")
     lines.append(
-        "This block is a verbatim dump of the current engineering "
-        "vocabulary. Downstream regeneration decides what to reference in "
-        "the Design Overlay v2 control blocks — do not pre-filter."
+        "Use the policy API below for EVENTS inputs. The underlying engineering "
+        "vocabulary also identifies source fields, events, timers and unresolved requirements."
     )
     lines.append("")
     return lines
@@ -212,6 +211,8 @@ def render_events_and_endpoints(data):
         )
         lines.append("")
 
+    if data.get("policy_api"):
+        return lines  # HTTP routes are transport details, not policy operations.
     lines.append("## Endpoints")
     lines.append("")
     if not endpoints:
@@ -285,6 +286,23 @@ def render_tasks_and_timers(data):
     lines = ["## Tasks & timers", ""]
     tasks = data.get("tasks", [])
     task_types = data.get("task_types", [])
+    # Show each code in the spelling the spec registers. The task map keeps older fused names
+    # (`vendor.exit_test_due`) while the spec registers the same deadline as
+    # `vendor.exit.test.due`; a policy copies what it is shown, so showing the old spelling made
+    # every regenerated policy cite a name the spec does not have. Same rule as
+    # scripts/rename_policy_codes.py: swap only when the name as written is not registered and
+    # its canonical spelling is.
+    _names = lambda xs: {x if isinstance(x, str) else x.get("name") for x in xs}  # noqa: E731
+    registered = {f.get("path") for f in data.get("fields", [])}
+    for ev in data.get("events", []):
+        registered |= {ev.get("code"), ev.get("name")}
+    actions, ttypes = _names(data.get("event_types", [])), _names(task_types)
+
+    def registered_spelling(name):
+        if name in registered:
+            return name
+        canon = _canon(name, actions, ttypes)
+        return canon if canon in registered else name
     if not tasks and not task_types:
         lines.append("_No tasks defined in core-vocabulary.json._")
         lines.append("")
@@ -314,7 +332,7 @@ def render_tasks_and_timers(data):
                 "| "
                 + " | ".join(
                     [
-                        f"`{escape_cell(t.get('name', '?'))}`",
+                        f"`{escape_cell(registered_spelling(t.get('name', '?')))}`",
                         f"`{escape_cell(t.get('type', ''))}`",
                         escape_cell(t.get("subject", "")),
                         f"`{escape_cell(timer_of)}`" if timer_of else "",
@@ -437,14 +455,79 @@ def render_provisional(data):
     return lines
 
 
+def render_replaced(data):
+    """Names the spec has replaced with another field (x-renames), when the vocabulary carries
+    them. A policy model writes the old name from habit unless it is told the name is gone
+    (2026-12-06: `record.retention_class` came back in four policies with no list). Renders
+    nothing when there are none, so the live output is unchanged."""
+    replaced = data.get("replaced_names") or {}
+    if not replaced:
+        return []
+    lines = ["## Replaced names (do not cite the left-hand name)", "",
+             f"The spec folded the {len(replaced)} names below into another field. Wherever the policy "
+             "needs the fact, cite the right-hand code. The left-hand name is not registered and "
+             "must not appear, not even as provisional.", "",
+             "| Replaced name | Cite instead |", "|---|---|"]
+    lines += [f"| `{old}` | `{new}` |" for old, new in sorted(replaced.items())]
+    lines.append("")
+    return lines
+
+
+def render_policy_api(api):
+    contract = policy_api.Contract(api)
+    example = contract.project_cell("`verification.provider_result`")
+    lines = [
+        "## Banking policy API", "",
+        "In the EVENTS input column cite the shared field followed by its exact "
+        f"source selector, for example {example}. "
+        "Keep separate selectors even when two facts share a field. "
+        "The compiler can also translate the original source spelling. "
+        "Leave other inputs direct. Flag missing evidence in the policy gaps. "
+        "Never add a specialized operation, field submission, approval step or caller task.",
+        "",
+        "Preserve the trigger, status conditions, original deadline, approval, protection "
+        "and outcome. Permission to start limited work and evidence sufficient for review "
+        "do not authorize the dependent action. The compiler attaches applicable checks.",
+        "",
+        f"### {len(api['writes'])} existing writes", "",
+        "Layouts describe alternative uses of one writer. They confer no access or proof. "
+        "No additional call is required to select a layout or record a selector.", "",
+    ]
+    for name, write in api["writes"].items():
+        purpose = write.get("lifecycle") or ", ".join(write["layouts"])
+        lines.append(f"- `{name}` · {purpose}")
+    for name, obj in api["objects"].items():
+        lines.extend(["", f"### {name}", "",
+                      f"{obj['role']} reviews {obj['initial']} records. Outcomes are "
+                      f"{obj['positive']} or {obj['negative']}.", "",
+                      "| Shared field | Type | Meaning | Source → selector |", "|---|---|---|---|"])
+        for field, definition in obj["fields"].items():
+            path = f"{obj['prefix']}.{field}"
+            variants = ", ".join(f"`{src}` → `from {sel}`"
+                                 for sel, src in definition["sources"].items())
+            lines.append(f"| `{path}` | {definition['type']} | "
+                         f"{escape_cell(definition['description'])} | {variants} |")
+    lines.extend(["", "### Earlier source spellings", ""])
+    for source in api["source_aliases"]:
+        lines.append(f"- `{source}` → {contract.project_cell(f'`{source}`')}")
+    lines.extend(["", "### Checks before acting", ""])
+    for stage in api["stages"]:
+        lines.append(f"- {stage['policy']} {stage['control_id']} "
+                     f"({stage['trigger_event'] or ', '.join(stage['required_inputs'])}) · "
+                     f"{policy_api.guidance(stage)[2:]}")
+    return [*lines, "", "## Underlying sources and clocks", ""]
+
+
 def render(data, max_desc=140):
     lines = []
     lines.extend(render_meta(data))
+    lines.extend(render_policy_api(data["policy_api"]))
     lines.extend(render_composition_grammar(data))
     lines.extend(render_entities(data, max_desc))
     lines.extend(render_events_and_endpoints(data))
     lines.extend(render_tasks_and_timers(data))
     lines.extend(render_provisional(data))
+    lines.extend(render_replaced(data))
     lines.extend(render_state_machines_and_plugins(data))
     return "\n".join(lines).rstrip() + "\n"
 
@@ -454,8 +537,7 @@ def main():
     parser.add_argument(
         "-i",
         "--input",
-        default=str(DEFAULT_INPUT),
-        help=f"Path to core-vocabulary.json (default: {DEFAULT_INPUT})",
+        help="Path to a parsed core-vocabulary.json. Defaults to parsing the checkout's spec.",
     )
     parser.add_argument(
         "-o",
@@ -471,19 +553,13 @@ def main():
     )
     args = parser.parse_args()
 
-    input_path = Path(args.input)
-    if not input_path.exists():
-        print(f"ERROR: core-vocabulary.json not found at {input_path}", file=sys.stderr)
-        return 2
-
     try:
-        with open(input_path) as f:
-            data = json.load(f)
-    except json.JSONDecodeError as e:
-        print(f"ERROR: could not parse {input_path} as JSON: {e}", file=sys.stderr)
+        data = (json.loads(Path(args.input).read_text()) if args.input
+                else policy_api.vocabulary(DEFAULT_INPUT.parent))
+        md = render(data, max_desc=args.max_desc)
+    except (OSError, KeyError, ValueError, ImportError) as e:
+        print(f"ERROR: cannot prepare banking policy vocabulary: {e}", file=sys.stderr)
         return 3
-
-    md = render(data, max_desc=args.max_desc)
 
     if args.output:
         Path(args.output).write_text(md)

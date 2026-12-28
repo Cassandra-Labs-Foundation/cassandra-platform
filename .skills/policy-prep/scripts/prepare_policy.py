@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,9 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+import policy_inventory  # noqa: E402
 
 
 # ---------- helpers -------------------------------------------------------
@@ -224,9 +228,12 @@ def resolve_directive(
                 if py not in hashed:
                     hashed.add(py)
                     h.update(py.read_bytes())
-    vocab_path = project_root / "core-vocabulary.json"
-    if vocab_path.exists():
-        h.update(vocab_path.read_bytes())
+    # The policy vocabulary is read from the spec even before the next
+    # artifact rebuild. A cached directive must follow that same boundary.
+    for name in ("core/core-api.yaml", "vocab-migration.json", "core-vocabulary.json"):
+        dependency = project_root / name
+        if dependency.exists():
+            h.update(dependency.read_bytes())
     key = h.hexdigest()
     if key in memo:
         return memo[key], "dynamic via skill (cached)"
@@ -256,6 +263,25 @@ def resolve_directive(
         return "", "dynamic via skill (failed: timeout)"
     except FileNotFoundError as e:
         return "", f"dynamic via skill (failed: {e})"
+
+
+def prepare_design_notes(inputs: PolicyInputs, project_root: Path, slug: str) -> None:
+    """Always give a new author the shared policy API, including literal Section 5."""
+    standard = "python3 .skills/vocabulary/scripts/extract_vocabulary.py"
+    cache = project_root / ".cache" / "directives"
+    # The caller's Python environment has PyYAML installed.
+    command_line = standard.replace("python3", shlex.quote(sys.executable), 1)
+    notes, source = resolve_directive(command_line, project_root, cache, {})
+    if not notes.strip():
+        raise ValueError(f"cannot prepare the policy API ({source})")
+    command = detect_directive(inputs.design_notes)
+    if command != standard:
+        extra, label = (resolve_directive(command, project_root, cache, {}) if command
+                        else (inputs.design_notes, "literal Section 5"))
+        notes += "\n\n## Policy-specific design notes\n\n" + extra
+        source += " + " + label
+    inputs.design_notes = notes + policy_inventory.design_notes(project_root, slug)
+    inputs.design_notes_source = source
 
 
 # ---------- references ----------------------------------------------------
@@ -524,16 +550,10 @@ def main() -> int:
 
     # Step 2: resolve directive (if Section 5 is one)
     t = time.perf_counter()
-    directive_memo: dict[str, str] = {}
-    directive_cmd = detect_directive(inputs.design_notes)
-    if directive_cmd:
-        resolved, source = resolve_directive(
-            directive_cmd, project_root, cache_root / "directives", directive_memo,
-        )
-        inputs.design_notes = resolved  # replace literal directive text with output
-        inputs.design_notes_source = source
-    else:
-        inputs.design_notes_source = "literal Section 5"
+    try:
+        prepare_design_notes(inputs, project_root, args.slug)
+    except ValueError as exc:
+        return fail(str(exc))
     timings["resolve_directive"] = round(time.perf_counter() - t, 3)
 
     # Step 3: extract references

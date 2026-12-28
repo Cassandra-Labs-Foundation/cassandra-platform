@@ -39,6 +39,7 @@ import os
 import re
 import sys
 from datetime import datetime, timezone
+from generated import PROJECT_NAME, write_catalogue
 
 from code_format import event_struct, timer_struct, canonical_code  # object.property.action + object.task_type.due_at
 
@@ -61,7 +62,7 @@ EXCLUDE_PATH_PARTS = {".git", ".claude", ".skills", ".cache", "references"}
 
 # Top-level markdown files that are repo scaffolding, not policies.
 EXCLUDE_FILENAMES = {
-    "README.md", "SUMMARY.md", "STATUS.md", "NOTES.md",
+    "README.md", "SUMMARY.md", "STATUS.md", "NOTES.md", "prompt.md",
 }
 EXCLUDE_FILENAME_PREFIXES = ("README",)
 
@@ -84,7 +85,7 @@ def find_policy_files(root: str) -> list[str]:
         if rel_parts & EXCLUDE_PATH_PARTS:
             continue
         for fn in filenames:
-            if not fn.endswith(".md"):
+            if not fn.endswith(".md") or fn.endswith(".status.md"):
                 continue
             if fn in EXCLUDE_FILENAMES or fn.startswith(EXCLUDE_FILENAME_PREFIXES):
                 continue
@@ -204,18 +205,13 @@ def clean_label(cell: str) -> str:
     return txt.strip(" ,;/—–-")
 
 
-def parse_events_table(section: str) -> list[dict]:
-    """Parse the markdown EVENTS table into structured rows."""
-    rows = [ln for ln in section.splitlines() if ln.strip().startswith("|")]
-    if len(rows) < 2:
-        return []
+def event_cells(line: str) -> list[str]:
+    return [cell.strip() for cell in line.strip().removeprefix("|").removesuffix("|").split("|")]
 
-    def split_row(line: str) -> list[str]:
-        cells = line.strip().strip("|").split("|")
-        return [c.strip() for c in cells]
 
-    header = [h.lower() for h in split_row(rows[0])]
-    # map column index -> logical role
+def event_columns(line: str) -> dict[int, str]:
+    """Keep authoring and extraction on the same column grammar."""
+    header = [h.lower() for h in event_cells(line)]
     role_of: dict[int, str] = {}
     for i, h in enumerate(header):
         if "when" in h or "trigger" in h:
@@ -226,10 +222,19 @@ def parse_events_table(section: str) -> list[dict]:
             role_of[i] = "outputs"
         elif "within" in h or "deadline" in h or "timing" in h:
             role_of[i] = "within"
+    return role_of
+
+
+def parse_events_table(section: str) -> list[dict]:
+    """Parse the markdown EVENTS table into structured rows."""
+    rows = [ln for ln in section.splitlines() if ln.strip().startswith("|")]
+    if len(rows) < 2:
+        return []
+    role_of = event_columns(rows[0])
 
     events: list[dict] = []
     for line in rows[2:]:  # skip header + separator
-        cells = split_row(line)
+        cells = event_cells(line)
         if not any(cells):
             continue
         trigger_cell = inputs_cell = outputs_cell = within_cell = ""
@@ -418,8 +423,10 @@ def classify_codes(dotted: list[str], event_codes: set, field_paths: set) -> dic
 # --------------------------------------------------------------------------- #
 
 def build(root: str) -> dict:
+    from policy_api import Contract
     vocab_path = os.path.join(root, "core-vocabulary.json")
     event_codes, field_paths, api_meta, vocab = load_api_index(vocab_path)
+    contract = Contract(vocab["policy_api"]) if (vocab or {}).get("policy_api") else None
     actions = set((vocab or {}).get("event_types", []))
     task_types = set((vocab or {}).get("task_types", []))
     # Canonicalize the registered index (supply) so it matches the canonicalized cited codes
@@ -435,6 +442,8 @@ def build(root: str) -> dict:
     for path in policy_files:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
+        if contract:
+            text = contract.restore(text)
         fm = parse_frontmatter(text)
         slug = slug_from_path(root, path)
 
@@ -458,6 +467,10 @@ def build(root: str) -> dict:
             dotted = [canonical_code(c, actions, task_types) for c in parsed.pop("_all_dotted")]
             api = classify_codes(dotted, event_codes, field_paths)
             statuses = parsed.pop("_all_status")
+            rules = normalize_rules(hm.group("id"), slug, parsed["events"], actions, task_types)
+            if contract:
+                for event, rule in zip(parsed["events"], rules, strict=True):
+                    contract.describe(event, rule)
 
             controls.append({
                 # Globally unique key. control_id ALONE IS NOT UNIQUE: the
@@ -488,9 +501,7 @@ def build(root: str) -> dict:
                 "system_behavior": parsed["system_behavior"],
                 "alerts_metrics": parsed["alerts_metrics"],
                 "events": parsed["events"],
-                "control_rules": normalize_rules(
-                    hm.group("id"), slug, parsed["events"], actions, task_types
-                ),
+                "control_rules": rules,
                 "api_references": {
                     **api,
                     "statuses": statuses,
@@ -515,7 +526,7 @@ def build(root: str) -> dict:
         "meta": {
             "generator": "scripts/extract_controls.py",
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "repo_root": os.path.basename(os.path.abspath(root)),
+            "repo_root": PROJECT_NAME,
             "api_model": api_meta,
         },
         "id_collisions": id_collisions(controls),
@@ -547,9 +558,7 @@ def main(argv: list[str]) -> int:
     out = args.output or os.path.join(root, "controls.json")
 
     doc = build(root)
-    with open(out, "w", encoding="utf-8") as fh:
-        json.dump(doc, fh, indent=2, ensure_ascii=False)
-        fh.write("\n")
+    write_catalogue(out, doc, "generated_at", ensure_ascii=False)
 
     s = doc["stats"]
     print(f"Wrote {out}")

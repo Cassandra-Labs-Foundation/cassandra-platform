@@ -44,6 +44,7 @@ import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -187,13 +188,20 @@ def cmd_generate(args) -> None:
 # apply
 # --------------------------------------------------------------------------- #
 def cmd_apply(args) -> None:
+    from regenerate_policy import compile_draft
+
     src = args.from_path or generated_path(args.slug)
     if not os.path.exists(src):
         sys.exit(f"generated Markdown not found: {src} (run prep + generate first).")
     dst = slug_md_path(args.slug)
 
-    # validate references against the current spec (non-fatal report unless --strict)
-    chk = run([PY, CHECK_SCRIPT, src, "--json"])
+    # Apply the same bindings as the standard generator before checking the
+    # candidate. Preserve the staged source, even on a failed vocabulary check.
+    md = compile_draft(Path(src).read_text(), Path(REPO_ROOT), args.slug)
+    with tempfile.TemporaryDirectory() as directory:
+        candidate = Path(directory) / Path(src).name
+        candidate.write_text(md)
+        chk = run([PY, CHECK_SCRIPT, str(candidate), "--json"] + (["--strict"] if args.strict else []))
     report = {}
     try:
         report = json.loads(chk.stdout) if chk.stdout.strip() else {}
@@ -202,7 +210,6 @@ def cmd_apply(args) -> None:
     if args.strict and chk.returncode != 0:
         sys.exit(f"check_vocab_refs --strict failed for {src}:\n{chk.stdout}\n{chk.stderr}")
 
-    md = open(src, encoding="utf-8").read()
     with open(dst, "w", encoding="utf-8") as fh:
         fh.write(md)
     print(f"installed {src} -> {dst} ({len(md)} chars)")

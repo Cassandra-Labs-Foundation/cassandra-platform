@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Extract vocabulary tokens from generated policy/procedure documents.
 
-Scans each policy folder for its generated output (`<slug>/<slug>.md`),
+Scans the same policy and shared-control documents as extract_controls.py,
 pulling every backticked dotted token like
 `audit.committee_meeting_scheduled`. Prompts, NOTES.md, and references/ are
-ignored — only generated artifacts count.
+ignored. Shared inputs retain their selector and source at each occurrence.
 
 Output (extracted-vocab.json) is structured for later comparison against
 core-vocabulary.json (the parsed OpenAPI spec):
@@ -28,11 +28,12 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from generated import PROJECT_NAME, write_catalogue
 
 PARSER_VERSION = "0.1.0"
 
 # Backticked dotted identifier: snake_case segments, entity prefix >= 2 chars.
-TOKEN_RE = re.compile(r"`([a-z][a-z0-9_]+(?:\.[a-z][a-z0-9_]*)+)`")
+TOKEN_RE = re.compile(r"`([a-z][a-z0-9_]+(?:\.[a-z][a-z0-9_]*)+)(?:\[\])?`")
 
 # Dotted strings that are file names, not vocabulary.
 EXT_BLOCKLIST = {
@@ -41,25 +42,17 @@ EXT_BLOCKLIST = {
 }
 
 
-# Every authored policy lives under this one directory (mirrors extract_controls.py's
-# POLICY_ROOT_PARTS). Scoping here means new top-level directories — core/, ui/ — can never
-# be mistaken for policy folders, without a denylist that has to be maintained.
-POLICY_ROOT_PARTS = ("compliance", "policies")
-
-
 def generated_files(root: Path):
-    """Yield (slug, path) for each generated policy doc."""
-    base = root.joinpath(*POLICY_ROOT_PARTS)
-    if not base.is_dir():
-        return
-    for folder in sorted(p for p in base.iterdir() if p.is_dir() and not p.name.startswith(".")):
-        slug = folder.name
-        candidate = folder / f"{slug}.md"
-        if candidate.is_file():
-            yield slug, candidate
+    from extract_controls import find_policy_files, slug_from_path
+    for path in find_policy_files(str(root)):
+        yield slug_from_path(str(root), path), Path(path)
 
 
 def extract(root: Path) -> dict:
+    from policy_api import Contract, MENTION
+    vocab = root / "core-vocabulary.json"
+    api = json.loads(vocab.read_text()).get("policy_api") if vocab.exists() else None
+    contract = Contract(api) if api else None
     tokens: dict[str, dict] = {}
     policies, files_scanned, total = set(), 0, 0
 
@@ -68,6 +61,15 @@ def extract(root: Path) -> dict:
         policies.add(slug)
         rel = str(path.relative_to(root))
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            bindings = {}
+            for mention in MENTION.finditer(line):
+                field, _, selector = mention.groups()
+                if selector:
+                    if not contract or (field, selector) not in contract.inverse:
+                        raise ValueError(f"{rel}:{lineno}: unknown binding {field} from {selector}")
+                    bindings[mention.start()] = {
+                        "source": contract.inverse[field, selector], "selector": selector,
+                    }
             for match in TOKEN_RE.finditer(line):
                 tok = match.group(1)
                 if tok.rsplit(".", 1)[-1] in EXT_BLOCKLIST:
@@ -82,7 +84,8 @@ def extract(root: Path) -> dict:
                 })
                 rec["count"] += 1
                 rec["policies"].add(slug)
-                rec["occurrences"].append({"file": rel, "line": lineno})
+                rec["occurrences"].append({"file": rel, "line": lineno,
+                                           **bindings.get(match.start(), {})})
                 total += 1
 
     entities: dict[str, dict] = {}
@@ -97,7 +100,7 @@ def extract(root: Path) -> dict:
         "meta": {
             "parser_version": PARSER_VERSION,
             "parsed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "repo": root.name,
+            "repo": PROJECT_NAME,
         },
         "stats": {
             "policies_scanned": len(policies),
@@ -124,7 +127,7 @@ def main():
     out = Path(args.output)
     if not out.is_absolute():
         out = root / out
-    out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    write_catalogue(out, result, "parsed_at")
 
     s = result["stats"]
     print(f"Scanned {s['files_scanned']} files across {s['policies_scanned']} policies")

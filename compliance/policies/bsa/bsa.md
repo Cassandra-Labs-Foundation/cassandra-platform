@@ -65,9 +65,9 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual board cycle opens (`governance.board_cycle.opened`) | Current policy draft (`policy.draft_id`), RACI registry (`governance.raci_registry`), BSA Officer designation (`governance.bsa_officer_id`) | Board-approved policy version + minutes (`governance.policy.approved`); BSA Officer designation recorded (`governance.bsa_officer.designated`) | Annual; enforced by `governance.policy.review.due` |
-| Material change identified (`policy.material_change.flagged`) | Change description (`policy.change_description`), change rationale (`policy.change_rationale`) | Interim board ratification (`governance.policy.approved`) | 30 days of material change |
-| Monthly Board report due (`reporting.board_pack_due`) | CTR count (`reporting.bsa_metrics`), SAR count (`reporting.sar_count`), OFAC metrics (`reporting.ofac_metrics`), training metrics (`reporting.training_metrics`) | Board pack submitted (`reporting.board_pack.submitted`) | Monthly; enforced by `reporting.board_pack_due` |
+| Annual board cycle opens (`governance.board_cycle.opened`) | Current policy draft (`policy_evidence.document_id` `from policy/draft`), RACI registry (`policy_evidence.register` `from governance`), BSA Officer designation (`policy_party.authority_id` `from governance`) | Board-approved policy version + minutes (`governance.policy.approved`); BSA Officer designation recorded (`governance.bsa_officer.designated`) | Annual; enforced by `governance.policy.review.due` |
+| Material change identified (`policy.material_change.flagged`) | Change description (`policy_event.change_description` `from policy`), change rationale (`policy_decision.change_reason` `from policy`) | Interim board ratification (`governance.policy.approved`) | 30 days of material change |
+| Monthly Board report due (`reporting.board_pack_due`) | CTR count (`policy_evidence.measurement` `from reporting/bsa`), SAR count (`policy_event.count` `from reporting`), OFAC metrics (`policy_evidence.measurement` `from reporting/ofac`), training metrics (`policy_evidence.measurement` `from reporting/training`) | Board pack submitted (`reporting.board_pack.submitted`) | Monthly; enforced by `reporting.board_pack_due` |
 
 **ALERTS/METRICS:** Alert if `governance.policy.review.due` is within 30 days and no approval event has fired. Alert if monthly Board report is not submitted within 5 business days of month-end. Track open RACI vacancies as a KRI.
 
@@ -83,8 +83,8 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Assessment cycle due (`risk.assessment.due_at`) | Product/service catalog (`risk_catalog_entry`), customer-base data (`cdd.risk_tier`), geography factors (`risk.geography_factors`), partner dependencies (`risk_catalog_entry.partner_dependency`) | Completed risk assessment (`risk.assessment.completed`); catalog entry created/updated (`risk.catalog_entry.created`) | Every 12–18 months; enforced by `risk.assessment.due_at` |
-| Material change detected (`policy.material_change.flagged`) | Description of change (`policy.change_description`), affected products/channels | Reassessment triggered (`risk.assessment.completed`) | Within 30 days of material change |
+| Assessment cycle due (`risk.assessment.due_at`) | Product/service catalog (`risk_catalog_entry`), customer-base data (`policy_party.risk_tier` `from cdd/risk_tier`), geography factors (`risk.geography_factors`), partner dependencies (`risk_catalog_entry.partner_dependency`) | Completed risk assessment (`risk.assessment.completed`); catalog entry created/updated (`risk.catalog_entry.created`) | Every 12–18 months; enforced by `risk.assessment.due_at` |
+| Material change detected (`policy.material_change.flagged`) | Description of change (`policy_event.change_description` `from policy`), affected products/channels | Reassessment triggered (`risk.assessment.completed`) | Within 30 days of material change |
 | Assessment results delivered to Board | Completed assessment artifact | Board report delivered (`governance.board_report.delivered`) | At next scheduled Board meeting after assessment completion |
 
 **ALERTS/METRICS:** Alert if `risk.assessment.due_at` is breached without a completed assessment event. Track residual-risk score distribution across catalog entries; flag any entry where residual rating exceeds appetite threshold.
@@ -101,10 +101,19 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Onboarding application submitted (`application.submitted`) | Legal name (`entity.name`), DOB (`entity.date_of_birth`), address (`entity.address`), TIN (`entity.tin`), ID document type and number (`verification.type`, `verification.provider_result`) | Verification created (`verification.created`); OFAC screened (`ofac.cleared` or `ofac.hold.placed`) | Before account activation |
-| Verification provider returns result (`verification.completed`) | Provider result (`verification.provider_result`), match status (`verification.match_status`), trust level (`verification.trust_level`) | Verification approved (`verification.completed`) or denied (`verification.denied`); account activation blocked if denied | Immediately on provider response |
+| Onboarding application submitted (`application.submitted`) | Legal name (`policy_party.name` `from entity`), DOB (`entity.date_of_birth`), address (`entity.address`), TIN (`policy_party.tax_id` `from entity`), ID document type and number (`policy_decision.review_type` `from verification`, `policy_decision.check_result` `from verification`) | Verification created (`verification.created`); OFAC screened (`ofac.cleared` or `ofac.hold.placed`) | Before account activation |
+| Verification provider returns result (`verification.completed`) | Provider result (`policy_decision.check_result` `from verification`), match status (`verification.match_status`), trust level (`verification.trust_level`) | Verification approved (`verification.completed`) or denied (`verification.denied`); account activation blocked if denied | Immediately on provider response |
 | Verification fails and manual review required | Discrepancy details, additional documents | Manual review case opened (`case.opened`); dual-control override recorded if applicable | Within reasonable time; account not activated until resolved |
-| Account closed (`account.closed`) | Member ID (`member.id`), closure date | Retention timer set for CIP records (`record.retention_clock_set`); retention anchor = closure date + 5 years | At account closure; enforced by `record.retention.expires_at` |
+| Account closed (`account.closed`) | Member ID (`policy_party.party_id` `from member`), closure date | Retention timer set for CIP records (`record.retention_clock_set`); retention anchor = closure date + 5 years | At account closure; enforced by `record.retention.expires_at` |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before verification.completed** Start verification and independent OFAC checks. Verify actual provider response before completion.
+- **Before verification.completed** Keep the opening prerequisite in place. Authenticate response and match before completion.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert on any account that reaches `account.created` state without a corresponding `verification.completed` (approved) event. Track manual-review queue aging; target zero accounts open >7 days without resolved verification. Monitor false-positive rate from non-documentary verification providers.
 
@@ -120,9 +129,9 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| CIP verification approved for individual (`verification.completed`) | Expected activity (`cdd.expected_activity`), source of funds (`cdd.source_of_funds`), industry code (`cdd.industry_code`) | CDD profile created (`cdd.profile.created`) with initial risk tier | At account opening |
+| CIP verification approved for individual (`verification.completed`) | Expected activity (`cdd_profile.expected_activity` `from cdd/expected_activity`), source of funds (`cdd_profile.source_of_funds` `from cdd/source_of_funds`), industry code (`policy_evidence.category_code` `from cdd`) | CDD profile created (`cdd.profile.created`) with initial risk tier | At account opening |
 | Business account application submitted (`application.submitted`) | BO certification form, BO list (`cdd.control_person`), ownership percentages, CIP data for each BO | BO certified (`cdd.bo.certified`); BO OFAC screened (`ofac.cleared` or `ofac.hold.placed`) | Before business account activation |
-| High-risk trigger fires (`risk.trigger_edd`) | Trigger type (industry, geography, PEP, adverse media, behavior, volume), source of wealth (`edd.source_of_wealth`), additional documents (`edd.category_checklist`) | EDD opened (`edd.pep.opened` or `edd.completed`); senior approval recorded (`edd.category.approved`) | EDD opened same business day; completed within 5 BD; enforced by `edd.refresh.due` |
+| High-risk trigger fires (`risk.trigger_edd`) | Trigger type (industry, geography, PEP, adverse media, behavior, volume), source of wealth (`edd.source_of_wealth`), additional documents (`policy_evidence.checklist` `from edd`) | EDD opened (`edd.pep.opened` or `edd.completed`); senior approval recorded (`edd.category.approved`) | EDD opened same business day; completed within 5 BD; enforced by `edd.refresh.due` |
 | Periodic refresh due (`cdd.refresh.due`) | Updated expected activity, source of funds, BO re-check, adverse media rescan | CDD profile refreshed (`cdd.profile.refreshed`); EDD refresh completed (`edd.refresh.completed`) if applicable | Per risk tier (high: annually; medium: 24 months; low: 36 months); enforced by `cdd.refresh.due` |
 | Ownership change detected (`entity.updated`) | New BO data, updated ownership percentages | BO re-certification triggered; `cdd.profile.refreshed` | Within 30 days of change |
 
@@ -140,8 +149,8 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| New member/BO/counterparty submitted (`verification.created`) | Subject identifiers (`entity.name`, `entity.tin`, `entity.date_of_birth`, `entity.address`), list version (`ofac.list_version`) | OFAC screened; cleared (`ofac.cleared`) or hold placed (`ofac.hold.placed`) | Pre-account activation |
-| Wire/ACH/payment prepared (`wire_transfer.submitted`) | Originator and beneficiary identifiers (`originator.name`, `originator.routing_number`, `beneficiary.name`, `beneficiary.routing_number`), amount (`wire_transfer.amount`) | OFAC screened; cleared or hold placed (`ofac.hold.placed`); blocked (`ofac.blocked`) or rejected (`ofac.rejected`) if confirmed | Pre-execution |
+| New member/BO/counterparty submitted (`verification.created`) | Subject identifiers (`policy_party.name` `from entity`, `policy_party.tax_id` `from entity`, `entity.date_of_birth`, `entity.address`), list version (`policy_evidence.revision` `from ofac`) | OFAC screened; cleared (`ofac.cleared`) or hold placed (`ofac.hold.placed`) | Pre-account activation |
+| Wire/ACH/payment prepared (`wire_transfer.submitted`) | Originator and beneficiary identifiers (`policy_party.name` `from originator`, `policy_party.routing_number` `from originator`, `policy_party.name` `from beneficiary`, `policy_party.routing_number` `from beneficiary`), amount (`policy_event.amount` `from wire_transfer`) | OFAC screened; cleared or hold placed (`ofac.hold.placed`); blocked (`ofac.blocked`) or rejected (`ofac.rejected`) if confirmed | Pre-execution |
 | OFAC hit confirmed as true match | Hit details, OFAC hotline record (`ofac.hotline_record`), approver decision | Block or reject executed (`ofac.blocked` / `ofac.rejected`); OFAC report filed (`ofac.report.filed`) | Report to OFAC within 10 business days; enforced by `ofac.report.timer` |
 | Annual blocked-property report due (`ofac.annual.report.due`) | All blocked assets as of June 30 (`ofac.blocked_property`) | Annual OFAC report filed (`ofac.annual_report.filed`) | September 30 annually; enforced by `ofac.annual.report.due` |
 | OFAC list updated by Treasury | New list version | Re-screen triggered for existing members (`ofac.rescreen.completed`) | Within 1 business day of list update |
@@ -160,9 +169,9 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Monitoring system generates alert (`bsa_alert.created`) | Alert type (`bsa_alert.alert_type`), entity hash (`bsa_alert.entity_hash`), event ID (`bsa_alert.event_id`), lookback flag (`bsa_alert.requires_lookback`) | Alert record created; triage timer started (`bsa_alert.triage.timer`) | Alert created immediately; triage within 2 BD; enforced by `bsa_alert.triage.timer` |
+| Monitoring system generates alert (`bsa_alert.created`) | Alert type (`policy_finding.alert_type` `from bsa_alert`), entity hash (`bsa_alert.entity_hash`), event ID (`policy_event.source_id` `from bsa_alert`), lookback flag (`bsa_alert.requires_lookback`) | Alert record created; triage timer started (`bsa_alert.triage.timer`) | Alert created immediately; triage within 2 BD; enforced by `bsa_alert.triage.timer` |
 | Alert escalated to case | Alert details, member transaction history, CDD profile (`cdd.profile`) | Case opened (`case.opened`); SAR decision timer started (`case.sar.decision.timer`) | Same business day as escalation decision |
-| Case investigation complete (`case.investigation_complete`) | Case summary (`case.summary`), evidence (`case.evidence[]`), SAR decision | SAR filed (`sar.filed`) or do-not-file recorded (`sar.decision_no_file`); Board notified at next meeting | 30 days from initial detection (suspect known); 60 days (no suspect); enforced by `case.sar.decision.timer` |
+| Case investigation complete (`case.investigation_complete`) | Case summary (`policy_finding.narrative` `from case`), evidence (`case.evidence[]`), SAR decision | SAR filed (`sar.filed`) or do-not-file recorded (`sar.decision_no_file`); Board notified at next meeting | 30 days from initial detection (suspect known); 60 days (no suspect); enforced by `case.sar.decision.timer` |
 
 **ALERTS/METRICS:** Alert if any `bsa_alert` remains in open status beyond 2 business days without a triage disposition. Alert if any case exceeds 28 days without a SAR decision event (early warning before 30-day deadline). Track alert-to-SAR conversion rate and case aging distribution monthly.
 
@@ -178,10 +187,10 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| SAR decision made to file (`case.investigation_complete`) | SAR narrative (`sar.narrative`), prior filing ID if continuing (`sar.prior_filing_id`), supporting evidence (`case.evidence[]`) | SAR filed (`sar.filed`); filing timer set (`sar.filing.timer`) | 30 days from initial detection (suspect known); 60 days (no suspect); enforced by `sar.filing.timer` |
+| SAR decision made to file (`case.investigation_complete`) | SAR narrative (`policy_finding.narrative` `from sar`), prior filing ID if continuing (`policy_evidence.filing_id` `from sar/prior`), supporting evidence (`case.evidence[]`) | SAR filed (`sar.filed`); filing timer set (`sar.filing.timer`) | 30 days from initial detection (suspect known); 60 days (no suspect); enforced by `sar.filing.timer` |
 | 90-day continuing review due (`sar.continuing_timer`) | Review of ongoing activity, updated narrative | Continuing SAR filed (`sar.continuing.filed`) | Within 30 days of 90-day review; enforced by `sar.continuing_timer` |
 | Subpoena or disclosure request received for SAR (`sar.disclosure_request.received`) | Request details, requester identity | Disclosure declined (`sar.disclosure.declined`); FinCEN and NCUA notified | Immediately upon receipt |
-| SAR retention period expires | Filing date + 5 years (`sar.filing.timer`) | Retention purge executed (`retention.purge.executed`) | 5 years from filing date |
+| SAR retention period expires | Filing date + 5 years (`policy_obligation.timer` `from sar`) | Retention purge executed (`retention.purge.executed`) | 5 years from filing date |
 
 **ALERTS/METRICS:** Alert if `sar.filing.timer` fires without a `sar.filed` event. Alert if `sar.continuing_timer` fires without a `sar.continuing.filed` event. Track SAR filing timeliness rate (target 100% on-time). Monitor SAR access log for unauthorized access attempts.
 
@@ -197,8 +206,8 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Daily cash aggregate exceeds $10,000 (`ctr.threshold.reached`) | Aggregated cash-in (`ctr.cash_in_total`), cash-out (`ctr.cash_out_total`), person identity (`entity.name`, `entity.tin`), transaction details | CTR e-filed with FinCEN (`ctr.filed`); filing timer set (`ctr.filing.timer`) | 15 calendar days after transaction date; enforced by `ctr.filing.timer` |
-| First exempt transaction for Phase II customer | Customer eligibility documentation, exemption basis (`ctr.exemption_basis`) | DOEP filed (`ctr.doep.filed`); exemption designated (`ctr.exemption.designated`) | Within 30 days of first exempt transaction |
+| Daily cash aggregate exceeds $10,000 (`ctr.threshold.reached`) | Aggregated cash-in (`ctr.cash_in_total`), cash-out (`ctr.cash_out_total`), person identity (`policy_party.name` `from entity`, `policy_party.tax_id` `from entity`), transaction details | CTR e-filed with FinCEN (`ctr.filed`); filing timer set (`ctr.filing.timer`) | 15 calendar days after transaction date; enforced by `ctr.filing.timer` |
+| First exempt transaction for Phase II customer | Customer eligibility documentation, exemption basis (`policy_decision.grounds` `from ctr`) | DOEP filed (`ctr.doep.filed`); exemption designated (`ctr.exemption.designated`) | Within 30 days of first exempt transaction |
 | Annual exemption review due (`ctr.exemption.review.due`) | Eligibility documentation (annual reports, stock quotes, business records), account cash-flow review | Exemption reviewed (`ctr.exemption.reviewed`); revocation initiated if ineligible | Annually; enforced by `ctr.exemption.review.timer` |
 
 **ALERTS/METRICS:** Alert if `ctr.filing.timer` fires without a `ctr.filed` event. Alert if any exemption review is overdue. Track CTR filing timeliness rate (target 100%). Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).
@@ -215,7 +224,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Monetary instrument purchased for cash $3,000–$10,000 (`monetary_instrument.purchased`) | Purchaser name (`entity.name`), purchaser ID number (`mi_central_log.purchaser_id_number`), instrument type (`mi_central_log.instrument_type`), serial number(s), amount (`mi_central_log.amount`), date of purchase | MI log entry created (`mi.log_entry.created`) | At point of sale |
+| Monetary instrument purchased for cash $3,000–$10,000 (`monetary_instrument.purchased`) | Purchaser name (`policy_party.name` `from entity`), purchaser ID number (`mi_central_log.purchaser_id_number`), instrument type (`policy_resource.instrument_type` `from mi_central_log`), serial number(s), amount (`policy_event.amount` `from mi_central_log`), date of purchase | MI log entry created (`mi.log_entry.created`) | At point of sale |
 | Month-end consolidation due (`mi.consolidation.timer`) | All branch-level MI log entries for the month | Central MI log updated (`mi.central_log.updated`) | By 15th of following month; enforced by `mi.consolidation.timer` |
 | Retention period expires | Log entry date + 5 years | Retention purge executed (`retention.purge.executed`) | 5 years from date of record |
 
@@ -233,7 +242,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Wire transfer prepared (`wire_transfer.submitted`) | Originator name/address/account (`originator.name`, `originator.reference`, `originator.routing_number`), beneficiary identifiers (`beneficiary.name`, `beneficiary.account_number`, `beneficiary.routing_number`, `beneficiary.bank_name`), amount (`wire_transfer.amount`) | Wire validated and released (`wire_transfer.created`); record retained (`wire_transfer.record.retained`) | Pre-release; wire blocked until all required fields validated |
+| Wire transfer prepared (`wire_transfer.submitted`) | Originator name/address/account (`policy_party.name` `from originator`, `originator.reference`, `policy_party.routing_number` `from originator`), beneficiary identifiers (`policy_party.name` `from beneficiary`, `beneficiary.account_number`, `policy_party.routing_number` `from beneficiary`, `beneficiary.bank_name`), amount (`policy_event.amount` `from wire_transfer`) | Wire validated and released (`wire_transfer.created`); record retained (`wire_transfer.record.retained`) | Pre-release; wire blocked until all required fields validated |
 | Incoming wire received | Original payment order or reproduction | Record retained (`wire_transfer.record.retained`) | At receipt |
 | Retention period expires | Wire record date + 5 years | Retention purge executed (`retention.purge.executed`) | 5 years from date of record |
 
@@ -251,7 +260,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| 314(a) request received via SISS (`regulator.request.received`) | Named subjects (`fincen314a_data.request_scope`), lookback windows (12 months account-linked; 6 months non-account-linked) | Search completed; match/no-match response filed (`filing.fincen_314a` → `filing.status = submitted`); supporting documents retained | 14 calendar days of request; enforced by `regulator.response.due_at` |
+| 314(a) request received via SISS (`regulator.request.received`) | Named subjects (`policy_resource.data_scope` `from fincen314a_data`), lookback windows (12 months account-linked; 6 months non-account-linked) | Search completed; match/no-match response filed (`filing.fincen_314a` → `filing.status = submitted`); supporting documents retained | 14 calendar days of request; enforced by `regulator.response.due_at` |
 | 314(b) certification renewal due | Current FinCEN registration status, counterpart registration (`fincen314a_data.counterpart_registration`) | 314(b) certification renewed; registration confirmed | Annually |
 | Match found on 314(a) search | Match details, member account/transaction records | SAR committee review triggered (`case.opened` if warranted) | Concurrent with 314(a) response |
 
@@ -269,7 +278,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Reportable cross-border currency shipment/receipt identified (`cmir.reportable.identified`) | Amount (`cmir_data.amount`), direction (`cmir_data.direction`), counterparty (`cmir_data.counterparty`), shipment manifest (`cmir_data.shipment_manifest`) | CMIR filed (`cmir.filed`); filing timer set (`cmir.filing.timer`) | 15 days after receipt (or by mailing/shipping date if not accompanying a person); enforced by `cmir.filing.timer` |
+| Reportable cross-border currency shipment/receipt identified (`cmir.reportable.identified`) | Amount (`policy_event.amount` `from cmir_data`), direction (`cmir_data.direction`), counterparty (`policy_party.other_party` `from cmir_data`), shipment manifest (`cmir_data.shipment_manifest`) | CMIR filed (`cmir.filed`); filing timer set (`cmir.filing.timer`) | 15 days after receipt (or by mailing/shipping date if not accompanying a person); enforced by `cmir.filing.timer` |
 | Retention period expires | Filing date + 5 years | Retention purge executed (`retention.purge.executed`) | 5 years from filing date |
 
 **ALERTS/METRICS:** Alert if `cmir.filing.timer` fires without a `cmir.filed` event. Track all CMIR filings in the annual BSA activity report to the Board.
@@ -303,7 +312,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Breach or emergent issue identified (`escalation.created`) | Severity (`escalation.severity`), facts (`escalation.facts`), reporter ID (`escalation.reporter_id`), regulatory assessment (`escalation.regulatory_assessment`) | Escalation created and routed (`escalation.routed`) to BSA Officer and General Counsel | Immediately |
+| Breach or emergent issue identified (`escalation.created`) | Severity (`policy_finding.severity` `from escalation`), facts (`policy_finding.observed_condition` `from escalation`), reporter ID (`policy_party.actor_id` `from escalation`), regulatory assessment (`escalation.regulatory_assessment`) | Escalation created and routed (`escalation.routed`) to BSA Officer and General Counsel | Immediately |
 | BSA Officer acknowledges escalation (`escalation.acknowledged`) | Acknowledgment details | Internal acknowledgment recorded (`escalation.acknowledged`) | 1 business day of escalation creation; enforced by `escalation.ack_timer` |
 | Action plan published (`escalation.action_plan.published`) | Remediation steps, responsible parties, regulator notification status | Action plan published (`escalation.action_plan.published`) | 5 business days of acknowledgment; enforced by `escalation.plan.timer` |
 
@@ -321,9 +330,9 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Employee hired (`employee.hired`) | Hire date (`training.hire_date`), role (`employee.role`), assigned curriculum (`training.role_curriculum`) | Training assignment created (`training.assignment.created`); new-hire timer started (`training.new_hire_timer`) | Assignment within 1 business day of hire |
-| New-hire training due (`training.newhire_due_at`) | Completed training modules, assessment score (`training.assessment_score`) | Training completion recorded (`training.completion.recorded`) | 30 days of hire date; enforced by `training.newhire_due_at` |
-| Annual training cycle opens (`training.annual_cycle.opened`) | Role-based curriculum (`training.role_curriculum`), Board curriculum (`training.board_curriculum`) | Annual training assigned (`training.annual.assigned`); annual timer started (`training.annual_timer`) | At policy anniversary |
+| Employee hired (`employee.hired`) | Hire date (`policy_party.hired_on` `from training`), role (`employee.role`), assigned curriculum (`policy_evidence.curriculum` `from training/role`) | Training assignment created (`training.assignment.created`); new-hire timer started (`training.new_hire_timer`) | Assignment within 1 business day of hire |
+| New-hire training due (`training.newhire_due_at`) | Completed training modules, assessment score (`policy_decision.score` `from training`) | Training completion recorded (`training.completion.recorded`) | 30 days of hire date; enforced by `training.newhire_due_at` |
+| Annual training cycle opens (`training.annual_cycle.opened`) | Role-based curriculum (`policy_evidence.curriculum` `from training/role`), Board curriculum (`policy_evidence.curriculum` `from training/board`) | Annual training assigned (`training.annual.assigned`); annual timer started (`training.annual_timer`) | At policy anniversary |
 | Annual training due (`training.annual_due_at`) | Completed modules, assessment score | Training completion recorded (`training.completion.recorded`); Board session scheduled (`training.board_session.scheduled`) | By policy anniversary; enforced by `training.annual_due_at` |
 
 **ALERTS/METRICS:** Alert if `training.newhire_due_at` fires without a `training.completion.recorded` event for the employee. Alert if `training.annual_due_at` fires with incomplete coverage. Track training completion rate by role (target 100% before deadline). Report training activity to Board monthly.
@@ -340,7 +349,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Independent testing cycle due (`audit.cycle_timer`) | Engagement scope (`audit.engagement_scope`), prior findings (`audit.records`), FFIEC examination manual guidelines | Audit engagement started (`audit.engagement.started`); fieldwork completed (`audit.fieldwork.completed`) | Every 12–18 months; enforced by `audit.cycle_timer` |
+| Independent testing cycle due (`audit.cycle_timer`) | Engagement scope (`policy_obligation.scope` `from audit`), prior findings (`audit.records`), FFIEC examination manual guidelines | Audit engagement started (`audit.engagement.started`); fieldwork completed (`audit.fieldwork.completed`) | Every 12–18 months; enforced by `audit.cycle_timer` |
 | Audit report issued (`audit.report.issued`) | Findings, ratings, management responses | Report issued to Board/Audit Committee (`audit.report.issued`); findings routed to Board (`audit.findings_routed_to_board`) | Within agreed engagement timeline |
 | Finding remediation due (`audit.remediation.due`) | Corrective action plan, evidence of remediation | Finding closed (`audit.finding.closed`) or reopened if insufficient | Per finding-specific deadline; enforced by `audit.remediation.timer` |
 
@@ -358,7 +367,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| High-risk category account application submitted (`application.submitted`) | Category checklist (`edd.category_checklist`), MSB registration number if applicable (`edd.msb_registration_number`), state license verification, site visit report (`edd.site_visit_report`), source of wealth (`edd.source_of_wealth`), senior approval (`edd.approver_id`) | EDD completed (`edd.completed`); category approved (`edd.category.approved`) | Before account activation |
+| High-risk category account application submitted (`application.submitted`) | Category checklist (`policy_evidence.checklist` `from edd`), MSB registration number if applicable (`edd.msb_registration_number`), state license verification, site visit report (`policy_evidence.report` `from edd`), source of wealth (`edd.source_of_wealth`), senior approval (`policy_party.approver_id` `from edd`) | EDD completed (`edd.completed`); category approved (`edd.category.approved`) | Before account activation |
 | Annual EDD refresh due (`edd.refresh.due`) | Updated category checklist, re-verified MSB registration/licenses, updated site visit if applicable | EDD refresh completed (`edd.refresh.completed`) | Annually; enforced by `edd.refresh.due` |
 | MSB registration or license lapse detected | Registration/license status check | EDD refresh triggered; account restriction considered | Within 5 business days of detection |
 
@@ -376,8 +385,8 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Applicant/BO/signer submitted for screening (`verification.created`) | Subject identifiers (`entity.name`, `entity.date_of_birth`, `entity.address`), PEP dataset version | PEP screened; hit detected (`pep.hit`) or cleared | Pre-account activation |
-| PEP hit detected (`pep.hit`) | PEP status (`pep.status`), subject role (`pep.subject_role`), source of wealth (`edd.source_of_wealth`), countries of residence, corruption-risk assessment | EDD opened (`edd.pep.opened`); senior approval required (`edd.approver_id`) | EDD opened same business day; completed before activation for high-risk PEPs |
+| Applicant/BO/signer submitted for screening (`verification.created`) | Subject identifiers (`policy_party.name` `from entity`, `entity.date_of_birth`, `entity.address`), PEP dataset version | PEP screened; hit detected (`pep.hit`) or cleared | Pre-account activation |
+| PEP hit detected (`pep.hit`) | PEP status (`policy_party.screening_status` `from pep/status`), subject role (`policy_party.role` `from pep/subject_role`), source of wealth (`edd.source_of_wealth`), countries of residence, corruption-risk assessment | EDD opened (`edd.pep.opened`); senior approval required (`edd.approver_id`) | EDD opened same business day; completed before activation for high-risk PEPs |
 | PEP designated and EDD approved (`pep.designated`) | Completed EDD file, monitoring cadence set | EDD completed (`edd.pep.completed`); enhanced monitoring activated | Before account activation for high-risk PEPs |
 | Periodic PEP refresh due (`pep.refresh.completed`) | Updated PEP dataset screen, refreshed source-of-wealth and activity review | PEP refresh completed (`pep.refresh.completed`); EDD refresh if status changed | Per risk tier; at minimum annually for confirmed PEPs |
 
@@ -395,7 +404,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| FinCEN special measure or GTO received (`regulatory.correspondence.received`) | Order text, applicability assessment (`regulatory.change_analysis`), affected business lines | Change identified (`regulatory.change.identified`); circulated to affected business lines | Within 1 business day of receipt; enforced by `regulatory.analysis.due_at` |
+| FinCEN special measure or GTO received (`regulatory.correspondence.received`) | Order text, applicability assessment (`policy_decision.change_analysis` `from regulatory`), affected business lines | Change identified (`regulatory.change.identified`); circulated to affected business lines | Within 1 business day of receipt; enforced by `regulatory.analysis.due_at` |
 | GTO implementation required (`regulatory.change_required`) | Required recordkeeping/reporting specifications, GTO deadline | Change implemented (`regulatory.change_implemented`); compliance records created (`record.created`) | By GTO-specified deadline |
 | GTO compliance record retention expires | Record creation date + 5 years | Retention purge executed (`retention.purge.executed`) | 5 years from record creation; enforced by `record.retention.expires_at` |
 
@@ -413,9 +422,9 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| New BSA-function vendor proposed (`vendor.proposed`) | Due-diligence package (`vendor.dd_package`), contract clauses (`vendor.contract_clauses`), BSA function scope (`vendor.bsa_function_scope`), responsibility split (`vendor.bsa_responsibility_split`) | Vendor due diligence completed (`vendor.diligence.completed`); BSA role flagged (`vendor.bsa_role.flagged`); contract submitted (`vendor.contract.submitted`) | Before vendor go-live |
+| New BSA-function vendor proposed (`vendor.proposed`) | Due-diligence package (`vendor.dd_package`), contract clauses (`vendor.contract_clauses`), BSA function scope (`policy_evidence.operating_scope` `from vendor/bsa`), responsibility split (`vendor.bsa_responsibility_split`) | Vendor due diligence completed (`vendor.diligence.completed`); BSA role flagged (`vendor.bsa_role.flagged`); contract submitted (`vendor.contract.submitted`) | Before vendor go-live |
 | Annual vendor review due (`vendor.annual.review.due`) | Updated due-diligence package, performance metrics, contract clause review, efficacy results (`vendor_review.efficacy_results`) | Annual vendor review completed (`vendor.review.completed`); board report delivered if material issues | Annually; enforced by `vendor.annual.review.due` |
-| Critical vendor alert received (`vendor.critical.alert`) | Alert details (`vendor_alert.alert_details`), impact scope (`vendor_alert.impact_scope`) | Alert routed to transaction monitoring; incident opened if warranted (`vendor.incident.logged`) | Real-time; triage within 1 business day |
+| Critical vendor alert received (`vendor.critical.alert`) | Alert details (`vendor_alert.alert_details`), impact scope (`policy_finding.impact_scope` `from vendor_alert`) | Alert routed to transaction monitoring; incident opened if warranted (`vendor.incident.logged`) | Real-time; triage within 1 business day |
 
 **ALERTS/METRICS:** Alert if `vendor.annual.review.due` fires without a `vendor.review.completed` event. Alert on any critical vendor alert not triaged within 1 business day. Track % of BSA-function vendors with current due-diligence packages (target 100%).
 
@@ -431,7 +440,7 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Account closed (`account.closed`) | Member ID (`member.id`), closure date, CIP and BO record references | Retention timer set for CIP identity records (5 years post-closure) and BO records (5 years post-closure) (`record.retention_clock_set`) | At account closure |
+| Account closed (`account.closed`) | Member ID (`policy_party.party_id` `from member`), closure date, CIP and BO record references | Retention timer set for CIP identity records (5 years post-closure) and BO records (5 years post-closure) (`record.retention_clock_set`) | At account closure |
 | BSA record created (CTR filed, SAR filed, MI log entry, wire record, CMIR filed) | Record type, creation/filing date | Retention timer set per schedule (`record.retention_clock_set`); retention anchor recorded (`record.retention_anchor`) | At record creation |
 
 **ALERTS/METRICS:** Track retrieval success rate for examiner requests (target: 100% within 1 business day of request). Hold, destruction, and permanent-record alerts are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
@@ -448,12 +457,20 @@ Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`legal_hold.matter_id`), hold scope (`legal_hold.hold_scope`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`, `record.legal_hold_flag` = true); disposal suspended (`disposal.held`) | Immediately upon notice |
+| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`policy_evidence.matter_ref` `from legal_hold`), hold scope (`policy_resource.data_scope` `from legal_hold`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`, `record.legal_hold_flag` = true); disposal suspended (`disposal.held`) | Immediately upon notice |
 | Hold scope updated — additional records identified (`record.hold.applied`) | Updated scope, matter ID, authorizing officer | Scope update logged (`record.hold.applied`); additional records flagged | Within 1 BD of identification |
-| Legal hold released (`legal_hold.clear.confirmed`) | Release authorization (`legal_hold.release_approved_by`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
-| Record meets all three disposal-eligibility conditions (`record.disposal_eligible` = true) | `record.retention.expires_at` passed, `record.legal_hold_flag` clear, department contact confirmation of no pending inquiry | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | Within 30 days of eligibility (enforced by `record.retention.expires_at`) |
-| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`disposal.batch_manifest_id`), two-associate initials on Destruction Log (Exhibit 1), vendor certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
-| Permanent record disposal attempted — system block | Attempted disposal action, record ID, `record.retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+| Legal hold released (`legal_hold.clear.confirmed`) | Release authorization (`policy_party.approved_by` `from legal_hold`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
+| Record meets all three disposal-eligibility conditions (`record.disposal_eligible` = true) | `policy_obligation.expires_at` `from record` passed, `record.legal_hold_flag` clear, department contact confirmation of no pending inquiry | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | Within 30 days of eligibility (enforced by `record.retention.expires_at`) |
+| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`policy_evidence.manifest_id` `from disposal`), two-associate initials on Destruction Log (Exhibit 1), vendor certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
+| Permanent record disposal attempted — system block | Attempted disposal action, record ID, `policy_evidence.record_type` `from record/retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before destruction_log.mismatch.detected** Keep the opening prerequisite in place. Maintain immediate protection. Block disposal pending permanent status check.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 

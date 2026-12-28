@@ -60,9 +60,9 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review cycle opens (`bcp.annual.review.due`) | Current plan version (`bcp.plan_version`), prior Board approval record (`board.approval.id`), material change log | Updated BCP/DR plan submitted for Board approval (`bcp.board.approved`) | Annually (internal: Q4 each year; enforced by `bcp.annual.review.due`) |
+| Annual review cycle opens (`bcp.annual.review.due`) | Current plan version (`policy_evidence.revision` `from bcp`), prior Board approval record (`board.approval.id`), material change log | Updated BCP/DR plan submitted for Board approval (`bcp.board.approved`) | Annually (internal: Q4 each year; enforced by `bcp.annual.review.due`) |
 | Board meeting convened for BCP approval (`board.meeting.held`) | Updated plan document, CCO attestation, change summary | Board approval recorded (`bcp.board.approved`), minutes reference logged (`board.minutes.recorded`) | At annual review cycle or upon material change |
-| Quarterly IMT roster verification trigger (`imt.roster.review.due`) | Current IMT roster with named owners, backups, and contact details (`imt.roster.review.due`) | Verified IMT roster (`imt.roster.verified`), any updates logged | Quarterly (enforced by `imt.roster.review.due`) |
+| Quarterly IMT roster verification trigger (`imt.roster.review.due`) | Current IMT roster with named owners, backups, and contact details (`policy_obligation.deadline_on` `from imt`) | Verified IMT roster (`imt.roster.verified`), any updates logged | Quarterly (enforced by `imt.roster.review.due`) |
 | Material change detected (new location, system, or org change) (`org.material_change`) | Description of change, impact assessment | Plan updated (`bcp.section.updated`), unscheduled review initiated | Within 30 days of change |
 
 **ALERTS/METRICS:** Alert fires if `bcp.annual.review.due` passes without `bcp.board.approved` logged; alert fires if `imt.roster.review.due` passes without `imt.roster.verified` logged. Target: zero overdue annual reviews; zero quarters with unverified IMT roster.
@@ -115,8 +115,8 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual exercise scheduled (`exercise.scheduled`) | Exercise type (orientation/tabletop/functional), scenario, participant roster (`drill.roster`), objectives (`drill.objectives`) | Exercise scheduled and confirmed (`exercise.scheduled`) | Annually (enforced by `dr.exercise.due`) |
-| Exercise conducted (`exercise.completed`) | Participant attendance, scenario execution log, gap findings (`drill.failure_detail`), corrective items (`drill.remediation_item`) | Exercise completion record (`exercise.completed`), after-action report (`drill.aar.published`), CAP items created (`cap.item.created`) | Per exercise date |
+| Annual exercise scheduled (`exercise.scheduled`) | Exercise type (orientation/tabletop/functional), scenario, participant roster (`policy_evidence.roster` `from drill`), objectives (`drill.objectives`) | Exercise scheduled and confirmed (`exercise.scheduled`) | Annually (enforced by `dr.exercise.due`) |
+| Exercise conducted (`exercise.completed`) | Participant attendance, scenario execution log, gap findings (`drill.failure_detail`), corrective items (`policy_obligation.required_action` `from drill`) | Exercise completion record (`exercise.completed`), after-action report (`drill.aar.published`), CAP items created (`cap.item.created`) | Per exercise date |
 | Exercise results reported to Board (`exercise.board.reported`) | Exercise completion record, AAR summary, CAP status | Board exercise report delivered (`exercise.board.reported`) | 30 days after exercise completion (enforced by `exercise.board.report.due`) |
 | CAP item remediation verified (`cap.retest.verified`) | CAP item description, remediation evidence, retest results | CAP item closed (`cap.item.completed`), retest verification logged (`cap.retest.verified`) | Per CAP due date (enforced by `drill.remediation.due_at`) |
 
@@ -135,7 +135,7 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
 | Monitoring signal received (weather, cyber, or vendor) (`incident.signal.received`) | Signal source, affected system or location, initial impact assessment (`incident.scope_initial`) | Incident created and severity assigned (`incident.created`, `incident.severity.assigned`) | Immediately upon detection |
-| SEV-1 detected (`incident.sev1.detected`) | Incident record, severity classification (`incident.severity`), on-call IC rotation (`oncall.ic_rotation`) | IC assigned (`incident.ic.assigned`), IC assignment timer started (`incident.ic_assignment_timer`) | 5 minutes (enforced by `incident.ic_assignment_timer`) |
+| SEV-1 detected (`incident.sev1.detected`) | Incident record, severity classification (`policy_finding.severity` `from incident`), on-call IC rotation (`oncall.ic_rotation`) | IC assigned (`incident.ic.assigned`), IC assignment timer started (`incident.ic_assignment_timer`) | 5 minutes (enforced by `incident.ic_assignment_timer`) |
 | IC assigned for SEV-1 (`incident.ic.assigned`) | IC identity, incident scope, communications plan (`incident.comms_plan`) | Initial communications issued (`comms.initial.issued`), initial timer logged (`comms.initial_timer`) | 15 minutes after IC assignment |
 | Severity downgrade or upgrade (`incident.severity.assigned`) | Updated impact assessment, IC decision | Severity change logged (`incident.classified`), stakeholders notified | Immediately upon reassessment |
 
@@ -153,7 +153,7 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Incident declared (`incident.declared`) | Incident scope (`incident.scope`), severity (`incident.severity`), IC identity, IMT roster | First-hour checklist initiated (`incident.first_hour.completed`), IMT roles assigned (`incident.ic.assigned`) | Immediately upon declaration |
+| Incident declared (`incident.declared`) | Incident scope (`policy_finding.impact_scope` `from incident`), severity (`policy_finding.severity` `from incident`), IC identity, IMT roster | First-hour checklist initiated (`incident.first_hour.completed`), IMT roles assigned (`incident.ic.assigned`) | Immediately upon declaration |
 | First-hour checklist completed (`incident.first_hour.completed`) | Safety confirmation, stabilization status, scope assessment, role assignments, notification list | Sitrep v1 issued (`sitrep.issued`), v1 timer logged (`sitrep.v1_timer`) | 30 minutes after declaration (enforced by `sitrep.v1_timer`) |
 | Sitrep v1 issued (`sitrep.issued`) | Current incident status, actions taken, next steps, estimated resolution | Sitrep cadence timer set (`sitrep.cadence_timer`), subsequent sitreps issued at cadence | Every 30–60 minutes until stabilized (enforced by `sitrep.cadence_timer`) |
 | Incident stabilized (`incident.contained`) | Stabilization criteria met, IC confirmation | Sitrep cadence suspended, stabilization logged (`incident.contained`) | Upon IC determination of stabilization |
@@ -173,8 +173,8 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
 | Backup job completes (`backup.cycle.completed`) | Backup tier (`backup.tier_config`), job detail (`backup.job_detail`), RPO measurement (`backup.rpo_monitor`) | Backup cycle completion logged (`backup.cycle.completed`); failure triggers remediation (`backup.job.remediated`) | Continuously per backup schedule |
-| Quarterly restore test trigger (`backup.restore.test.due`) | Backup tier, most recent backup set, test environment (`restore.test_env`), RTO target from BIA | Restore test completed (`restore.test.completed`), point-in-time validated (`restore.point.validated`), results logged | Quarterly per tier (enforced by `backup.restore.test.due`) |
-| Crypto-lock or ransomware event detected (`incident.sev1.detected`) | Incident scope, affected systems, clean backup point-in-time (`restore.point.validated`), IC authorization | Clean restore initiated (`restore.initiated`), restore completed (`restore.completed`), RTO timer tracked (`restore.rto_timer`) | Per BIA RTO target for affected tier |
+| Quarterly restore test trigger (`backup.restore.test.due`) | Backup tier, most recent backup set, test environment (`policy_resource.environment` `from restore`), RTO target from BIA | Restore test completed (`restore.test.completed`), point-in-time validated (`restore.point.validated`), results logged | Quarterly per tier (enforced by `backup.restore.test.due`) |
+| Crypto-lock or ransomware event detected (`incident.sev1.detected`) | Incident scope, affected systems, clean backup point-in-time (`policy_event.validation_record` `from restore`), IC authorization | Clean restore initiated (`restore.initiated`), restore completed (`restore.completed`), RTO timer tracked (`restore.rto_timer`) | Per BIA RTO target for affected tier |
 | Backup job failure detected (`backup.job.failed`) | Failed job detail, affected tier, impact on RPO | Remediation initiated (`backup.job.remediated`), BCM and IT/SRE notified | Immediately; remediation within 1 hour for critical tier |
 
 **ALERTS/METRICS:** Alert fires if any critical-tier backup job fails or RPO exceeds 15 minutes; alert fires if quarterly restore test is not completed per tier (`backup.restore.test.due` breached). Dashboard tracks backup success rate by tier, RPO actuals vs. targets, and restore test pass/fail history. Target: 100% backup success rate for critical tier; RPO ≤ 15 minutes; 100% of quarterly restore tests completed and passed.
@@ -210,9 +210,9 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Major IT failure detected (`it.major_failure.detected`) | Affected system(s), blast radius assessment (`it.blast_radius_isolated`), outage runbook (`it.outage_runbook`) | Incident created (`incident.created`), IC assigned (`incident.ic.assigned`), blast radius isolated | 5 minutes (IC assignment enforced by `incident.ic_assignment_timer`) |
-| IC assigned for IT failure (`incident.ic.assigned`) | IC identity, affected services, member impact assessment (`incident.member_impact`) | Member status communication issued (`comms.member_status.issued`) | 15 minutes after IC assignment |
-| Failover decision made (`it.failover.decided`) | BIA tier for affected service, failover target, dual-control authorization (`transaction.dual_control_required`) | Failover executed (`it.failover.executed`), failover logged with dual-control evidence | Per BIA RTO for affected tier |
+| Major IT failure detected (`it.major_failure.detected`) | Affected system(s), blast radius assessment (`it.blast_radius_isolated`), outage runbook (`policy_evidence.procedure` `from it`) | Incident created (`incident.created`), IC assigned (`incident.ic.assigned`), blast radius isolated | 5 minutes (IC assignment enforced by `incident.ic_assignment_timer`) |
+| IC assigned for IT failure (`incident.ic.assigned`) | IC identity, affected services, member impact assessment (`policy_finding.description_of_impact` `from incident`) | Member status communication issued (`comms.member_status.issued`) | 15 minutes after IC assignment |
+| Failover decision made (`it.failover.decided`) | BIA tier for affected service, failover target, dual-control authorization (`policy_decision.additional_control` `from transaction`) | Failover executed (`it.failover.executed`), failover logged with dual-control evidence | Per BIA RTO for affected tier |
 | Rollback from failover initiated | Rollback plan, dual-control authorization (two IT/SRE personnel), IC approval | Rollback executed, dual-control evidence logged (`transaction.dual_control.completed`) | Only with dual-control authorization; logged immediately |
 
 **ALERTS/METRICS:** Alert fires if IC assignment exceeds 5 minutes for major IT failure; alert fires if member status communication exceeds 15 minutes from IC assignment. Alert fires if any rollback is executed without dual-control evidence logged. Target: 100% of major IT failures with IC ≤ 5 minutes; 100% with member status ≤ 15 minutes; zero rollbacks without dual-control.
@@ -229,8 +229,8 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`incident.reportability_rationale`), NCUA notice due (`incident.ncua.notice.due_at`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua.notice.due_at`) |
-| Member impact confirmed (`incident.member_impact.confirmed`) | Member impact summary (`incident.member_impact`), notice template (`incident.member_notice_template`) | Member notices sent (`incident.member_notices.sent`) | Without unreasonable delay per Appendix B (enforced by `incident.notification_due_at`) |
+| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`policy_decision.risk_reason` `from incident`), NCUA notice due (`policy_obligation.deadline_at` `from incident`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua.notice.due_at`) |
+| Member impact confirmed (`incident.member_impact.confirmed`) | Member impact summary (`policy_finding.description_of_impact` `from incident`), notice template (`policy_evidence.notice_template` `from incident`) | Member notices sent (`incident.member_notices.sent`) | Without unreasonable delay per Appendix B (enforced by `incident.notification_due_at`) |
 
 **ALERTS/METRICS:** Alert fires when `incident.ncua.notice.due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
 
@@ -246,9 +246,9 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Security or privacy incident created (`incident.created`) | Incident description (`incident.description`), data scope (`incident.data_scope`), detection source (`incident.detection_source`), severity (`incident.severity`) | Containment initiated (`incident.containment.started`), containment timer started (`incident.containment_timer`) | 1 hour after incident creation (enforced by `incident.containment_timer`) |
-| Containment started (`incident.containment.started`) | Containment actions, affected systems, member impact assessment (`incident.member_impact`) | Legal consult initiated (`legal.consulted`), legal consult timer started (`legal.consult_timer`) | 24 hours after incident creation (enforced by `legal.consult_timer`) |
-| Vendor involved in incident (`vendor.incident.logged`) | Vendor identity (`vendor.id`), incident scope (`vendor.incident_scope`), vendor containment status (`vendor.incident_containment_status`) | Vendor incident track dispatched (`vendor.incident_tracks_dispatched`), vendor coordination logged | Immediately upon identification |
+| Security or privacy incident created (`incident.created`) | Incident description (`policy_finding.description` `from incident`), data scope (`incident.data_scope`), detection source (`policy_finding.source` `from incident`), severity (`policy_finding.severity` `from incident`) | Containment initiated (`incident.containment.started`), containment timer started (`incident.containment_timer`) | 1 hour after incident creation (enforced by `incident.containment_timer`) |
+| Containment started (`incident.containment.started`) | Containment actions, affected systems, member impact assessment (`policy_finding.description_of_impact` `from incident`) | Legal consult initiated (`legal.consulted`), legal consult timer started (`legal.consult_timer`) | 24 hours after incident creation (enforced by `legal.consult_timer`) |
+| Vendor involved in incident (`vendor.incident.logged`) | Vendor identity (`policy_party.party_id` `from vendor`), incident scope (`policy_finding.impact_scope` `from vendor/incident`), vendor containment status (`vendor.incident_containment_status`) | Vendor incident track dispatched (`vendor.incident_tracks_dispatched`), vendor coordination logged | Immediately upon identification |
 
 **ALERTS/METRICS:** Alert fires if containment is not initiated within 1 hour of incident creation; alert fires if legal consult is not logged within 24 hours. Target: 100% of security/privacy incidents with containment ≤ 1 hour; 100% with legal consult ≤ 24 hours.
 
@@ -266,9 +266,9 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 |---|---|---|---|
 | Incident declared (`incident.declared`) | Contact tree (`comms.contact_tree`), stakeholder matrix (`comms.stakeholder_matrix`), internal alert template | First internal alert issued (`comms.internal_alert.issued`), initial timer logged (`comms.initial_timer`) | 15 minutes after declaration (enforced by `comms.initial_timer`) |
 | Primary communications platform failure detected (`comms.platform.failed`) | Backup channel list, IC authorization | Backup communications activated (`comms.backup.activated`), backup channel logged | Immediately upon detection |
-| Regulator notification required (per [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification)) | Notification determination, regulator contact (`regulator.contacts`), required content | Regulator notified (`regulator.ncua.notified`), notification logged | Per SC-01's 72-hour deadline |
-| Member-facing status update required | Incident status, affected services, estimated resolution, status-page playbook (`comms.statuspage_playbook`) | Member status issued (`comms.member_status.issued`), status page updated | Per IC cadence decision; at minimum with each sitrep |
-| Media inquiry received (`comms.media_inquiry.received`) | Holding statement (`comms.holding_statement`), CEO/CCO approval (`comms.ceo_approval`) | Media response logged (`comms.media_response.logged`) | Within 1 hour of inquiry receipt |
+| Regulator notification required (per [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification)) | Notification determination, regulator contact (`policy_party.contacts` `from regulator`), required content | Regulator notified (`regulator.ncua.notified`), notification logged | Per SC-01's 72-hour deadline |
+| Member-facing status update required | Incident status, affected services, estimated resolution, status-page playbook (`policy_evidence.procedure` `from comms`) | Member status issued (`comms.member_status.issued`), status page updated | Per IC cadence decision; at minimum with each sitrep |
+| Media inquiry received (`comms.media_inquiry.received`) | Holding statement (`policy_event.statement` `from comms`), CEO/CCO approval (`policy_decision.approval` `from comms`) | Media response logged (`comms.media_response.logged`) | Within 1 hour of inquiry receipt |
 
 **ALERTS/METRICS:** Alert fires if first internal alert exceeds 15 minutes from declaration; alert fires if backup communications are not activated within 5 minutes of primary platform failure. Track regulator notification timeliness against applicable deadlines. Target: 100% of incidents with internal alert ≤ 15 minutes; zero missed regulator notification deadlines.
 
@@ -284,7 +284,7 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Absenteeism threshold reached (≥ 30% of critical function) or public-health trigger (`staffing.plan.activated`) | Absenteeism count by function (`workforce.availability`), threshold definition (`workforce.absenteeism_threshold`), staffing plan (`staffing.split_team_plan`) | Staffing plan activated (`staffing.plan.activated`), activation logged | 24 hours of trigger (enforced by `staffing.activation.timer`) |
+| Absenteeism threshold reached (≥ 30% of critical function) or public-health trigger (`staffing.plan.activated`) | Absenteeism count by function (`workforce.availability`), threshold definition (`policy_obligation.threshold` `from workforce`), staffing plan (`staffing.split_team_plan`) | Staffing plan activated (`staffing.plan.activated`), activation logged | 24 hours of trigger (enforced by `staffing.activation.timer`) |
 | Portugal remote work activation required | Local labor law compliance confirmation from HR, remote work authorization, data transfer compliance (GDPR/Schrems II) | HR compliance confirmed, remote work activated, compliance logged | Before activation; HR confirmation required |
 | Staffing readiness review trigger (`staffing.readiness.review.due`) | Current cross-training records, backup assignments for all IMT roles, staffing plan version | Staffing readiness reviewed (`staffing.review.completed`), gaps logged for remediation | Quarterly (aligned with IMT roster verification; enforced by `staffing.readiness.review.due`) |
 | Staffing plan stand-down (absenteeism resolved or public-health declaration lifted) | IC or CCO authorization, return-to-work procedures | Staffing plan deactivated, return-to-work logged, post-event review initiated | Upon IC/CCO determination |
@@ -303,7 +303,7 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Incident closed (`incident.closed`) | Incident timeline (`incident.timeline`), root cause (`incident.root_cause`), impact summary (`incident.impact_summary`), IC and IMT input | PIR draft initiated, PIR draft timer started (`pir.draft_timer`) | Immediately upon incident closure |
+| Incident closed (`incident.closed`) | Incident timeline (`incident.timeline`), root cause (`policy_finding.root_cause` `from incident`), impact summary (`incident.impact_summary`), IC and IMT input | PIR draft initiated, PIR draft timer started (`pir.draft_timer`) | Immediately upon incident closure |
 | PIR draft completed (`pir.drafted`) | Root cause analysis, what worked/failed, proposed CAP items, BCM and CCO review | PIR draft published (`pir.drafted`), CAP items created (`cap.item.created`), CAP approval timer started (`cap.approval.timer`) | 10 business days after incident closure (enforced by `pir.draft_timer`) |
 | CAP approved (`cap.approved`) | PIR findings, CAP items with owners and due dates, CCO approval | CAP approved (`cap.approved`), CAP items tracked for closure | 30 days after PIR completion (enforced by `cap.approval.timer`) |
 | CAP item retest completed (`cap.retest.verified`) | CAP item description, remediation evidence, retest scenario and results | CAP item closed (`cap.item.completed`), retest verification logged (`cap.retest.verified`) | Per CAP item due date |
@@ -322,8 +322,8 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual vendor BCP evidence refresh trigger (`vendor.bcp_evidence_due`) | Critical vendor list, prior attestation package, vendor DR plan (`vendor.dr_plan`), DR test results (`vendor.dr_test_results`), SLA and RTO/RPO commitments (`vendor.rto_rpo`) | Vendor BCP evidence refreshed (`vendor.evidence.refreshed`), DR attestation confirmed (`vendor.dr.confirmed`) | Annually (enforced by `vendor.bcp_evidence_due`) |
-| Vendor outage or incident detected (`vendor.outage.detected`) | Vendor identity (`vendor.id`), affected services, failover criteria (`vendor.failover_criteria`), exit plan (`vendor.exit_plan_id`) | Vendor incident logged (`vendor.incident.logged`), failover decision initiated if criteria met (`vendor.failover.decided`) | Immediately upon detection; failover decision within IC-defined timeline |
+| Annual vendor BCP evidence refresh trigger (`vendor.bcp_evidence_due`) | Critical vendor list, prior attestation package, vendor DR plan (`vendor.dr_plan`), DR test results (`vendor.dr_test_results`), SLA and RTO/RPO commitments (`policy_resource.recovery_objectives` `from vendor`) | Vendor BCP evidence refreshed (`vendor.evidence.refreshed`), DR attestation confirmed (`vendor.dr.confirmed`) | Annually (enforced by `vendor.bcp_evidence_due`) |
+| Vendor outage or incident detected (`vendor.outage.detected`) | Vendor identity (`policy_party.party_id` `from vendor`), affected services, failover criteria (`vendor.failover_criteria`), exit plan (`policy_evidence.plan_id` `from vendor`) | Vendor incident logged (`vendor.incident.logged`), failover decision initiated if criteria met (`vendor.failover.decided`) | Immediately upon detection; failover decision within IC-defined timeline |
 | Vendor concentration risk assessment (annual) | Critical vendor list, shared infrastructure or dependency map (`vendor.dependency_map`), concentration assessment | Vendor concentration reviewed (`vendor.concentration_assessed`), diversification gaps logged | Annually (aligned with annual vendor review) |
 | Vendor exit or failover executed (`vendor.exit.executed`) | Exit plan, failover target, CCO authorization | Vendor exit completed (`vendor.exit.completed`), migration evidence logged (`vendor.migration_evidence`) | Per exit plan timeline |
 

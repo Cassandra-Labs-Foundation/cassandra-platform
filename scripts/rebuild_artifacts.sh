@@ -7,6 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 python3 scripts/parse_core_api.py              # -> core-vocabulary.json
+python3 scripts/regenerate_policy.py --all --check  # GATE: reviewed documents use the current policy API
 python3 scripts/check_money_codes.py           # GATE: money allowlists == spec x-money
 python3 scripts/extract_controls.py            # -> controls.json
 python3 scripts/check_control_collisions.py    # GATE: one policy per bare control id (OQ-11)

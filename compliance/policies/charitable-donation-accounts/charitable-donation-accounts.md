@@ -37,9 +37,9 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual policy review window opens (`cda.audit_cycle.opened`) | Policy version (`cda.policy_version`), expiry (`cda.policy_expiry_at`), prior board resolution (`board.resolution_id`) | Board re-adoption recorded (`cda.board_decision.recorded`) | 12 months (enforced by `cda.policy.review.due`) |
-| Policy lapses without readoption (`cda.policy.expired`) | Policy expiry (`cda.policy_expiry_at`), actions-blocked flag (`cda.actions.blocked`) | CDA actions blocked + escalation (`cda.board_escalation.issued`) | Immediate on expiry (enforced by `cda.policy.review.due`) |
-| Quarter closes (`cda.quarter.closed`) | Cap utilization (`cda.aggregate_book_value`, `cda.net_worth`), performance (`cda.portfolio_performance`), window coverage (`cda.window_coverage_pct`), exceptions register | Board/ALCO packet issued (`cda.board_packet.issued`) | 30 days post-quarter (enforced by `cda.board_packet_due_at`) |
+| Annual policy review window opens (`cda.audit_cycle.opened`) | Policy version (`policy_evidence.revision` `from cda`), expiry (`policy_obligation.expiration` `from cda`), prior board resolution (`policy_decision.resolution_id` `from board`) | Board re-adoption recorded (`cda.board_decision.recorded`) | 12 months (enforced by `cda.policy.review.due`) |
+| Policy lapses without readoption (`cda.policy.expired`) | Policy expiry (`policy_obligation.expiration` `from cda`), actions-blocked flag (`cda.actions.blocked`) | CDA actions blocked + escalation (`cda.board_escalation.issued`) | Immediate on expiry (enforced by `cda.policy.review.due`) |
+| Quarter closes (`cda.quarter.closed`) | Cap utilization (`policy_resource.book_value` `from cda`, `cda.net_worth`), performance (`cda.portfolio_performance`), window coverage (`policy_resource.coverage` `from cda`), exceptions register | Board/ALCO packet issued (`cda.board_packet.issued`) | 30 days post-quarter (enforced by `cda.board_packet_due_at`) |
 
 **ALERTS/METRICS:** Alert on policy review aging approaching 12 months and on any quarter where the board packet is not issued by day 30; target zero CDA actions attempted while policy is expired.
 
@@ -53,7 +53,7 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Glossary term change proposed (`cda.glossary_change.proposed`) | Glossary term (`cda.glossary_term`), citation (`cda.glossary_citation`), prior version (`cda.glossary_version`) | Updated glossary published + attested (`cda.glossary.updated`, `cda.glossary.attested`) | At change; reviewed annually with policy (enforced by `cda.policy.review.due`) |
+| Glossary term change proposed (`cda.glossary_change.proposed`) | Glossary term (`cda.glossary_term`), citation (`policy_evidence.citation` `from cda`), prior version (`policy_evidence.revision` `from cda/glossary`) | Updated glossary published + attested (`cda.glossary.updated`, `cda.glossary.attested`) | At change; reviewed annually with policy (enforced by `cda.policy.review.due`) |
 
 **ALERTS/METRICS:** Alert when a validation or calculation references a glossary term whose version differs from the active glossary version; target zero stale-definition references.
 
@@ -67,7 +67,7 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Structure selected and evidence assembled (`cda.evidence_packet.filed`) | Structure type (`cda.structure_type`), account label (`cda.account_label`), structure-selected flag (`cda.structure_selected`), custodial statement (`cda.custodian_statement`) | Evidence packet filed; funding gate set (`cda.evidence_packet.filed`, `cda.funding_gate_evaluated`) | Before first funding (gated by `cda.funding.requested`) |
+| Structure selected and evidence assembled (`cda.evidence_packet.filed`) | Structure type (`policy_resource.category` `from cda`), account label (`cda.account_label`), structure-selected flag (`cda.structure_selected`), custodial statement (`policy_evidence.statement` `from cda`) | Evidence packet filed; funding gate set (`cda.evidence_packet.filed`, `cda.funding_gate_evaluated`) | Before first funding (gated by `cda.funding.requested`) |
 
 **ALERTS/METRICS:** Alert on any funding request where the structure-selected flag or account label is absent; target zero fundings against an unlabeled or unsegregated account.
 
@@ -81,9 +81,9 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Vendor onboarding begins (`cda.vendor_onboarding.started`) | Regulator (`cda.vendor_regulator`), registration status (`cda.vendor_registration_status`), registration evidence (`cda.vendor_registration_evidence`) | Vendor qualified flag set (`cda.vendor_qualified`) | Before assignment to a CDA |
-| Annual qualification review due (`cda.vendor_review.completed`) | Registration status (`cda.vendor_registration_status`), revalidation flag (`cda.vendor_revalidated`) | Review completed (`cda.vendor_review.completed`) | Annually (enforced by `cda.vendor.review.due`) |
-| Registration lapse detected (`cda.vendor_issue.flagged`) | Registration-lapsed flag (`cda.vendor_registration_lapsed`), issue details (`cda.vendor_issue_details`) | Board escalation issued (`cda.board_escalation.issued`) | 2 business days (enforced by `cda.conflict.escalation.due_at`) |
+| Vendor onboarding begins (`cda.vendor_onboarding.started`) | Regulator (`policy_party.regulator` `from cda`), registration status (`policy_party.screening_status` `from cda/vendor`), registration evidence (`cda.vendor_registration_evidence`) | Vendor qualified flag set (`cda.vendor_qualified`) | Before assignment to a CDA |
+| Annual qualification review due (`cda.vendor_review.completed`) | Registration status (`policy_party.screening_status` `from cda/vendor`), revalidation flag (`policy_event.validation_record` `from cda/vendor`) | Review completed (`cda.vendor_review.completed`) | Annually (enforced by `cda.vendor.review.due`) |
+| Registration lapse detected (`cda.vendor_issue.flagged`) | Registration-lapsed flag (`cda.vendor_registration_lapsed`), issue details (`policy_finding.issue_details` `from cda`) | Board escalation issued (`cda.board_escalation.issued`) | 2 business days (enforced by `cda.conflict.escalation.due_at`) |
 
 **ALERTS/METRICS:** Alert on registration evidence aging past the annual review window and on any open registration-lapse escalation older than 2 business days; target zero CDAs managed by an unqualified vendor.
 
@@ -97,8 +97,8 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Agreement submitted for validation (`cda.agreement.submitted`) | Distribution clause (`cda.agreement_distribution_clause`), strategy clause (`cda.agreement_strategy_clause`), GAAP clause (`cda.agreement_gaap_clause`), validated flag (`cda.agreement.validated`) | Agreement validated; funding gate updated (`cda.agreement.validated`, `cda.funding_gate_evaluated`) | Before first funding (gated by `cda.funding.requested`) |
-| Amendment proposed (`cda.agreement_amendment.proposed`) | Amendment redline (`cda.agreement_redline`), affected clauses (`cda.agreement_distribution_clause`, `cda.agreement_strategy_clause`, `cda.agreement_gaap_clause`) | Board decision recorded (`cda.board_decision.recorded`) | Before amendment effective |
+| Agreement submitted for validation (`cda.agreement.submitted`) | Distribution clause (`policy_evidence.clause` `from cda/distribution`), strategy clause (`policy_evidence.clause` `from cda/strategy`), GAAP clause (`policy_evidence.clause` `from cda/gaap`), validated flag (`policy_event.validation_record` `from cda/agreement`) | Agreement validated; funding gate updated (`cda.agreement.validated`, `cda.funding_gate_evaluated`) | Before first funding (gated by `cda.funding.requested`) |
+| Amendment proposed (`cda.agreement_amendment.proposed`) | Amendment redline (`policy_evidence.redline` `from cda`), affected clauses (`policy_evidence.clause` `from cda/distribution`, `policy_evidence.clause` `from cda/strategy`, `policy_evidence.clause` `from cda/gaap`) | Board decision recorded (`cda.board_decision.recorded`) | Before amendment effective |
 
 **ALERTS/METRICS:** Alert on any funding request where one or more A–D clauses are unvalidated; target zero fundings against an agreement missing a required clause.
 
@@ -112,9 +112,9 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Monthly/quarter-end cap test scheduled (`cda.cap_test.scheduled`) | Aggregate book value (`cda.aggregate_book_value`), net worth (`cda.net_worth`), buffer pct (`cda.cap_buffer_pct`) | Cap test completed + certified (`cda.cap_test.completed`, `cda.cap.certified`) | Monthly and at quarter-end (enforced by `cda.cap.test.due_at`) |
-| Funding requested near/over cap (`cda.funding.requested`) | Funding amount (`cda.funding_amount`), projected aggregate (`cda.aggregate_book_value`), net worth (`cda.net_worth`) | Funding blocked on projected breach (`cda.funding_gate_evaluated`) | At funding request |
-| Cap breach detected (`cda.cap.breached`) | Excess amount (`cda.cap_excess_amount`), cure plan (`cda.cure_plan`) | Cure executed + breach cured (`cda.cap_breach_cured`) | 30 calendar days (enforced by `cda.cap_cure_due_at`) |
+| Monthly/quarter-end cap test scheduled (`cda.cap_test.scheduled`) | Aggregate book value (`policy_resource.book_value` `from cda`), net worth (`cda.net_worth`), buffer pct (`cda.cap_buffer_pct`) | Cap test completed + certified (`cda.cap_test.completed`, `cda.cap.certified`) | Monthly and at quarter-end (enforced by `cda.cap.test.due_at`) |
+| Funding requested near/over cap (`cda.funding.requested`) | Funding amount (`policy_event.amount` `from cda/funding`), projected aggregate (`policy_resource.book_value` `from cda`), net worth (`cda.net_worth`) | Funding blocked on projected breach (`cda.funding_gate_evaluated`) | At funding request |
+| Cap breach detected (`cda.cap.breached`) | Excess amount (`policy_finding.variance` `from cda`), cure plan (`cda.cure_plan`) | Cure executed + breach cured (`cda.cap_breach_cured`) | 30 calendar days (enforced by `cda.cap_cure_due_at`) |
 
 **ALERTS/METRICS:** Alert when utilization crosses the 4% buffer and when an open cap-cure task ages past 30 days; target zero uncured cap breaches.
 
@@ -128,8 +128,8 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Trade proposed (`cda.trade.proposed`) | Trade details (`cda.trade_details`), overlay limits (`cda.overlay_limits`), strategy limits (`cda.strategy_limits`) | Pre-trade check completed (`cda.pretrade_check.completed`) | Before execution |
-| Monthly post-trade window opens (`cda.posttrade_check.scheduled`) | Portfolio composition (`cda.portfolio_composition`), overlay limits (`cda.overlay_limits`) | Post-trade check completed (`cda.posttrade_check.completed`) | Monthly (enforced by `cda.posttrade_due_at`) |
+| Trade proposed (`cda.trade.proposed`) | Trade details (`cda.trade_details`), overlay limits (`policy_obligation.limits` `from cda/overlay`), strategy limits (`policy_obligation.limits` `from cda/strategy`) | Pre-trade check completed (`cda.pretrade_check.completed`) | Before execution |
+| Monthly post-trade window opens (`cda.posttrade_check.scheduled`) | Portfolio composition (`policy_resource.allocation` `from cda`), overlay limits (`policy_obligation.limits` `from cda/overlay`) | Post-trade check completed (`cda.posttrade_check.completed`) | Monthly (enforced by `cda.posttrade_due_at`) |
 
 **ALERTS/METRICS:** Alert on any pre-trade overlay breach blocking a trade and on overdue monthly post-trade checks; track count of overlay exceptions per quarter with a target of zero unremediated breaches.
 
@@ -143,8 +143,8 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Distribution proposed (`cda.distribution.proposed`) | Donee EIN (`cda.donee_ein`), IRS status (`cda.donee_irs_status`), validated flag (`cda.donee.validated`), proposed amount (`cda.distribution_amount`), cumulative Total Return (`cda.total_return_cumulative`) | Distribution executed to Qualified Charity (`cda.distribution.executed`) | Default Dec 31 annually; at least every 5 years (enforced by `cda.distribution.due_at`) |
-| Five-year distribution cycle opens (`cda.distribution_cycle.opened`) | Window close date (`cda.window_close_at`), cumulative distributions (`cda.distributions_cumulative`), shortfall (`cda.distribution_shortfall`) | Window coverage updated; shortfall alert if applicable (`cda.distribution_window.alert`) | Within the rolling 5-year window (enforced by `cda.distribution.due_at`) |
+| Distribution proposed (`cda.distribution.proposed`) | Donee EIN (`policy_party.tax_id` `from cda`), IRS status (`policy_party.screening_status` `from cda`), validated flag (`policy_event.validation_record` `from cda/donee`), proposed amount (`policy_event.amount` `from cda/distribution`), cumulative Total Return (`cda.total_return_cumulative`) | Distribution executed to Qualified Charity (`cda.distribution.executed`) | Default Dec 31 annually; at least every 5 years (enforced by `cda.distribution.due_at`) |
+| Five-year distribution cycle opens (`cda.distribution_cycle.opened`) | Window close date (`cda.window_close_at`), cumulative distributions (`cda.distributions_cumulative`), shortfall (`policy_finding.shortfall` `from cda`) | Window coverage updated; shortfall alert if applicable (`cda.distribution_window.alert`) | Within the rolling 5-year window (enforced by `cda.distribution.due_at`) |
 
 **ALERTS/METRICS:** Alert when five-year window coverage falls below the ≥51% threshold or the window-close date approaches with a shortfall; target zero distributions to unvalidated donees and zero missed five-year windows.
 
@@ -158,9 +158,9 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Month closes (`cda.month.closed`) | GL balances (`cda.gl_balances`), custodial statement (`cda.custodian_statement`) | Reconciliation completed (`cda.reconciliation.completed`) | Monthly (enforced by `cda.reconciliation.due_at`) |
-| Call Report cycle opens (`cda.call_report_cycle.opened`) | 789H mapping (`cda.account_789h_mapping`), GL balances (`cda.gl_balances`) | Mapping recorded (`cda.call_report.mapped`) | Per Call Report cycle |
-| Quarter closes (`cda.quarter.closed`) | Portfolio performance (`cda.portfolio_performance`), GL balances (`cda.gl_balances`), preparer (`cda.preparer_id`) | Quarterly accounting packet issued (`cda.board_packet.issued`) | 30 days post-quarter (enforced by `cda.board_packet_due_at`) |
+| Month closes (`cda.month.closed`) | GL balances (`policy_resource.balances` `from cda`), custodial statement (`policy_evidence.statement` `from cda`) | Reconciliation completed (`cda.reconciliation.completed`) | Monthly (enforced by `cda.reconciliation.due_at`) |
+| Call Report cycle opens (`cda.call_report_cycle.opened`) | 789H mapping (`cda.account_789h_mapping`), GL balances (`policy_resource.balances` `from cda`) | Mapping recorded (`cda.call_report.mapped`) | Per Call Report cycle |
+| Quarter closes (`cda.quarter.closed`) | Portfolio performance (`cda.portfolio_performance`), GL balances (`policy_resource.balances` `from cda`), preparer (`policy_party.actor_id` `from cda`) | Quarterly accounting packet issued (`cda.board_packet.issued`) | 30 days post-quarter (enforced by `cda.board_packet_due_at`) |
 
 **ALERTS/METRICS:** Alert on aged unreconciled items and on a quarterly packet not issued by day 30; target zero GAAP exceptions and zero 789H mapping mismatches.
 
@@ -174,9 +174,9 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Vendor due diligence performed (`cda.vendor_dd.completed`) | DD file (`cda.vendor_dd_file`), financials (`cda.vendor_financials`), SOC/ISO (`cda.vendor_soc_iso`), BCP/DR (`cda.vendor_bcp_dr`), fee disclosures (`cda.vendor_fee_disclosures`) | DD completed (`cda.vendor_dd.completed`) | At onboarding |
-| Contract drafted (`cda.vendor_contract.drafted`) | Termination clause (`cda.contract_termination_clause`), transfer steps (`cda.contract_transfer_steps`), validated flag (`cda.vendor_contract.validated`) | Contract clauses verified (`cda.vendor_contract.drafted`) | Before execution; 90-day termination required |
-| Material vendor issue identified (`cda.vendor_issue.flagged`) | Issue details (`cda.vendor_issue_details`) | Board escalation issued (`cda.board_escalation.issued`) | 2 business days (enforced by `cda.conflict.escalation.due_at`) |
+| Vendor due diligence performed (`cda.vendor_dd.completed`) | DD file (`policy_evidence.due_diligence_file` `from cda`), financials (`cda.vendor_financials`), SOC/ISO (`cda.vendor_soc_iso`), BCP/DR (`cda.vendor_bcp_dr`), fee disclosures (`policy_evidence.disclosure` `from cda`) | DD completed (`cda.vendor_dd.completed`) | At onboarding |
+| Contract drafted (`cda.vendor_contract.drafted`) | Termination clause (`policy_evidence.clause` `from cda/termination`), transfer steps (`policy_evidence.procedure` `from cda`), validated flag (`policy_event.validation_record` `from cda/contract`) | Contract clauses verified (`cda.vendor_contract.drafted`) | Before execution; 90-day termination required |
+| Material vendor issue identified (`cda.vendor_issue.flagged`) | Issue details (`policy_finding.issue_details` `from cda`) | Board escalation issued (`cda.board_escalation.issued`) | 2 business days (enforced by `cda.conflict.escalation.due_at`) |
 
 **ALERTS/METRICS:** Alert on annual vendor review aging and on open material-issue escalations older than 2 business days; target zero contracts lacking a 90-day termination/asset-transfer clause.
 
@@ -190,10 +190,10 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Distribution at/above $5,000 initiated (`cda.distribution.proposed`) | Distribution amount (`cda.distribution_amount`), approver (`cda.approver_id`) | Dual approval recorded (`cda.dual_approval.recorded`) | Before execution |
-| Quarterly valuation review window opens (`cda.quarter.closed`) | Independent pricing (`cda.independent_pricing`), portfolio composition (`cda.portfolio_composition`) | Valuation review completed (`cda.valuation_review.completed`) | Quarterly (enforced by `cda.posttrade_due_at`) |
-| Annual Internal Audit cycle opens (`cda.audit_cycle.opened`) | Audit finding (`cda.audit_finding`), remediation owner (`cda.remediation_owner`) | Audit report issued; findings logged (`cda.audit_report.issued`, `cda.audit_finding.logged`) | Annually (enforced by `cda.audit.due_at`) |
-| Audit remediation tracked (`cda.audit_finding.logged`) | Remediation owner (`cda.remediation_owner`), due date (`cda.remediation.due_at`) | Remediation closed (`cda.remediation.closed`) | Per finding (enforced by `cda.remediation.due_at`) |
+| Distribution at/above $5,000 initiated (`cda.distribution.proposed`) | Distribution amount (`policy_event.amount` `from cda/distribution`), approver (`policy_party.approver_id` `from cda`) | Dual approval recorded (`cda.dual_approval.recorded`) | Before execution |
+| Quarterly valuation review window opens (`cda.quarter.closed`) | Independent pricing (`policy_resource.reference_price` `from cda`), portfolio composition (`policy_resource.allocation` `from cda`) | Valuation review completed (`cda.valuation_review.completed`) | Quarterly (enforced by `cda.posttrade_due_at`) |
+| Annual Internal Audit cycle opens (`cda.audit_cycle.opened`) | Audit finding (`policy_finding.description` `from cda/audit_finding`), remediation owner (`policy_party.owner` `from cda/remediation_owner`) | Audit report issued; findings logged (`cda.audit_report.issued`, `cda.audit_finding.logged`) | Annually (enforced by `cda.audit.due_at`) |
+| Audit remediation tracked (`cda.audit_finding.logged`) | Remediation owner (`policy_party.owner` `from cda/remediation_owner`), due date (`policy_obligation.deadline_at` `from cda`) | Remediation closed (`cda.remediation.closed`) | Per finding (enforced by `cda.remediation.due_at`) |
 
 **ALERTS/METRICS:** Alert on any ≥$5,000 distribution lacking dual approval, on overdue quarterly valuation reviews, and on aged open audit findings; target zero SoD violations.
 
@@ -207,8 +207,8 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Termination approved (`cda.termination.approved`) | Distribution shortfall (`cda.distribution_shortfall`), cumulative Total Return (`cda.total_return_cumulative`) | Closing distribution executed (`cda.closing_distribution.executed`) | At termination (≥51% closing distribution) |
-| In-kind transfer proposed (`cda.inkind_transfer.proposed`) | Asset details (`cda.asset_details`), permissibility determination (`cda.permissibility_determination`), evaluated flag (`cda.inkind_transfer_evaluated`) | In-kind transfer decisioned (`cda.inkind_transfer.proposed`) | At close; blocked if non-permissible |
+| Termination approved (`cda.termination.approved`) | Distribution shortfall (`policy_finding.shortfall` `from cda`), cumulative Total Return (`cda.total_return_cumulative`) | Closing distribution executed (`cda.closing_distribution.executed`) | At termination (≥51% closing distribution) |
+| In-kind transfer proposed (`cda.inkind_transfer.proposed`) | Asset details (`policy_resource.details` `from cda`), permissibility determination (`policy_decision.determination` `from cda`), evaluated flag (`cda.inkind_transfer_evaluated`) | In-kind transfer decisioned (`cda.inkind_transfer.proposed`) | At close; blocked if non-permissible |
 | Account closed (`cda.account.closed`) | Final accounting (`cda.final_accounting`) | Termination report issued (`cda.termination_report.issued`) | 30 days post-close (enforced by `cda.termination.report.due_at`) |
 
 **ALERTS/METRICS:** Alert if the closing distribution falls short of 51% or the termination report is not issued within 30 days; target zero in-kind receipts of non-permissible assets.
@@ -223,9 +223,9 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Fee payment proposed (`cda.fee_payment.proposed`) | Fee amount (`cda.fee_amount`), payee (`cda.fee_payee`) | Fee screen completed; affiliate payment blocked (`cda.fee_screen.completed`) | At payment request |
-| Quarterly fee review window opens (`cda.quarter.closed`) | Fee payee list (`cda.fee_payee`), fee amounts (`cda.fee_amount`) | Fee review completed (`cda.fee_review.completed`) | Quarterly (enforced by `cda.board_packet_due_at`) |
-| Affiliate-fee conflict identified (`cda.fee_conflict.flagged`) | Conflict details (`cda.conflict_details`) | Conflict escalated (`cda.conflict.escalated`) | 5 business days (enforced by `cda.conflict.escalation.due_at`) |
+| Fee payment proposed (`cda.fee_payment.proposed`) | Fee amount (`policy_event.amount` `from cda/fee`), payee (`policy_party.other_party` `from cda`) | Fee screen completed; affiliate payment blocked (`cda.fee_screen.completed`) | At payment request |
+| Quarterly fee review window opens (`cda.quarter.closed`) | Fee payee list (`policy_party.other_party` `from cda`), fee amounts (`policy_event.amount` `from cda/fee`) | Fee review completed (`cda.fee_review.completed`) | Quarterly (enforced by `cda.board_packet_due_at`) |
+| Affiliate-fee conflict identified (`cda.fee_conflict.flagged`) | Conflict details (`policy_finding.conflict` `from cda`) | Conflict escalated (`cda.conflict.escalated`) | 5 business days (enforced by `cda.conflict.escalation.due_at`) |
 
 **ALERTS/METRICS:** Alert on any attempted affiliate-payee fee payment and on open conflict escalations older than 5 business days; target zero affiliate fees charged to a CDA.
 
@@ -239,8 +239,8 @@ Pynthia Credit Union establishes and operates Charitable Donation Accounts (CDAs
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| CDA communication drafted (`cda.communication.drafted`) | Communication draft (`cda.communication_draft`), WCAG checklist (`cda.wcag_checklist`) | Communication approved (`cda.communication.approved`) | Before publication |
-| Communication published (`cda.communication.published`) | Approved draft (`cda.communication_draft`), archive flag (`cda.communication.archived`) | Publication logged + archived (`cda.communication.published`) | At publication |
+| CDA communication drafted (`cda.communication.drafted`) | Communication draft (`policy_evidence.draft` `from cda`), WCAG checklist (`policy_evidence.checklist` `from cda`) | Communication approved (`cda.communication.approved`) | Before publication |
+| Communication published (`cda.communication.published`) | Approved draft (`policy_evidence.draft` `from cda`), archive flag (`policy_event.archive_record` `from cda`) | Publication logged + archived (`cda.communication.published`) | At publication |
 
 **ALERTS/METRICS:** Alert on any publication lacking a completed WCAG checklist or dual Marketing/Compliance approval; target zero unaccessible CDA pages in production.
 

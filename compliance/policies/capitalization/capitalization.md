@@ -46,8 +46,8 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Board approves or revises capital adequacy targets (`capital.targets.approved`) | Approved target ratios (`capital.targets`), regulatory minimum schedule (`capital.regulatory_minima`), Board resolution ID (`capital.board_resolution_id`) | Approved target record + Board resolution logged (`capital.targets.approved`) | At least annually or upon any regulatory change to PCA thresholds |
-| Quarterly ratio computed and compared to targets (`capital.ratios.verified`) | Computed net worth ratio (`capital.ratio_record_id`), approved targets (`capital.targets`), PCA category (`capital.pca_category`) | Ratio-vs-target comparison logged; breach flagged if below target (`capital.target.breached`) | Within 15 calendar days of quarter-end (enforced by `capital.ratio_calc_due_at`) |
+| Board approves or revises capital adequacy targets (`capital.targets.approved`) | Approved target ratios (`policy_obligation.targets` `from capital`), regulatory minimum schedule (`policy_obligation.minimum` `from capital`), Board resolution ID (`policy_decision.resolution_id` `from capital`) | Approved target record + Board resolution logged (`capital.targets.approved`) | At least annually or upon any regulatory change to PCA thresholds |
+| Quarterly ratio computed and compared to targets (`capital.ratios.verified`) | Computed net worth ratio (`policy_evidence.record_id` `from capital`), approved targets (`policy_obligation.targets` `from capital`), PCA category (`policy_event.category` `from capital`) | Ratio-vs-target comparison logged; breach flagged if below target (`capital.target.breached`) | Within 15 calendar days of quarter-end (enforced by `capital.ratio_calc_due_at`) |
 
 **ALERTS/METRICS:** Alert fires when the net worth ratio falls below the internal target of 7% (`capital.target.breached`); target is zero occurrences per quarter. Dashboard tracks ratio headroom above the well-capitalized threshold in basis points each quarter.
 
@@ -63,8 +63,8 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and call report data is available (`capital.ratios.verified`) | Retained earnings (`capital.retained_earnings`), undivided earnings (`capital.undivided_earnings`), other includible amounts (`capital.components`), average total assets from call report (`gl.total_assets`) | Computed net worth ratio record (`capital.ratio_record_id`) + event logged (`capital.ratios.verified`) | Within 15 calendar days of quarter-end (enforced by `capital.ratio_calc_due_at`) |
-| CFO attests computation accuracy (`capital.ratios.verified`) | Ratio record (`capital.ratio_record_id`), CCO sign-off (`capital.icaap_cco_signoff`) | Attested ratio record logged; feeds CP-03 PCA classification | Same day as computation |
+| Quarter closes and call report data is available (`capital.ratios.verified`) | Retained earnings (`capital.retained_earnings`), undivided earnings (`capital.undivided_earnings`), other includible amounts (`capital.components`), average total assets from call report (`policy_resource.asset_total` `from gl`) | Computed net worth ratio record (`capital.ratio_record_id`) + event logged (`capital.ratios.verified`) | Within 15 calendar days of quarter-end (enforced by `capital.ratio_calc_due_at`) |
+| CFO attests computation accuracy (`capital.ratios.verified`) | Ratio record (`policy_evidence.record_id` `from capital`), CCO sign-off (`policy_decision.approval` `from capital`) | Attested ratio record logged; feeds CP-03 PCA classification | Same day as computation |
 
 **ALERTS/METRICS:** Alert fires if the ratio computation task is not completed within 15 calendar days of quarter-end (`capital.ratio_calc_due_at` overdue). Data-quality alert fires if `gl.total_assets` or `capital.retained_earnings` inputs are stale or missing.
 
@@ -80,9 +80,9 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarterly ratio computed and compared to internal trigger schedule (`capital.internal_trigger.breached`) | Computed net worth ratio (`capital.ratio_record_id`), internal trigger schedule (`capital.pca_threshold`), breached trigger label (`capital.breached_trigger`) | Internal trigger breach event logged; escalation workflow initiated (`capital.internal_trigger.breached`) | Same business day as ratio computation |
-| Quarterly ratio computed and compared to regulatory PCA thresholds (`capital.pca_threshold.breached`) | Computed net worth ratio (`capital.ratio_record_id`), regulatory PCA schedule (`capital.regulatory_minima`), PCA category (`capital.pca_category`) | PCA classification recorded; mandatory PCA actions noted (`capital.pca_mandatory_actions`) + event logged (`capital.pca_classification.recorded`) | Same business day as ratio computation |
-| PCA classification recorded and mandatory actions identified (`capital.pca_response.recorded`) | PCA category (`capital.pca_category`), mandatory action list (`capital.pca_mandatory_actions`), CCO sign-off (`capital.icaap_cco_signoff`) | PCA response plan logged (`capital.pca_response.recorded`) | Within 2 business days of classification |
+| Quarterly ratio computed and compared to internal trigger schedule (`capital.internal_trigger.breached`) | Computed net worth ratio (`policy_evidence.record_id` `from capital`), internal trigger schedule (`policy_obligation.threshold` `from capital`), breached trigger label (`policy_finding.trigger` `from capital`) | Internal trigger breach event logged; escalation workflow initiated (`capital.internal_trigger.breached`) | Same business day as ratio computation |
+| Quarterly ratio computed and compared to regulatory PCA thresholds (`capital.pca_threshold.breached`) | Computed net worth ratio (`policy_evidence.record_id` `from capital`), regulatory PCA schedule (`policy_obligation.minimum` `from capital`), PCA category (`policy_event.category` `from capital`) | PCA classification recorded; mandatory PCA actions noted (`capital.pca_mandatory_actions`) + event logged (`capital.pca_classification.recorded`) | Same business day as ratio computation |
+| PCA classification recorded and mandatory actions identified (`capital.pca_response.recorded`) | PCA category (`policy_event.category` `from capital`), mandatory action list (`capital.pca_mandatory_actions`), CCO sign-off (`policy_decision.approval` `from capital`) | PCA response plan logged (`capital.pca_response.recorded`) | Within 2 business days of classification |
 
 **ALERTS/METRICS:** Alert fires immediately on `capital.internal_trigger.breached` or `capital.pca_threshold.breached`; target is zero unacknowledged breach events older than one business day. Monitoring dashboard tracks ratio distance to each internal trigger in basis points.
 
@@ -98,9 +98,9 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarterly ratio computed and buffer assessed (`capital.buffer_status.recorded`) | Computed net worth ratio (`capital.ratio_record_id`), buffer requirement (`capital.buffer_requirement`), buffer shortfall if any (`capital.buffer_shortfall`) | Buffer status record logged (`capital.buffer_status.recorded`); if eroded, `capital.buffer.breached` emitted | Same day as ratio computation |
-| Buffer eroded and distribution restriction applied (`capital.distribution_restriction.applied`) | Buffer shortfall amount (`capital.buffer_shortfall`), eligible retained income (`capital.eligible_retained_income`), maximum payout ratio (`capital.max_payout_ratio`) | Distribution restriction applied and logged (`capital.distribution_restriction.applied`); payout restriction schedule set (`capital.payout_restriction_schedule`) | Same business day as buffer breach (enforced by `capital.payout_restriction_due_at`) |
-| Distribution restriction lifted when buffer restored (`capital.restricted_distribution.decided`) | Restored net worth ratio (`capital.ratio_record_id`), buffer status (`capital.buffer_status`) | Restriction lifted and logged (`capital.restricted_distribution.decided`) | Same business day as restoration confirmed |
+| Quarterly ratio computed and buffer assessed (`capital.buffer_status.recorded`) | Computed net worth ratio (`policy_evidence.record_id` `from capital`), buffer requirement (`capital.buffer_requirement`), buffer shortfall if any (`policy_finding.shortfall` `from capital`) | Buffer status record logged (`capital.buffer_status.recorded`); if eroded, `capital.buffer.breached` emitted | Same day as ratio computation |
+| Buffer eroded and distribution restriction applied (`capital.distribution_restriction.applied`) | Buffer shortfall amount (`policy_finding.shortfall` `from capital`), eligible retained income (`capital.eligible_retained_income`), maximum payout ratio (`policy_resource.ratio` `from capital/max_payout`) | Distribution restriction applied and logged (`capital.distribution_restriction.applied`); payout restriction schedule set (`capital.payout_restriction_schedule`) | Same business day as buffer breach (enforced by `capital.payout_restriction_due_at`) |
+| Distribution restriction lifted when buffer restored (`capital.restricted_distribution.decided`) | Restored net worth ratio (`policy_evidence.record_id` `from capital`), buffer status (`capital.buffer_status`) | Restriction lifted and logged (`capital.restricted_distribution.decided`) | Same business day as restoration confirmed |
 
 **ALERTS/METRICS:** Alert fires on `capital.buffer.breached`; target is zero unacknowledged buffer breach events. Secondary alert fires if any dividend or capital payout is proposed while `capital.distribution_restriction` is active without an approved exception.
 
@@ -116,9 +116,17 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and capital plan cycle opens (`capital.plan.updated`) | Budget assumptions (`capital.budget_assumptions`), prior plan (`capital.prior_plan_id`), pro-forma ratios (`capital.proforma_ratios`), asset growth projections (`gl.loan_growth_yoy`), earnings trends (`capital.retained_earnings`) | Updated capital plan (`capital.plan_id`) + event logged (`capital.plan.updated`) | Within 30 calendar days of quarter-end (enforced by `capital.plan.due_at`) |
-| Capital plan presented to ALM Committee and/or Board (`capital.plan.presented`) | Capital plan (`capital.plan_id`), pro-forma ratios (`capital.proforma_ratios`), regulatory minimum comparison (`capital.regulatory_minima`), internal target comparison (`capital.targets`) | Presentation logged (`capital.plan.presented`); Board/ALM minutes reference recorded | Within 30 calendar days of quarter-end |
-| Board or ALM Committee reviews and approves plan (`capital.plan.reviewed`) | Capital plan (`capital.plan_id`), Board resolution or ALM minutes reference (`capital.board_resolution_id`) | Review outcome logged (`capital.plan.reviewed`) | Same meeting at which plan is presented |
+| Quarter closes and capital plan cycle opens (`capital.plan.updated`) | Budget assumptions (`policy_evidence.assumptions` `from capital`), prior plan (`policy_evidence.plan_id` `from capital/prior`), pro-forma ratios (`capital.proforma_ratios`), asset growth projections (`gl.loan_growth_yoy`), earnings trends (`capital.retained_earnings`) | Updated capital plan (`capital.plan_id`) + event logged (`capital.plan.updated`) | Within 30 calendar days of quarter-end (enforced by `capital.plan.due_at`) |
+| Capital plan presented to ALM Committee and/or Board (`capital.plan.presented`) | Capital plan (`policy_evidence.plan_id` `from capital`), pro-forma ratios (`capital.proforma_ratios`), regulatory minimum comparison (`policy_obligation.minimum` `from capital`), internal target comparison (`policy_obligation.targets` `from capital`) | Presentation logged (`capital.plan.presented`); Board/ALM minutes reference recorded | Within 30 calendar days of quarter-end |
+| Board or ALM Committee reviews and approves plan (`capital.plan.reviewed`) | Capital plan (`policy_evidence.plan_id` `from capital`), Board resolution or ALM minutes reference (`policy_decision.resolution_id` `from capital`) | Review outcome logged (`capital.plan.reviewed`) | Same meeting at which plan is presented |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before capital.plan.updated** Begin plan comparison. Compare prior approved plan before signing.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if `capital.plan.due_at` passes without `capital.plan.updated` being emitted. Alert fires if the plan has not been presented to the ALM Committee or Board within 30 days of quarter-end.
 
@@ -134,9 +142,9 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and stress cycle opens (`capital.stress_report.issued`) | Stress scenario assumptions (`capital.stress_assumptions`), current ratio (`capital.ratio_record_id`), pro-forma ratios under each scenario (`capital.proforma_ratios`), internal targets (`capital.targets`) | Stress report (`capital.stress_report_id`) + event logged (`capital.stress_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.stress.report.due_at`) |
-| Stress report presented to ALM Committee and/or Board (`capital.stress_report.presented`) | Stress report (`capital.stress_report_id`), failing scenario flag if applicable (`capital.failing_scenario`), projected shortfall if applicable (`capital.projected_shortfall`) | Presentation logged (`capital.stress_report.presented`); if failing scenario present, contingency workflow triggered | Within 30 calendar days of quarter-end |
-| Stress report reviewed and conclusions recorded (`capital.stress_report.reviewed`) | Stress report (`capital.stress_report_id`), Board/ALM resolution or minutes reference (`capital.board_resolution_id`) | Review outcome logged (`capital.stress_report.reviewed`) | Same meeting at which report is presented |
+| Quarter closes and stress cycle opens (`capital.stress_report.issued`) | Stress scenario assumptions (`policy_evidence.assumptions` `from capital/stress`), current ratio (`policy_evidence.record_id` `from capital`), pro-forma ratios under each scenario (`capital.proforma_ratios`), internal targets (`policy_obligation.targets` `from capital`) | Stress report (`capital.stress_report_id`) + event logged (`capital.stress_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.stress.report.due_at`) |
+| Stress report presented to ALM Committee and/or Board (`capital.stress_report.presented`) | Stress report (`policy_evidence.report_id` `from capital/stress`), failing scenario flag if applicable (`policy_evidence.scenario` `from capital`), projected shortfall if applicable (`policy_finding.shortfall` `from capital/projected`) | Presentation logged (`capital.stress_report.presented`); if failing scenario present, contingency workflow triggered | Within 30 calendar days of quarter-end |
+| Stress report reviewed and conclusions recorded (`capital.stress_report.reviewed`) | Stress report (`policy_evidence.report_id` `from capital/stress`), Board/ALM resolution or minutes reference (`policy_decision.resolution_id` `from capital`) | Review outcome logged (`capital.stress_report.reviewed`) | Same meeting at which report is presented |
 
 **ALERTS/METRICS:** Alert fires if `capital.stress.report.due_at` passes without `capital.stress_report.issued` being emitted. Alert fires if `capital.failing_scenario` is set and no contingency memo has been issued within 5 business days per [CP-08](#cp-08-contingency-actions-and-escalation).
 
@@ -152,8 +160,8 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and monitoring cycle opens (`capital.quarterly_report.issued`) | Current net worth ratio (`capital.ratio_record_id`), prior quarter ratios (`capital.prior_ratios`), internal targets (`capital.targets`), PCA category (`capital.pca_category`), buffer status (`capital.buffer_status`) | Quarterly monitoring report (`capital.quarterly_report_id`) + event logged (`capital.quarterly_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.quarterly.report.due_at`) |
-| Quarterly report presented to ALM Committee (`capital.quarterly_report.reviewed`) | Quarterly report (`capital.quarterly_report_id`), ratio-below-target flag (`capital.ratio_below_target`), recovery plan draft if applicable (`capital.recovery_plan_draft`) | ALM Committee review logged (`capital.quarterly_report.reviewed`); if ratio approaching trigger, recovery plan initiated | Within 30 calendar days of quarter-end |
+| Quarter closes and monitoring cycle opens (`capital.quarterly_report.issued`) | Current net worth ratio (`policy_evidence.record_id` `from capital`), prior quarter ratios (`capital.prior_ratios`), internal targets (`policy_obligation.targets` `from capital`), PCA category (`policy_event.category` `from capital`), buffer status (`capital.buffer_status`) | Quarterly monitoring report (`capital.quarterly_report_id`) + event logged (`capital.quarterly_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.quarterly.report.due_at`) |
+| Quarterly report presented to ALM Committee (`capital.quarterly_report.reviewed`) | Quarterly report (`policy_evidence.report_id` `from capital/quarterly`), ratio-below-target flag (`capital.ratio_below_target`), recovery plan draft if applicable (`policy_evidence.draft` `from capital`) | ALM Committee review logged (`capital.quarterly_report.reviewed`); if ratio approaching trigger, recovery plan initiated | Within 30 calendar days of quarter-end |
 
 **ALERTS/METRICS:** Alert fires if `capital.quarterly.report.due_at` passes without `capital.quarterly_report.issued` being emitted. Alert fires if `capital.ratio_below_target` is set and no recovery plan has been documented within 5 business days.
 
@@ -169,9 +177,17 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Projection indicates ratio may fall below internal target (`capital.contingency_memo.issued`) | Projection below target flag (`capital.projection_below_target`), projected shortfall (`capital.projected_shortfall`), Tier 1 action analysis (`capital.action_analysis_id`), action type selected (`capital.action_type`) | Contingency memo issued and logged (`capital.contingency_memo.issued`); contingency action record created (`capital.contingency_action_id`) | Within 5 business days of trigger (enforced by `capital.contingency_memo_due_at`) |
-| Projection indicates ratio may fall below well-capitalized threshold (`capital.board_escalation.issued`) | Projection below well-capitalized flag (`capital.projection_below_well_capitalized`), projected shortfall (`capital.projected_shortfall`), Tier 2 action analysis (`capital.action_analysis_id`), action type selected (`capital.action_type`), subordinated debt terms if applicable (`capital.subordinated_debt`) | Board escalation issued and logged (`capital.board_escalation.issued`); Board resolution required | Within 2 business days of trigger (enforced by `capital.contingency_due_at`) |
-| Contingency action executed (`capital.contingency_action.executed`) | Contingency action record (`capital.contingency_action_id`), action amount (`capital.action_amount`), expected capital impact (`capital.expected_capital_impact`) | Action execution logged (`capital.contingency_action.executed`); post-action ratio recomputed | Within timeline specified in contingency memo or Board resolution |
+| Projection indicates ratio may fall below internal target (`capital.contingency_memo.issued`) | Projection below target flag (`capital.projection_below_target`), projected shortfall (`policy_finding.shortfall` `from capital/projected`), Tier 1 action analysis (`capital.action_analysis_id`), action type selected (`policy_event.transaction_type` `from capital`) | Contingency memo issued and logged (`capital.contingency_memo.issued`); contingency action record created (`capital.contingency_action_id`) | Within 5 business days of trigger (enforced by `capital.contingency_memo_due_at`) |
+| Projection indicates ratio may fall below well-capitalized threshold (`capital.board_escalation.issued`) | Projection below well-capitalized flag (`capital.projection_below_well_capitalized`), projected shortfall (`policy_finding.shortfall` `from capital/projected`), Tier 2 action analysis (`capital.action_analysis_id`), action type selected (`policy_event.transaction_type` `from capital`), subordinated debt terms if applicable (`capital.subordinated_debt`) | Board escalation issued and logged (`capital.board_escalation.issued`); Board resolution required | Within 2 business days of trigger (enforced by `capital.contingency_due_at`) |
+| Contingency action executed (`capital.contingency_action.executed`) | Contingency action record (`capital.contingency_action_id`), action amount (`policy_event.amount` `from capital`), expected capital impact (`capital.expected_capital_impact`) | Action execution logged (`capital.contingency_action.executed`); post-action ratio recomputed | Within timeline specified in contingency memo or Board resolution |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before capital.board_escalation.issued** Prepare escalation on the original deadline. Confirm debt proposal before citing principal.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if `capital.contingency_memo_due_at` or `capital.contingency_due_at` passes without the corresponding event being emitted. Alert fires if a Board escalation has been issued but no Board resolution is recorded within 5 business days.
 
@@ -187,10 +203,18 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Capital action proposed (dividend, subordinated debt, or redemption) (`capital.action.proposed`) | Proposed action type (`capital.action_type`), proposed amount (`capital.proposed_distribution_amount`), instrument terms if applicable (`capital.instrument_terms`), distribution restriction status (`capital.distribution_restriction`), eligible retained income (`capital.eligible_retained_income`) | Capital action proposal logged (`capital.action.proposed`); distribution restriction check performed | Before any execution step |
-| NCUA pre-approval requested for subordinated debt (`capital.action_board.decided`) | Instrument terms (`capital.instrument_terms`), subordinated debt details (`capital.subordinated_debt`), regulatory pre-approval status (`capital.regulatory_preapproval_status`) | Pre-approval request logged; pre-approval ID recorded when received (`capital.regulatory_preapproval_id`) | Per NCUA application timeline under 12 CFR Part 702 Subpart D |
-| Board approves capital action (`capital.action_board.decided`) | Capital action proposal (`capital.action_analysis_id`), Board resolution (`capital.board_resolution_id`), regulatory pre-approval if required (`capital.regulatory_preapproval_id`) | Board approval logged (`capital.action_board.decided`) | Before execution |
-| Capital action executed (`capital.action.executed`) | Board approval (`capital.board_resolution_id`), action amount (`capital.action_amount`), instrument terms if applicable (`capital.instrument_terms`) | Execution logged (`capital.action.executed`); post-action ratio recomputed | Per Board resolution timeline |
+| Capital action proposed (dividend, subordinated debt, or redemption) (`capital.action.proposed`) | Proposed action type (`policy_event.transaction_type` `from capital`), proposed amount (`policy_event.amount` `from capital/proposed_distribution`), instrument terms if applicable (`capital.instrument_terms`), distribution restriction status (`policy_obligation.restriction` `from capital`), eligible retained income (`capital.eligible_retained_income`) | Capital action proposal logged (`capital.action.proposed`); distribution restriction check performed | Before any execution step |
+| NCUA pre-approval requested for subordinated debt (`capital.action_board.decided`) | Instrument terms (`capital.instrument_terms`), subordinated debt details (`capital.subordinated_debt`), regulatory pre-approval status (`policy_decision.authority_status` `from capital`) | Pre-approval request logged; pre-approval ID recorded when received (`capital.regulatory_preapproval_id`) | Per NCUA application timeline under 12 CFR Part 702 Subpart D |
+| Board approves capital action (`capital.action_board.decided`) | Capital action proposal (`capital.action_analysis_id`), Board resolution (`policy_decision.resolution_id` `from capital`), regulatory pre-approval if required (`policy_decision.decision_id` `from capital`) | Board approval logged (`capital.action_board.decided`) | Before execution |
+| Capital action executed (`capital.action.executed`) | Board approval (`policy_decision.resolution_id` `from capital`), action amount (`policy_event.amount` `from capital`), instrument terms if applicable (`capital.instrument_terms`) | Execution logged (`capital.action.executed`); post-action ratio recomputed | Per Board resolution timeline |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before capital.action_board.decided** Keep the opening prerequisite in place. Verify debt terms at Board decision.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if a capital action execution is attempted while `capital.distribution_restriction` is active without a recorded exception. Alert fires if a subordinated debt issuance proceeds without `capital.regulatory_preapproval_id` being set.
 
@@ -206,10 +230,19 @@ Pynthia Credit Union (the "Credit Union") is committed to maintaining capital le
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual ICAAP cycle opens (`capital.icaap_cycle.opened`) | Prior ICAAP report (`capital.icaap_report_id`), current risk profile (concentration exposures `capital.concentration_exposures`, IRR measures `capital.irr_measures`), material risk register (`icaap.material_risk.identified`) | ICAAP cycle opened and logged (`capital.icaap_cycle.opened`) | Within 30 calendar days of fiscal year-end |
-| ICAAP assessment completed and report issued (`capital.icaap_report.issued`) | ICAAP capital projections (`icaap.capital_projections`), concentration exposures (`capital.concentration_exposures`), IRR measures (`capital.irr_measures`), new risk assessments (`icaap.new_risk_assessment`), CCO sign-off (`capital.icaap_cco_signoff`) | ICAAP report issued and logged (`capital.icaap_report.issued`) | Within 60 calendar days of fiscal year-end (enforced by `capital.icaap_due_at`) |
-| ICAAP presented to Board (`capital.icaap.presented`) | ICAAP report (`capital.icaap_report_id`), Board agenda reference (`capital.board_resolution_id`) | Board presentation logged (`capital.icaap.presented`) | Within 60 calendar days of fiscal year-end |
-| Board reviews ICAAP and records conclusions (`capital.icaap.reviewed`) | ICAAP report (`capital.icaap_report_id`), Board resolution or minutes reference (`capital.board_resolution_id`) | Board review outcome logged (`capital.icaap.reviewed`) | Same meeting at which ICAAP is presented |
+| Annual ICAAP cycle opens (`capital.icaap_cycle.opened`) | Prior ICAAP report (`policy_evidence.report_id` `from capital/icaap`), current risk profile (concentration exposures `policy_resource.allocation` `from capital`, IRR measures `policy_evidence.measurement` `from capital`), material risk register (`policy_finding.identified` `from icaap`) | ICAAP cycle opened and logged (`capital.icaap_cycle.opened`) | Within 30 calendar days of fiscal year-end |
+| ICAAP assessment completed and report issued (`capital.icaap_report.issued`) | ICAAP capital projections (`icaap.capital_projections`), concentration exposures (`policy_resource.allocation` `from capital`), IRR measures (`policy_evidence.measurement` `from capital`), new risk assessments (`policy_decision.assessment` `from icaap`), CCO sign-off (`policy_decision.approval` `from capital`) | ICAAP report issued and logged (`capital.icaap_report.issued`) | Within 60 calendar days of fiscal year-end (enforced by `capital.icaap_due_at`) |
+| ICAAP presented to Board (`capital.icaap.presented`) | ICAAP report (`policy_evidence.report_id` `from capital/icaap`), Board agenda reference (`policy_decision.resolution_id` `from capital`) | Board presentation logged (`capital.icaap.presented`) | Within 60 calendar days of fiscal year-end |
+| Board reviews ICAAP and records conclusions (`capital.icaap.reviewed`) | ICAAP report (`policy_evidence.report_id` `from capital/icaap`), Board resolution or minutes reference (`policy_decision.resolution_id` `from capital`) | Board review outcome logged (`capital.icaap.reviewed`) | Same meeting at which ICAAP is presented |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before capital.icaap.presented** Keep the opening prerequisite in place. Verify signed edition before Board presentation.
+- **Before capital.icaap.reviewed** Keep the opening prerequisite in place. Match reviewed edition to Board meeting.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if `capital.icaap_due_at` passes without `capital.icaap_report.issued` being emitted. Alert fires if the ICAAP has been issued but not presented to the Board within 5 business days of issuance.
 

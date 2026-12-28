@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Regenerate ONE policy via the raw Anthropic API (no Claude Code agent loop).
+"""Regenerate policy documents against the core's policy API.
+
+The default per-slug command writes a fresh draft from prompt.md. --all and
+--compile-only use the existing authored documents, including paused and
+shared policies. All paths compile and validate the same API bindings.
 
 Why raw API: policy-prep already assembles a self-contained composite prompt,
 so generation is a pure completion, not an agent task. Calling the API directly
@@ -16,10 +20,11 @@ Per slug this script:
      (all via policy-prep) -> structured `inputs` + `reference_policy`.
   2. Structured policy:  system = meta-prompt.md (cached) ; user = INPUTS block.
      -> writes {slug}/{slug}.md
-  3. Stamps this policy's row in STATUS.md (its row only — never the shared
-     header — so parallel per-policy PRs don't collide).
+  3. Stamps this policy's own status file for a fresh model draft.
 
 Usage:
+  python3 scripts/regenerate_policy.py --all [--check]
+  python3 scripts/regenerate_policy.py <slug> --compile-only [--check]
   ANTHROPIC_API_KEY=... python3 scripts/regenerate_policy.py <slug> \
       [--model claude-opus-5-5] [--effort high] [--max-tokens 64000]
       [--project-root DIR]
@@ -29,11 +34,16 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import sys
 from pathlib import Path
 
-import anthropic
+import compile_requirements
+import extract_controls
+import generated
+import policy_api
+import policy_inventory
 
 # Reuse policy-prep verbatim — this is the document-reading optimization.
 PREP_DIR = Path(__file__).resolve().parent.parent / ".skills" / "policy-prep" / "scripts"
@@ -129,9 +139,78 @@ def write_status(status_path: Path, *, policy_name: str, slug: str, model: str,
     )
 
 
+def compile_documents(root: Path, slug: str | None, drafts: list[tuple[str, str]],
+                      *, replacement: bool) -> list[str]:
+    """Validate all event rows together. Shared controls span three documents."""
+    rows = []
+    candidates = []
+    for owner, markdown in drafts:
+        candidate = policy_api.compile_policy(markdown, root, owner, inventory=rows)
+        policy_api.validate_policy(candidate, root, owner)
+        candidates.append(candidate)
+    policy_inventory.check(root, slug, rows, replacement=replacement)
+    return candidates
+
+
+def compile_draft(markdown: str, root: Path, slug: str) -> str:
+    """The final step for a model draft or an outer-loop candidate."""
+    return compile_documents(root, slug, [(slug, markdown)], replacement=True)[0]
+
+
+def carry_requirements(policy: Path, candidate: str, requirements: Path) -> str:
+    """Only carry proven clauses across this compiler's own API-only rewrite.
+
+    Never rebind a stale source or a fresh model draft. The normal artifact
+    gate independently validates the catalogue, quotes and proof afterwards.
+    """
+    doc = json.loads(requirements.read_text())
+    if doc.get("compiled_from") != {policy.name: compile_requirements.sha(policy)}:
+        raise ValueError(f"{requirements}: stale requirements, recompile from the policy")
+    text = compile_requirements.squash(candidate)
+    for group in ("requirements", "not_modelled", "limits"):
+        for item in doc.get(group) or []:
+            quote = compile_requirements.squash(item["source"])
+            if not quote or quote not in text:
+                raise ValueError(f"{requirements}: a quoted source changed, recompile from the policy")
+    doc["compiled_from"][policy.name] = hashlib.sha256(candidate.encode()).hexdigest()
+    return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
+
+
+def compile_existing(root: Path, slug: str | None, check: bool) -> int:
+    # Share discovery with extraction so that manual shared controls and
+    # disabled model-generation jobs are included. Never compile status files.
+    documents = {}
+    for name in extract_controls.find_policy_files(str(root)):
+        path = Path(name)
+        owner = extract_controls.slug_from_path(str(root), name)
+        if slug and owner != slug:
+            continue
+        documents[path] = (owner, path.read_text())
+    if not documents:
+        raise ValueError(f"no authored policy found for {slug or root}")
+    changes = {}
+    candidates = compile_documents(root, slug, list(documents.values()), replacement=False)
+    for (path, (_, before)), candidate in zip(documents.items(), candidates, strict=True):
+        if candidate != before:
+            if policy_api.transport_markdown(candidate, root) != policy_api.transport_markdown(before, root):
+                raise ValueError(f"{path}: API projection changed authored content")
+            changes[path] = candidate
+            requirements = path.with_suffix(".requirements.json")
+            if requirements.exists():
+                changes[requirements] = carry_requirements(path, candidate, requirements)
+    # Validate the entire set before changing any document.
+    log(f"Validated {len(documents)} policy documents, {len(changes)} files differ.")
+    return generated.check_or_write(changes, check=check,
+                                    rerun_hint="python3 scripts/regenerate_policy.py --all")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("slug")
+    target = ap.add_mutually_exclusive_group(required=True)
+    target.add_argument("slug", nargs="?")
+    target.add_argument("--all", action="store_true", help="compile every authored document offline")
+    ap.add_argument("--compile-only", action="store_true", help="compile the existing document offline")
+    ap.add_argument("--check", action="store_true", help="reject stale API bindings without writing")
     ap.add_argument("--model", default="claude-opus-5-5")
     ap.add_argument("--effort", default="high",
                     choices=["low", "medium", "high", "xhigh", "max"])
@@ -142,6 +221,8 @@ def main() -> int:
 
     root = (args.project_root or Path.cwd()).resolve()
     slug = args.slug
+    if args.all or args.compile_only or args.check:
+        return compile_existing(root, slug, args.check)
     # Policies live under compliance/policies/ (see extract_controls.POLICY_ROOT_PARTS).
     folder = root / "compliance" / "policies" / slug
     prompt_path = folder / "prompt.md"
@@ -161,14 +242,7 @@ def main() -> int:
         return 1
 
     cache_root = root / ".cache"
-    directive_cmd = pp.detect_directive(inputs.design_notes)
-    if directive_cmd:
-        resolved, source = pp.resolve_directive(
-            directive_cmd, root, cache_root / "directives", {})
-        inputs.design_notes = resolved
-        inputs.design_notes_source = source
-    else:
-        inputs.design_notes_source = "literal Section 5"
+    pp.prepare_design_notes(inputs, root, slug)
 
     reference_policy, ref_stats = pp.extract_all_references(folder / "references", cache_root)
     log(f"[{slug}] references: extracted={ref_stats['extracted']} "
@@ -177,6 +251,7 @@ def main() -> int:
 
     meta_prompt = meta_path.read_text()
 
+    import anthropic  # Only fresh model drafts require the SDK or an API key.
     client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
 
     # --- 2. Structured policy --------------------------------------------------
@@ -187,7 +262,8 @@ def main() -> int:
         system_text=meta_prompt,                      # cached, shared across policies
         user_text=inputs_block(meta_prompt, inputs, reference_policy),
     )
-    (folder / f"{slug}.md").write_text(structured.rstrip() + "\n")
+    structured = compile_draft(structured.rstrip() + "\n", root, slug)
+    (folder / f"{slug}.md").write_text(structured)
     log(f"[{slug}] wrote {slug}/{slug}.md ({len(structured)} chars)")
 
     # --- 3. Per-policy status file --------------------------------------------
@@ -212,4 +288,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except ValueError as exc:
+        sys.exit(f"FATAL: {exc}")

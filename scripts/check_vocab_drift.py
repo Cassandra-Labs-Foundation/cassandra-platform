@@ -82,7 +82,7 @@ def enabled_policies() -> list[tuple[str, pathlib.Path]]:
 def omissions_for(path: pathlib.Path, vocab: dict) -> tuple[list[str], list[str]]:
     """(omissions, false_alarms) for one policy — same math as check_vocab_refs."""
     text = path.read_text()
-    codes = {c for c in cvr.TOKEN_RE.findall(text) if not cvr.is_filename(c)}
+    codes = cvr.cited_codes(text, vocab)
     result = cvr.classify(codes, vocab)
     bullet = {cvr.norm(c) for c in cvr.extract_bullet_codes(text)}
     unregistered = {cvr.norm(c) for c in result["missing"] + result["provisional"]}

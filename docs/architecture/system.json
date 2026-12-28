@@ -830,7 +830,7 @@
   "pages": 18,
   "machines": 25,
   "files": 32,
-  "steps": 31,
+  "steps": 32,
   "workflows": 12
  },
  "containers": [
@@ -15069,7 +15069,7 @@
    "id": "AU-03",
    "title": "Internal Auditor Independence and Reporting",
    "policy": "audit",
-   "policyLine": 76,
+   "policyLine": 84,
    "citations": [
     "12 CFR Part 715",
     "12 CFR Part 748"
@@ -15177,7 +15177,7 @@
    "id": "AU-04",
    "title": "Risk-Based Audit Scope and Frequency",
    "policy": "audit",
-   "policyLine": 95,
+   "policyLine": 103,
    "citations": [
     "12 CFR Part 715"
    ],
@@ -15298,7 +15298,7 @@
    "id": "AU-05",
    "title": "Audit Types and Network Assessments",
    "policy": "audit",
-   "policyLine": 114,
+   "policyLine": 130,
    "citations": [
     "12 CFR Part 715",
     "12 CFR Part 748"
@@ -15417,7 +15417,7 @@
    "id": "AU-06",
    "title": "Audit Reporting and Work Papers",
    "policy": "audit",
-   "policyLine": 133,
+   "policyLine": 149,
    "citations": [
     "12 CFR Part 715"
    ],
@@ -15517,7 +15517,7 @@
    "id": "AU-07",
    "title": "Finding Tracking and Escalation",
    "policy": "audit",
-   "policyLine": 151,
+   "policyLine": 177,
    "citations": [
     "12 CFR Part 715"
    ],
@@ -15648,7 +15648,7 @@
    "id": "AU-08",
    "title": "Management Response and Risk Acceptance",
    "policy": "audit",
-   "policyLine": 170,
+   "policyLine": 196,
    "citations": [
     "12 CFR Part 715"
    ],
@@ -15783,7 +15783,7 @@
    "id": "AU-09",
    "title": "Follow-Up Audits",
    "policy": "audit",
-   "policyLine": 189,
+   "policyLine": 215,
    "citations": [
     "12 CFR Part 715"
    ],
@@ -15911,7 +15911,7 @@
    "id": "AU-10",
    "title": "Work Paper Retention and Physical Control",
    "policy": "audit",
-   "policyLine": 208,
+   "policyLine": 242,
    "citations": [
     "12 CFR Part 715"
    ],
@@ -16005,7 +16005,7 @@
    "id": "SC-02",
    "title": "Record-Retention Lifecycle Mechanics",
    "policy": "audit",
-   "policyLine": 226,
+   "policyLine": 260,
    "citations": [
     "12 CFR Part 364, Appendix B",
     "RR-03 — Document Destruction",
@@ -17100,7 +17100,7 @@
    "id": "BA-08",
    "title": "Monitoring, Reporting, and Pillar 3 Disclosures",
    "policy": "basel-ii-standardized-approach-framework",
-   "policyLine": 174,
+   "policyLine": 182,
    "citations": [
     "12 CFR § 702.204"
    ],
@@ -17563,7 +17563,7 @@
    "id": "BSA-04",
    "title": "Customer Due Diligence & Enhanced Due Diligence",
    "policy": "bsa",
-   "policyLine": 113,
+   "policyLine": 122,
    "citations": [
     "31 CFR § 1010.230",
     "31 CFR § 1020.210"
@@ -17727,7 +17727,7 @@
    "id": "BSA-05",
    "title": "OFAC Screening & Holds",
    "policy": "bsa",
-   "policyLine": 133,
+   "policyLine": 142,
    "citations": [
     "31 CFR Part 501",
     "31 CFR Part 594"
@@ -17872,7 +17872,7 @@
    "id": "BSA-06",
    "title": "Transaction Monitoring & Case Management",
    "policy": "bsa",
-   "policyLine": 153,
+   "policyLine": 162,
    "citations": [
     "31 CFR § 1020.210",
     "31 CFR § 1020.320"
@@ -17981,7 +17981,7 @@
    "id": "BSA-07",
    "title": "SAR Filing & Confidentiality",
    "policy": "bsa",
-   "policyLine": 171,
+   "policyLine": 180,
    "citations": [
     "31 CFR § 1020.320"
    ],
@@ -18099,7 +18099,7 @@
    "id": "BSA-08",
    "title": "Currency Transaction Reporting (CTR)",
    "policy": "bsa",
-   "policyLine": 190,
+   "policyLine": 199,
    "citations": [
     "31 CFR § 1010.311",
     "31 CFR § 1010.306",
@@ -18204,7 +18204,7 @@
    "id": "BSA-09",
    "title": "Monetary Instruments Log",
    "policy": "bsa",
-   "policyLine": 208,
+   "policyLine": 217,
    "citations": [
     "31 CFR § 1010.415"
    ],
@@ -18290,7 +18290,7 @@
    "id": "BSA-10",
    "title": "Travel Rule (Wires ≥$3,000)",
    "policy": "bsa",
-   "policyLine": 226,
+   "policyLine": 235,
    "citations": [
     "31 CFR § 1010.410(e) and (f)"
    ],
@@ -18373,7 +18373,7 @@
    "id": "BSA-11",
    "title": "Information Sharing (314(a)/314(b))",
    "policy": "bsa",
-   "policyLine": 244,
+   "policyLine": 253,
    "citations": [
     "31 CFR § 1010.520",
     "31 CFR § 1010.540"
@@ -18451,7 +18451,7 @@
    "id": "BSA-12",
    "title": "CMIR (Cross-Border Currency)",
    "policy": "bsa",
-   "policyLine": 262,
+   "policyLine": 271,
    "citations": [
     "31 CFR § 1010.340"
    ],
@@ -18523,7 +18523,7 @@
    "id": "BSA-13",
    "title": "FBAR",
    "policy": "bsa",
-   "policyLine": 279,
+   "policyLine": 288,
    "citations": [
     "31 CFR § 1010.350"
    ],
@@ -18600,7 +18600,7 @@
    "id": "BSA-14",
    "title": "Escalation Pathway",
    "policy": "bsa",
-   "policyLine": 296,
+   "policyLine": 305,
    "citations": [
     "12 CFR § 748.2",
     "31 CFR § 1020.320"
@@ -18695,7 +18695,7 @@
    "id": "BSA-15",
    "title": "Training",
    "policy": "bsa",
-   "policyLine": 314,
+   "policyLine": 323,
    "citations": [
     "12 CFR § 748.2",
     "31 CFR § 1020.210"
@@ -18811,7 +18811,7 @@
    "id": "BSA-16",
    "title": "Independent Testing",
    "policy": "bsa",
-   "policyLine": 333,
+   "policyLine": 342,
    "citations": [
     "12 CFR § 748.2",
     "31 CFR § 1020.210"
@@ -18918,7 +18918,7 @@
    "id": "BSA-17",
    "title": "High-Risk Categories (MSB, Correspondent, Private Banking)",
    "policy": "bsa",
-   "policyLine": 351,
+   "policyLine": 360,
    "citations": [
     "31 CFR § 1020.210",
     "12 CFR § 748.2"
@@ -19005,7 +19005,7 @@
    "id": "BSA-18",
    "title": "PEP Screening & EDD",
    "policy": "bsa",
-   "policyLine": 369,
+   "policyLine": 378,
    "citations": [
     "31 CFR § 1020.210"
    ],
@@ -19131,7 +19131,7 @@
    "id": "BSA-19",
    "title": "FinCEN Special Measures & GTOs",
    "policy": "bsa",
-   "policyLine": 388,
+   "policyLine": 397,
    "citations": [
     "31 USC § 5318A",
     "31 USC § 5326",
@@ -19225,7 +19225,7 @@
    "id": "BSA-20",
    "title": "Prepaid Access & Third-Party Vendors",
    "policy": "bsa",
-   "policyLine": 406,
+   "policyLine": 415,
    "citations": [
     "12 CFR § 748.2",
     "31 CFR § 1020.210"
@@ -19316,7 +19316,7 @@
    "id": "BSA-21",
    "title": "Record Retention",
    "policy": "bsa",
-   "policyLine": 424,
+   "policyLine": 433,
    "citations": [
     "31 CFR § 1010.430",
     "31 CFR § 1020.220",
@@ -19387,7 +19387,7 @@
    "id": "SC-02",
    "title": "Record-Retention Lifecycle Mechanics",
    "policy": "bsa",
-   "policyLine": 441,
+   "policyLine": 450,
    "citations": [
     "12 CFR Part 364, Appendix B",
     "RR-03 — Document Destruction",
@@ -21719,7 +21719,7 @@
    "id": "CP-06",
    "title": "Capital Stress Testing",
    "policy": "capitalization",
-   "policyLine": 127,
+   "policyLine": 135,
    "citations": [
     "12 CFR Part 702"
    ],
@@ -21821,7 +21821,7 @@
    "id": "CP-07",
    "title": "Quarterly Monitoring and Reporting",
    "policy": "capitalization",
-   "policyLine": 145,
+   "policyLine": 153,
    "citations": [
     "12 CFR § 702.102"
    ],
@@ -21900,7 +21900,7 @@
    "id": "CP-08",
    "title": "Contingency Actions and Escalation",
    "policy": "capitalization",
-   "policyLine": 162,
+   "policyLine": 170,
    "citations": [
     "12 CFR § 702.111"
    ],
@@ -22004,7 +22004,7 @@
    "id": "CP-09",
    "title": "Capital Actions Governance",
    "policy": "capitalization",
-   "policyLine": 180,
+   "policyLine": 196,
    "citations": [
     "12 CFR Part 702 Subpart D",
     "CP-04"
@@ -22119,7 +22119,7 @@
    "id": "CP-10",
    "title": "Internal Capital Adequacy Assessment (ICAAP)",
    "policy": "capitalization",
-   "policyLine": 199,
+   "policyLine": 223,
    "citations": [
     "12 CFR Part 702"
    ],
@@ -25548,7 +25548,7 @@
    "id": "CO-06",
    "title": "Consumer Complaint Intake & Resolution",
    "policy": "collections",
-   "policyLine": 154,
+   "policyLine": 163,
    "citations": [
     "Dodd-Frank §§ 1031 & 1036 (12 U.S.C. 5531, 5536)",
     "FDCPA/Reg F (12 CFR Part 1006)"
@@ -25691,7 +25691,7 @@
    "id": "CO-07",
    "title": "Credit Reporting & Dispute Handling",
    "policy": "collections",
-   "policyLine": 174,
+   "policyLine": 183,
    "citations": [
     "FCRA/Reg V (12 CFR Part 1022)",
     "15 U.S.C. 1681c-2"
@@ -25805,7 +25805,7 @@
    "id": "SC-01",
    "title": "NCUA Reportable Cyber-Incident & Member Notification",
    "policy": "collections",
-   "policyLine": 193,
+   "policyLine": 202,
    "citations": [
     "NCUA 12 CFR Part 748 §748.1(c)",
     "NCUA 12 CFR Part 748, Appendix B"
@@ -25879,7 +25879,7 @@
    "id": "CO-11",
    "title": "Collections-Data Incident Logging & Triage",
    "policy": "collections",
-   "policyLine": 210,
+   "policyLine": 219,
    "citations": [
     "NCUA Part 748 (12 CFR Part 748)",
     "SC-01"
@@ -25958,7 +25958,7 @@
    "id": "CO-09",
    "title": "Problem Loans, Nonaccrual & Foreclosure Governance",
    "policy": "collections",
-   "policyLine": 227,
+   "policyLine": 236,
    "citations": [],
    "behavior": "Every loan carries a risk rating (`loan.risk_rating`) from the five-tier scale (Pass/Watch/Substandard/Doubtful/Loss). Loans are placed on nonaccrual (`loan.nonaccrual.placed`) automatically when they reach 90+ DPD or when a collectibility assessment determines full collection is doubtful (`loan.collectibility_assessment`); accrued interest is reversed upon placement (`loan.accrued_interest`). Return to accrual requires documented evidence of sustained performance (`loan.repayment_evidence`). Watch, Substandard, and Doubtful-rated loans are reviewed quarterly (`loan.rating.review.due_at`). Before initiating foreclosure, a financial-impact evaluation is required (`loan.foreclosure_impact_eval",
    "scope": "in",
@@ -26061,7 +26061,7 @@
    "id": "CO-10",
    "title": "Overdraft Collections and Fee Waiver Practices",
    "policy": "collections",
-   "policyLine": 246,
+   "policyLine": 255,
    "citations": [
     "Dodd-Frank §§ 1031 & 1036 (12 U.S.C. 5531, 5536)",
     "FDCPA/Reg F (12 CFR Part 1006)"
@@ -27656,7 +27656,7 @@
    "id": "DF-06",
    "title": "Transactions with Affiliates (Reg W)",
    "policy": "director-fiduciary-duties",
-   "policyLine": 137,
+   "policyLine": 145,
    "citations": [
     "12 U.S.C. §§ 371c",
     "371c-1",
@@ -27792,7 +27792,7 @@
    "id": "DF-07",
    "title": "Bank Bribery, Gifts, and Kickbacks",
    "policy": "director-fiduciary-duties",
-   "policyLine": 157,
+   "policyLine": 165,
    "citations": [
     "18 U.S.C. § 215"
    ],
@@ -27874,7 +27874,7 @@
    "id": "DF-08",
    "title": "Corporate Opportunity and Tie-Ins",
    "policy": "director-fiduciary-duties",
-   "policyLine": 175,
+   "policyLine": 183,
    "citations": [
     "12 CFR §163.201",
     "12 U.S.C. § 1464(q)",
@@ -27966,7 +27966,7 @@
    "id": "DF-09",
    "title": "Recordkeeping and Reporting",
    "policy": "director-fiduciary-duties",
-   "policyLine": 193,
+   "policyLine": 201,
    "citations": [
     "12 CFR §215.8",
     "12 CFR §§ 215.11 and 215.23",
@@ -28059,7 +28059,7 @@
    "id": "DF-10",
    "title": "Training, Acknowledgment, and Enforcement",
    "policy": "director-fiduciary-duties",
-   "policyLine": 212,
+   "policyLine": 220,
    "citations": [
     "12 CFR §701.4",
     "18 U.S.C. § 215"
@@ -28939,7 +28939,7 @@
    "id": "EC-08",
    "title": "Virus Protection",
    "policy": "e-commerce",
-   "policyLine": 168,
+   "policyLine": 177,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §III.B",
     "FFIEC Information Security booklet"
@@ -29011,7 +29011,7 @@
    "id": "EC-09",
    "title": "Security Monitoring, Penetration Testing, and Intrusion Detection",
    "policy": "e-commerce",
-   "policyLine": 185,
+   "policyLine": 194,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §III.C",
     "FFIEC IT Examination Handbook (Information Security booklet)",
@@ -29160,7 +29160,7 @@
    "id": "SC-01",
    "title": "NCUA Reportable Cyber-Incident & Member Notification",
    "policy": "e-commerce",
-   "policyLine": 205,
+   "policyLine": 214,
    "citations": [
     "NCUA 12 CFR Part 748 §748.1(c)",
     "NCUA 12 CFR Part 748, Appendix B"
@@ -29234,7 +29234,7 @@
    "id": "EC-13",
    "title": "Breach Detection, Liability Assessment & External Comms Gating",
    "policy": "e-commerce",
-   "policyLine": 222,
+   "policyLine": 231,
    "citations": [
     "GLBA 15 USC §6801",
     "SC-01"
@@ -29342,7 +29342,7 @@
    "id": "SC-03",
    "title": "Enterprise Incident Declaration & First-Hour Response",
    "policy": "e-commerce",
-   "policyLine": 240,
+   "policyLine": 249,
    "citations": [
     "12 CFR Part 748, Appendix A",
     "FFIEC Business Continuity Management guidance",
@@ -29473,7 +29473,7 @@
    "id": "EC-11",
    "title": "Contingency Planning and Business Continuity",
    "policy": "e-commerce",
-   "policyLine": 259,
+   "policyLine": 268,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §IV",
     "FFIEC Business Continuity Management booklet"
@@ -29568,7 +29568,7 @@
    "id": "EC-12",
    "title": "Expertise and Training",
    "policy": "e-commerce",
-   "policyLine": 277,
+   "policyLine": 286,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §II",
     "FFIEC IT Examination Handbook"
@@ -30521,7 +30521,7 @@
    "id": "EPS-07",
    "title": "Electronic Fraud Protection Systems",
    "policy": "electronic-payment-systems",
-   "policyLine": 177,
+   "policyLine": 185,
    "citations": [
     "Regulation E (12 CFR Part 1005)",
     "NACHA Operating Rules"
@@ -30647,7 +30647,7 @@
    "id": "EPS-08",
    "title": "Vendor Due Diligence",
    "policy": "electronic-payment-systems",
-   "policyLine": 196,
+   "policyLine": 204,
    "citations": [
     "NCUA 12 CFR Part 748 Appendix A"
    ],
@@ -30760,7 +30760,7 @@
    "id": "EPS-09",
    "title": "Expertise and Training",
    "policy": "electronic-payment-systems",
-   "policyLine": 215,
+   "policyLine": 223,
    "citations": [
     "NCUA 12 CFR Part 748 Appendix A",
     "Regulation E (12 CFR Part 1005)",
@@ -30942,7 +30942,7 @@
    "id": "EPS-10",
    "title": "Pre-Deployment Testing",
    "policy": "electronic-payment-systems",
-   "policyLine": 237,
+   "policyLine": 245,
    "citations": [
     "NCUA 12 CFR Part 748 Appendix A",
     "Regulation CC (12 CFR Part 229)",
@@ -31421,7 +31421,7 @@
    "id": "ERM-05",
    "title": "Key Risk Indicators & Thresholds",
    "policy": "enterprise-risk-management",
-   "policyLine": 120,
+   "policyLine": 128,
    "citations": [
     "12 CFR §741.3 and Appendix A to Part 741"
    ],
@@ -31522,7 +31522,7 @@
    "id": "ERM-06",
    "title": "Risk Appetite Breach Escalation & Incident Management",
    "policy": "enterprise-risk-management",
-   "policyLine": 139,
+   "policyLine": 147,
    "citations": [
     "12 CFR §741.3 and Appendix A to Part 741"
    ],
@@ -31662,7 +31662,7 @@
    "id": "ERM-07",
    "title": "Risk Acceptance & Exceptions",
    "policy": "enterprise-risk-management",
-   "policyLine": 159,
+   "policyLine": 175,
    "citations": [
     "12 CFR §741.3 and Appendix A to Part 741"
    ],
@@ -31799,7 +31799,7 @@
    "id": "ERM-08",
    "title": "Risk Reporting & Governance Oversight",
    "policy": "enterprise-risk-management",
-   "policyLine": 179,
+   "policyLine": 203,
    "citations": [
     "12 CFR §741.3 and Appendix A to Part 741"
    ],
@@ -33413,7 +33413,7 @@
    "id": "FL-13",
    "title": "Complaint Monitoring",
    "policy": "fair-lending",
-   "policyLine": 309,
+   "policyLine": 317,
    "citations": [
     "ECOA/Reg B §1002.4",
     "Fair Housing Act, 42 U.S.C. §3605",
@@ -33778,7 +33778,7 @@
    "id": "IS-03",
    "title": "Asset Inventory and Classification",
    "policy": "information-security",
-   "policyLine": 98,
+   "policyLine": 106,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §II",
     "GLBA 15 USC §6801"
@@ -33848,7 +33848,7 @@
    "id": "IS-04",
    "title": "Change Management and Configuration Control",
    "policy": "information-security",
-   "policyLine": 115,
+   "policyLine": 131,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §III",
     "NIST SP 800-53 Rev.5 CM-3"
@@ -33931,7 +33931,7 @@
    "id": "IS-05",
    "title": "Vulnerability and Penetration Testing",
    "policy": "information-security",
-   "policyLine": 133,
+   "policyLine": 149,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §III",
     "GLBA 15 USC §6801"
@@ -34022,7 +34022,7 @@
    "id": "IS-06",
    "title": "Access Control and Authentication",
    "policy": "information-security",
-   "policyLine": 151,
+   "policyLine": 167,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §II–III",
     "GLBA 15 USC §6801"
@@ -34141,7 +34141,7 @@
    "id": "IS-07",
    "title": "Data Protection, Encryption, and Disposal",
    "policy": "information-security",
-   "policyLine": 170,
+   "policyLine": 186,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §II",
     "FACTA Disposal Rule 16 CFR Part 682",
@@ -34240,7 +34240,7 @@
    "id": "IS-08",
    "title": "Backup and Disaster Recovery",
    "policy": "information-security",
-   "policyLine": 188,
+   "policyLine": 204,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §III",
     "NCUA 12 CFR Part 749"
@@ -34351,7 +34351,7 @@
    "id": "SC-01",
    "title": "NCUA Reportable Cyber-Incident & Member Notification",
    "policy": "information-security",
-   "policyLine": 207,
+   "policyLine": 223,
    "citations": [
     "NCUA 12 CFR Part 748 §748.1(c)",
     "NCUA 12 CFR Part 748, Appendix B"
@@ -34425,7 +34425,7 @@
    "id": "IS-19",
    "title": "Incident Response Plan, Post-Mortem & Law Enforcement Coordination",
    "policy": "information-security",
-   "policyLine": 224,
+   "policyLine": 240,
    "citations": [
     "GLBA 15 USC §6801",
     "SC-01"
@@ -34476,7 +34476,7 @@
    "id": "SC-03",
    "title": "Enterprise Incident Declaration & First-Hour Response",
    "policy": "information-security",
-   "policyLine": 240,
+   "policyLine": 256,
    "citations": [
     "12 CFR Part 748, Appendix A",
     "FFIEC Business Continuity Management guidance",
@@ -34607,7 +34607,7 @@
    "id": "IS-10",
    "title": "Identity Theft Red Flags Program",
    "policy": "information-security",
-   "policyLine": 259,
+   "policyLine": 275,
    "citations": [
     "NCUA 12 CFR Part 717 Subpart J",
     "FACTA (15 USC §1681m(e))"
@@ -34711,7 +34711,7 @@
    "id": "IS-11",
    "title": "Vendor Information Security Diligence",
    "policy": "information-security",
-   "policyLine": 277,
+   "policyLine": 293,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §IV",
     "GLBA 15 USC §6801–6802"
@@ -34794,7 +34794,7 @@
    "id": "IS-12",
    "title": "Physical Security and Facilities",
    "policy": "information-security",
-   "policyLine": 295,
+   "policyLine": 311,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §II",
     "ADA 28 CFR Part 36"
@@ -34903,7 +34903,7 @@
    "id": "IS-13",
    "title": "AI Governance and Usage Disclosure",
    "policy": "information-security",
-   "policyLine": 314,
+   "policyLine": 330,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §II–III",
     "GLBA 15 USC §6801"
@@ -35029,7 +35029,7 @@
    "id": "IS-14",
    "title": "Logging, Monitoring, and Alerting",
    "policy": "information-security",
-   "policyLine": 333,
+   "policyLine": 349,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §III",
     "NCUA 12 CFR Part 749"
@@ -35128,7 +35128,7 @@
    "id": "IS-15",
    "title": "Acceptable Use and Communications Systems",
    "policy": "information-security",
-   "policyLine": 351,
+   "policyLine": 367,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §II",
     "GLBA 15 USC §6801"
@@ -35219,7 +35219,7 @@
    "id": "IS-16",
    "title": "Social Media",
    "policy": "information-security",
-   "policyLine": 369,
+   "policyLine": 385,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §II",
     "GLBA 15 USC §6801"
@@ -35302,7 +35302,7 @@
    "id": "IS-17",
    "title": "Training, Awareness, and Testing",
    "policy": "information-security",
-   "policyLine": 387,
+   "policyLine": 403,
    "citations": [
     "NCUA 12 CFR Part 748, Appendix A §IV",
     "NCUA 12 CFR Part 717 Subpart J"
@@ -35412,7 +35412,7 @@
    "id": "IS-18",
    "title": "Records Management and Retention",
    "policy": "information-security",
-   "policyLine": 406,
+   "policyLine": 422,
    "citations": [
     "NCUA 12 CFR Part 749",
     "NCUA 12 CFR Part 748, Appendix A §III",
@@ -35475,7 +35475,7 @@
    "id": "SC-02",
    "title": "Record-Retention Lifecycle Mechanics",
    "policy": "information-security",
-   "policyLine": 423,
+   "policyLine": 447,
    "citations": [
     "12 CFR Part 364, Appendix B",
     "RR-03 — Document Destruction",
@@ -38976,7 +38976,7 @@
    "id": "IP-16",
    "title": "Training, Competency, and Conflicts of Interest",
    "policy": "investment",
-   "policyLine": 405,
+   "policyLine": 413,
    "citations": [
     "12 CFR §703.15",
     "§703.16"
@@ -39137,7 +39137,7 @@
    "id": "IP-17",
    "title": "Contingency Planning and Liquidity Stress Events",
    "policy": "investment",
-   "policyLine": 426,
+   "policyLine": 434,
    "citations": [
     "12 CFR §741.12"
    ],
@@ -39258,7 +39258,7 @@
    "id": "IP-18",
    "title": "Policy Review, Amendments, and Version Control",
    "policy": "investment",
-   "policyLine": 445,
+   "policyLine": 453,
    "citations": [
     "12 CFR §703.3"
    ],
@@ -40514,7 +40514,7 @@
    "id": "LP-10",
    "title": "Pricing, Rate Sheets & HPML Controls",
    "policy": "lending",
-   "policyLine": 235,
+   "policyLine": 243,
    "citations": [
     "TILA/Reg Z 12 CFR §1026.35",
     "§1026.36(d)",
@@ -40641,7 +40641,7 @@
    "id": "LP-11",
    "title": "OFAC & Sanctions Gate",
    "policy": "lending",
-   "policyLine": 255,
+   "policyLine": 263,
    "citations": [
     "31 CFR Chapter V"
    ],
@@ -40744,7 +40744,7 @@
    "id": "LP-12",
    "title": "Prequalification, Marketing & Steering Controls",
    "policy": "lending",
-   "policyLine": 274,
+   "policyLine": 282,
    "citations": [
     "TILA/Reg Z 12 CFR §1026.36(e)",
     "ECOA/Reg B 12 CFR §1002.4",
@@ -40871,7 +40871,7 @@
    "id": "LP-13",
    "title": "Fair Lending Risk Assessment & Monitoring",
    "policy": "lending",
-   "policyLine": 294,
+   "policyLine": 302,
    "citations": [
     "ECOA/Reg B 12 CFR §1002.4",
     "§1002.6",
@@ -41006,7 +41006,7 @@
    "id": "LP-14",
    "title": "Insider Lending & Employee Conflicts",
    "policy": "lending",
-   "policyLine": 314,
+   "policyLine": 322,
    "citations": [
     "NCUA 12 CFR Parts 701 and 741",
     "ECOA/Reg B 12 CFR §1002.4"
@@ -42631,7 +42631,7 @@
    "id": "LQ-16",
    "title": "Definitions & Ratios Catalogue",
    "policy": "liquidity",
-   "policyLine": 333,
+   "policyLine": 341,
    "citations": [
     "12 CFR §741.12"
    ],
@@ -42713,7 +42713,7 @@
    "id": "LQ-17",
    "title": "Wholesale / Listing-Service Deposits Guardrails",
    "policy": "liquidity",
-   "policyLine": 351,
+   "policyLine": 359,
    "citations": [
     "12 CFR §741.12"
    ],
@@ -42958,7 +42958,7 @@
    "id": "MP-02",
    "title": "Account Maintenance and Change of Address",
    "policy": "member",
-   "policyLine": 67,
+   "policyLine": 75,
    "citations": [
     "FACT Act Red Flags Rule (16 CFR Part 681)"
    ],
@@ -43126,7 +43126,7 @@
    "id": "MP-03",
    "title": "Member Communications and Preferences",
    "policy": "member",
-   "policyLine": 88,
+   "policyLine": 96,
    "citations": [
     "Regulation P (12 CFR Part 1016)"
    ],
@@ -43238,7 +43238,7 @@
    "id": "MP-04",
    "title": "Member Disputes and Dispute Resolution",
    "policy": "member",
-   "policyLine": 107,
+   "policyLine": 115,
    "citations": [
     "Regulation E (12 CFR Part 1005.11)"
    ],
@@ -43450,7 +43450,7 @@
    "id": "MP-05",
    "title": "Account Restrictions and Closures",
    "policy": "member",
-   "policyLine": 129,
+   "policyLine": 137,
    "citations": [
     "Cal. Fin. Code §§ 14750–14752"
    ],
@@ -43571,7 +43571,7 @@
    "id": "MP-06",
    "title": "Member Expulsion",
    "policy": "member",
-   "policyLine": 149,
+   "policyLine": 157,
    "citations": [
     "Cal. Fin. Code §§ 14850–14854",
     "12 U.S.C. § 1764"
@@ -43731,7 +43731,7 @@
    "id": "MP-07",
    "title": "Member Death and Estate Handling",
    "policy": "member",
-   "policyLine": 170,
+   "policyLine": 178,
    "citations": [
     "Regulation E (12 CFR Part 1005)"
    ],
@@ -43843,7 +43843,7 @@
    "id": "MP-08",
    "title": "Member Records and Privacy",
    "policy": "member",
-   "policyLine": 189,
+   "policyLine": 197,
    "citations": [
     "Regulation P (12 CFR Part 1016)"
    ],
@@ -43947,7 +43947,7 @@
    "id": "MP-09",
    "title": "Member Service Standards",
    "policy": "member",
-   "policyLine": 208,
+   "policyLine": 216,
    "citations": [],
    "behavior": "All member service inquiries received through any in-scope channel (branch, telephone, mail, secure message) are logged as service records upon receipt (`service.inquiry.received`) with category (`service.category`) and assigned staff (`service.assigned_to`). A first response (acknowledgement or resolution) is due within 1 business day (`service.first.response.due_at`). Full resolution is due within 5 business days (`service.resolution.due_at`). If an inquiry cannot be resolved within 5 business days, it is escalated to a supervisor and a status update is sent to the member. If the inquiry reveals a potential regulatory violation or UDAAP concern, it is reclassified as a complaint (`service.",
    "scope": "in",
@@ -44385,7 +44385,7 @@
    "id": "PR-04",
    "title": "Member Access and Authentication",
    "policy": "privacy",
-   "policyLine": 114,
+   "policyLine": 122,
    "citations": [
     "Regulation P §1016.9",
     "Right to Financial Privacy Act (12 USC §3401 et seq.)",
@@ -44512,7 +44512,7 @@
    "id": "PR-05",
    "title": "Data Accuracy and Corrections",
    "policy": "privacy",
-   "policyLine": 133,
+   "policyLine": 141,
    "citations": [
     "FCRA/Regulation V (12 CFR Part 1022)",
     "NCUA Part 717",
@@ -44646,7 +44646,7 @@
    "id": "PR-06",
    "title": "Employee Access Minimization and Training",
    "policy": "privacy",
-   "policyLine": 152,
+   "policyLine": 160,
    "citations": [
     "NCUA Part 748, Appendix A"
    ],
@@ -44766,7 +44766,7 @@
    "id": "PR-07",
    "title": "Third-Party Oversight and Contracts",
    "policy": "privacy",
-   "policyLine": 171,
+   "policyLine": 179,
    "citations": [
     "Regulation P §1016.13",
     "NCUA Part 748"
@@ -44861,7 +44861,7 @@
    "id": "PR-08",
    "title": "Secure Disposal of NPPI",
    "policy": "privacy",
-   "policyLine": 189,
+   "policyLine": 197,
    "citations": [
     "FACTA Disposal Rule (16 CFR Part 682)",
     "NCUA Part 748"
@@ -44975,7 +44975,7 @@
    "id": "SC-01",
    "title": "NCUA Reportable Cyber-Incident & Member Notification",
    "policy": "privacy",
-   "policyLine": 207,
+   "policyLine": 223,
    "citations": [
     "NCUA 12 CFR Part 748 §748.1(c)",
     "NCUA 12 CFR Part 748, Appendix B"
@@ -45049,7 +45049,7 @@
    "id": "PR-18",
    "title": "Incident Detection, Classification & SAR Referral",
    "policy": "privacy",
-   "policyLine": 224,
+   "policyLine": 240,
    "citations": [
     "NCUA Part 748, Appendix B",
     "SC-01"
@@ -45158,7 +45158,7 @@
    "id": "PR-10",
    "title": "Recordkeeping, Complaints, and Board Reporting",
    "policy": "privacy",
-   "policyLine": 242,
+   "policyLine": 258,
    "citations": [
     "NCUA Part 748"
    ],
@@ -45277,7 +45277,7 @@
    "id": "PR-11",
    "title": "Website Posting and E-SIGN Delivery",
    "policy": "privacy",
-   "policyLine": 261,
+   "policyLine": 277,
    "citations": [
     "Regulation P §1016.9",
     "E-SIGN (15 USC §7001)"
@@ -45378,7 +45378,7 @@
    "id": "PR-12",
    "title": "State Privacy Rights: Universal Floor",
    "policy": "privacy",
-   "policyLine": 279,
+   "policyLine": 295,
    "citations": [
     "Cal. Civ. Code §§1798.100 et seq."
    ],
@@ -45501,7 +45501,7 @@
    "id": "PR-13",
    "title": "Anonymization and Aggregation",
    "policy": "privacy",
-   "policyLine": 298,
+   "policyLine": 314,
    "citations": [],
    "behavior": "Analytics and R&D use of member data is permitted only on data that has been de-identified using a documented method (`analytics.deid_method_id`). The de-identification method is reviewed annually (`analytics.method.review.due_at`). Small-cohort thresholds (`analytics.cohort_threshold`) are enforced at query time to prevent re-identification through aggregation. Re-identification attempts are prohibited by policy and technically blocked; any re-identification risk assessment (`analytics.reid_risk_assessment`) that identifies a material risk triggers an immediate review. The de-identification method registry and cohort threshold configuration are write-restricted to Privacy Operations and the",
    "scope": "in",
@@ -45597,7 +45597,7 @@
    "id": "PR-14",
    "title": "Cookies and Online Tracking",
    "policy": "privacy",
-   "policyLine": 316,
+   "policyLine": 332,
    "citations": [
     "PR-12"
    ],
@@ -45720,7 +45720,7 @@
    "id": "PR-15",
    "title": "Third-Party App and Account Connections",
    "policy": "privacy",
-   "policyLine": 335,
+   "policyLine": 351,
    "citations": [],
    "behavior": "Third-party API connections are established only after the member grants explicit consent (`connection.consent.granted`) specifying the scope and purpose. The system issues a purpose-limited token (`connection.token.issued`) scoped to the consented data elements. The connection record captures the party ID (`connection.party_id`), consent artifact (`connection.consent`), and access log ID (`connection.access_log_id`). Scope violations are detected in real time (`connection.scope_violation.detected`) and result in immediate token suspension (`connection.suspended`). Members may revoke any connection at any time (`connection.revoke.requested`); revocation is immediate and the token is invalida",
    "scope": "in",
@@ -45827,7 +45827,7 @@
    "id": "PR-16",
    "title": "Biometric Data for KYC",
    "policy": "privacy",
-   "policyLine": 353,
+   "policyLine": 369,
    "citations": [],
    "behavior": "Biometric data collection for KYC is permitted only with explicit member consent (`verification.biometric_consent_id`) and only through vendors operating under contractual limits that prohibit model reuse and require vendor-side storage. The system records the biometric consent ID, the verification outcome (`verification.match_status`), and the purge deadline (`verification.biometric.purge.due_at`) at the time of collection. A non-biometric alternative path is offered where feasible (`verification.alt_path_available`); members who decline biometric verification are routed to the alternative (`verification.biometric.declined`). Biometric data is purged on schedule (`verification.biometric_pur",
    "scope": "in",
@@ -45939,7 +45939,7 @@
    "id": "PR-17",
    "title": "Children's Data",
    "policy": "privacy",
-   "policyLine": 371,
+   "policyLine": 387,
    "citations": [
     "COPPA (16 CFR Part 312)"
    ],
@@ -46153,7 +46153,7 @@
    "id": "RR-02",
    "title": "Retention Methods and Electronic-Record Integrity",
    "policy": "record-retention",
-   "policyLine": 59,
+   "policyLine": 67,
    "citations": [
     "12 CFR Part 364 App. B"
    ],
@@ -46248,7 +46248,7 @@
    "id": "RR-03",
    "title": "Document Destruction",
    "policy": "record-retention",
-   "policyLine": 77,
+   "policyLine": 85,
    "citations": [
     "12 CFR Part 364 App. B"
    ],
@@ -46355,7 +46355,7 @@
    "id": "RR-04",
    "title": "Destruction Logging and Storage Labeling",
    "policy": "record-retention",
-   "policyLine": 95,
+   "policyLine": 111,
    "citations": [
     "12 CFR Part 364 App. B"
    ],
@@ -46473,7 +46473,7 @@
    "id": "RR-05",
    "title": "Legal Holds",
    "policy": "record-retention",
-   "policyLine": 114,
+   "policyLine": 130,
    "citations": [
     "12 CFR Part 364 App. B"
    ],
@@ -46599,7 +46599,7 @@
    "id": "RR-06",
    "title": "Core Processor and Email Archive Retention",
    "policy": "record-retention",
-   "policyLine": 132,
+   "policyLine": 148,
    "citations": [
     "12 CFR Part 364 App. B",
     "31 CFR §1010.430"
@@ -46697,7 +46697,7 @@
    "id": "RR-07",
    "title": "BSA/AML Anonymization and Extended Analytical Retention",
    "policy": "record-retention",
-   "policyLine": 150,
+   "policyLine": 166,
    "citations": [
     "31 CFR §1010.430"
    ],
@@ -46786,7 +46786,7 @@
    "id": "RR-08",
    "title": "CDD Refresh Cycle and Stale-Record Disposition",
    "policy": "record-retention",
-   "policyLine": 168,
+   "policyLine": 192,
    "citations": [
     "31 CFR §1010.230"
    ],
@@ -46864,7 +46864,7 @@
    "id": "RR-09",
    "title": "Annual Policy and Schedule Review",
    "policy": "record-retention",
-   "policyLine": 186,
+   "policyLine": 210,
    "citations": [
     "12 CFR Part 1002",
     "12 CFR Part 1003",
@@ -46961,7 +46961,7 @@
    "id": "RR-10",
    "title": "Training",
    "policy": "record-retention",
-   "policyLine": 204,
+   "policyLine": 228,
    "citations": [
     "12 CFR Part 364 App. B"
    ],
@@ -47073,7 +47073,7 @@
    "id": "RR-11",
    "title": "Permanent Record Governance",
    "policy": "record-retention",
-   "policyLine": 223,
+   "policyLine": 247,
    "citations": [
     "NCUA 12 CFR §701.31"
    ],
@@ -47175,7 +47175,7 @@
    "id": "RR-12",
    "title": "Responsibility and Administration",
    "policy": "record-retention",
-   "policyLine": 241,
+   "policyLine": 273,
    "citations": [
     "12 CFR Part 364 App. B",
     "NCUA 12 CFR §701.31"
@@ -48378,7 +48378,7 @@
    "id": "RS-03",
    "title": "Safe-Mode Transaction Controls",
    "policy": "resolution",
-   "policyLine": 78,
+   "policyLine": 88,
    "citations": [
     "12 CFR Part 748",
     "12 USC §1786"
@@ -48496,7 +48496,7 @@
    "id": "RS-04",
    "title": "Targeted Account Freeze",
    "policy": "resolution",
-   "policyLine": 97,
+   "policyLine": 107,
    "citations": [
     "12 USC §1787",
     "12 CFR Part 748"
@@ -48614,7 +48614,7 @@
    "id": "RS-05",
    "title": "Institution-Wide Freeze",
    "policy": "resolution",
-   "policyLine": 116,
+   "policyLine": 126,
    "citations": [
     "12 USC §§1786–1787"
    ],
@@ -48745,7 +48745,7 @@
    "id": "RS-06",
    "title": "Next-Business-Day Member Availability",
    "policy": "resolution",
-   "policyLine": 135,
+   "policyLine": 145,
    "citations": [
     "12 CFR Part 741",
     "12 USC §1787"
@@ -48836,7 +48836,7 @@
    "id": "RS-07",
    "title": "Trustee/Conservator Handover",
    "policy": "resolution",
-   "policyLine": 153,
+   "policyLine": 171,
    "citations": [
     "12 USC §§1786(h), 1787",
     "12 CFR Part 709"
@@ -48941,7 +48941,7 @@
    "id": "RS-08",
    "title": "Records Preservation for Resolution",
    "policy": "resolution",
-   "policyLine": 173,
+   "policyLine": 199,
    "citations": [
     "12 CFR Part 749",
     "12 CFR Part 709",
@@ -49063,7 +49063,7 @@
    "id": "RS-09",
    "title": "Testing and Validation",
    "policy": "resolution",
-   "policyLine": 192,
+   "policyLine": 218,
    "citations": [
     "12 CFR §§748.0–748.2",
     "12 CFR Part 741"
@@ -49184,7 +49184,7 @@
    "id": "RS-10",
    "title": "Governance and Review Cadence",
    "policy": "resolution",
-   "policyLine": 212,
+   "policyLine": 238,
    "citations": [
     "12 USC §§1786–1787",
     "12 CFR Part 741",
@@ -90060,8 +90060,16 @@
    ]
   },
   {
-   "script": "scripts/check_money_codes.py",
+   "script": "scripts/regenerate_policy.py",
    "shLine": 10,
+   "about": "Regenerate policy documents against the core's policy API.",
+   "note": "GATE: reviewed documents use the current policy API",
+   "gate": true,
+   "outputs": []
+  },
+  {
+   "script": "scripts/check_money_codes.py",
+   "shLine": 11,
    "about": "Fail the build when the money-code allowlists drift from the spec.",
    "note": "GATE: money allowlists == spec x-money",
    "gate": true,
@@ -90069,7 +90077,7 @@
   },
   {
    "script": "scripts/extract_controls.py",
-   "shLine": 11,
+   "shLine": 12,
    "about": "extract_controls.py — Build a structured catalogue of every control across the",
    "note": "-> controls.json",
    "gate": false,
@@ -90079,7 +90087,7 @@
   },
   {
    "script": "scripts/check_control_collisions.py",
-   "shLine": 12,
+   "shLine": 13,
    "about": "GATE: no two policies may define the same bare control id.",
    "note": "GATE: one policy per bare control id (OQ-11)",
    "gate": true,
@@ -90087,7 +90095,7 @@
   },
   {
    "script": "core/core-api-loop/migrate/author_control_rules.py",
-   "shLine": 15,
+   "shLine": 16,
    "about": "author_control_rules.py — project the policy EVENTS rules into core-api.yaml.",
    "note": "",
    "gate": false,
@@ -90095,7 +90103,7 @@
   },
   {
    "script": "core/core-api-loop/migrate/derive_bound_controls.py",
-   "shLine": 16,
+   "shLine": 17,
    "about": "derive_bound_controls.py — wire the bidirectional contract by deriving x-bound-controls.",
    "note": "",
    "gate": false,
@@ -90103,7 +90111,7 @@
   },
   {
    "script": "core/core-api-loop/migrate/author_descriptions.py",
-   "shLine": 17,
+   "shLine": 18,
    "about": "author_descriptions.py — make the spec render as rich GitBook docs (field tables + model pages).",
    "note": "",
    "gate": false,
@@ -90111,7 +90119,7 @@
   },
   {
    "script": "scripts/build_control_vocabulary.py",
-   "shLine": 18,
+   "shLine": 19,
    "about": "build_control_vocabulary.py — Roll the per-control code references in controls.json",
    "note": "-> control-vocabulary.json",
    "gate": false,
@@ -90121,7 +90129,7 @@
   },
   {
    "script": "scripts/extract_vocab.py",
-   "shLine": 19,
+   "shLine": 20,
    "about": "Extract vocabulary tokens from generated policy/procedure documents.",
    "note": "-> extracted-vocab.json",
    "gate": false,
@@ -90131,7 +90139,7 @@
   },
   {
    "script": "scripts/build_crosswalk.py",
-   "shLine": 23,
+   "shLine": 24,
    "about": "Build the CG-* <-> catalogue crosswalk.",
    "note": "-> crosswalk.json + CROSSWALK.md",
    "gate": false,
@@ -90142,7 +90150,7 @@
   },
   {
    "script": "scripts/gen_endpoint_events.py",
-   "shLine": 27,
+   "shLine": 28,
    "about": "Record on each endpoint the events its handler emits: `x-emits` in core/core-api.yaml.",
    "note": "-> x-emits on each operation in core/core-api.yaml",
    "gate": false,
@@ -90152,7 +90160,7 @@
   },
   {
    "script": "scripts/gen_request_shapes.py",
-   "shLine": 30,
+   "shLine": 31,
    "about": "Write each write endpoint's request shape into the spec, read from its handler. No model.",
    "note": "-> requestBody on each write operation in core/core-api.yaml",
    "gate": false,
@@ -90162,7 +90170,7 @@
   },
   {
    "script": "scripts/check_request_shapes.py",
-   "shLine": 31,
+   "shLine": 32,
    "about": "Hold every request shape in the spec to what the live flow tests actually send.",
    "note": "GATE: every field a flow sends is in the shape (ratchet; exceptions in request-shape-ignored.json)",
    "gate": true,
@@ -90170,7 +90178,7 @@
   },
   {
    "script": "scripts/gen_response_shapes.py",
-   "shLine": 34,
+   "shLine": 35,
    "about": "Read what each endpoint returns from its handler and write it into the spec as the",
    "note": "-> success responses on each operation in core/core-api.yaml",
    "gate": false,
@@ -90180,7 +90188,7 @@
   },
   {
    "script": "scripts/check_response_shapes.py",
-   "shLine": 35,
+   "shLine": 36,
    "about": "Hold the spec's response shapes to what the live flow tests read. No model.",
    "note": "GATE: every field a flow reads is in the shape (ratchet; exceptions in response-shape-ignored.json)",
    "gate": true,
@@ -90188,7 +90196,7 @@
   },
   {
    "script": "scripts/build_dashboard.py",
-   "shLine": 36,
+   "shLine": 37,
    "about": "Generate the compliance catalogue manifest from controls.json.",
    "note": "-> ui/public/compliance-manifest.json",
    "gate": false,
@@ -90198,7 +90206,7 @@
   },
   {
    "script": "core/verifier/generator/enumerate.py",
-   "shLine": 37,
+   "shLine": 38,
    "about": "enumerate.py — the deterministic backbone of the test-generation pipeline.",
    "note": "-> core/verifier/targets.json + worklist.md",
    "gate": false,
@@ -90209,7 +90217,7 @@
   },
   {
    "script": "scripts/gen_proposed_surface.py",
-   "shLine": 38,
+   "shLine": 39,
    "about": "Generate docs/proposed-surface.md — the designed-but-unimplemented API.",
    "note": "-> docs/proposed-surface.md (reads targets.json)",
    "gate": false,
@@ -90219,7 +90227,7 @@
   },
   {
    "script": "core/supabase/functions/drill/run.ts",
-   "shLine": 39,
+   "shLine": 40,
    "about": "Drill runner. Writes DRILL.md + drill.json, or checks for regressions. deno run --allow-all supabase/functions/drill/run.ts deno run --allow-all supabase/functions/drill/run.ts --check",
    "note": "-> drill.json + docs/drill.md",
    "gate": false,
@@ -90230,7 +90238,7 @@
   },
   {
    "script": "scripts/gen_routes.py",
-   "shLine": 40,
+   "shLine": 41,
    "about": "Generate the router's route table from the spec.",
    "note": "-> api/routes.gen.ts",
    "gate": false,
@@ -90240,7 +90248,7 @@
   },
   {
    "script": "scripts/gen_architecture_checklist.py",
-   "shLine": 41,
+   "shLine": 42,
    "about": "Build the architecture checklist from the decisions document. No model, no judgement:",
    "note": "-> core-api-loop/prepare/architecture-spec.json (from the decisions document's requires blocks)",
    "gate": false,
@@ -90250,7 +90258,7 @@
   },
   {
    "script": "scripts/check_spec_architecture.py",
-   "shLine": 42,
+   "shLine": 43,
    "about": "Fail the build when the spec stops meeting the architecture decisions, with a",
    "note": "GATE: spec meets the architecture decisions; no new operation without shapes (ratchet)",
    "gate": true,
@@ -90258,7 +90266,7 @@
   },
   {
    "script": "scripts/check_spec_architecture.py",
-   "shLine": 43,
+   "shLine": 44,
    "about": "Fail the build when the spec stops meeting the architecture decisions, with a",
    "note": "GATE: the gate above still catches shapeless, empty-shaped and demoted endpoints",
    "gate": true,
@@ -90266,7 +90274,7 @@
   },
   {
    "script": "scripts/gen_gate_rules.py",
-   "shLine": 49,
+   "shLine": 50,
    "about": "Generate the running gate's decisions from the spec's x-gates.",
    "note": "-> api/gate_rules.gen.ts + core/gate-rules.json",
    "gate": false,
@@ -90277,7 +90285,7 @@
   },
   {
    "script": "scripts/compile_requirements.py",
-   "shLine": 55,
+   "shLine": 56,
    "about": "Compile a policy document into formal requirements a solver can check.",
    "note": "GATE: compiled requirements are current and well-formed",
    "gate": true,
@@ -90285,7 +90293,7 @@
   },
   {
    "script": "scripts/check_gates.py",
-   "shLine": 56,
+   "shLine": 57,
    "about": "GATE: prove what x-gates claims, for every movement there could ever be.",
    "note": "GATE: rule properties and policy requirements proven -> core/verifier/gates/proof.json",
    "gate": true,
@@ -90293,7 +90301,7 @@
   },
   {
    "script": "scripts/check_access.py",
-   "shLine": 58,
+   "shLine": 59,
    "about": "GATE: prove who can reach each route, from the spec's own declarations.",
    "note": "GATE: who reaches what, proven -> core/verifier/access/access.json",
    "gate": true,
@@ -90301,7 +90309,7 @@
   },
   {
    "script": "scripts/gen_ui_contract.py",
-   "shLine": 60,
+   "shLine": 61,
    "about": "Generate the staff console's core-API contract from the spec.",
    "note": "-> ui allowlist + types",
    "gate": false,
@@ -90312,7 +90320,7 @@
   },
   {
    "script": "scripts/gen_architecture.py",
-   "shLine": 63,
+   "shLine": 64,
    "about": "Generate the architecture explorer's full inventory from the canonical sources.",
    "note": "-> docs/architecture/system.json (the explorer's inventory)",
    "gate": false,
@@ -90322,7 +90330,7 @@
   },
   {
    "script": "scripts/gen_state.py",
-   "shLine": 64,
+   "shLine": 65,
    "about": "Generate STATE.md — the one page of live numbers.",
    "note": "-> STATE.md (the live numbers)",
    "gate": false,
@@ -90332,7 +90340,7 @@
   },
   {
    "script": "scripts/check_doc_claims.py",
-   "shLine": 65,
+   "shLine": 66,
    "about": "Gate: hand-written docs may not lie about paths or numbers.",
    "note": "GATE: docs may not lie about paths/numbers",
    "gate": true,

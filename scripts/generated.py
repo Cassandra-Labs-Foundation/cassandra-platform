@@ -7,8 +7,32 @@ had five hand-rolled copies with five message wordings and two different
 answers to "report the first stale file or all of them". This is the shared
 body: it reports ALL stale paths.
 """
+import json
 import pathlib
 import sys
+
+# Checkouts, CI worktrees and temporary review copies share one project identity.
+PROJECT_NAME = "cassandra-platform"
+
+
+def write_catalogue(path, doc, timestamp: str, *, ensure_ascii: bool = True) -> None:
+    """Keep the original generation time for an identical catalogue.
+
+    The crosswalk binds to controls.generated_at and CI checks the rebuilt
+    files byte for byte. Restamping a no-op makes both appear stale.
+    """
+    path = pathlib.Path(path)
+    if path.is_file():
+        try:
+            previous = json.loads(path.read_text(encoding="utf-8"))
+            stamp = previous["meta"][timestamp]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            pass  # Replace an incomplete or invalid output.
+        else:
+            previous["meta"][timestamp] = doc["meta"][timestamp]
+            if previous == doc and isinstance(stamp, str) and stamp:
+                doc["meta"][timestamp] = stamp
+    path.write_text(json.dumps(doc, indent=2, ensure_ascii=ensure_ascii) + "\n", encoding="utf-8")
 
 
 def check_or_write(outputs: dict, *, check: bool, rerun_hint: str) -> int:

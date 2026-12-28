@@ -35,6 +35,7 @@ import json
 import os
 import sys
 from datetime import datetime, timezone
+from generated import write_catalogue
 
 
 def load_json(path: str):
@@ -198,9 +199,7 @@ def main(argv: list[str]) -> int:
 
     out = args.output or os.path.join(root, "control-vocabulary.json")
     doc = build(root)
-    with open(out, "w", encoding="utf-8") as fh:
-        json.dump(doc, fh, indent=2, ensure_ascii=False)
-        fh.write("\n")
+    write_catalogue(out, doc, "generated_at", ensure_ascii=False)
 
     s = doc["stats"]
     print(f"Wrote {out}")

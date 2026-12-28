@@ -13,8 +13,8 @@ wrong about every name.
 
 ```
 compliance/
-  policies/             27 policy folders: prompt.md -> {slug}.md, plus references/
-    shared-controls/    cross-policy controls, hand-authored (no prompt.md)
+  policies/             26 authored policy folders with prompts and references
+    shared-controls/    three cross-policy documents with no authoring prompt
     manifest.yaml       which policies are regenerable
   dashboard/            the evidence dashboard (GitHub Pages)
 
@@ -58,17 +58,40 @@ so the prose and the system cannot disagree without something going red.
 
 ## The pipeline
 
+The policy generator reads the `x-policy-api` section of
+[`core/core-api.yaml`](core/core-api.yaml). It defines the shared objects,
+source bindings, writes and action prerequisites for policy tables. The
+[member policy](compliance/policies/member/member.md#L60) shows how the
+shared decision result keeps its verification source. The extractor retains
+the original caller fields alongside the policy bindings. The policy vocabulary
+does not add HTTP operations or authorize a business action.
+
+To recompile the policy tables and shared controls from the current authored
+documents without requesting new prose, run the following from the repository root.
+
+```sh
+.venv/bin/python scripts/regenerate_policy.py --all
+.venv/bin/python scripts/regenerate_policy.py --all --check
 ```
-prompt.md ──(LLM, regenerate-policy.yml)──> {slug}.md          the authored policy
-                                                │
-                                    extract_controls.py
-                                                ▼
-core-api.yaml ──parse_core_api.py──> core-vocabulary.json ─> controls.json  (333 controls)
-                                                │                  │
-                          ┌─────────────────────┼──────────────────┴─────────┐
-                          ▼                     ▼                            ▼
-                    gen_sql.py            gen_tests.py                build_dashboard.py
-                   core schema            pgTAP suite                 the evidence site
+
+See the [policy API guide](core/policy-api.md) for field selectors and deliberate
+contract changes. The [generation walk](core/walks/policy-generation/walk.md)
+describes the checks for fresh and existing policies.
+
+```
+prompt.md → model draft ─────┐
+existing policy ─────────────┼─→ policy compiler → policy markdown ──┐
+core-api.yaml → x-policy-api ┘                                      │
+       └──────→ parse_core_api.py → core-vocabulary.json ───────────┤
+                                                                    ▼
+                                                      extract_controls.py
+                                                                    │
+                                   controls.json (333 controls) ←───┘
+                                        │
+                    ┌───────────────────┼──────────────────────┐
+                    ▼                   ▼                      ▼
+               gen_sql.py          gen_tests.py         build_dashboard.py
+               core schema         pgTAP suite          the evidence site
 ```
 
 Every arrow is a script in `scripts/` or `core/supabase/generate/`, and CI re-runs them on every

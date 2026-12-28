@@ -53,9 +53,9 @@ Pynthia Credit Union manages risk deliberately and transparently across all mate
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review date approaches — 30 days out (`risk_appetite.review_window.opened`) | Current `risk_appetite.version`, `risk_appetite.next_review_date`, owner identity (`user.id`) | System flag and task assigned to CCO (`risk_appetite.review.flagged`) | 30 days before review date (enforced by `risk_appetite.review.due_at`) |
-| Board approves updated Risk Appetite Statement (`risk_appetite.approved`) | Draft document (`risk_appetite.document`), structured category data, approver identity (`user.id`), effective date (`risk_appetite.effective_date`), next review date (`risk_appetite.next_review_date`) | New versioned RAS record published; prior version archived (`risk_appetite.version.published`) | Same session as Board approval |
-| Material strategic change declared (`strategy.material_change.declared`) | Change summary (`strategy.change_summary`), declaration date | Re-review task created; `risk_appetite.rereview_due_at` set to 90 calendar days out (`risk_appetite.rereview.opened`) | Within 1 business day of declaration (re-review due within 90 calendar days; enforced by `risk_appetite.rereview_due_at`) |
+| Annual review date approaches — 30 days out (`risk_appetite.review_window.opened`) | Current `policy_evidence.revision` `from risk_appetite`, `policy_obligation.followup_date` `from risk_appetite`, owner identity (`policy_party.party_id` `from user`) | System flag and task assigned to CCO (`risk_appetite.review.flagged`) | 30 days before review date (enforced by `risk_appetite.review.due_at`) |
+| Board approves updated Risk Appetite Statement (`risk_appetite.approved`) | Draft document (`policy_evidence.document` `from risk_appetite`), structured category data, approver identity (`policy_party.party_id` `from user`), effective date (`policy_resource.effective_on` `from risk_appetite`), next review date (`policy_obligation.followup_date` `from risk_appetite`) | New versioned RAS record published; prior version archived (`risk_appetite.version.published`) | Same session as Board approval |
+| Material strategic change declared (`strategy.material_change.declared`) | Change summary (`policy_event.change_summary` `from strategy`), declaration date | Re-review task created; `risk_appetite.rereview_due_at` set to 90 calendar days out (`risk_appetite.rereview.opened`) | Within 1 business day of declaration (re-review due within 90 calendar days; enforced by `risk_appetite.rereview_due_at`) |
 
 **ALERTS/METRICS:** Alert fires when `risk_appetite.review.due_at` is breached without a new approved version (target: zero overdue reviews). Secondary alert fires when `risk_appetite.rereview_due_at` is breached following a material strategic change. Dashboard shows days-since-last-approval and version history count.
 
@@ -71,10 +71,10 @@ Pynthia Credit Union manages risk deliberately and transparently across all mate
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review date reached (`taxonomy.review.due_at`) | Current `taxonomy.active_version`, category/subcategory list | Review task assigned; outcome recorded (`taxonomy.version.published` if changes made, else review logged with no change) | Annual (enforced by `taxonomy.review.due_at`) |
+| Annual review date reached (`taxonomy.review.due_at`) | Current `policy_evidence.revision` `from taxonomy`, category/subcategory list | Review task assigned; outcome recorded (`taxonomy.version.published` if changes made, else review logged with no change) | Annual (enforced by `taxonomy.review.due_at`) |
 | New product type or business line added (`product.line.added`) | Product description, proposed risk categories affected | Taxonomy review task created; updated version published if new categories required (`taxonomy.version.published`) | Before product go-live |
-| Risk, KRI, or incident record saved without valid taxonomy code | Attempted record payload, missing `taxonomy.category_code` or `taxonomy.subcategory_code` | System validation rejection (`taxonomy.validation.rejected`); record not saved | Immediate (blocking) |
-| Taxonomy change request submitted | Change rationale (`taxonomy.change_request`), proposed category/subcategory additions or modifications | Change reviewed and approved or rejected; new version published (`taxonomy.version.published`) | Before next affected record is created |
+| Risk, KRI, or incident record saved without valid taxonomy code | Attempted record payload, missing `policy_evidence.category_code` `from taxonomy` or `policy_evidence.category_code` `from taxonomy/subcategory` | System validation rejection (`taxonomy.validation.rejected`); record not saved | Immediate (blocking) |
+| Taxonomy change request submitted | Change rationale (`policy_decision.request` `from taxonomy`), proposed category/subcategory additions or modifications | Change reviewed and approved or rejected; new version published (`taxonomy.version.published`) | Before next affected record is created |
 
 **ALERTS/METRICS:** Alert fires on any `taxonomy.validation.rejected` event (target: zero); metric tracks count of risk/KRI/incident records with missing taxonomy codes (target: zero). Dashboard shows taxonomy version currency and days since last review.
 
@@ -90,9 +90,9 @@ Pynthia Credit Union manages risk deliberately and transparently across all mate
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Three-year review date reached or major change identified (`risk_scale.review.due_at`) | Current `risk_scale.version`, `risk_scale.definition`, `risk_scale.usage_stats` | Review completed; updated version published or existing version reaffirmed (`risk_scale.version.published`) | Every 3 years or on major change (enforced by `risk_scale.review.due_at`) |
-| Risk assessment submitted using non-active scale version | Assessment payload referencing retired `risk_scale.version` | System validation rejection; assessment blocked until corrected (`taxonomy.validation.rejected` pattern — blocking save) | Immediate (blocking) |
-| CRO grants exemption from standard scale | Exemption rationale (`risk_scale.exemption_rationale`), alternative method (`risk_scale.alternative_method`), CRO identity (`user.id`) | Exemption recorded and linked to the affected assessment (`risk_scale.exemption.recorded`) | Same session as exemption grant |
+| Three-year review date reached or major change identified (`risk_scale.review.due_at`) | Current `policy_evidence.revision` `from risk_scale`, `policy_evidence.definition` `from risk_scale`, `risk_scale.usage_stats` | Review completed; updated version published or existing version reaffirmed (`risk_scale.version.published`) | Every 3 years or on major change (enforced by `risk_scale.review.due_at`) |
+| Risk assessment submitted using non-active scale version | Assessment payload referencing retired `policy_evidence.revision` `from risk_scale` | System validation rejection; assessment blocked until corrected (`taxonomy.validation.rejected` pattern — blocking save) | Immediate (blocking) |
+| CRO grants exemption from standard scale | Exemption rationale (`policy_decision.exception_reason` `from risk_scale`), alternative method (`risk_scale.alternative_method`), CRO identity (`policy_party.party_id` `from user`) | Exemption recorded and linked to the affected assessment (`risk_scale.exemption.recorded`) | Same session as exemption grant |
 
 **ALERTS/METRICS:** Alert fires when `risk_scale.review.due_at` is breached without a published new version (target: zero overdue). Metric tracks count of active assessments referencing a non-current scale version (target: zero). Exemption count is reported monthly to the CCO.
 
@@ -108,10 +108,18 @@ Pynthia Credit Union manages risk deliberately and transparently across all mate
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Reassessment due date reached for any risk (`risk.reassessment_due_at`) | `risk.id`, `risk.residual_rating`, `risk.owner_id`, current control inventory (`risk.assessment_results`) | Assessment completed; updated scores and rating recorded; new `risk.reassessment_due_at` set (`risk.assessment.completed`) | Quarterly (High/Very High), Annual (Moderate), Biennial (Low/Very Low) — enforced by `risk.reassessment_due_at` |
-| Trigger event occurs (new product, significant loss, regulatory finding) (`product.line.added` or `incident.created` or `finding.opened`) | Trigger event reference, affected `risk.id` list | Reassessment task created; `risk.reassessment_due_at` reset to trigger-based deadline (`risk.assessment.published`) | Within 5 business days of trigger event |
-| Risk record created with no owner assigned | `risk.id`, `risk.description`, `taxonomy.category_code` | Ownership gap flagged; task assigned to CCO to designate owner (`risk.ownership_gap.detected`) | Immediate on save |
-| Reassessment due date passes without completed assessment | `risk.id`, `risk.reassessment_due_at`, `risk.owner_id` | Overdue flag set; escalation to CCO (`risk.review.overdue`) | Day after `risk.reassessment_due_at` |
+| Reassessment due date reached for any risk (`risk.reassessment_due_at`) | `policy_resource.resource_id` `from risk`, `policy_finding.risk_rating` `from risk`, `policy_party.owner_id` `from risk`, current control inventory (`risk.assessment_results`) | Assessment completed; updated scores and rating recorded; new `risk.reassessment_due_at` set (`risk.assessment.completed`) | Quarterly (High/Very High), Annual (Moderate), Biennial (Low/Very Low) — enforced by `risk.reassessment_due_at` |
+| Trigger event occurs (new product, significant loss, regulatory finding) (`product.line.added` or `incident.created` or `finding.opened`) | Trigger event reference, affected `policy_resource.resource_id` `from risk` list | Reassessment task created; `risk.reassessment_due_at` reset to trigger-based deadline (`risk.assessment.published`) | Within 5 business days of trigger event |
+| Risk record created with no owner assigned | `policy_resource.resource_id` `from risk`, `policy_finding.description` `from risk`, `policy_evidence.category_code` `from taxonomy` | Ownership gap flagged; task assigned to CCO to designate owner (`risk.ownership_gap.detected`) | Immediate on save |
+| Reassessment due date passes without completed assessment | `policy_resource.resource_id` `from risk`, `policy_obligation.deadline_at` `from risk`, `policy_party.owner_id` `from risk` | Overdue flag set; escalation to CCO (`risk.review.overdue`) | Day after `risk.reassessment_due_at` |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before risk.assessment.completed** Begin reassessment. Verify approved rating before setting cadence.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Aging alert fires for any risk where `risk.reassessment_due_at` is within 14 days and no assessment is in progress (target: zero overdue). Separate alert for any risk with no owner (`risk.ownership_gap.detected`; target: zero). Dashboard shows register completeness rate and count of overdue assessments by rating band.
 
@@ -127,10 +135,10 @@ Pynthia Credit Union manages risk deliberately and transparently across all mate
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| KRI data refresh received (`kri.observation.received`) | `kri.value`, `kri.observed_at`, `kri.data_source`, `kri.thresholds`, linked `risk.id` | KRI status evaluated against thresholds; trend updated; result recorded (`kri.version.published`) | At configured `kri.refresh_interval` |
-| KRI value crosses amber or red threshold (`kri.observation.received` with value outside green band) | `kri.value`, `kri.thresholds`, `kri.direction`, linked `risk.id`, `risk.owner_id` | Threshold breach alert issued to risk owner and CCO; escalation task created if red (`risk_breach.detected` if red threshold crossed) | Immediate on data receipt |
-| 1.5× refresh interval elapsed without new data (`kri.staleness_check_at`) | `kri.refresh_interval`, `kri.observed_at`, `kri.data_source` | Stale data flag set; alert to data owner and CCO (`kri.stale.flagged`) | At 1.5× `kri.refresh_interval` (enforced by `kri.staleness_check_at`) |
-| RAS updated and approved (`risk_appetite.approved`) | Updated `risk_appetite.document`, category thresholds, linked `kri.id` list | KRI threshold review task created for each affected KRI; updated thresholds recorded after review (`kri.thresholds.updated`) | Within 30 calendar days of RAS approval |
+| KRI data refresh received (`kri.observation.received`) | `policy_resource.indicator` `from kri`, `policy_event.observed_at` `from kri`, `policy_evidence.provenance` `from kri`, `policy_evidence.thresholds` `from kri`, linked `policy_resource.resource_id` `from risk` | KRI status evaluated against thresholds; trend updated; result recorded (`kri.version.published`) | At configured `kri.refresh_interval` |
+| KRI value crosses amber or red threshold (`kri.observation.received` with value outside green band) | `policy_resource.indicator` `from kri`, `policy_evidence.thresholds` `from kri`, `kri.direction`, linked `policy_resource.resource_id` `from risk`, `policy_party.owner_id` `from risk` | Threshold breach alert issued to risk owner and CCO; escalation task created if red (`risk_breach.detected` if red threshold crossed) | Immediate on data receipt |
+| 1.5× refresh interval elapsed without new data (`kri.staleness_check_at`) | `kri.refresh_interval`, `policy_event.observed_at` `from kri`, `policy_evidence.provenance` `from kri` | Stale data flag set; alert to data owner and CCO (`kri.stale.flagged`) | At 1.5× `kri.refresh_interval` (enforced by `kri.staleness_check_at`) |
+| RAS updated and approved (`risk_appetite.approved`) | Updated `policy_evidence.document` `from risk_appetite`, category thresholds, linked `kri.id` list | KRI threshold review task created for each affected KRI; updated thresholds recorded after review (`kri.thresholds.updated`) | Within 30 calendar days of RAS approval |
 
 **ALERTS/METRICS:** Alert fires for every `kri.stale.flagged` event (target: zero stale KRIs at any reporting date). Dashboard shows count of KRIs in amber and red status, trend direction, and staleness rate. Amber/red KRI counts are included in every management and Board risk report.
 
@@ -146,11 +154,19 @@ Pynthia Credit Union manages risk deliberately and transparently across all mate
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Position detected outside appetite (KRI red threshold or assessment above ceiling) (`risk_breach.detected`) | Triggering `kri.value` or `risk.residual_rating`, `risk_appetite.document` (applicable limit), `risk.owner_id`, `taxonomy.category_code` | Breach record created with severity classification; triage task assigned (`risk_breach.opened`) | Immediate on detection |
-| Major/Critical breach triage and CRO notification (`risk_breach.triage.due_at`) | `risk_breach.id`, `risk_breach.severity`, `risk_breach.current_excursion`, `risk_breach.impact_summary`, CRO identity (`user.id`) | Triage completed; CRO notified (`risk_breach.cro.notified`) | 1 business day (enforced by `risk_breach.triage.due_at`) |
-| Major/Critical breach committee presentation (`risk_breach.committee_due_at`) | `risk_breach.id`, `risk_breach.remediation_plan`, `risk_breach.remediation_status`, committee meeting record | Breach presented to Management Risk Committee or Board Risk Committee as appropriate (`risk_breach.committee.presented`) | 30 calendar days from breach opening (enforced by `risk_breach.committee_due_at`) |
-| Monthly breach status review (`risk_breach.review.due_at`) | `risk_breach.id`, `risk_breach.remediation_status`, `risk_breach.remediation_plan` | Status review recorded; `risk_breach.review.due_at` reset to next month (`risk_breach.status.reviewed`) | Monthly until `risk_breach.closed` (enforced by `risk_breach.review.due_at`) |
-| Breach remediated and closed | `risk_breach.remediation_status` = complete, closure evidence, CCO sign-off | Breach record closed; closure logged (`risk_breach.closed`) | Upon confirmed remediation |
+| Position detected outside appetite (KRI red threshold or assessment above ceiling) (`risk_breach.detected`) | Triggering `policy_resource.indicator` `from kri` or `policy_finding.risk_rating` `from risk`, `policy_evidence.document` `from risk_appetite` (applicable limit), `policy_party.owner_id` `from risk`, `policy_evidence.category_code` `from taxonomy` | Breach record created with severity classification; triage task assigned (`risk_breach.opened`) | Immediate on detection |
+| Major/Critical breach triage and CRO notification (`risk_breach.triage.due_at`) | `policy_finding.finding_id` `from risk_breach`, `policy_finding.severity` `from risk_breach`, `policy_finding.excursion` `from risk_breach`, `policy_finding.description_of_impact` `from risk_breach`, CRO identity (`policy_party.party_id` `from user`) | Triage completed; CRO notified (`risk_breach.cro.notified`) | 1 business day (enforced by `risk_breach.triage.due_at`) |
+| Major/Critical breach committee presentation (`risk_breach.committee_due_at`) | `policy_finding.finding_id` `from risk_breach`, `risk_breach.remediation_plan`, `policy_finding.remediation_status` `from risk_breach`, committee meeting record | Breach presented to Management Risk Committee or Board Risk Committee as appropriate (`risk_breach.committee.presented`) | 30 calendar days from breach opening (enforced by `risk_breach.committee_due_at`) |
+| Monthly breach status review (`risk_breach.review.due_at`) | `policy_finding.finding_id` `from risk_breach`, `policy_finding.remediation_status` `from risk_breach`, `risk_breach.remediation_plan` | Status review recorded; `risk_breach.review.due_at` reset to next month (`risk_breach.status.reviewed`) | Monthly until `risk_breach.closed` (enforced by `risk_breach.review.due_at`) |
+| Breach remediated and closed | `policy_finding.remediation_status` `from risk_breach` = complete, closure evidence, CCO sign-off | Breach record closed; closure logged (`risk_breach.closed`) | Upon confirmed remediation |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before risk_breach.opened** Keep the opening prerequisite in place. Verify breach basis at detection.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if `risk_breach.triage.due_at` is breached for any Major/Critical breach (target: zero late triages). Alert fires if `risk_breach.committee_due_at` is breached (target: zero). Dashboard shows open breach count by severity, average days-to-triage, and average days-to-committee-presentation.
 
@@ -166,11 +182,19 @@ Pynthia Credit Union manages risk deliberately and transparently across all mate
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Risk acceptance requested (`risk_acceptance.requested`) | `risk.id`, `risk_acceptance.rationale`, proposed `risk_acceptance.expiry_date`, compensating controls (`risk.remediation_evidence`), requestor identity (`user.id`) | Acceptance record created; decision task assigned to appropriate approver (`risk_acceptance.decision.due_at` set) | Immediate on submission |
-| Decision deadline reached (`risk_acceptance.decision.due_at`) | `risk_acceptance.id`, approver identity (`user.id`), decision outcome | Acceptance approved or rejected; outcome recorded (`risk_acceptance.decided`) | 30 calendar days from request (enforced by `risk_acceptance.decision.due_at`) |
-| 30-day expiry alert (`risk_acceptance.expiry_alert_at`) | `risk_acceptance.id`, `risk_acceptance.expiry_date`, `risk_acceptance.owner_id` | Alert sent to owner and approver; renewal task created (`risk_acceptance.expiry_alerted`) | 30 days before `risk_acceptance.expiry_date` (enforced by `risk_acceptance.expiry_alert_at`) |
-| 7-day expiry alert (`risk_acceptance.expiry.warning`) | `risk_acceptance.id`, `risk_acceptance.expiry_date`, `risk_acceptance.owner_id` | Escalation alert sent to CCO and owner (`risk_acceptance.expiry_alerted`) | 7 days before `risk_acceptance.expiry_date` (enforced by `risk_acceptance.expiry.warning`) |
-| Acceptance expires without renewal (`risk_acceptance.expired`) | `risk_acceptance.id`, `risk_acceptance.expiry_date`, linked `risk.id` | Acceptance record closed; breach record automatically created for the associated risk (`risk_breach.opened`) | Immediately at `risk_acceptance.expiry_date` |
+| Risk acceptance requested (`risk_acceptance.requested`) | `policy_resource.resource_id` `from risk`, `policy_decision.risk_reason` `from risk_acceptance`, proposed `policy_obligation.expiration` `from risk_acceptance`, compensating controls (`policy_evidence.source_material` `from risk`), requestor identity (`policy_party.party_id` `from user`) | Acceptance record created; decision task assigned to appropriate approver (`risk_acceptance.decision.due_at` set) | Immediate on submission |
+| Decision deadline reached (`risk_acceptance.decision.due_at`) | `policy_decision.decision_id` `from risk_acceptance`, approver identity (`policy_party.party_id` `from user`), decision outcome | Acceptance approved or rejected; outcome recorded (`risk_acceptance.decided`) | 30 calendar days from request (enforced by `risk_acceptance.decision.due_at`) |
+| 30-day expiry alert (`risk_acceptance.expiry_alert_at`) | `policy_decision.decision_id` `from risk_acceptance`, `policy_obligation.expiration` `from risk_acceptance`, `policy_party.owner_id` `from risk_acceptance` | Alert sent to owner and approver; renewal task created (`risk_acceptance.expiry_alerted`) | 30 days before `risk_acceptance.expiry_date` (enforced by `risk_acceptance.expiry_alert_at`) |
+| 7-day expiry alert (`risk_acceptance.expiry.warning`) | `policy_decision.decision_id` `from risk_acceptance`, `policy_obligation.expiration` `from risk_acceptance`, `policy_party.owner_id` `from risk_acceptance` | Escalation alert sent to CCO and owner (`risk_acceptance.expiry_alerted`) | 7 days before `risk_acceptance.expiry_date` (enforced by `risk_acceptance.expiry.warning`) |
+| Acceptance expires without renewal (`risk_acceptance.expired`) | `policy_decision.decision_id` `from risk_acceptance`, `policy_obligation.expiration` `from risk_acceptance`, linked `policy_resource.resource_id` `from risk` | Acceptance record closed; breach record automatically created for the associated risk (`risk_breach.opened`) | Immediately at `risk_acceptance.expiry_date` |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before risk_acceptance.decided** Log receipt and clock. Check rationale and expiry before admitting request. Verify remediation evidence before risk acceptance.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires for any acceptance decision not made within 30 calendar days (target: zero late decisions). Alert fires for any acceptance that lapses to breach status (target: zero unmanaged lapses). Dashboard shows count of active acceptances by expiry horizon (>30 days, 8–30 days, ≤7 days) and count of lapsed acceptances in the current period.
 
@@ -186,7 +210,7 @@ Pynthia Credit Union manages risk deliberately and transparently across all mate
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Monthly management report due (`risk_report.management_due_at`) | Current risk register snapshot (`risk.register_snapshot`), open breach list (`risk_breach.remediation_status`), active acceptances (`risk_acceptance.expiry_date`), KRI status (`kri.status_evaluated`), reconciliation check (`risk_report.reconciliation_record`) | Management risk report issued; reconciliation record attached; any data gaps caveated (`risk_report.management.issued`) | Monthly (enforced by `risk_report.management_due_at`) |
+| Monthly management report due (`risk_report.management_due_at`) | Current risk register snapshot (`risk.register_snapshot`), open breach list (`policy_finding.remediation_status` `from risk_breach`), active acceptances (`policy_obligation.expiration` `from risk_acceptance`), KRI status (`kri.status_evaluated`), reconciliation check (`risk_report.reconciliation_record`) | Management risk report issued; reconciliation record attached; any data gaps caveated (`risk_report.management.issued`) | Monthly (enforced by `risk_report.management_due_at`) |
 | Quarterly Board/BRC report due (`risk_report.board_due_at`) | All management report inputs plus Board-level heatmap, top-10 risks, breach trend, acceptance trend, KRI trend charts, drill-down links | Board risk report issued; distributed to Board Risk Committee and Board of Directors; copy to Internal Audit (`risk_report.board.issued`) | Quarterly (enforced by `risk_report.board_due_at`) |
 | Reconciliation break detected during report preparation (`risk_report.reconciliation_break.detected`) | Conflicting figures, source records, nature of discrepancy | Break documented in `risk_report.reconciliation_record`; CCO notified; report held until resolved or break is explained with caveat (`risk_report.reconciliation.recorded`) | Before report distribution |
 

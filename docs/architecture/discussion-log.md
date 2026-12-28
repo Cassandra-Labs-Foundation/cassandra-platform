@@ -145,3 +145,8 @@
 ## 2026-12-26: a capture repeated by staff (Claude Code)
 
 - Reread [cards.ts](../../core/supabase/functions/api/cards.ts): a capture's key now belongs to the card, so staff who repeat a partner's capture no longer charge again. Authorizing a card is unchanged, so the hold still passes the same gate and counts toward the daily cap. No traced claim or line refers to the changed place. Source review plus the live card flows.
+
+## 2026-12-28 | Policy generation
+
+- Reviewed the policy changes against `9e428bb`. The [BSA-06 table](../../compliance/policies/bsa/bsa.md#L162) names the alert type, source event ID and case narrative through shared fields. Their selectors still resolve to `bsa_alert.alert_type`, `bsa_alert.event_id` and `case.summary`. Triage and decision deadlines are unchanged.
+- Reread the [alert and decision handlers](../../core/supabase/functions/api/bsa.ts) and [BSA flow assertions](../../core/verifier/flows/bsa.test.ts). An officer can still record a decision without committee concurrence. The [rebuild](../../scripts/rebuild_artifacts.sh) now checks the reviewed documents before extraction. Updated those two source fingerprints in the [model](model.json). The original trace still opens BSA-06 at line 153 of `5c7dc66`. This was a source review only.

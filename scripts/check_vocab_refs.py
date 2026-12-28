@@ -49,6 +49,14 @@ def is_filename(code: str) -> bool:
     return code.rsplit(".", 1)[-1] in EXT_BLOCKLIST
 
 
+def cited_codes(text, vocab):
+    """Include the original evidence demand, even if its shared path is registered."""
+    if "policy_api" in vocab:
+        from policy_api import Contract
+        text += "\n" + Contract(vocab["policy_api"]).restore(text)
+    return {c for c in TOKEN_RE.findall(text) if not is_filename(c)}
+
+
 def classify(codes, vocab):
     """Membership is decided in CANONICAL spelling (code_format.canonical_code —
     the single normalization the whole pipeline applies), so a policy citing a
@@ -61,6 +69,9 @@ def classify(codes, vocab):
         return code_format.canonical_code(c, acts, tts)
 
     fields = {canon(f["path"]) for f in vocab.get("fields", [])}
+    if "policy_api" in vocab:
+        from policy_api import Contract
+        fields.update(canon(path) for path, _ in Contract(vocab["policy_api"]).inverse)
     events = {canon(e.get("name") or e.get("code")) for e in vocab.get("events", [])}
     tasks = {canon(t["name"]) for t in vocab.get("tasks", [])}
     provisional = {canon(p) for p in vocab.get("provisional_fields", [])}
@@ -172,7 +183,7 @@ def main():
     text = Path(args.policy).read_text()
     vocab = json.loads(Path(args.vocab).read_text())
 
-    codes = {c for c in TOKEN_RE.findall(text) if not is_filename(c)}
+    codes = cited_codes(text, vocab)
     result = classify(codes, vocab)
 
     bullet = extract_bullet_codes(text)

@@ -70,7 +70,7 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual board review cycle opens (`policy.board_review.started`) | Current program charter (`security.program_charter`), prior-year KPI snapshot (`security.kpi_snapshot`), proposed changes (`policy.change_description`) | Board-approved policy document + approval record (`policy.board.approved`) | Annual (enforced by `policy.board.approval.due_at`) |
+| Annual board review cycle opens (`policy.board_review.started`) | Current program charter (`security.program_charter`), prior-year KPI snapshot (`security.kpi_snapshot`), proposed changes (`policy_event.change_description` `from policy`) | Board-approved policy document + approval record (`policy.board.approved`) | Annual (enforced by `policy.board.approval.due_at`) |
 | Quarter closes and KPI report is due (`security.quarter.closed`) | KPI snapshot (`security.kpi_snapshot`), quarter identifier (`security.quarter`), program metrics | Quarterly KPI report delivered to Board/Supervisory Committee (`security.board_report.issued`) | 30 days post-quarter (enforced by `security.board.report.due_at`) |
 
 **ALERTS/METRICS:** Alert fires if `policy.board.approval.due_at` is breached without a `policy.board.approved` event; alert fires if `security.board.report.due_at` is breached without a `security.board_report.issued` event. Target: zero overdue approvals or reports in any rolling 12-month period.
@@ -87,9 +87,17 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Risk rating recorded or reassessment due (`risk.rating.recorded`) | Asset inventory (`asset.cmdb_snapshot`), threat catalog (`risk.threat_catalog`), control mapping (`risk.assessment_results`), residual rating (`risk.residual_rating`) | Risk register entry updated (`risk.assessment.completed`) | High/Very High: quarterly; Moderate: annually; Low/Very Low: every 2 years or on trigger (enforced by `risk.reassessment_due_at`) |
-| Month closes — POA&M update due | Open POA&M items (`risk.poam_status`), remediation evidence (`risk.remediation_evidence`), owner IDs (`risk.owner_id`) | POA&M status report (`risk.poam.updated`) | Monthly |
+| Risk rating recorded or reassessment due (`risk.rating.recorded`) | Asset inventory (`asset.cmdb_snapshot`), threat catalog (`risk.threat_catalog`), control mapping (`risk.assessment_results`), residual rating (`policy_finding.risk_rating` `from risk`) | Risk register entry updated (`risk.assessment.completed`) | High/Very High: quarterly; Moderate: annually; Low/Very Low: every 2 years or on trigger (enforced by `risk.reassessment_due_at`) |
+| Month closes — POA&M update due | Open POA&M items (`policy_finding.remediation_status` `from risk`), remediation evidence (`policy_evidence.source_material` `from risk`), owner IDs (`policy_party.owner_id` `from risk`) | POA&M status report (`risk.poam.updated`) | Monthly |
 | New product proposed (`product.change.proposed`) | Product description (`product.description`), data flows (`product.data_flows`), threat catalog (`risk.threat_catalog`) | Security risk assessment findings submitted to ERM (`risk.product_assessment.completed`) | 10 business days (enforced by `risk.product.assessment.due_at`) |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before risk.assessment.completed** Keep the opening prerequisite in place. Verify assessment trigger and applicable rating.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires when a High/Very High risk item has not been reassessed within 90 days; alert fires when a POA&M item has no update event in the current month. Target: zero overdue reassessments; POA&M update coverage 100% monthly.
 
@@ -105,8 +113,16 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Asset added, changed, or retired (`asset.changed`) | Asset attributes (`asset.attributes`), data classification (`asset.classification`), owner (`asset.owner`), media type (`asset.media_type`) | CMDB delta record posted (`asset.cmdb.updated`) | 5 business days (enforced by `asset.cmdb.update.due_at`) |
+| Asset added, changed, or retired (`asset.changed`) | Asset attributes (`policy_resource.details` `from asset`), data classification (`policy_resource.category` `from asset`), owner (`policy_party.owner` `from asset`), media type (`policy_evidence.medium` `from asset`) | CMDB delta record posted (`asset.cmdb.updated`) | 5 business days (enforced by `asset.cmdb.update.due_at`) |
 | Quarter closes — attestation due (`security.quarter.closed`) | Current CMDB snapshot (`asset.cmdb_snapshot`), owner roster (`asset.owner_roster`) | Quarterly attestation record (`asset.attestation.completed`) | Quarterly |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before asset.cmdb.updated** Log change and protect as sensitive. Maintain immediate protection. Verify classification before updating asset register.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires when an `asset.changed` event is not followed by `asset.cmdb.updated` within 5 business days; alert fires when quarterly attestation is overdue. Target: CMDB delta lag ≤ 5 BD for 100% of changes; zero missed quarterly attestations.
 
@@ -122,8 +138,8 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| RFC submitted for medium/high-risk change (`change.rfc.submitted`) | RFC document (`change.rfc`), risk rating (`change.risk_rating`), test evidence (`change.test_evidence`), backout plan (`change.backout_plan`), approver ID (`change.approver_id`) | CAB decision recorded (`change.cab_decision.recorded`) | 3 business days (enforced by `change.cab.review.due_at`) |
-| Emergency change deployed (`change.emergency.deployed`) | Emergency justification (`change.emergency_justification`), deployment record (`change.deployment_record`), rollback plan (`change.rollback_plan`) | Post-review record (`change.post_review.completed`) | 24 hours (enforced by `change.post.review.due_at`) |
+| RFC submitted for medium/high-risk change (`change.rfc.submitted`) | RFC document (`policy_decision.request` `from change`), risk rating (`policy_finding.risk_rating` `from change`), test evidence (`change.test_evidence`), backout plan (`change.backout_plan`), approver ID (`policy_party.approver_id` `from change`) | CAB decision recorded (`change.cab_decision.recorded`) | 3 business days (enforced by `change.cab.review.due_at`) |
+| Emergency change deployed (`change.emergency.deployed`) | Emergency justification (`policy_decision.exception_reason` `from change`), deployment record (`change.deployment_record`), rollback plan (`change.rollback_plan`) | Post-review record (`change.post_review.completed`) | 24 hours (enforced by `change.post.review.due_at`) |
 | Configuration drift detected (`config.drift.detected`) | Baseline ID (`config.baseline_id`), drift detail (`config.drift_detail`) | Drift remediation or RFC initiated (`config.drift.resolved`) | Per risk rating of the drift finding |
 
 **ALERTS/METRICS:** Alert fires when a medium/high-risk RFC has no `change.cab_decision.recorded` within 3 BD; alert fires when an emergency change has no `change.post_review.completed` within 24 hours; alert fires on any unresolved `config.drift.detected` older than 5 BD. Target: zero overdue CAB reviews; zero unreviewed emergency changes.
@@ -140,9 +156,9 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Vulnerability finding confirmed (`vuln.finding.confirmed`) | Finding detail (`vuln.detail`), severity (`vuln.severity`), affected asset (`asset.id`) | Triage record + POA&M entry (`vuln.triage.completed`) | 5 business days for High/Critical (enforced by `vuln.triage.due_at`) |
-| Triage complete — remediation assigned (`vuln.triage.completed`) | Remediation plan (`vuln.remediation_plan`), owner, severity (`vuln.severity`) | Remediation evidence recorded (`vuln.remediated`) | Critical: 7 days; High: 15 days; Medium: 30 days (enforced by `vuln.remediation.due_at`) |
-| Annual pen-test cycle opens | Scope definition (`pentest.scope`), independence attestation (`pentest.independence`) | Pen-test report issued (`pentest.report.issued`) | Annual (enforced by `pentest.engagement_due`) |
+| Vulnerability finding confirmed (`vuln.finding.confirmed`) | Finding detail (`policy_finding.description` `from vuln`), severity (`policy_finding.severity` `from vuln`), affected asset (`policy_resource.resource_id` `from asset`) | Triage record + POA&M entry (`vuln.triage.completed`) | 5 business days for High/Critical (enforced by `vuln.triage.due_at`) |
+| Triage complete — remediation assigned (`vuln.triage.completed`) | Remediation plan (`vuln.remediation_plan`), owner, severity (`policy_finding.severity` `from vuln`) | Remediation evidence recorded (`vuln.remediated`) | Critical: 7 days; High: 15 days; Medium: 30 days (enforced by `vuln.remediation.due_at`) |
+| Annual pen-test cycle opens | Scope definition (`policy_obligation.scope` `from pentest`), independence attestation (`pentest.independence`) | Pen-test report issued (`pentest.report.issued`) | Annual (enforced by `pentest.engagement_due`) |
 
 **ALERTS/METRICS:** Alert fires when a Critical finding has no `vuln.remediated` event within 7 days; High within 15 days; Medium within 30 days. Alert fires when annual pen-test is overdue. Target: zero Critical findings open beyond SLA; mean time to remediate High findings ≤ 15 days.
 
@@ -158,10 +174,10 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Employee hired or role changed (`employee.hired`, `employee.role.changed`) | Role entitlements (`access.role_entitlements`), manager approval (`access.manager_approval`), justification (`access.justification`) | Access provisioned (`access.provisioned`) | Before first system access |
-| Employee separated (`employee.separated`) | User ID (`user.id`), employment status (`user.employment_status`), role ID (`access.role_id`) | Access deprovisioned (`access.deprovisioned`) | Same business day (enforced by `access.deprovision.due_at`) |
-| Break-glass account used (`access.breakglass.used`) | Break-glass ID (`access.breakglass_id`), justification (`access.breakglass_justification`), agent identity (`access.agent_identity`) | Break-glass usage logged and flagged for review (`access.breakglass.reviewed`) | Review within 1 business day |
-| Quarter closes — access review due (`security.quarter.closed`) | Reviewer roster (`access.reviewer_roster`), user roster (`access.user_roster`), last reviewed date (`access.last_reviewed_at`) | Access review attestation completed (`access_review.completed`) | Quarterly (enforced by `access.review.due_at`) |
+| Employee hired or role changed (`employee.hired`, `employee.role.changed`) | Role entitlements (`access.role_entitlements`), manager approval (`policy_decision.approval` `from access`), justification (`policy_decision.justification` `from access`) | Access provisioned (`access.provisioned`) | Before first system access |
+| Employee separated (`employee.separated`) | User ID (`policy_party.party_id` `from user`), employment status (`user.employment_status`), role ID (`access.role_id`) | Access deprovisioned (`access.deprovisioned`) | Same business day (enforced by `access.deprovision.due_at`) |
+| Break-glass account used (`access.breakglass.used`) | Break-glass ID (`access.breakglass_id`), justification (`policy_decision.exception_reason` `from access`), agent identity (`policy_party.identity` `from access`) | Break-glass usage logged and flagged for review (`access.breakglass.reviewed`) | Review within 1 business day |
+| Quarter closes — access review due (`security.quarter.closed`) | Reviewer roster (`access.reviewer_roster`), user roster (`access.user_roster`), last reviewed date (`policy_event.observed_at` `from access`) | Access review attestation completed (`access_review.completed`) | Quarterly (enforced by `access.review.due_at`) |
 
 **ALERTS/METRICS:** Alert fires when `employee.separated` is not followed by `access.deprovisioned` within the same business day; alert fires when break-glass usage is not reviewed within 1 BD; alert fires when quarterly access review is overdue. Target: same-day deprovisioning rate 100%; zero unreviewed break-glass events.
 
@@ -177,9 +193,9 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| TLS certificate approaching expiry (`tls.certificate_expires_at`) | Certificate details, cipher suite (`tls.cipher_suite`), assessment result (`tls.test_rating`) | Certificate renewed (`tls.certificate.renewed`) | Before expiry (enforced by `tls.certificate.expiry.due`) |
-| DLP violation detected (`dlp.violation.detected`) | Violation detail (`dlp.violation_detail`), data classification (`asset.classification`), actor ID | DLP violation resolved or escalated (`dlp.violation.resolved`) | Same business day for NPI violations |
-| Record reaches retention eligibility (`record.retention.expired`) | Record class (`record.retention_class`), legal hold flag (`record.legal_hold_flag`), disposal method (`record.disposal_method`) | Disposal certificate recorded (`disposal.certificate.recorded`) | 30 days (enforced by `record.disposal.due_at`); suspended if legal hold active |
+| TLS certificate approaching expiry (`tls.certificate_expires_at`) | Certificate details, cipher suite (`tls.cipher_suite`), assessment result (`policy_decision.rating` `from tls`) | Certificate renewed (`tls.certificate.renewed`) | Before expiry (enforced by `tls.certificate.expiry.due`) |
+| DLP violation detected (`dlp.violation.detected`) | Violation detail (`dlp.violation_detail`), data classification (`policy_resource.category` `from asset`), actor ID | DLP violation resolved or escalated (`dlp.violation.resolved`) | Same business day for NPI violations |
+| Record reaches retention eligibility (`record.retention.expired`) | Record class (`policy_evidence.record_type` `from record/retention_class`), legal hold flag (`record.legal_hold_flag`), disposal method (`policy_resource.disposal_method` `from record`) | Disposal certificate recorded (`disposal.certificate.recorded`) | 30 days (enforced by `record.disposal.due_at`); suspended if legal hold active |
 
 **ALERTS/METRICS:** Alert fires when a TLS certificate expires without renewal; alert fires when a DLP NPI violation is unresolved after 1 BD; alert fires when a disposal-eligible record has no `disposal.certificate.recorded` within 30 days. Target: zero expired certificates in production; zero unresolved NPI DLP violations beyond 1 BD.
 
@@ -197,8 +213,8 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 |---|---|---|---|
 | Weekly backup cycle completes (`backup.cycle.completed`) | Backup catalog (`backup.catalog`), cycle detail (`backup.job_detail`), RPO monitor (`backup.rpo_monitor`) | Restore test result recorded (`backup.restore.verified`) | Weekly (enforced by `backup.verify_due_at`) |
 | Backup job fails (`backup.job.failed`) | Job detail (`backup.job_detail`), failure reason | Remediation record (`backup.job.remediated`) | Same business day |
-| Annual DR exercise cycle opens | DR plan (`dr.plan`), RTO/RPO matrix (`dr.rto_rpo_matrix`), exercise objectives (`drill.objectives`) | DR exercise after-action report published (`drill.aar.published`) | Annual (enforced by `dr.exercise.due_at`) |
-| Ransomware or destructive event detected (`incident.sev1.detected`) | Incident scope (`incident.scope`), blast radius isolation status (`it.blast_radius_isolated`), restore test environment (`restore.test_env`) | Clean-room restore completed (`restore.completed`) | Per RTO for affected systems |
+| Annual DR exercise cycle opens | DR plan (`policy_evidence.plan` `from dr`), RTO/RPO matrix (`dr.rto_rpo_matrix`), exercise objectives (`drill.objectives`) | DR exercise after-action report published (`drill.aar.published`) | Annual (enforced by `dr.exercise.due_at`) |
+| Ransomware or destructive event detected (`incident.sev1.detected`) | Incident scope (`policy_finding.impact_scope` `from incident`), blast radius isolation status (`it.blast_radius_isolated`), restore test environment (`policy_resource.environment` `from restore`) | Clean-room restore completed (`restore.completed`) | Per RTO for affected systems |
 
 **ALERTS/METRICS:** Alert fires when weekly restore test is overdue or fails without a remediation record; alert fires when annual DR exercise is overdue. Target: weekly restore test success rate ≥ 99%; annual DR exercise completed on schedule with after-action report within 30 days.
 
@@ -214,8 +230,8 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`incident.reportability_rationale`), NCUA notice due (`incident.ncua.notice.due_at`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua.notice.due_at`) |
-| Member impact confirmed (`incident.member_impact.confirmed`) | Member impact summary (`incident.member_impact`), notice template (`incident.member_notice_template`) | Member notices sent (`incident.member_notices.sent`) | Without unreasonable delay per Appendix B (enforced by `incident.notification_due_at`) |
+| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`policy_decision.risk_reason` `from incident`), NCUA notice due (`policy_obligation.deadline_at` `from incident`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua.notice.due_at`) |
+| Member impact confirmed (`incident.member_impact.confirmed`) | Member impact summary (`policy_finding.description_of_impact` `from incident`), notice template (`policy_evidence.notice_template` `from incident`) | Member notices sent (`incident.member_notices.sent`) | Without unreasonable delay per Appendix B (enforced by `incident.notification_due_at`) |
 
 **ALERTS/METRICS:** Alert fires when `incident.ncua.notice.due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
 
@@ -231,7 +247,7 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Incident closed (`incident.closed`) | Root cause (`incident.root_cause`), timeline (`incident.timeline`), recovery evidence (`incident.recovered`) | Post-mortem completed (`incident.postmortem.completed`) | Within 30 days of closure |
+| Incident closed (`incident.closed`) | Root cause (`policy_finding.root_cause` `from incident`), timeline (`incident.timeline`), recovery evidence (`incident.recovered`) | Post-mortem completed (`incident.postmortem.completed`) | Within 30 days of closure |
 
 **ALERTS/METRICS:** Track post-mortem completion within 30 days of closure (target: 100%).
 
@@ -247,7 +263,7 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Incident declared (`incident.declared`) | Incident scope (`incident.scope`), severity (`incident.severity`), IC identity, IMT roster | First-hour checklist initiated (`incident.first_hour.completed`), IMT roles assigned (`incident.ic.assigned`) | Immediately upon declaration |
+| Incident declared (`incident.declared`) | Incident scope (`policy_finding.impact_scope` `from incident`), severity (`policy_finding.severity` `from incident`), IC identity, IMT roster | First-hour checklist initiated (`incident.first_hour.completed`), IMT roles assigned (`incident.ic.assigned`) | Immediately upon declaration |
 | First-hour checklist completed (`incident.first_hour.completed`) | Safety confirmation, stabilization status, scope assessment, role assignments, notification list | Sitrep v1 issued (`sitrep.issued`), v1 timer logged (`sitrep.v1_timer`) | 30 minutes after declaration (enforced by `sitrep.v1_timer`) |
 | Sitrep v1 issued (`sitrep.issued`) | Current incident status, actions taken, next steps, estimated resolution | Sitrep cadence timer set (`sitrep.cadence_timer`), subsequent sitreps issued at cadence | Every 30–60 minutes until stabilized (enforced by `sitrep.cadence_timer`) |
 | Incident stabilized (`incident.contained`) | Stabilization criteria met, IC confirmation | Sitrep cadence suspended, stabilization logged (`incident.contained`) | Upon IC determination of stabilization |
@@ -266,8 +282,8 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Red flag detected on new or existing covered account (`redflag.detected`) | Red flag type (`redflag.type`), account ID (`account.id`), step-up required flag (`redflag.stepup_required`), address/reissue match (`redflag.address_reissue_match`) | Red-flag case opened and step-up verification initiated (`redflags.case.opened`, `redflag.stepup.completed`) | Same day (enforced by `redflag.review.due_at`) |
-| Red-flag case resolved (`redflag.case.disposed`) | Case disposition, SAR referral if applicable (`sar.filing_id`), case stats (`redflag.case_stats`) | Case disposition recorded; SAR filed if warranted (`sar.filed`) | Same day as resolution |
+| Red flag detected on new or existing covered account (`redflag.detected`) | Red flag type (`policy_finding.alert_type` `from redflag`), account ID (`policy_resource.resource_id` `from account`), step-up required flag (`policy_decision.additional_control` `from redflag`), address/reissue match (`policy_decision.eligibility_match` `from redflag`) | Red-flag case opened and step-up verification initiated (`redflags.case.opened`, `redflag.stepup.completed`) | Same day (enforced by `redflag.review.due_at`) |
+| Red-flag case resolved (`redflag.case.disposed`) | Case disposition, SAR referral if applicable (`policy_evidence.filing_id` `from sar/filing_id`), case stats (`redflag.case_stats`) | Case disposition recorded; SAR filed if warranted (`sar.filed`) | Same day as resolution |
 | Quarter closes — ruleset review due (`security.quarter.closed`) | Current ruleset (`redflag.ruleset`), pattern updates (`redflag.pattern_updates`), new account types or channels | Updated ruleset record (`redflag.ruleset.updated`) | Quarterly (enforced by `redflag.review.due_at`) |
 
 **ALERTS/METRICS:** Alert fires when a detected red-flag case has no same-day disposition event; alert fires when quarterly ruleset review is overdue. Target: 100% of red-flag cases reviewed same day; zero missed quarterly ruleset reviews.
@@ -284,9 +300,9 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Vendor proposed or onboarding initiated (`vendor.proposed`, `vendor.onboarding.started`) | Security questionnaire (`vendor.security_questionnaire`), SOC report (`vendor.soc_report`), NPI access flag (`vendor.npi_access_flag`), network access flag (`vendor.network_access_flag`), pen-test results | Vendor due-diligence package completed (`vendor.diligence.completed`) | Before contract execution |
-| Vendor breach notification received (`vendor.breach.notified`) | Breach detail (`vendor.breach_detail`), affected scope (`vendor.affected_scope`), incident scope (`vendor.incident_scope`) | Internal security triage completed (`vendor.incident.logged`) | 1 business day (enforced by `vendor.incident.triage.due`) |
-| Annual review cycle — high-risk vendor (`vendor.annual.review.due_at`) | Prior review package, updated security questionnaire, SOC report, contract clauses (`vendor.contract_clauses`), GLBA clause verification (`vendor.glba_clause`) | Annual vendor review completed (`vendor.review.completed`) | Annual (enforced by `vendor.annual.review.due_at`) |
+| Vendor proposed or onboarding initiated (`vendor.proposed`, `vendor.onboarding.started`) | Security questionnaire (`policy_evidence.questionnaire` `from vendor`), SOC report (`policy_evidence.report` `from vendor`), NPI access flag (`vendor.npi_access_flag`), network access flag (`vendor.network_access_flag`), pen-test results | Vendor due-diligence package completed (`vendor.diligence.completed`) | Before contract execution |
+| Vendor breach notification received (`vendor.breach.notified`) | Breach detail (`vendor.breach_detail`), affected scope (`policy_finding.impact_scope` `from vendor`), incident scope (`policy_finding.impact_scope` `from vendor/incident`) | Internal security triage completed (`vendor.incident.logged`) | 1 business day (enforced by `vendor.incident.triage.due`) |
+| Annual review cycle — high-risk vendor (`vendor.annual.review.due_at`) | Prior review package, updated security questionnaire, SOC report, contract clauses (`vendor.contract_clauses`), GLBA clause verification (`policy_evidence.clause` `from vendor`) | Annual vendor review completed (`vendor.review.completed`) | Annual (enforced by `vendor.annual.review.due_at`) |
 
 **ALERTS/METRICS:** Alert fires when a vendor breach notification is not triaged within 1 BD; alert fires when a high-risk vendor annual review is overdue. Target: 100% of vendor breach notifications triaged within 1 BD; zero overdue high-risk vendor reviews.
 
@@ -302,10 +318,10 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Visitor arrives at a facility (`facility.visitor.arrived`) | Visitor identity (`facility.visitor_identity`), visit purpose (`facility.visit_purpose`), zone (`facility.zone`) | Visitor log entry recorded (`facility.visitor.logged`) | At time of arrival |
-| Employee separated (`employee.separated`) | Badge ID (`facility.badge_id`), employee ID | Badge deactivated (`facility.badge_deactivated`) | 24 hours (enforced by `facility.badge_deactivation_due_at`) |
+| Visitor arrives at a facility (`facility.visitor.arrived`) | Visitor identity (`policy_party.identity` `from facility`), visit purpose (`policy_decision.purpose` `from facility`), zone (`facility.zone`) | Visitor log entry recorded (`facility.visitor.logged`) | At time of arrival |
+| Employee separated (`employee.separated`) | Badge ID (`policy_party.credential_id` `from facility`), employee ID | Badge deactivated (`facility.badge_deactivated`) | 24 hours (enforced by `facility.badge_deactivation_due_at`) |
 | Facility alarm triggered (`facility.alarm.triggered`) | CCTV reference (`facility.cctv_ref`), zone, alarm detail | Alarm resolved and logged (`facility.alarm.resolved`) | Immediate response; resolution documented same day |
-| Annual facility test due (`facility.annual.test.due`) | Test script (`facility.test_script`), contacts (`facility.contacts`) | Facility test completed (`facility.test.completed`) | Annual (enforced by `facility.test.due_at`) |
+| Annual facility test due (`facility.annual.test.due`) | Test script (`policy_evidence.script` `from facility`), contacts (`policy_party.contacts` `from facility`) | Facility test completed (`facility.test.completed`) | Annual (enforced by `facility.test.due_at`) |
 
 **ALERTS/METRICS:** Alert fires when badge deactivation is not completed within 24 hours of separation; alert fires when annual facility test is overdue. Target: 100% badge deactivation within 24 hours; annual test completion rate 100%.
 
@@ -323,7 +339,7 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 |---|---|---|---|
 | AI tool proposed for production use (`ai.tool.proposed`) | Tool description (`ai.tool`), use case (`ai.use_case`), DPIA reference (`ai.dpia_ref`), vendor/feature review | DPIA completed and tool approved or rejected (`ai.tool.approved`, `ai.tool.rejected`) | Before production deployment |
 | AI tool approved (`ai.tool.approved`) | Approval record (`ai.approval_record`), use case (`ai.use_case`), member feature flag (`ai.member_feature`) | AI register updated (`ai.register.updated`) | 5 business days (enforced by `ai.register.update.due_at`) |
-| Member-facing AI feature launched (`ai.member_feature.launched`) | Disclosure text (`ai.disclosure_text`), disclosure channel (`ai.disclosure_channel`) | Member-facing disclosure published (`ai.disclosure.published`) | Before or at launch |
+| Member-facing AI feature launched (`ai.member_feature.launched`) | Disclosure text (`policy_evidence.disclosure` `from ai`), disclosure channel (`policy_event.channel` `from ai`) | Member-facing disclosure published (`ai.disclosure.published`) | Before or at launch |
 | AI policy violation detected (`ai.violation.disposed`) | Violation type, actor ID, data scope (`incident.data_scope`) | Violation dispositioned and logged (`ai.violation.disposed`) | Same business day |
 
 **ALERTS/METRICS:** Alert fires when an AI tool is detected in production without a corresponding `ai.tool.approved` event; alert fires when registry update is overdue after approval. Target: zero unapproved AI tools in production; registry update lag ≤ 5 BD for 100% of approvals.
@@ -340,9 +356,9 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Critical SIEM alert fires (`siem.alert_critical`) | Alert detail (`siem.alert_detail`), source inventory (`siem.source_inventory`), last seen timestamp (`siem.last_seen_at`) | Alert reviewed and dispositioned (`siem.alert.disposed`) | Daily (enforced by `siem.alert.review.due_at`) |
+| Critical SIEM alert fires (`siem.alert_critical`) | Alert detail (`siem.alert_detail`), source inventory (`siem.source_inventory`), last seen timestamp (`policy_event.observed_at` `from siem`) | Alert reviewed and dispositioned (`siem.alert.disposed`) | Daily (enforced by `siem.alert.review.due_at`) |
 | Log source goes silent (`siem.source_silent`) | Source inventory (`siem.source_inventory`), expected event cadence | Source restored or incident declared (`siem.source.restored`) | Same business day |
-| Security log retention period expires (`record.retention.expired`) | Record class (`record.retention_class`), legal hold flag (`record.legal_hold_flag`) | Log retention confirmed or disposal executed (`record.disposed`) | Per records schedule (minimum 12 months) |
+| Security log retention period expires (`record.retention.expired`) | Record class (`policy_evidence.record_type` `from record/retention_class`), legal hold flag (`record.legal_hold_flag`) | Log retention confirmed or disposal executed (`record.disposed`) | Per records schedule (minimum 12 months) |
 
 **ALERTS/METRICS:** Alert fires when any critical SIEM alert has no disposition event within 24 hours; alert fires when a log source is silent beyond its expected cadence. Target: critical alert review rate 100% daily; zero silent log sources undetected beyond 1 BD.
 
@@ -358,7 +374,7 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| User requests system access (`user.access.requested`) | User ID (`user.id`), role (`user.role`), AUP version (`aup.version`) | AUP acknowledged and access granted (`aup.acknowledged`, `access.granted`) | Before first access |
+| User requests system access (`user.access.requested`) | User ID (`policy_party.party_id` `from user`), role (`policy_party.role` `from user`), AUP version (`aup.version`) | AUP acknowledged and access granted (`aup.acknowledged`, `access.granted`) | Before first access |
 | AUP materially revised (`aup.revised`) | Revision summary (`aup.revision_summary`), affected user roster | Re-acknowledgment collected from all users (`aup.reacknowledged`) | Within 30 days of revision |
 | BYOD device enrollment requested (`byod.enrollment.requested`) | MDM status (`byod.mdm_status`), encryption status (`byod.encryption_status`) | BYOD enrolled (`byod.enrolled`) | Before device accesses credit union systems |
 
@@ -376,8 +392,8 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Corporate post drafted (`socialmedia.post.drafted`) | Post content (`socialmedia.post_content`), approver (`socialmedia.approver`) | Post approved and published (`socialmedia.post.approved`) | Before publication |
-| Impersonation or scam detected (`socialmedia.impersonation.detected`) | Impersonation detail (`socialmedia.impersonation_detail`), evidence (`socialmedia.evidence`) | Takedown escalated (`socialmedia.takedown.escalated`) | Same day (enforced by `socialmedia.takedown_due_at`) |
+| Corporate post drafted (`socialmedia.post.drafted`) | Post content (`policy_event.statement` `from socialmedia`), approver (`policy_party.approved_by` `from socialmedia`) | Post approved and published (`socialmedia.post.approved`) | Before publication |
+| Impersonation or scam detected (`socialmedia.impersonation.detected`) | Impersonation detail (`socialmedia.impersonation_detail`), evidence (`policy_evidence.source_material` `from socialmedia`) | Takedown escalated (`socialmedia.takedown.escalated`) | Same day (enforced by `socialmedia.takedown_due_at`) |
 | Member-information disclosure detected (`socialmedia.disclosure.detected`) | Disclosure detail, actor ID, data scope | Disclosure dispositioned and logged (`socialmedia.disclosure.disposed`) | Same business day |
 
 **ALERTS/METRICS:** Alert fires when a detected impersonation or scam has no `socialmedia.takedown.escalated` event within the same business day; alert fires when a corporate post is published without a prior `socialmedia.post.approved` event. Target: same-day takedown escalation rate 100%; zero unapproved corporate posts.
@@ -394,10 +410,10 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Employee hired (`employee.hired`) | Hire date (`training.hire_date`), role curriculum (`training.role_curriculum`), required curriculum (`training.required_curriculum`) | New-hire training completed (`training.onboarding.completed`) | 30 days of hire (enforced by `training.onboarding.due_at`) |
-| Annual training cycle opens (`training.annual_cycle.opened`) | Annual curriculum (`training.annual_cycle`), assignee roster | Annual refresher training completed (`training.refresher.completed`) | Annual (enforced by `training.annual_due_at`) |
-| Quarterly phishing simulation launched (`phishing.simulation.launched`) | Simulation scenario (`phishing.scenario`), target population | Phishing simulation results recorded (`phishing.results.recorded`) | Quarterly |
-| Phishing simulation failure recorded (`phishing.repeat_failure`) | Failure history (`phishing.failure_history`), employee ID, repeat failure flag (`phishing.repeat_failure`) | Remedial training assigned and completed (`training.remedial.assigned`, `training.remedial.completed`) | Re-training within 15 BD of results |
+| Employee hired (`employee.hired`) | Hire date (`policy_party.hired_on` `from training`), role curriculum (`policy_evidence.curriculum` `from training/role`), required curriculum (`policy_evidence.curriculum` `from training`) | New-hire training completed (`training.onboarding.completed`) | 30 days of hire (enforced by `training.onboarding.due_at`) |
+| Annual training cycle opens (`training.annual_cycle.opened`) | Annual curriculum (`policy_obligation.cycle` `from training`), assignee roster | Annual refresher training completed (`training.refresher.completed`) | Annual (enforced by `training.annual_due_at`) |
+| Quarterly phishing simulation launched (`phishing.simulation.launched`) | Simulation scenario (`policy_evidence.scenario` `from phishing`), target population | Phishing simulation results recorded (`phishing.results.recorded`) | Quarterly |
+| Phishing simulation failure recorded (`phishing.repeat_failure`) | Failure history (`policy_evidence.history` `from phishing`), employee ID, repeat failure flag (`phishing.repeat_failure`) | Remedial training assigned and completed (`training.remedial.assigned`, `training.remedial.completed`) | Re-training within 15 BD of results |
 
 **ALERTS/METRICS:** Alert fires when new-hire training is not completed within 30 days; alert fires when annual refresher completion rate falls below 95% at cycle close; alert fires when a phishing-failure re-training assignment is not completed within 15 BD. Target: new-hire training completion rate 100% within 30 days; annual refresher completion ≥ 95%.
 
@@ -413,8 +429,16 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Security record created (any security-class record) | Record class (`record.retention_class`), retention schedule (`record.retention.timer`), anchor date (`record.retention_anchor`) | Retention clock set (`record.retention_clock_set`) | At record creation |
-| Month closes — destruction queue processed | Disposal-eligible records (`record.disposal_eligible`), legal hold flag (`record.legal_hold_flag`) cleared, disposal method (`record.disposal_method`) | Destruction log entry created (`destruction_log.entry.created`) | Monthly (unless legal hold active per SC-02) |
+| Security record created (any security-class record) | Record class (`policy_evidence.record_type` `from record/retention_class`), retention schedule (`policy_obligation.timer` `from record`), anchor date (`record.retention_anchor`) | Retention clock set (`record.retention_clock_set`) | At record creation |
+| Month closes — destruction queue processed | Disposal-eligible records (`record.disposal_eligible`), legal hold flag (`record.legal_hold_flag`) cleared, disposal method (`policy_resource.disposal_method` `from record`) | Destruction log entry created (`destruction_log.entry.created`) | Monthly (unless legal hold active per SC-02) |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before record.retention_clock_set** Keep the opening prerequisite in place. Verify security record class and anchor.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires when a disposal-eligible record has no destruction log entry after the monthly queue run (absent a legal hold); alert fires when a destruction log mismatch is detected (`destruction_log.mismatch.detected`). Target: monthly destruction queue completion rate 100% for eligible records; zero unresolved destruction log mismatches. Hold, vendor-certificate, and permanent-record alerts are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
 
@@ -430,12 +454,20 @@ Pynthia Credit Union maintains a risk-based information security program that pr
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`legal_hold.matter_id`), hold scope (`legal_hold.hold_scope`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`, `record.legal_hold_flag` = true); disposal suspended (`disposal.held`) | Immediately upon notice |
+| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`policy_evidence.matter_ref` `from legal_hold`), hold scope (`policy_resource.data_scope` `from legal_hold`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`, `record.legal_hold_flag` = true); disposal suspended (`disposal.held`) | Immediately upon notice |
 | Hold scope updated — additional records identified (`record.hold.applied`) | Updated scope, matter ID, authorizing officer | Scope update logged (`record.hold.applied`); additional records flagged | Within 1 BD of identification |
-| Legal hold released (`legal_hold.clear.confirmed`) | Release authorization (`legal_hold.release_approved_by`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
-| Record meets all three disposal-eligibility conditions (`record.disposal_eligible` = true) | `record.retention.expires_at` passed, `record.legal_hold_flag` clear, department contact confirmation of no pending inquiry | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | Within 30 days of eligibility (enforced by `record.retention.expires_at`) |
-| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`disposal.batch_manifest_id`), two-associate initials on Destruction Log (Exhibit 1), vendor certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
-| Permanent record disposal attempted — system block | Attempted disposal action, record ID, `record.retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+| Legal hold released (`legal_hold.clear.confirmed`) | Release authorization (`policy_party.approved_by` `from legal_hold`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
+| Record meets all three disposal-eligibility conditions (`record.disposal_eligible` = true) | `policy_obligation.expires_at` `from record` passed, `record.legal_hold_flag` clear, department contact confirmation of no pending inquiry | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | Within 30 days of eligibility (enforced by `record.retention.expires_at`) |
+| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`policy_evidence.manifest_id` `from disposal`), two-associate initials on Destruction Log (Exhibit 1), vendor certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
+| Permanent record disposal attempted — system block | Attempted disposal action, record ID, `policy_evidence.record_type` `from record/retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before destruction_log.mismatch.detected** Keep the opening prerequisite in place. Maintain immediate protection. Block disposal pending permanent status check.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 

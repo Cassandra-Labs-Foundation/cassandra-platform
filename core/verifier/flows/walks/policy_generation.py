@@ -1,0 +1,280 @@
+"""Regenerate the banking catalogue and follow a member check through review."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[4]
+POLICIES = Path("compliance/policies")
+MEMBER = POLICIES / "member/member.md"
+# Ordered catalogue in this checkout before migration. Includes status predicates,
+# precise clock text, timers, original caller fields, outputs and file ownership.
+BASELINE = "1fe6b05073f9b3b6ff642144db8f2a29c9874da4b060b4593fcbd5d8b63a6002"
+# Independent of the checked-in generated files. These pin the 2026-12-28
+# contract and the per-event bindings checked against the local review host.
+WRITE_CONTRACT = "8f96338c5a7169cefae1564bc98778a35970d8e17da8d7be549148dfac43ae2b"
+REVIEW_BINDINGS = "dc5e8d9847bc2c61a753ee34bb86954490984c63de66853142925693dc407ade"
+WRITES = set("""
+    amortize assess assess_charge cash_count checkpoint close_period cohort_close consent
+    coverage index_population issue_entry limits liquidity_close lock_estate maturity
+    measure plan_audits portfolio post_ledger price_options reconcile reconcile_variance
+    record_sweep restrictions revise_text score_attempt seal temporary_limit
+    publish commit_resolved route_exception
+""".split())
+
+
+def require(condition, detail):
+    if not condition:
+        raise SystemExit(f"Policy generation walk failed: {detail}")
+
+
+def run(*args, cwd=ROOT):
+    return subprocess.check_output([sys.executable, "-B", *args], cwd=cwd, text=True, timeout=180,
+                                   env={"PATH": os.environ["PATH"], "HOME": str(cwd)})
+
+
+def reject(*args, cwd):
+    result = subprocess.run([sys.executable, "-B", *args], cwd=cwd, text=True, timeout=180,
+                            capture_output=True, env={"PATH": os.environ["PATH"], "HOME": str(cwd)})
+    if result.returncode:
+        require("FATAL:" in result.stderr or "ValueError:" in result.stderr,
+                f"unexpected command error {result.stderr[-500:]}")
+    return result.returncode != 0
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def fingerprint(value):
+    return sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def vocabulary_check(work):
+    vocabulary = work / "core-vocabulary.json"
+    run("scripts/parse_core_api.py", "-o", vocabulary)
+    notes = run(".skills/vocabulary/scripts/extract_vocabulary.py", "-i", vocabulary)
+    api = read(vocabulary).get("policy_api", {})
+    require(set(api.get("writes", {})) == WRITES, "standard policy vocabulary lacks the 31-write API")
+    require(fingerprint(api["writes"]) == WRITE_CONTRACT,
+            "changed write fields, keys, roles, edition requirements or lifecycle operations")
+    require(api == read(ROOT / vocabulary.name).get("policy_api"), "stale published policy vocabulary")
+    require("policy_decision.check_result" in notes, "verification result absent from design notes")
+    for name in ("Party", "Resource", "Event", "Obligation", "Decision", "Evidence", "Finding"):
+        require("Policy" + name in api["objects"], f"missing shared object {name}")
+    require(len(api["stages"]) == 49, "missing start or action requirements")
+
+
+def compile_policy(work, *options):
+    run("scripts/regenerate_policy.py", *options, "--project-root", work, cwd=work)
+
+
+def rejected_drafts(work):
+    member = work / MEMBER
+    original = member.read_text()
+    row = next(s for s in original.splitlines() if s.startswith("| CIP passes ("))
+    provider = "`policy_decision.check_result` `from verification`"
+    require(provider in row and "`approved`" in row, "missing activation example")
+    drafts = {
+        "no controls": "Unable to prepare the member policy.\n",
+        "lost controls": original[:original.index("## MP-02 ")],
+        "lost denial row": original.replace(next(
+            s for s in original.splitlines(keepends=True) if s.startswith("| CIP fails or is denied (")
+        ), ""),
+        "short row": original.replace(row, "|".join(row.split("|")[:3]) + "|"),
+        "pending activation": original.replace(row, row.replace("`approved`", "`pending`")),
+        "missing provider": original.replace(row, row.replace(provider + ", ", "")),
+        "missing approval source": original.replace(
+            row, row.replace("`policy_decision.status_code` `from verification`, ", "")),
+        "missing eligibility": original.replace(
+            row, row.replace(", `policy_decision.determination` `from member`", "")),
+    }
+    for label, mention in {
+        "unknown field": "`policy_decision.unknown`",
+        "missing selector": "`policy_decision.check_result`",
+        "wrong selector": "`policy_decision.check_result` `from member`",
+        "combined selector": "`policy_decision.check_result from verification`",
+        "unquoted selector": "policy_decision.check_result from verification",
+    }.items():
+        drafts[label] = original.replace(row, row.replace(provider, mention))
+    accepted = []
+    for label, draft in drafts.items():
+        member.write_text(draft)
+        if reject("scripts/regenerate_policy.py", "member", "--compile-only", cwd=work):
+            require(member.read_text() == draft, f"wrote failed draft for {label}")
+        else:
+            accepted.append(label)
+    member.write_text(original)
+    require(not accepted, f"accepted invalid member drafts {accepted}")
+
+
+def replacement(work):
+    member = work / MEMBER
+    before = member.read_text()
+    draft = work / "member.generated.md"
+    command = ("core/core-api-loop/regenerate.py", "apply", "member", "--from", draft)
+    original = before.replace("`policy_decision.check_result` `from verification`",
+                              "`verification.provider_result`")
+    draft.write_text(original)
+    run(*command, cwd=work)
+    require(member.read_text() == before and draft.read_text() == original,
+            "install did not compile a valid draft or changed its source")
+    delayed = original.replace("Same business day as CIP pass", "Seven days after CIP pass")
+    require(delayed != original, "activation deadline example missing")
+    draft.write_text(delayed)
+    require(reject(*command, cwd=work), "replacement delayed the activation deadline")
+    require(member.read_text() == before and draft.read_text() == delayed,
+            "failed install changed the published policy or draft")
+
+
+def extract(work):
+    run("scripts/extract_controls.py", "--root", work, cwd=work)
+    return read(work / "controls.json")["controls"]
+
+
+def catalogue(controls):
+    keys = ("trigger_event", "required_inputs", "produced_events", "deadline_text", "deadline_timer")
+    rows, stages, files = [], [], set()
+    bindings = []
+    for control in controls:
+        files.add(control["source_file"])
+        for rule, event in zip(control["control_rules"], control["events"], strict=True):
+            rows.append([control["source_file"], control["uid"], [rule[k] for k in keys],
+                         event["trigger"].get("status")])
+            inputs = event.get("policy_inputs", [])
+            require(sorted({i["source"] for i in inputs}) == rule["required_inputs"],
+                    f"lost source context for {control['uid']} {rule['trigger_event']}")
+            gate = event.get("action_gate")
+            bindings.append([inputs, event["producers"], gate])
+            if gate:
+                stages.append(gate)
+            if control["uid"] == "member:MP-01" and "member.activated" in rule["produced_events"]:
+                require(any(i["source"] == "verification.provider_result"
+                            and i["path"] == "policy_decision.check_result"
+                            and i["selector"] == "verification" for i in inputs), "wrong provider context")
+                require(gate and gate["act"] == "member.activated" and not gate["begin"]
+                        and gate["required_inputs"] == ["verification.provider_result"]
+                        and gate["prerequisites"]["trigger_status"] == "approved"
+                        and set(gate["prerequisites"]["inputs"]) ==
+                        {"verification.status", "member.eligibility.determined"}
+                        and event["trigger"]["status"] == "approved",
+                        "provider match could bypass approval for activation")
+    require((len(files), len(controls), len(rows)) == (29, 333, 1232), "incomplete catalogue")
+    require(fingerprint(rows) == BASELINE,
+            "changed triggers, status predicates, caller inputs, outcomes, deadlines or ownership")
+    producers = [groups for _, groups, _ in bindings if groups]
+    layouts = {(p["write"], p["layout"]) for groups in producers for group in groups.values() for p in group}
+    require(len(producers) == 441 and len(layouts) == 116 and len({w for w, _ in layouts}) == 28,
+            "changed the number of producer-backed rules, layouts or active writers")
+    require(len(stages) == 49 and sum(bool(s["begin"]) for s in stages) == 23,
+            "start or action requirements changed")
+    protected = [(s["policy"], s["control_id"], s["protective_outcome"]["event"])
+                 for s in stages if s.get("protective_outcome")]
+    require(protected == [("privacy", "PR-08", "disposal.held")],
+            "only continuation of a verified legal hold may have a protective outcome")
+    require(fingerprint(bindings) == REVIEW_BINDINGS,
+            "changed input paths, selectors, ordered writes or decision conditions")
+    return files
+
+
+def regenerate(work):
+    # Reintroduce a legacy table cell in a copy. A no-op on today's already
+    # published outputs must fail just as a regeneration that drifts would.
+    member = work / MEMBER
+    line = next(s for s in member.read_text().splitlines() if s.startswith("| CIP passes ("))
+    cells = line.split("|")
+    cells[2] = " `verification.status`, `verification.provider_result`, `member.eligibility.determined` "
+    member.write_text(member.read_text().replace(line, "|".join(cells)))
+    compile_policy(work, "--all")
+    require("`policy_decision.check_result` `from verification`" in member.read_text(),
+            "member table was not regenerated")
+    controls = extract(work)
+    files = catalogue(controls)
+    require(controls == read(ROOT / "controls.json")["controls"], "stale published controls")
+    first = {path: (work / path).read_bytes() for path in files}
+    compile_policy(work, "--all")
+    for path in files:
+        require(first[path] == (work / path).read_bytes() == (ROOT / path).read_bytes(),
+                f"drift on regeneration of {path}")
+    require(extract(work) == controls, "repeat extraction changed obligations")
+    run("scripts/check_control_collisions.py", cwd=work)
+    run("scripts/build_dashboard.py", cwd=work)
+    run("scripts/build_dashboard.py", "--check", cwd=work)
+    manifest = read(work / "ui/public/compliance-manifest.json")
+    visible = {c["uid"] for p in manifest["policies"] for c in p["controls"]}
+    require(all(c["uid"] in visible for c in controls), "dashboard dropped controls")
+
+
+def fresh(work):
+    slug = "verification-review"
+    folder = work / POLICIES / slug
+    folder.mkdir()
+    target = folder / f"{slug}.md"
+    # This control did not exist in any retained trial. The second version
+    # changes the requested fact while keeping the identifier and event.
+    for field, expected in (("provider_result", "check_result"), ("status", "status_code")):
+        source = f"verification.{field}"
+        target.write_text(
+            "## VR-01 - Verify declined application\n\n**EVENTS:**\n\n"
+            "| When | What's needed | Produced (and logged) | Within |\n"
+            "|---|---|---|---|\n"
+            f"| CIP denied (`verification.denied`) | `{source}` | Review rejection | Same business day |\n"
+        )
+        compile_policy(work, slug, "--compile-only")
+        require(f"`policy_decision.{expected}` `from verification`" in target.read_text(),
+                f"new policy did not follow {source}")
+        control = next(c for c in extract(work) if c["uid"] == f"{slug}:VR-01")
+        rule, = control["control_rules"]
+        require(rule["required_inputs"] == [source] and rule["deadline_text"] == "Same business day",
+                f"new policy lost source or clock for {source}")
+
+
+def changed_api(work):
+    """Run last. Keep the published vocabulary and the previous prompt cache in place."""
+    def prepare():
+        result = json.loads(run(".skills/policy-prep/scripts/prepare_policy.py", "member", cwd=work))
+        return (work / result["composite_prompt_path"]).read_text()
+
+    before = prepare()
+    require("31 existing writes" in before and "policy_decision.check_result" in before,
+            "ordinary prompt is missing the banking API")
+    spec = work / "core/core-api.yaml"
+    prefix, declaration = spec.read_text().split("x-policy-api:", 1)
+    spec.write_text(prefix + "x-policy-api:" + declaration.replace(
+        "        check_result:\n", "        outcome_of_check:\n", 1))
+    after = prepare()
+    require("policy_decision.outcome_of_check" in after and "policy_decision.check_result" not in after,
+            "prompt still recommends the previous API after the source changed")
+    target = work / POLICIES / "verification-review/verification-review.md"
+    target.write_text(target.read_text().replace("`policy_decision.status_code` `from verification`",
+                                                 "`verification.provider_result`"))
+    compile_policy(work, "verification-review", "--compile-only")
+    require("`policy_decision.outcome_of_check` `from verification`" in target.read_text(),
+            "draft used the published vocabulary instead of the current spec")
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="cassandra-policy-walk-") as directory:
+        work = Path(directory)
+        vocabulary_check(work)
+        for path in (POLICIES, Path("scripts"), Path(".skills/policy-prep/scripts"),
+                     Path(".skills/vocabulary/scripts")):
+            shutil.copytree(ROOT / path, work / path, ignore=shutil.ignore_patterns("references", "__pycache__"))
+        for path in ("core/core-api.yaml", "meta-prompt.md", "vocab-migration.json",
+                     "core/core-api-loop/regenerate.py", "core/core-api-loop/prepare/control_oracle.py"):
+            (work / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, work / path)
+        replacement(work)
+        rejected_drafts(work)
+        regenerate(work)
+        fresh(work)
+        changed_api(work)
+    print("Policy generation walk passed. Original obligations and fresh verification inputs retained.")
+
+
+if __name__ == "__main__":
+    main()

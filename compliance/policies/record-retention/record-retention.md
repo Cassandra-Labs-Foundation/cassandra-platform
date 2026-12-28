@@ -48,9 +48,17 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Record created or received (`record.created`) | Record type (`record.class`), triggering anchor event (`record.retention_anchor`), media type (`record.media_type`), subject reference (`record.subject_ref`) | Retention class assigned, expiry clock set (`record.retention_clock_set`); `record.retention.expires_at` populated | Same business day (internal: same BD; enforced by `record.retention.expires_at`) |
-| Record class not matched to Schedule A entry (`record_class.unmatched`) | Record description, closest Schedule A analog (`schedule_a.analog_entry_id`), department contact attestation | Inherited entry documented (`schedule_a.entry_inherited`); `schedule_a.entry.added` if new class warranted | Within 5 BD of identification |
-| Schedule A version updated (`schedule_a.entry.amended`) | Amended retention period (`schedule_a.retention_period`), version (`schedule_a.version`), approver | Updated Schedule A published; `records.policy_review.completed` | At time of amendment; annual review per [RR-09](#rr-09-annual-policy-and-schedule-review) |
+| Record created or received (`record.created`) | Record type (`policy_evidence.record_type` `from record/class`), triggering anchor event (`record.retention_anchor`), media type (`policy_evidence.medium` `from record`), subject reference (`policy_evidence.subject_ref` `from record`) | Retention class assigned, expiry clock set (`record.retention_clock_set`); `record.retention.expires_at` populated | Same business day (internal: same BD; enforced by `record.retention.expires_at`) |
+| Record class not matched to Schedule A entry (`record_class.unmatched`) | Record description, closest Schedule A analog (`policy_evidence.entry_id` `from schedule_a`), department contact attestation | Inherited entry documented (`schedule_a.entry_inherited`); `schedule_a.entry.added` if new class warranted | Within 5 BD of identification |
+| Schedule A version updated (`schedule_a.entry.amended`) | Amended retention period (`policy_obligation.validity_period` `from schedule_a`), version (`policy_evidence.revision` `from schedule_a`), approver | Updated Schedule A published; `records.policy_review.completed` | At time of amendment; annual review per [RR-09](#rr-09-annual-policy-and-schedule-review) |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before record.retention_clock_set** Preserve and begin classification without inferring closure. Maintain immediate protection. Verify class and original anchor receipt.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert when any record is created without a retention class assigned within 1 BD (target: zero unclassified records at end of day). Dashboard metric: count of `record_class.unmatched` events per week; target trend to zero within 30 days of any Schedule A update.
 
@@ -66,9 +74,9 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Record converted to new medium (`record.media_converted`) | Original medium, target medium (`record.media_type`), conversion method, certifying officer | Conversion certified (`record.conversion.certified`); original destruction authorized only post-certification | At time of conversion |
+| Record converted to new medium (`record.media_converted`) | Original medium, target medium (`policy_evidence.medium` `from record`), conversion method, certifying officer | Conversion certified (`record.conversion.certified`); original destruction authorized only post-certification | At time of conversion |
 | Periodic integrity test due (`record.integrity.test.due`) | Record population sample, storage system access, test criteria | Test result logged (`record.integrity_test.completed`); failures escalated to IT and SVP Operations & Finance | Annually at minimum (internal: per IT schedule; enforced by `record.integrity.test.due`) |
-| Integrity test failure detected (`record.integrity_test.completed` with failure) | Failure scope (`record.reproduction_result`), affected record IDs, remediation plan | Escalation to SVP Operations & Finance and CCO; remediation tracked as `finding.opened` | Within 2 BD of detection |
+| Integrity test failure detected (`record.integrity_test.completed` with failure) | Failure scope (`policy_decision.check_result` `from record`), affected record IDs, remediation plan | Escalation to SVP Operations & Finance and CCO; remediation tracked as `finding.opened` | Within 2 BD of detection |
 
 **ALERTS/METRICS:** Alert on any integrity test failure within 1 BD; target zero unresolved integrity failures older than 5 BD. Monitor count of records with `record.storage_medium` = null; target zero.
 
@@ -84,9 +92,17 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Retention period expires and no hold active (`record.retention.expired`) | `record.retention.expires_at`, `record.hold_status` = clear, `record.disposal_eligible` = true, department contact confirmation | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | At a reasonable time after documented destruction date (internal: within 30 days of eligibility) |
-| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`disposal.batch_manifest_id`), two-associate initials on Destruction Log, vendor destruction certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
-| Permanent record queued for disposal (system block) | `record.retention_class` = "Permanent", attempted disposal action | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` | Immediately upon detection |
+| Retention period expires and no hold active (`record.retention.expired`) | `policy_obligation.expires_at` `from record`, `policy_decision.authority_status` `from record` = clear, `record.disposal_eligible` = true, department contact confirmation | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | At a reasonable time after documented destruction date (internal: within 30 days of eligibility) |
+| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`policy_evidence.manifest_id` `from disposal`), two-associate initials on Destruction Log, vendor destruction certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
+| Permanent record queued for disposal (system block) | `policy_evidence.record_type` `from record/retention_class` = "Permanent", attempted disposal action | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` | Immediately upon detection |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before destruction_log.mismatch.detected** Keep the opening prerequisite in place. Maintain immediate protection. Block disposal pending permanent status check.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert immediately on any attempt to destroy a permanent record (target: zero successful permanent-record destructions). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
@@ -102,10 +118,10 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Records placed in storage box (`storage_box.created`) | Box number (`storage_box.number`), content description (`storage_box.description`), from/to dates (`storage_box.from_date`, `storage_box.to_date`), destruction date (`storage_box.destruction_date`) | Storage box record created; label fields validated against Destruction Log (`destruction_log.entry_id`) | At time of boxing |
-| Mismatch detected between box label and Destruction Log (`destruction_log.mismatch.detected`) | Box number, log entry ID (`destruction_log.entry_id`), discrepant fields | Mismatch alert issued to department contact and SVP Operations & Finance; `destruction_log.mismatch.detected` logged | Within 1 BD of detection |
+| Records placed in storage box (`storage_box.created`) | Box number (`storage_box.number`), content description (`policy_resource.description` `from storage_box`), from/to dates (`storage_box.from_date`, `storage_box.to_date`), destruction date (`storage_box.destruction_date`) | Storage box record created; label fields validated against Destruction Log (`destruction_log.entry_id`) | At time of boxing |
+| Mismatch detected between box label and Destruction Log (`destruction_log.mismatch.detected`) | Box number, log entry ID (`policy_evidence.entry_id` `from destruction_log`), discrepant fields | Mismatch alert issued to department contact and SVP Operations & Finance; `destruction_log.mismatch.detected` logged | Within 1 BD of detection |
 | Mismatch resolved (`destruction_log.mismatch.resolved`) | Corrected label or log entry, authorizing contact | Resolution logged (`destruction_log.mismatch.resolved`) | Within 5 BD of detection |
-| Annual log review by SVP Operations & Finance (`records.annual.review.due_at`) | All department Destruction Logs, `destruction_log.entry_id` completeness check | Annual review completed (`records.policy_review.completed`); gaps reported to Board | Annually (enforced by `records.annual.review.due_at`) |
+| Annual log review by SVP Operations & Finance (`records.annual.review.due_at`) | All department Destruction Logs, `policy_evidence.entry_id` `from destruction_log` completeness check | Annual review completed (`records.policy_review.completed`); gaps reported to Board | Annually (enforced by `records.annual.review.due_at`) |
 
 **ALERTS/METRICS:** Alert on any `destruction_log.mismatch.detected` within 1 BD; target zero unresolved mismatches older than 5 BD. Monitor completeness of Destruction Log entries (all four label fields populated); target 100%.
 
@@ -121,9 +137,9 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`legal_hold.matter_id`), hold scope (`legal_hold.hold_scope`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`); disposal suspended (`disposal.held`) | Immediately upon notice |
+| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`policy_evidence.matter_ref` `from legal_hold`), hold scope (`policy_resource.data_scope` `from legal_hold`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`); disposal suspended (`disposal.held`) | Immediately upon notice |
 | Hold scope updated (additional records identified) (`record.hold.applied`) | Updated scope, matter ID, authorizing officer | Scope update logged (`record.hold.applied`); additional records flagged | Within 1 BD of identification |
-| Hold released (`legal_hold.clear.confirmed`) | Release authorization (`legal_hold.release_approved_by`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
+| Hold released (`legal_hold.clear.confirmed`) | Release authorization (`policy_party.approved_by` `from legal_hold`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
 
 **ALERTS/METRICS:** Alert if any record subject to an active legal hold (`record.legal_hold_flag` = true) is queued for disposal (target: zero). Monitor count of active legal holds and age; escalate to CCO any hold open more than 3 years without a status update. Alert within 1 BD if a hold release is processed without `legal_hold.release_approved_by` populated.
 
@@ -157,9 +173,17 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| BSA/AML 5-year retention period expires (`record.retention.expired` for BSA class) | Record ID, retention class (`record.retention_class` = BSA), individually identifiable fields inventory, anonymization method documentation | Anonymization executed or destruction initiated; disposition logged (`record.disposed` with `record.disposal_method` = "anonymized" or "destroyed"); anonymization date recorded in audit trail | At 5-year mark (enforced by `record.retention.expires_at`) |
+| BSA/AML 5-year retention period expires (`record.retention.expired` for BSA class) | Record ID, retention class (`policy_evidence.record_type` `from record/retention_class` = BSA), individually identifiable fields inventory, anonymization method documentation | Anonymization executed or destruction initiated; disposition logged (`record.disposed` with `record.disposal_method` = "anonymized" or "destroyed"); anonymization date recorded in audit trail | At 5-year mark (enforced by `record.retention.expires_at`) |
 | Anonymized BSA/AML data retained for analytics (post-anonymization) | Anonymization method documentation, CPRA de-identification standard attestation, analytical purpose statement, public commitment not to re-identify | Extended retention documented; `record.retained` logged with purpose and anonymization date; `record.retention.expires_at` updated for anonymized dataset | At time of anonymization decision |
 | Examiner requests disposition confirmation for BSA records | Examiner request, matter scope | Audit trail exported showing `record.disposed` or `record.retained` with anonymization date for all records in scope | Within timeframe specified by examiner |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before record.disposed** Keep the opening prerequisite in place. Maintain immediate protection. Verify expiry and holds before disposal.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert when any BSA/AML record reaches 5 years without a documented disposition decision (target: zero records past 5-year mark without `record.disposed` or anonymization logged). Monitor count of anonymized datasets lacking CPRA de-identification attestation; target zero.
 
@@ -175,8 +199,8 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual CDD refresh due for higher-risk customer (`cdd.refresh.due` for high-risk tier) | Customer ID, `cdd.risk_tier` = high, prior CDD profile (`cdd.profile`), refresh triggering event | CDD profile refreshed (`cdd.profile.refreshed`); superseded records evaluated; disposition documented (destroyed or anonymized per [RR-07](#rr-07-bsaaml-anonymization-and-extended-analytical-retention)); refresh date and trigger logged | Annually (enforced by `cdd.refresh.due`) |
-| Biennial CDD refresh due for standard-risk customer (`cdd.refresh.due` for standard-risk tier) | Customer ID, `cdd.risk_tier` = standard, prior CDD profile (`cdd.profile`), refresh triggering event | CDD profile refreshed (`cdd.profile.refreshed`); superseded records evaluated; disposition documented; refresh date and trigger logged | Every 2 years (enforced by `cdd.refresh.due`) |
+| Annual CDD refresh due for higher-risk customer (`cdd.refresh.due` for high-risk tier) | Customer ID, `policy_party.risk_tier` `from cdd/risk_tier` = high, prior CDD profile (`cdd.profile`), refresh triggering event | CDD profile refreshed (`cdd.profile.refreshed`); superseded records evaluated; disposition documented (destroyed or anonymized per [RR-07](#rr-07-bsaaml-anonymization-and-extended-analytical-retention)); refresh date and trigger logged | Annually (enforced by `cdd.refresh.due`) |
+| Biennial CDD refresh due for standard-risk customer (`cdd.refresh.due` for standard-risk tier) | Customer ID, `policy_party.risk_tier` `from cdd/risk_tier` = standard, prior CDD profile (`cdd.profile`), refresh triggering event | CDD profile refreshed (`cdd.profile.refreshed`); superseded records evaluated; disposition documented; refresh date and trigger logged | Every 2 years (enforced by `cdd.refresh.due`) |
 | New product or service added to customer relationship (`cdd.profile.refreshed` triggered by product event) | Customer ID, new product/service description, prior CDD profile (`cdd.profile`), triggering event = "new product" | CDD profile refreshed (`cdd.profile.refreshed`); superseded records evaluated; disposition documented; triggering event = new product logged | At time of new product/service addition |
 
 **ALERTS/METRICS:** Alert when any higher-risk customer CDD refresh is overdue by more than 30 days (target: zero overdue high-risk refreshes). Alert when any standard-risk customer CDD refresh is overdue by more than 60 days. Monitor count of superseded CDD records without documented disposition; target zero.
@@ -193,9 +217,9 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review cycle opens (`records.annual.review.due_at`) | Current policy version (`policy.document_version`), current Schedule A version (`schedule_a.version`), regulatory change log (`regulation.retention_change`), department contact inputs | Review initiated; department contacts notified | Annually (enforced by `records.annual.review.due_at`) |
+| Annual review cycle opens (`records.annual.review.due_at`) | Current policy version (`policy_evidence.revision` `from policy`), current Schedule A version (`policy_evidence.revision` `from schedule_a`), regulatory change log (`policy_event.change` `from regulation`), department contact inputs | Review initiated; department contacts notified | Annually (enforced by `records.annual.review.due_at`) |
 | Regulatory change detected affecting retention period (`regulation.retention_change.detected`) | Regulatory citation, affected record class, new minimum period | Schedule A amendment proposed; `schedule_a.entry.amended` drafted; CCO and SVP Operations & Finance notified | Within 30 days of effective date of regulatory change |
-| Policy and Schedule A review completed and approved (`records.policy_review.completed`) | Revised policy, revised Schedule A (`schedule_a.version` incremented), Board approval (`policy.board.approved`) | Policy revision published (`policy.revision.published`); Board approval logged; `records.board_report.filed` | At least annually; Board approval required before new version is effective |
+| Policy and Schedule A review completed and approved (`records.policy_review.completed`) | Revised policy, revised Schedule A (`policy_evidence.revision` `from schedule_a` incremented), Board approval (`policy.board.approved`) | Policy revision published (`policy.revision.published`); Board approval logged; `records.board_report.filed` | At least annually; Board approval required before new version is effective |
 
 **ALERTS/METRICS:** Alert when `records.annual.review.due_at` passes without `records.policy_review.completed` logged (target: zero overdue annual reviews). Alert within 5 BD of any `regulation.retention_change.detected` event without a corresponding Schedule A amendment in progress.
 
@@ -212,8 +236,8 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
 | Annual training cycle opens (`training.annual_cycle.opened`) | Employee roster, department-specific curriculum developed by each records-retention contact (`training.curriculum_id`), prior year completion rates | Training assignments created (`training.assignment.created`); all employees assigned | Annually (enforced by `training.annual_due_at`) |
-| Employee completes training (`training.completed`) | Employee ID (`training.assignee_id`), module ID (`training.module_id`), completion date, assessment score (`training.assessment_score`) | Completion recorded (`training.completion.recorded`); record retained for 5 years per Schedule A | At time of completion |
-| New hire training due (`training.newhire_due_at`) | Employee hire date (`training.hire_date`), new-hire curriculum | Training assigned (`training.assigned`); completion tracked | Within 30 days of hire (enforced by `training.newhire_due_at`) |
+| Employee completes training (`training.completed`) | Employee ID (`policy_party.owner_id` `from training`), module ID (`training.module_id`), completion date, assessment score (`policy_decision.score` `from training`) | Completion recorded (`training.completion.recorded`); record retained for 5 years per Schedule A | At time of completion |
+| New hire training due (`training.newhire_due_at`) | Employee hire date (`policy_party.hired_on` `from training`), new-hire curriculum | Training assigned (`training.assigned`); completion tracked | Within 30 days of hire (enforced by `training.newhire_due_at`) |
 | Training completion rate reported to Board (`records.board_report.filed`) | Completion rates by department, outstanding assignments | Board report filed (`records.board_report.filed`) | Annually, as part of annual policy review |
 
 **ALERTS/METRICS:** Alert when any employee's annual training is overdue by more than 30 days (target: 100% completion within annual cycle). Monitor new-hire training completion within 30-day window; target 100%. Alert on any department with completion rate below 90% at 60 days into the annual cycle.
@@ -230,9 +254,17 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| New permanent record created or received (`record.created` with `record.retention_class` = "Permanent") | Record type, storage location (`record.storage_medium`), subject reference (`record.subject_ref`) | Permanent record inventoried in Schedule A; `record.retention.expires_at` = null (permanent); `record.disposal_eligible` = false | At time of creation/receipt |
+| New permanent record created or received (`record.created` with `record.retention_class` = "Permanent") | Record type, storage location (`record.storage_medium`), subject reference (`policy_evidence.subject_ref` `from record`) | Permanent record inventoried in Schedule A; `record.retention.expires_at` = null (permanent); `record.disposal_eligible` = false | At time of creation/receipt |
 | Annual permanent-record inventory confirmation (`records.annual.review.due_at`) | Full inventory of permanent records in Schedule A, storage location verification, SVP Operations & Finance attestation | Inventory confirmed; gaps (if any) reported to Board (`records.board_report.filed`); `records.policy_review.completed` | Annually (enforced by `records.annual.review.due_at`) |
-| Permanent record disposal attempted (system block) | Attempted disposal action, record ID, `record.retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+| Permanent record disposal attempted (system block) | Attempted disposal action, record ID, `policy_evidence.record_type` `from record/retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before destruction_log.mismatch.detected** Keep the opening prerequisite in place. Maintain immediate protection. Block disposal pending permanent status check.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Alert if annual permanent-record inventory confirmation is not completed within 30 days of the annual review due date. Monitor count of permanent records without a documented storage location; target zero.
 
@@ -248,9 +280,9 @@ Pynthia Credit Union maintains a comprehensive record-retention and destruction 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Department records-retention contact designated or changed (`records.contacts.assigned`) | Department ID, contact name (`records.contact_name`), effective date, SVP Operations & Finance acknowledgment | Contact assignment logged (`records.contact.assigned`); prior contact record archived | At time of designation or change |
+| Department records-retention contact designated or changed (`records.contacts.assigned`) | Department ID, contact name (`policy_party.name` `from records`), effective date, SVP Operations & Finance acknowledgment | Contact assignment logged (`records.contact.assigned`); prior contact record archived | At time of designation or change |
 | Records-retention contact role vacated (`records.contact_vacated`) | Department ID, vacating contact, reason for vacancy | Vacancy alert issued to department head and SVP Operations & Finance; replacement designation required | Within 1 BD of vacancy; replacement within 10 BD |
-| Annual Board report on records program (`records.board_report.filed`) | Annual review results, training completion rates, destruction log summary, permanent-record inventory confirmation, exception count (`records.exception_count`) | Board report filed (`records.board_report.filed`) | Annually, following completion of annual policy review |
+| Annual Board report on records program (`records.board_report.filed`) | Annual review results, training completion rates, destruction log summary, permanent-record inventory confirmation, exception count (`policy_event.count` `from records`) | Board report filed (`records.board_report.filed`) | Annually, following completion of annual policy review |
 
 **ALERTS/METRICS:** Alert when any department lacks a designated records-retention contact for more than 10 BD (target: zero departments without a contact). Monitor `records.exception_count` trend; escalate to CCO any quarter with more than 5 exceptions. Alert if annual Board report is not filed within 30 days of annual review completion.
 

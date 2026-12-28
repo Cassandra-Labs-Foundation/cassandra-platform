@@ -48,9 +48,9 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Material change to products, channels, vendors, or systems detected (`scope_registry.change.detected`) | Change description (`scope_registry.change_description`), affected item with RTO/RPO (`scope_registry.item.rto`, `scope_registry.item.rpo`), approver identity (`scope_registry.approver_id`) | Updated registry entry + `scope_registry.entry.updated` | 5 BD (enforced by `scope_registry.update.due_at`) |
-| Registry update approved (`scope_registry.version.approved`) | Approved version ID (`scope_registry.version_id`), approver identity (`scope_registry.approver_id`) | Published registry version + `scope_registry.published` | 24 h of approval (enforced by `scope_registry.publish.due_at`) |
-| Periodic attestation cycle opens | Current registry version (`scope_registry.version_id`), attestation due date (`scope_registry.attestation.due`) | Signed attestation record + `scope_registry.attested` | Per attestation schedule |
+| Material change to products, channels, vendors, or systems detected (`scope_registry.change.detected`) | Change description (`policy_event.change_description` `from scope_registry`), affected item with RTO/RPO (`policy_resource.recovery_objectives` `from scope_registry/rto`, `policy_resource.recovery_objectives` `from scope_registry/rpo`), approver identity (`policy_party.approver_id` `from scope_registry`) | Updated registry entry + `scope_registry.entry.updated` | 5 BD (enforced by `scope_registry.update.due_at`) |
+| Registry update approved (`scope_registry.version.approved`) | Approved version ID (`policy_evidence.revision` `from scope_registry`), approver identity (`policy_party.approver_id` `from scope_registry`) | Published registry version + `scope_registry.published` | 24 h of approval (enforced by `scope_registry.publish.due_at`) |
+| Periodic attestation cycle opens | Current registry version (`policy_evidence.revision` `from scope_registry`), attestation due date (`policy_obligation.deadline_on` `from scope_registry`) | Signed attestation record + `scope_registry.attested` | Per attestation schedule |
 
 **ALERTS/METRICS:** Alert if `scope_registry.publish.due_at` is breached (registry approved but not published within 24 h). Alert if any control engine references a registry version older than the current approved version. Target: zero stale-version references in production at any point in time.
 
@@ -66,10 +66,20 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Scheduled EWI sweep completes (`ewi.sweep.completed`) | All indicator values (`ewi.value`), threshold definitions (`ewi.thresholds`), prior breach state (`ewi.prior_breach_state`), evaluation schedule (`ewi.evaluation_schedule`) | Sweep result record + `ewi.sweep.completed`; if second consecutive breach: `ewi.threshold.breached` | Hourly (business hours); daily (after hours) — enforced by `ewi.sweep.due_at` |
-| Second consecutive breach confirmed → posture shift (`ewi.threshold.breached`) | Indicator ID (`ewi.indicator_id`), breach value (`ewi.value`), prior posture (`resolution_posture.current`), two-interval confirmation flag | Posture change record + `resolution_posture.changed`; CEO/CCO notification | Within next evaluation cycle |
-| Threshold recovery confirmed (two consecutive intervals) | Indicator ID (`ewi.indicator_id`), recovered value (`ewi.value`), threshold recovered flag (`ewi.threshold.recovered`) | Posture step-down record + `resolution_posture.changed` | Within next evaluation cycle |
-| Weekly EWI summary due (`ewi.ceo_summary.sent`) | Trend data (`ewi.trend`), history (`ewi.history`), current posture (`resolution_posture.current`) | CEO summary report + `ewi.ceo_summary.sent` | Weekly — enforced by `ewi.summary_due_at` |
+| Scheduled EWI sweep completes (`ewi.sweep.completed`) | All indicator values (`policy_resource.indicator` `from ewi`), threshold definitions (`policy_evidence.thresholds` `from ewi`), prior breach state (`ewi.prior_breach_state`), evaluation schedule (`policy_evidence.schedule` `from ewi`) | Sweep result record + `ewi.sweep.completed`; if second consecutive breach: `ewi.threshold.breached` | Hourly (business hours); daily (after hours) — enforced by `ewi.sweep.due_at` |
+| Second consecutive breach confirmed → posture shift (`ewi.threshold.breached`) | Indicator ID (`ewi.indicator_id`), breach value (`policy_resource.indicator` `from ewi`), prior posture (`resolution_posture.current`), two-interval confirmation flag | Posture change record + `resolution_posture.changed`; CEO/CCO notification | Within next evaluation cycle |
+| Threshold recovery confirmed (two consecutive intervals) | Indicator ID (`ewi.indicator_id`), recovered value (`policy_resource.indicator` `from ewi`), threshold recovered flag (`ewi.threshold.recovered`) | Posture step-down record + `resolution_posture.changed` | Within next evaluation cycle |
+| Weekly EWI summary due (`ewi.ceo_summary.sent`) | Trend data (`policy_evidence.trend` `from ewi`), history (`policy_evidence.history` `from ewi`), current posture (`resolution_posture.current`) | CEO summary report + `ewi.ceo_summary.sent` | Weekly — enforced by `ewi.summary_due_at` |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before ewi.sweep.completed** Keep the opening prerequisite in place. Verify indicator and interval at sweep.
+- **Before resolution_posture.changed** Investigate breach. Verify prior posture and consecutive intervals.
+- **Before ewi.ceo_summary.sent** Prepare weekly summary. Verify posture at weekly cutoff.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert if any EWI sweep is missed (gap > 65 minutes during business hours; gap > 25 hours after hours). Alert if posture is Elevated for more than 48 hours without a Board notification on record. Target: zero missed sweeps; posture transitions logged within 5 minutes of confirmation.
 
@@ -85,9 +95,9 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EWI posture reaches Elevated (or manual CCO trigger) → safe mode triggered (`safe_mode.triggered`) | Trigger basis (`safe_mode.trigger_basis`), cap profile ID (`safe_mode.cap_profile_id`), current posture (`resolution_posture.current`) | Safe-mode flag set on core + `safe_mode.activated` | 60 min of trigger (enforced by `safe_mode.activation.due_at`) |
-| Core safe-mode flag set (`safe_mode.activated`) | Cap profile ID (`safe_mode.cap_profile_id`), processor list from scope registry (`scope_registry.version_id`) | Propagation task issued to all processors + `safe_mode.processor.confirmed` (per processor) | 30 min of core change (enforced by `safe_mode.propagation.due_at`) |
-| Outbound transaction evaluated under safe mode (`safe_mode.transaction.decided`) | Transaction amount (`transaction.amount`), transaction type (`transaction.type`), daily outflow total (`safe_mode.daily_outflow_total`), cap profile limits | Decision record (allow/block) + `safe_mode.transaction.decided` | Real-time (synchronous) |
+| EWI posture reaches Elevated (or manual CCO trigger) → safe mode triggered (`safe_mode.triggered`) | Trigger basis (`policy_decision.grounds` `from safe_mode`), cap profile ID (`safe_mode.cap_profile_id`), current posture (`resolution_posture.current`) | Safe-mode flag set on core + `safe_mode.activated` | 60 min of trigger (enforced by `safe_mode.activation.due_at`) |
+| Core safe-mode flag set (`safe_mode.activated`) | Cap profile ID (`safe_mode.cap_profile_id`), processor list from scope registry (`policy_evidence.revision` `from scope_registry`) | Propagation task issued to all processors + `safe_mode.processor.confirmed` (per processor) | 30 min of core change (enforced by `safe_mode.propagation.due_at`) |
+| Outbound transaction evaluated under safe mode (`safe_mode.transaction.decided`) | Transaction amount (`policy_event.amount` `from transaction`), transaction type (`transaction.type`), daily outflow total (`policy_resource.total` `from safe_mode`), cap profile limits | Decision record (allow/block) + `safe_mode.transaction.decided` | Real-time (synchronous) |
 | CCO authorizes safe-mode deactivation (`safe_mode.deactivation.authorized`) | CCO identity, authorization basis, current posture (`resolution_posture.current`) | Deactivation record + `safe_mode.deactivated` | Immediate upon authorization |
 
 **ALERTS/METRICS:** Alert if any processor has not confirmed propagation within 35 minutes of core activation. Alert if daily outflow total (`safe_mode.daily_outflow_total`) approaches 90% of the cap profile limit. Alert if a critical inbound credit is incorrectly blocked (target: zero). Target: 100% processor propagation confirmation within 30 minutes.
@@ -104,10 +114,10 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Freeze approved by Compliance/Legal or legal order received (`account_freeze.approved`) | Account/entity IDs, order reference (`account_freeze.order_reference`), legal process reference (`account_freeze.legal_process_reference`), approver identity | Freeze applied to account(s) + `account_freeze.applied` | 30 min of approval (enforced by `account_freeze.application_due_at`) |
+| Freeze approved by Compliance/Legal or legal order received (`account_freeze.approved`) | Account/entity IDs, order reference (`policy_evidence.order_ref` `from account_freeze`), legal process reference (`policy_evidence.matter_ref` `from account_freeze`), approver identity | Freeze applied to account(s) + `account_freeze.applied` | 30 min of approval (enforced by `account_freeze.application_due_at`) |
 | Regulator-approved credit presented to frozen account (`account_freeze.credit.presented`) | Credit amount, originator, regulatory approval reference | Credit posted to account + `account_freeze.credit.posted` | Real-time |
 | Legal conflict detected (garnishment or competing order) (`account_freeze.legal_conflict.detected`) | Conflicting order reference, garnishment details, account balance | Precedence resolution record + `account_freeze.precedence.resolved`; Legal notified | Immediate; freeze held pending resolution |
-| Freeze release approved (`account_freeze.release.approved`) | Release reference (`account_freeze.release_reference`), approver identity | Freeze lifted + `account_freeze.released` | Immediate upon approval |
+| Freeze release approved (`account_freeze.release.approved`) | Release reference (`policy_decision.release_authority` `from account_freeze`), approver identity | Freeze lifted + `account_freeze.released` | Immediate upon approval |
 
 **ALERTS/METRICS:** Alert if `account_freeze.application_due_at` is breached (freeze not applied within 30 minutes of approval). Alert if any debit transaction posts to a frozen account (target: zero). Monitor count of open targeted freezes daily; escalate to CCO if any freeze is unresolved for more than 30 days without documented extension.
 
@@ -123,8 +133,8 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Board emergency resolution passed or NCUA directive received → freeze ordered (`institution_freeze.ordered`) | Order reference (`institution_freeze.order_reference`), authorizing body (Board resolution ID or NCUA directive reference), CCO acknowledgment | FROZEN state set on core + `institution_freeze.activated`; activation evidence logged (`institution_freeze.activation_evidence`) | 60 min of triggering document (enforced by `institution_freeze.activation.due_at`) |
-| FROZEN state activated (`institution_freeze.activated`) | Notice template ID (`institution_freeze.notice_template_id`), member contact list from scope registry | Public/member notice issued + `institution_freeze.notice.published`; notice record stored (`institution_freeze.notice_record`) | 2 h of activation (enforced by `institution_freeze.notice.due_at`) |
+| Board emergency resolution passed or NCUA directive received → freeze ordered (`institution_freeze.ordered`) | Order reference (`policy_evidence.order_ref` `from institution_freeze`), authorizing body (Board resolution ID or NCUA directive reference), CCO acknowledgment | FROZEN state set on core + `institution_freeze.activated`; activation evidence logged (`institution_freeze.activation_evidence`) | 60 min of triggering document (enforced by `institution_freeze.activation.due_at`) |
+| FROZEN state activated (`institution_freeze.activated`) | Notice template ID (`policy_evidence.template_id` `from institution_freeze`), member contact list from scope registry | Public/member notice issued + `institution_freeze.notice.published`; notice record stored (`institution_freeze.notice_record`) | 2 h of activation (enforced by `institution_freeze.notice.due_at`) |
 | Notice issued (`institution_freeze.notice.published`) | NCUA contact from regulator registry, notice record reference | Regulator confirmation sent + `institution_freeze.regulator.confirmed` | Same business day |
 | In-flight transactions at time of freeze | Transaction IDs, amounts, counterparties | In-flight reconciliation record + `institution_freeze.inflight.reconciled`; settled or returned per processor rules + `institution_freeze.inflight.settled` | Within 24 h of freeze activation |
 
@@ -142,9 +152,17 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Institution-wide freeze activated or handover appointment received (`institution_freeze.activated` or `handover.appointment.received`) | Freeze/handover timestamp, claims template ID (`member_portal.claims_template_id`), core availability status (`member_portal.core_unavailable`) | Read-only mode activated + `member_portal.readonly.activated`; snapshot served if core unavailable (`member_portal.snapshot_served`) | By next local business open (enforced by `member_portal.readonly_due_at`) |
-| Member accesses portal in read-only mode (`member_portal.access.logged`) | Member ID (`member.id`), access type (balance/statement/claims/contact), session timestamp | Access log entry + `member_portal.access.logged` | Real-time |
-| Claims template or contact routing updated | Updated template ID (`member_portal.claims_template_id`), CCO authorization | Updated configuration + `member_portal.access.logged` (configuration change) | Immediate upon authorization |
+| Institution-wide freeze activated or handover appointment received (`institution_freeze.activated` or `handover.appointment.received`) | Freeze/handover timestamp, claims template ID (`policy_evidence.template_id` `from member_portal`), core availability status (`member_portal.core_unavailable`) | Read-only mode activated + `member_portal.readonly.activated`; snapshot served if core unavailable (`member_portal.snapshot_served`) | By next local business open (enforced by `member_portal.readonly_due_at`) |
+| Member accesses portal in read-only mode (`member_portal.access.logged`) | Member ID (`policy_party.party_id` `from member`), access type (balance/statement/claims/contact), session timestamp | Access log entry + `member_portal.access.logged` | Real-time |
+| Claims template or contact routing updated | Updated template ID (`policy_evidence.template_id` `from member_portal`), CCO authorization | Updated configuration + `member_portal.access.logged` (configuration change) | Immediate upon authorization |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before member_portal.access.logged** Keep the opening prerequisite in place. Authenticate member before serving snapshot.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert if read-only mode is not confirmed active by the next local business open following a freeze or handover event. Monitor portal availability (target: 99.9% uptime in read-only mode during resolution events). Alert if the claims template is more than 90 days old without a review on record.
 
@@ -160,11 +178,19 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| NCUA appointment notice received (`handover.appointment.received`) | Appointment reference (`handover.appointment_reference`), trustee identity (`handover.trustee_identity`), trustee contact (`handover.trustee_contact`), appointment status (`handover.appointment_status`) | Handover process initiated; initial packet assembly started | Immediate |
-| Initial packet assembled | Scope registry version (`scope_registry.version_id`), posture state (`resolution_posture.current`), personnel roster (`handover.personnel_roster`), system access map | Initial packet delivered + `handover.initial_packet.delivered` | 4 h of appointment notice (enforced by `handover.initial_due_at`) |
-| Full packet assembled (records package complete per RS-08) | Records package artifact ID (`records_package.artifact_id`), checksum chain (`records_package.checksum_chain`), vendor contracts, regulatory correspondence, system runbook | Full packet delivered + `handover.full_packet.delivered` | 24 h of appointment notice (enforced by `handover.full_due_at`) |
-| Trustee access provisioned (`handover.access.updated`) | Trustee credential ID (`handover.trustee_credential_id`), access scope (`handover.access_scope`), access grant ID (`handover.trustee_access_grant_id`), access expiry (`handover.access.expiry.due`) | Access provisioned + `handover.trustee_action.logged` | Concurrent with initial packet delivery |
+| NCUA appointment notice received (`handover.appointment.received`) | Appointment reference (`handover.appointment_reference`), trustee identity (`policy_party.identity` `from handover`), trustee contact (`policy_party.contact` `from handover`), appointment status (`policy_decision.authority_status` `from handover`) | Handover process initiated; initial packet assembly started | Immediate |
+| Initial packet assembled | Scope registry version (`policy_evidence.revision` `from scope_registry`), posture state (`resolution_posture.current`), personnel roster (`handover.personnel_roster`), system access map | Initial packet delivered + `handover.initial_packet.delivered` | 4 h of appointment notice (enforced by `handover.initial_due_at`) |
+| Full packet assembled (records package complete per RS-08) | Records package artifact ID (`policy_evidence.artifact_id` `from records_package`), checksum chain (`records_package.checksum_chain`), vendor contracts, regulatory correspondence, system runbook | Full packet delivered + `handover.full_packet.delivered` | 24 h of appointment notice (enforced by `handover.full_due_at`) |
+| Trustee access provisioned (`handover.access.updated`) | Trustee credential ID (`policy_party.credential_id` `from handover`), access scope (`policy_resource.access_scope` `from handover`), access grant ID (`handover.trustee_access_grant_id`), access expiry (`policy_obligation.deadline_on` `from handover`) | Access provisioned + `handover.trustee_action.logged` | Concurrent with initial packet delivery |
 | Trustee action logged during conservatorship (`handover.trustee_action.logged`) | Trustee identity, action type, timestamp, affected resource | Immutable action log entry + `handover.trustee_action.logged` | Real-time |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before handover.initial_packet.delivered** Assemble handover packet. Verify current posture before packet delivery.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert if initial packet delivery is not confirmed within 4 hours and 15 minutes of appointment notice. Alert if full packet delivery is not confirmed within 24 hours and 30 minutes. Alert if trustee access is not provisioned within 4 hours of appointment notice. Monitor trustee access expiry (`handover.access.expiry.due`) and alert 24 hours before expiry if conservatorship is ongoing.
 
@@ -180,10 +206,10 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Freeze or NCUA appointment event triggers package build (`records_package.build.started`) | Trigger event reference, snapshot as-of timestamp (`records_package.snapshot_as_of`), manifest ID (`records_package.manifest_id`) | Package build initiated + `records_package.build.started` | 2 h of triggering event (enforced by `records_package.start_due_at`) |
-| Package assembly complete (`records_package.completed`) | Artifact ID (`records_package.artifact_id`), checksum chain (`records_package.checksum_chain`), manifest ID (`records_package.manifest_id`), snapshot ID (`records_package.snapshot_id`) | Sealed, encrypted package + `records_package.completed`; package delivered to handover process | 24 h of triggering event (enforced by `records_package.complete_due_at`) |
-| Package verification fails (`records_package.verification.failed`) | Failure reason (`records_package.failure_reason`), manifest ID | Failure alert issued; rebuild initiated + `records_package.verification.failed` | Immediate; rebuild must complete within 4 h of failure detection |
-| Monthly scheduled snapshot (`records_package.snapshot.completed`) | Snapshot schedule (`records_package.snapshot_schedule`), snapshot as-of date | Monthly snapshot sealed and archived + `records_package.snapshot.completed` | Monthly — enforced by `records_package.snapshot_due` |
+| Freeze or NCUA appointment event triggers package build (`records_package.build.started`) | Trigger event reference, snapshot as-of timestamp (`records_package.snapshot_as_of`), manifest ID (`policy_evidence.manifest_id` `from records_package`) | Package build initiated + `records_package.build.started` | 2 h of triggering event (enforced by `records_package.start_due_at`) |
+| Package assembly complete (`records_package.completed`) | Artifact ID (`policy_evidence.artifact_id` `from records_package`), checksum chain (`records_package.checksum_chain`), manifest ID (`policy_evidence.manifest_id` `from records_package`), snapshot ID (`policy_evidence.record_id` `from records_package`) | Sealed, encrypted package + `records_package.completed`; package delivered to handover process | 24 h of triggering event (enforced by `records_package.complete_due_at`) |
+| Package verification fails (`records_package.verification.failed`) | Failure reason (`policy_finding.failure_reason` `from records_package`), manifest ID | Failure alert issued; rebuild initiated + `records_package.verification.failed` | Immediate; rebuild must complete within 4 h of failure detection |
+| Monthly scheduled snapshot (`records_package.snapshot.completed`) | Snapshot schedule (`policy_evidence.schedule` `from records_package`), snapshot as-of date | Monthly snapshot sealed and archived + `records_package.snapshot.completed` | Monthly — enforced by `records_package.snapshot_due` |
 
 **ALERTS/METRICS:** Alert if package build is not started within 2 hours and 15 minutes of a triggering event. Alert if package is not completed within 24 hours and 30 minutes. Alert if checksum verification fails on any snapshot (target: zero integrity failures). Monitor monthly snapshot cadence; alert if any month is missed.
 
@@ -199,10 +225,10 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Resolution test scheduled (`resolution_test.scheduled`) | Test type (`resolution_test.type`), plan ID (`resolution_test.plan_id`), sandbox baseline (`resolution_test.sandbox_baseline`), scheduled date | Test scheduled + `resolution_test.scheduled` | Per annual test calendar |
-| Test completed (`resolution_test.completed`) | Test type, plan ID, pass/fail results, finding IDs (`resolution_test.finding_id`), finding severity (`resolution_test.finding_severity`) | Test completion record + `resolution_test.completed` | Immediate upon test conclusion |
-| AAR published (`resolution_test.report.published`) | Test results, findings, remediation owner (`resolution_test.remediation_owner`), report due date (`resolution_test.report.due_at`) | Published AAR + `resolution_test.report.published` | 10 BD of test completion (enforced by `resolution_test.report.due_at`) |
-| High-risk finding opened (`resolution_test.finding.opened`) | Finding ID, severity = high, remediation owner, remediation due date (`resolution_test.remediation.due_at`) | Finding record + `resolution_test.finding.opened` | Immediate upon AAR publication |
+| Resolution test scheduled (`resolution_test.scheduled`) | Test type (`policy_decision.review_type` `from resolution_test`), plan ID (`policy_evidence.plan_id` `from resolution_test`), sandbox baseline (`policy_resource.environment` `from resolution_test`), scheduled date | Test scheduled + `resolution_test.scheduled` | Per annual test calendar |
+| Test completed (`resolution_test.completed`) | Test type, plan ID, pass/fail results, finding IDs (`policy_finding.finding_id` `from resolution_test`), finding severity (`policy_finding.severity` `from resolution_test`) | Test completion record + `resolution_test.completed` | Immediate upon test conclusion |
+| AAR published (`resolution_test.report.published`) | Test results, findings, remediation owner (`policy_party.owner` `from resolution_test`), report due date (`policy_obligation.deadline_at` `from resolution_test/report`) | Published AAR + `resolution_test.report.published` | 10 BD of test completion (enforced by `resolution_test.report.due_at`) |
+| High-risk finding opened (`resolution_test.finding.opened`) | Finding ID, severity = high, remediation owner, remediation due date (`policy_obligation.deadline_at` `from resolution_test/remediation`) | Finding record + `resolution_test.finding.opened` | Immediate upon AAR publication |
 | High-risk finding remediated and closed (`resolution_test.finding.closed`) | Finding ID, remediation evidence, Internal Audit sign-off | Closure record + `resolution_test.finding.closed` | 30 days of AAR publication (enforced by `resolution_test.remediation.due_at`) |
 
 **ALERTS/METRICS:** Alert if any scheduled test is not completed within 5 business days of its scheduled date. Alert if AAR is not published within 10 business days of test completion. Alert if any high-risk finding is not closed within 30 days of AAR publication. Target: 100% of high-risk findings closed on time; zero overdue AARs.
@@ -219,10 +245,18 @@ Pynthia Credit Union maintains a minimal, testable resolution framework to prote
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes → quarterly review due (`resolution_review.completed`) | Posture history (`resolution_posture.current`), EWI sweep history (`ewi.history`), open findings from RS-09, exception register (`resolution_exception.description`, `resolution_exception.expires_at`), scope registry version (`scope_registry.version_id`) | Quarterly review report + `resolution_review.completed`; Board Risk Committee notified | By day 20 of following month (enforced by `resolution_review.due`) |
-| Material change identified → policy update required (`resolution_policy.updated`) | Change description (`resolution_policy.change_description`), change identified date (`resolution_policy.change.identified`), CCO approval | Updated policy version published + `resolution_policy.updated` | 30 days of change identification (enforced by `resolution_policy.update.due_at`) |
-| Exception requested (`resolution_exception.decided`) | Exception description (`resolution_exception.description`), risk acceptance rationale, approver identity, expiry date (`resolution_exception.expires_at`) | Exception register entry + `resolution_exception.decided` | Immediate upon request; CCO must decide within 5 BD |
-| Exception expiry approaching | Exception ID, expiry date (`resolution_exception.expires_at`) | Expiry alert issued; CCO notified for renewal or closure | 30 days before expiry |
+| Quarter closes → quarterly review due (`resolution_review.completed`) | Posture history (`resolution_posture.current`), EWI sweep history (`policy_evidence.history` `from ewi`), open findings from RS-09, exception register (`policy_finding.description` `from resolution_exception`, `policy_obligation.expires_at` `from resolution_exception`), scope registry version (`policy_evidence.revision` `from scope_registry`) | Quarterly review report + `resolution_review.completed`; Board Risk Committee notified | By day 20 of following month (enforced by `resolution_review.due`) |
+| Material change identified → policy update required (`resolution_policy.updated`) | Change description (`policy_event.change_description` `from resolution_policy`), change identified date (`policy_finding.identified` `from resolution_policy`), CCO approval | Updated policy version published + `resolution_policy.updated` | 30 days of change identification (enforced by `resolution_policy.update.due_at`) |
+| Exception requested (`resolution_exception.decided`) | Exception description (`policy_finding.description` `from resolution_exception`), risk acceptance rationale, approver identity, expiry date (`policy_obligation.expires_at` `from resolution_exception`) | Exception register entry + `resolution_exception.decided` | Immediate upon request; CCO must decide within 5 BD |
+| Exception expiry approaching | Exception ID, expiry date (`policy_obligation.expires_at` `from resolution_exception`) | Expiry alert issued; CCO notified for renewal or closure | 30 days before expiry |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before resolution_review.completed** Open quarterly review. Reconcile posture history before quarterly signoff.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert if quarterly review is not completed by day 20 of the following month. Alert if any policy material change is not reflected in an updated policy version within 30 days. Alert if any exception in the register has expired without a renewal or closure decision. Target: zero overdue quarterly reviews; zero lapsed exceptions.
 

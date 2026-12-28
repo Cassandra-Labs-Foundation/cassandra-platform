@@ -55,6 +55,7 @@ from pathlib import Path
 
 import yaml
 import spec_io
+from generated import write_catalogue
 
 PARSER_VERSION = "0.2.0"
 
@@ -88,6 +89,7 @@ def field_record(entity, field, ftype, fmt=None):
 
 
 def build(spec, migration_doc):
+    policy_api = spec.get("x-policy-api")
     if isinstance(spec, dict) and spec.get("openapi"):   # OpenAPI 3 source -> adapt to bespoke
         spec = openapi_to_spec(spec)
     resources = spec.get("resources") or {}
@@ -290,6 +292,10 @@ def build(spec, migration_doc):
         "tasks": tasks,
         "provisional_fields": provisional,
     }
+    if policy_api is not None:
+        from policy_api import Contract
+        Contract(policy_api)  # Reject ambiguous selectors and dangling layout references.
+        out["policy_api"] = policy_api
     return out, warnings
 
 
@@ -412,7 +418,7 @@ def main():
               file=sys.stderr)
 
     out, warnings = build(spec, migration_doc)
-    Path(args.output).write_text(json.dumps(out, indent=2) + "\n")
+    write_catalogue(args.output, out, "parsed_at")
 
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)

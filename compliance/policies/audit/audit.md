@@ -46,8 +46,8 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual policy review cycle opens (`policy.board_review.started`) | Current policy document (`policy.document_id`, `policy.document_version`), prior Board approval record (`policy.board_approved_at`) | Board-approved policy version (`policy.board.approved`); approval recorded in Board minutes (`board.minutes.recorded`) | Annually (internal: before plan-year start; enforced by `policy.board.approval.due_at`) |
-| Board receives audit results from Audit Committee (`board.audit_review.recorded`) | Annual results summary (`audit.annual_results_summary`), resource assessment (`audit.resource_assessment`), Audit Committee delivery record (`audit.results_delivered_to_board`) | Board review record (`board.audit_review.recorded`); minutes updated (`board.minutes.recorded`) | At least annually, coinciding with Audit Committee delivery |
+| Annual policy review cycle opens (`policy.board_review.started`) | Current policy document (`policy_evidence.document_id` `from policy`, `policy_evidence.revision` `from policy`), prior Board approval record (`policy_event.activity_date` `from policy`) | Board-approved policy version (`policy.board.approved`); approval recorded in Board minutes (`board.minutes.recorded`) | Annually (internal: before plan-year start; enforced by `policy.board.approval.due_at`) |
+| Board receives audit results from Audit Committee (`board.audit_review.recorded`) | Annual results summary (`audit.annual_results_summary`), resource assessment (`policy_decision.assessment` `from audit`), Audit Committee delivery record (`policy_event.transmission` `from audit`) | Board review record (`board.audit_review.recorded`); minutes updated (`board.minutes.recorded`) | At least annually, coinciding with Audit Committee delivery |
 
 **ALERTS/METRICS:** Alert fires if `policy.board.approval.due_at` passes without a `policy.board.approved` event (target: zero lapses). Dashboard tracks days since last Board audit-results review; threshold alert at 13 months.
 
@@ -63,11 +63,19 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Monthly meeting scheduled (`audit.committee_meeting.scheduled`) | Prior month's minutes (`audit.committee_minutes`), open findings tracker (`finding.open_report`), pending audit reports (`audit.report_id`) | Meeting minutes recorded (`audit.committee_minutes.recorded`); findings review logged (`finding.monthly_review.recorded`) | Monthly (internal: within 5 BD of month-end; enforced by `audit.monthly_schedule_due`) |
-| Audit report submitted for Audit Committee approval (`audit.report.submitted`) | Draft report (`audit.report_id`), engagement scope (`audit.engagement_scope`), overall rating (`audit.overall_rating`), management responses (`audit.management_responses`) | Approved audit report (`audit.report.approved`); distribution to Board logged (`audit.results_delivered_to_board`) | Promptly; internal SLA: within 10 BD of submission |
-| External auditor engagement proposed (`audit.external_engagement.proposed`) | Engagement scope (`audit.engagement_scope`), engagement cost (`audit.engagement_cost`), provider identity | Audit Committee approval recorded (`audit.external_engagement.approved`) | Before engagement commences |
+| Monthly meeting scheduled (`audit.committee_meeting.scheduled`) | Prior month's minutes (`policy_evidence.minutes` `from audit`), open findings tracker (`policy_evidence.report` `from finding`), pending audit reports (`policy_evidence.report_id` `from audit`) | Meeting minutes recorded (`audit.committee_minutes.recorded`); findings review logged (`finding.monthly_review.recorded`) | Monthly (internal: within 5 BD of month-end; enforced by `audit.monthly_schedule_due`) |
+| Audit report submitted for Audit Committee approval (`audit.report.submitted`) | Draft report (`policy_evidence.report_id` `from audit`), engagement scope (`policy_obligation.scope` `from audit`), overall rating (`policy_decision.rating` `from audit`), management responses (`finding.management_response` `from audit/management_responses`) | Approved audit report (`audit.report.approved`); distribution to Board logged (`audit.results_delivered_to_board`) | Promptly; internal SLA: within 10 BD of submission |
+| External auditor engagement proposed (`audit.external_engagement.proposed`) | Engagement scope (`policy_obligation.scope` `from audit`), engagement cost (`audit.engagement_cost`), provider identity | Audit Committee approval recorded (`audit.external_engagement.approved`) | Before engagement commences |
 | CAE personnel action required (hire/fire) | Personnel action detail (`audit.cae_personnel_action`) | CAE action recorded (`audit.cae_action.recorded`) | Per Audit Committee decision; no regulatory deadline |
 | Independence impairment identified | Description of impairment (`audit.independence_escalation_raised`) | Escalation raised and logged (`audit.gap.detected`); Board notified (`board.audit_review.recorded`) | Immediately upon identification |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before audit.report.approved** Register submission and run the ten-day clock. Reconcile exit responses before report approval.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if no `audit.committee_minutes.recorded` event occurs within 35 calendar days of the prior meeting (target: zero missed months). Separate alert if `audit.report.submitted` ages more than 10 BD without `audit.report.approved`.
 
@@ -83,10 +91,10 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Audit engagement starts (`audit.engagement.started`) | Approved scope (`audit.engagement_scope`), annual plan reference (`audit.annual_plan_id`), schedule (`audit.tentative_schedule`) | Engagement start logged (`audit.engagement.started`); access grant recorded (`auditor.access_grant`) | Per approved schedule |
-| Access to records, personnel, or systems requested during audit | System or record identifier, audit engagement reference (`audit.annual_plan_id`) | Access grant logged (`auditor.access_grant`) or denial escalated (`auditor.access.denied`, `audit.gap.detected`) | Immediately upon request; denial escalated same day |
-| Annual independence attestation due | Prior year's attestation (`auditor.independence_attestation`), confirmation of no operational responsibilities | Independence attestation recorded (`auditor.independence_attestation`) | Annually (internal: at plan-year start; enforced by `audit.assessment_annual_due_at`) |
-| Audit findings and recommendations ready for reporting | Completed fieldwork (`audit.fieldwork.completed`), findings list (`finding.description`, `finding.risk_rating`, `finding.root_cause`), recommendations | Findings reported to Audit Committee (`audit.report.submitted`) | Promptly after fieldwork; internal SLA: within 15 BD of fieldwork completion |
+| Audit engagement starts (`audit.engagement.started`) | Approved scope (`policy_obligation.scope` `from audit`), annual plan reference (`policy_evidence.plan_id` `from audit`), schedule (`policy_evidence.schedule` `from audit`) | Engagement start logged (`audit.engagement.started`); access grant recorded (`auditor.access_grant`) | Per approved schedule |
+| Access to records, personnel, or systems requested during audit | System or record identifier, audit engagement reference (`policy_evidence.plan_id` `from audit`) | Access grant logged (`auditor.access_grant`) or denial escalated (`auditor.access.denied`, `audit.gap.detected`) | Immediately upon request; denial escalated same day |
+| Annual independence attestation due | Prior year's attestation (`policy_evidence.attestation` `from auditor`), confirmation of no operational responsibilities | Independence attestation recorded (`auditor.independence_attestation`) | Annually (internal: at plan-year start; enforced by `audit.assessment_annual_due_at`) |
+| Audit findings and recommendations ready for reporting | Completed fieldwork (`audit.fieldwork.completed`), findings list (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`, `policy_finding.root_cause` `from finding`), recommendations | Findings reported to Audit Committee (`audit.report.submitted`) | Promptly after fieldwork; internal SLA: within 15 BD of fieldwork completion |
 
 **ALERTS/METRICS:** Alert fires if `auditor.access.denied` is logged without a corresponding `audit.gap.detected` escalation within 1 BD (target: zero unescalated denials). Annual independence attestation completion tracked; alert if overdue past `audit.assessment_annual_due_at`.
 
@@ -102,10 +110,18 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Plan year approaches (`audit.plan_cycle.opened`) | Prior year audit ratings (`audit.overall_rating`, `audit.poor_rating`), risk assessment results (`risk.assessment_results`), proposed schedule (`audit.tentative_schedule`) | Annual plan submitted to Audit Committee (`audit.annual_plan.submitted`) | Annually, before plan year opens (enforced by `audit.assessment_annual_due_at`) |
-| Audit Committee reviews annual plan (`audit.annual_plan.submitted`) | Submitted plan (`audit.annual_plan_id`), scope explanation (`audit.engagement_scope`), frequency rationale | Annual plan approved (`audit.annual_plan.approved`); schedule finalized (`audit.schedule_finalized`) | At the Audit Committee meeting immediately following submission |
-| Scope change identified during or before an audit (`audit.scope_change.identified`) | Reason for change (`audit.scope_change_rationale`), operational changes discovered, prior audit program | Scope change documented in work papers (`audit.scope_change.documented`); updated schedule recorded | Before or during the affected audit engagement |
-| Poor prior audit rating recorded (`audit.poor_rating.recorded`) | Prior overall rating (`audit.overall_rating`), control weakness description (`finding.description`) | Frequency increase flagged (`audit.frequency_increased`); updated schedule submitted to Audit Committee | At next schedule review; internal SLA: within 30 days of rating |
+| Plan year approaches (`audit.plan_cycle.opened`) | Prior year audit ratings (`policy_decision.rating` `from audit`, `audit.poor_rating`), risk assessment results (`risk.assessment_results`), proposed schedule (`policy_evidence.schedule` `from audit`) | Annual plan submitted to Audit Committee (`audit.annual_plan.submitted`) | Annually, before plan year opens (enforced by `audit.assessment_annual_due_at`) |
+| Audit Committee reviews annual plan (`audit.annual_plan.submitted`) | Submitted plan (`policy_evidence.plan_id` `from audit`), scope explanation (`policy_obligation.scope` `from audit`), frequency rationale | Annual plan approved (`audit.annual_plan.approved`); schedule finalized (`audit.schedule_finalized`) | At the Audit Committee meeting immediately following submission |
+| Scope change identified during or before an audit (`audit.scope_change.identified`) | Reason for change (`policy_decision.change_reason` `from audit`), operational changes discovered, prior audit program | Scope change documented in work papers (`audit.scope_change.documented`); updated schedule recorded | Before or during the affected audit engagement |
+| Poor prior audit rating recorded (`audit.poor_rating.recorded`) | Prior overall rating (`policy_decision.rating` `from audit`), control weakness description (`policy_finding.description` `from finding`) | Frequency increase flagged (`audit.frequency_increased`); updated schedule submitted to Audit Committee | At next schedule review; internal SLA: within 30 days of rating |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before audit.frequency_increased** Open scheduling review. Verify poor rating before increasing frequency.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if `audit.annual_plan.approved` has not occurred by the plan-year start date (target: zero late approvals). Dashboard tracks count of scope changes per plan year; spikes trigger Audit Committee notification.
 
@@ -121,10 +137,10 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Plan year opens and each assessment type is due (`audit.plan_cycle.opened`) | Approved annual plan (`audit.annual_plan_id`), assessment type (`audit.assessment_type`), prior results (`audit.annual_results_summary`) | Assessment scheduled (`audit.assessment.scheduled`) | Annually per approved schedule (enforced by `audit.cycle_timer`) |
-| Assessment fieldwork begins (`audit.engagement.started`) | Engagement scope (`audit.engagement_scope`), assessment type (`audit.assessment_type`), independence confirmation (`auditor.independence_attestation`) | Fieldwork logged (`audit.fieldwork.logged`) | Per schedule |
-| Assessment fieldwork complete (`audit.fieldwork.completed`) | Completed procedures, findings (`finding.description`, `finding.risk_rating`), work papers | Assessment completed (`audit.assessment.completed`); report drafted (`audit.report.drafted`) | Promptly after fieldwork |
-| Audit work programs require update due to regulatory guidance change | Regulatory change identified (`regulatory.change.identified`), updated audit manual reference | Work program updated; scope change documented (`audit.scope_change.documented`) | Upon identification of regulatory change |
+| Plan year opens and each assessment type is due (`audit.plan_cycle.opened`) | Approved annual plan (`policy_evidence.plan_id` `from audit`), assessment type (`policy_decision.review_type` `from audit`), prior results (`audit.annual_results_summary`) | Assessment scheduled (`audit.assessment.scheduled`) | Annually per approved schedule (enforced by `audit.cycle_timer`) |
+| Assessment fieldwork begins (`audit.engagement.started`) | Engagement scope (`policy_obligation.scope` `from audit`), assessment type (`policy_decision.review_type` `from audit`), independence confirmation (`policy_evidence.attestation` `from auditor`) | Fieldwork logged (`audit.fieldwork.logged`) | Per schedule |
+| Assessment fieldwork complete (`audit.fieldwork.completed`) | Completed procedures, findings (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`), work papers | Assessment completed (`audit.assessment.completed`); report drafted (`audit.report.drafted`) | Promptly after fieldwork |
+| Audit work programs require update due to regulatory guidance change | Regulatory change identified (`policy_finding.identified` `from regulatory`), updated audit manual reference | Work program updated; scope change documented (`audit.scope_change.documented`) | Upon identification of regulatory change |
 
 **ALERTS/METRICS:** Alert fires if any required assessment type has no `audit.assessment.completed` event within the plan year (target: all seven types completed annually). Separate alert if `audit.cycle_timer` expires without a corresponding `audit.engagement.started`.
 
@@ -140,9 +156,19 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Fieldwork complete (`audit.fieldwork.completed`) | Completed work papers, findings (`finding.description`, `finding.risk_rating`, `finding.root_cause`, `finding.responsible_party`, `finding.implementation_date`), management responses (`audit.management_responses`), overall rating (`audit.overall_rating`) | Draft report produced (`audit.report.drafted`); work papers finalized (`audit.record_written`) | Internal SLA: within 15 BD of fieldwork completion |
-| Draft report reviewed with management (exit interview) | Draft report (`audit.report_id`), management response (`finding.management_response`), responsible party (`finding.responsible_party`), implementation date (`finding.implementation_date`) | Management responses recorded (`audit.management_responses.received`); report updated | Before final report issuance |
-| Final report issued (`audit.report.issued`) | Approved report (`audit.report_id`), distribution list (`audit.distribution_list`), overall rating (`audit.overall_rating`), per-finding ratings (`finding.risk_rating`) | Report distributed (`audit.report_distributed`); findings opened in tracker (`finding.opened`) | Promptly after Audit Committee approval |
+| Fieldwork complete (`audit.fieldwork.completed`) | Completed work papers, findings (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`, `policy_finding.root_cause` `from finding`, `policy_party.owner` `from finding`, `policy_event.activity_date` `from finding`), management responses (`finding.management_response` `from audit/management_responses`), overall rating (`policy_decision.rating` `from audit`) | Draft report produced (`audit.report.drafted`); work papers finalized (`audit.record_written`) | Internal SLA: within 15 BD of fieldwork completion |
+| Draft report reviewed with management (exit interview) | Draft report (`policy_evidence.report_id` `from audit`), management response (`finding.management_response`), responsible party (`policy_party.owner` `from finding`), implementation date (`policy_event.activity_date` `from finding`) | Management responses recorded (`audit.management_responses.received`); report updated | Before final report issuance |
+| Final report issued (`audit.report.issued`) | Approved report (`policy_evidence.report_id` `from audit`), distribution list (`audit.distribution_list`), overall rating (`policy_decision.rating` `from audit`), per-finding ratings (`policy_finding.risk_rating` `from finding`) | Report distributed (`audit.report_distributed`); findings opened in tracker (`finding.opened`) | Promptly after Audit Committee approval |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before audit.report.drafted** Prepare draft on the fieldwork clock. Verify draft rating then reconcile exit responses.
+- **Before audit.management_responses.received** Conduct exit meeting with answers outstanding. Verify exit responses before final issue.
+- **Before audit.report.issued** Keep the opening prerequisite in place. Verify approved rated edition before issue.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if `audit.report.drafted` does not follow `audit.fieldwork.completed` within 15 BD (target: zero breaches). Dashboard tracks count of High-rated findings open beyond 30 days without a management response.
 
@@ -158,10 +184,10 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Finding identified from any source (`finding.opened`) | Finding description (`finding.description`), source (`deficiency.source`), severity (`finding.severity`), risk rating (`finding.risk_rating`), responsible party (`finding.responsible_party`), root cause (`finding.root_cause`) | Finding logged in tracker (`finding.opened`); owner notified (`finding.communicated`) | Immediately upon identification |
-| Monthly Compliance Committee meeting (`finding.monthly_review.recorded`) | Open findings list (`finding.open_report`), remediation status (`finding.remediation_status`), aging report (`deficiency.aging_report`) | Monthly review recorded (`finding.monthly_review.recorded`) | Monthly (enforced by `finding.monthly.review.due`) |
-| Finding ages past 90 days without closure (`finding.aging_threshold.breached`) | Finding record (`finding.description`, `finding.risk_rating`), aging detail (`deficiency.aging_report`), responsible party (`finding.responsible_party`) | Escalation to Audit Committee / Board (`finding.escalated`); escalation logged (`finding.critical.escalated`) | Immediately upon 90-day threshold breach (enforced by `finding.escalation.due_at`) |
-| Quarter closes (`finding.quarterly_report.delivered`) | All open findings (`finding.open_report`), remediation statuses (`finding.remediation_status`), risk ratings (`finding.risk_rating`) | Quarterly findings report delivered to Audit Committee (`finding.quarterly_report.delivered`) | Quarterly (enforced by `finding.quarterly.report.due`) |
+| Finding identified from any source (`finding.opened`) | Finding description (`policy_finding.description` `from finding`), source (`policy_finding.source` `from deficiency`), severity (`policy_finding.severity` `from finding`), risk rating (`policy_finding.risk_rating` `from finding`), responsible party (`policy_party.owner` `from finding`), root cause (`policy_finding.root_cause` `from finding`) | Finding logged in tracker (`finding.opened`); owner notified (`finding.communicated`) | Immediately upon identification |
+| Monthly Compliance Committee meeting (`finding.monthly_review.recorded`) | Open findings list (`policy_evidence.report` `from finding`), remediation status (`policy_finding.remediation_status` `from finding`), aging report (`policy_evidence.report` `from deficiency`) | Monthly review recorded (`finding.monthly_review.recorded`) | Monthly (enforced by `finding.monthly.review.due`) |
+| Finding ages past 90 days without closure (`finding.aging_threshold.breached`) | Finding record (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`), aging detail (`policy_evidence.report` `from deficiency`), responsible party (`policy_party.owner` `from finding`) | Escalation to Audit Committee / Board (`finding.escalated`); escalation logged (`finding.critical.escalated`) | Immediately upon 90-day threshold breach (enforced by `finding.escalation.due_at`) |
+| Quarter closes (`finding.quarterly_report.delivered`) | All open findings (`policy_evidence.report` `from finding`), remediation statuses (`policy_finding.remediation_status` `from finding`), risk ratings (`policy_finding.risk_rating` `from finding`) | Quarterly findings report delivered to Audit Committee (`finding.quarterly_report.delivered`) | Quarterly (enforced by `finding.quarterly.report.due`) |
 
 **ALERTS/METRICS:** Alert fires when any finding reaches 85 days open without closure (5-day warning before escalation threshold). Dashboard tracks: count of findings by risk rating, count escalated to Board, average days to closure by rating. Target: zero High-rated findings open beyond 90 days without Board-level escalation.
 
@@ -177,10 +203,10 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Final audit report issued (`audit.report.issued`) | Report ID (`audit.report_id`), findings list (`finding.description`, `finding.risk_rating`), responsible party (`finding.responsible_party`) | Response due date set; management notified (`finding.communicated`) | Response due within 30 days of final report date (enforced by `finding.response.due_at`) |
-| Management submits remediation action plan (`finding.management_response.recorded`) | Action plan detail (`audit_detail.corrective_action`), implementation timeline (`finding.implementation_date`), personnel involved (`finding.responsible_party`) | Management response recorded (`finding.management_response.recorded`); remediation timer set (`audit.remediation.timer`) | Within 30 days of final report date |
-| Management elects risk acceptance (`finding.risk_acceptance.proposed`) | Risk acceptance rationale (`finding.risk_acceptance_rationale`, `risk_acceptance.rationale`), owner (`risk_acceptance.owner_id`), governance documentation | Risk acceptance package provided to Audit Committee (`finding.risk_acceptance_package`); Board approval requested if required (`finding.risk_acceptance.decided`) | Within 30 days of final report date; Board approval before closure |
-| Risk acceptance decided by Board/Audit Committee (`risk_acceptance.decided`) | Acceptance package (`finding.risk_acceptance_package`), Board resolution or Audit Committee minutes | Risk acceptance recorded (`risk_acceptance.decided`); finding closed if approved (`finding.closed`) | Per Board/Audit Committee meeting schedule |
+| Final audit report issued (`audit.report.issued`) | Report ID (`policy_evidence.report_id` `from audit`), findings list (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`), responsible party (`policy_party.owner` `from finding`) | Response due date set; management notified (`finding.communicated`) | Response due within 30 days of final report date (enforced by `finding.response.due_at`) |
+| Management submits remediation action plan (`finding.management_response.recorded`) | Action plan detail (`policy_obligation.required_action` `from audit_detail`), implementation timeline (`policy_event.activity_date` `from finding`), personnel involved (`policy_party.owner` `from finding`) | Management response recorded (`finding.management_response.recorded`); remediation timer set (`audit.remediation.timer`) | Within 30 days of final report date |
+| Management elects risk acceptance (`finding.risk_acceptance.proposed`) | Risk acceptance rationale (`policy_decision.risk_reason` `from finding`, `policy_decision.risk_reason` `from risk_acceptance`), owner (`policy_party.owner_id` `from risk_acceptance`), governance documentation | Risk acceptance package provided to Audit Committee (`finding.risk_acceptance_package`); Board approval requested if required (`finding.risk_acceptance.decided`) | Within 30 days of final report date; Board approval before closure |
+| Risk acceptance decided by Board/Audit Committee (`risk_acceptance.decided`) | Acceptance package (`policy_evidence.review_packet` `from finding`), Board resolution or Audit Committee minutes | Risk acceptance recorded (`risk_acceptance.decided`); finding closed if approved (`finding.closed`) | Per Board/Audit Committee meeting schedule |
 
 **ALERTS/METRICS:** Alert fires if `finding.response.due_at` passes without `finding.management_response.recorded` or `finding.risk_acceptance.proposed` (target: zero overdue responses). Dashboard tracks count of open risk acceptances awaiting Board approval.
 
@@ -196,10 +222,18 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Management asserts remediation complete (`finding.remediation.reported`) | Remediation evidence (`finding.remediation_evidence`), implementation date (`finding.implementation_date`), responsible party (`finding.responsible_party`) | Internal Audit review initiated; retest result recorded (`deficiency.retest_result`) | Internal SLA: within 15 BD of remediation assertion |
-| Internal Audit verifies remediation (`finding.closure.verified`) | Retest result (`deficiency.retest_result`), closure evidence (`finding.closure_evidence`), original finding (`finding.description`) | Finding closed (`finding.closed`); closure logged (`finding.closure.logged`) | Upon satisfactory verification |
-| Internal Audit rejects closure (remediation insufficient) (`finding.closure.rejected`) | Deficiency in remediation (`deficiency.retest_result`), original finding (`finding.description`) | Finding remains open; responsible party notified (`finding.communicated`); new implementation date set (`finding.implementation_date`) | Immediately upon determination |
-| Poor prior audit rating recorded (`audit.poor_rating.recorded`) | Prior overall rating (`audit.overall_rating`), affected area | Enhanced frequency flagged (`audit.frequency_increased`); annual plan updated at next cycle | At next schedule review (see AU-04) |
+| Management asserts remediation complete (`finding.remediation.reported`) | Remediation evidence (`finding.remediation_evidence`), implementation date (`policy_event.activity_date` `from finding`), responsible party (`policy_party.owner` `from finding`) | Internal Audit review initiated; retest result recorded (`deficiency.retest_result`) | Internal SLA: within 15 BD of remediation assertion |
+| Internal Audit verifies remediation (`finding.closure.verified`) | Retest result (`policy_decision.check_result` `from deficiency`), closure evidence (`finding.closure_evidence`), original finding (`policy_finding.description` `from finding`) | Finding closed (`finding.closed`); closure logged (`finding.closure.logged`) | Upon satisfactory verification |
+| Internal Audit rejects closure (remediation insufficient) (`finding.closure.rejected`) | Deficiency in remediation (`policy_decision.check_result` `from deficiency`), original finding (`policy_finding.description` `from finding`) | Finding remains open; responsible party notified (`finding.communicated`); new implementation date set (`finding.implementation_date`) | Immediately upon determination |
+| Poor prior audit rating recorded (`audit.poor_rating.recorded`) | Prior overall rating (`policy_decision.rating` `from audit`), affected area | Enhanced frequency flagged (`audit.frequency_increased`); annual plan updated at next cycle | At next schedule review (see AU-04) |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before audit.frequency_increased** Prepare scheduling review. Verify prior engagement before increasing frequency.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert fires if a finding with `finding.remediation.reported` has no `finding.closure.verified` or `finding.closure.rejected` within 15 BD (target: zero unreviewed closure assertions). Dashboard tracks count of findings closed without Internal Audit verification (target: zero).
 
@@ -215,7 +249,7 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Audit report issued (`audit.report.issued`) | Report date, report ID (`audit.report_id`), work paper set | Retention clock set (`audit.retention.applied`); retention expiry recorded (`audit.retention.expires_at`) | Immediately upon report issuance (enforced by `audit.retention.expires_at`) |
+| Audit report issued (`audit.report.issued`) | Report date, report ID (`policy_evidence.report_id` `from audit`), work paper set | Retention clock set (`audit.retention.applied`); retention expiry recorded (`audit.retention.expires_at`) | Immediately upon report issuance (enforced by `audit.retention.expires_at`) |
 | Work paper access requested by party outside Internal Audit (`audit.workpaper_access.requested`) | Requestor identity, purpose, scope of requested access (`audit.access_request_detail`) | Access request logged (`audit.workpaper_access.requested`); Audit Committee notified | Immediately upon receipt |
 | Audit Committee decides on access request (`audit.workpaper_access.decided`) | Access request detail (`audit.access_request_detail`), Audit Committee deliberation | Access granted or denied (`audit.workpaper_access.decided`); decision logged | At next Audit Committee meeting or sooner if urgent |
 
@@ -233,12 +267,20 @@ Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit 
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`legal_hold.matter_id`), hold scope (`legal_hold.hold_scope`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`, `record.legal_hold_flag` = true); disposal suspended (`disposal.held`) | Immediately upon notice |
+| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`policy_evidence.matter_ref` `from legal_hold`), hold scope (`policy_resource.data_scope` `from legal_hold`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`, `record.legal_hold_flag` = true); disposal suspended (`disposal.held`) | Immediately upon notice |
 | Hold scope updated — additional records identified (`record.hold.applied`) | Updated scope, matter ID, authorizing officer | Scope update logged (`record.hold.applied`); additional records flagged | Within 1 BD of identification |
-| Legal hold released (`legal_hold.clear.confirmed`) | Release authorization (`legal_hold.release_approved_by`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
-| Record meets all three disposal-eligibility conditions (`record.disposal_eligible` = true) | `record.retention.expires_at` passed, `record.legal_hold_flag` clear, department contact confirmation of no pending inquiry | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | Within 30 days of eligibility (enforced by `record.retention.expires_at`) |
-| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`disposal.batch_manifest_id`), two-associate initials on Destruction Log (Exhibit 1), vendor certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
-| Permanent record disposal attempted — system block | Attempted disposal action, record ID, `record.retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+| Legal hold released (`legal_hold.clear.confirmed`) | Release authorization (`policy_party.approved_by` `from legal_hold`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
+| Record meets all three disposal-eligibility conditions (`record.disposal_eligible` = true) | `policy_obligation.expires_at` `from record` passed, `record.legal_hold_flag` clear, department contact confirmation of no pending inquiry | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | Within 30 days of eligibility (enforced by `record.retention.expires_at`) |
+| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`policy_evidence.manifest_id` `from disposal`), two-associate initials on Destruction Log (Exhibit 1), vendor certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
+| Permanent record disposal attempted — system block | Attempted disposal action, record ID, `policy_evidence.record_type` `from record/retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before destruction_log.mismatch.detected** Keep the opening prerequisite in place. Maintain immediate protection. Block disposal pending permanent status check.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 

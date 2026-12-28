@@ -54,10 +54,10 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review cycle opens (`policy.board_review.started`) | Current policy version (`policy.document_version`), prior-year exception summary (`cash.exception_register.summary`), KRI trend data (`cash.kri.trend`) | Board-approved policy revision + resolution (`policy.board.approved`, `policy.revision.published`) | Annual (enforced by `policy.review.due_at`) |
-| Quarter closes (`cash.governance_quarter.closed`) | KRI pack (`cash.kri`), exception register (`cash.exception_register`), over/short summary (`cash.overshort.monthly_summary`) | Quarterly Board cash summary delivered (`board.cash_summary.delivered`) | 15 calendar days after quarter end |
-| Monthly KRI cycle closes (`cash.kri_month.closed`) | Per-asset balances (`cash.asset.balance`), over/short counts (`cash.overshort.amount`), enterprise position (`cash.enterprise_position`) | Published KRI pack (`cash.kri.published`) | 15 calendar days after month end (enforced by `cash.kri.publish.due_at`) |
-| Exception logged (`cash.exception.logged`) | Exception description, approver, risk acceptance (`exception.rationale`, `exception.risk_acceptance`) | Attested exception register entry (`cash.exception_register`) | Same day as exception identified |
+| Annual review cycle opens (`policy.board_review.started`) | Current policy version (`policy_evidence.revision` `from policy`), prior-year exception summary (`policy_evidence.summary` `from cash`), KRI trend data (`policy_evidence.trend` `from cash`) | Board-approved policy revision + resolution (`policy.board.approved`, `policy.revision.published`) | Annual (enforced by `policy.review.due_at`) |
+| Quarter closes (`cash.governance_quarter.closed`) | KRI pack (`cash.kri`), exception register (`policy_evidence.register` `from cash`), over/short summary (`cash.overshort.monthly_summary`) | Quarterly Board cash summary delivered (`board.cash_summary.delivered`) | 15 calendar days after quarter end |
+| Monthly KRI cycle closes (`cash.kri_month.closed`) | Per-asset balances (`policy_resource.balance` `from cash`), over/short counts (`policy_event.amount` `from cash/overshort`), enterprise position (`cash.enterprise_position`) | Published KRI pack (`cash.kri.published`) | 15 calendar days after month end (enforced by `cash.kri.publish.due_at`) |
+| Exception logged (`cash.exception.logged`) | Exception description, approver, risk acceptance (`policy_decision.exception_reason` `from exception`, `policy_decision.acceptance` `from exception`) | Attested exception register entry (`cash.exception_register`) | Same day as exception identified |
 
 **ALERTS/METRICS:** Alert if the policy review task is overdue by more than 5 business days (`policy.review.due_at` breached). Alert if the quarterly Board summary is not delivered within 15 calendar days of quarter close. Target: zero unattested exceptions in the register at any point in time.
 
@@ -73,9 +73,9 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| New asset, role, or channel identified (`scope_registry.change.detected`) | Asset/role description, location ID (`cash.location.id`, `cash.asset.id`), compensating-control documentation if applicable | Updated scope registry entry (`scope_registry.entry.updated`) | Before go-live |
-| Annual policy review (`policy.board_review.started`) | Current scope registry version (`scope_registry.version_id`) | Attested scope registry (`scope_registry.attested`) | Annual (enforced by `scope_registry.attestation.due`) |
-| Scope registry published after Board approval (`scope_registry.published`) | Board resolution reference (`board.resolution_id`) | Published scope registry version (`scope_registry.version.approved`) | Same day as Board approval |
+| New asset, role, or channel identified (`scope_registry.change.detected`) | Asset/role description, location ID (`policy_resource.resource_id` `from cash/location`, `policy_resource.resource_id` `from cash`), compensating-control documentation if applicable | Updated scope registry entry (`scope_registry.entry.updated`) | Before go-live |
+| Annual policy review (`policy.board_review.started`) | Current scope registry version (`policy_evidence.revision` `from scope_registry`) | Attested scope registry (`scope_registry.attested`) | Annual (enforced by `scope_registry.attestation.due`) |
+| Scope registry published after Board approval (`scope_registry.published`) | Board resolution reference (`policy_decision.resolution_id` `from board`) | Published scope registry version (`scope_registry.version.approved`) | Same day as Board approval |
 
 **ALERTS/METRICS:** Alert if any new branch, ATM, ITM, or recycler is detected in the GL or device management system without a corresponding scope registry entry. Target: zero go-live events without a prior registry update.
 
@@ -91,10 +91,10 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Daily position computed (`cash.enterprise_position.posted`) | Total cash across all assets (`cash.enterprise_position`), total assets (`gl.total_assets`), approved limit percentage (`cash.enterprise_limit.pct`) | Enterprise position record; warning or breach event as applicable (`cash.enterprise_limit.breached` or `cash.enterprise_limit.warning`) | Daily (end of business) |
-| Warning threshold crossed (`cash.enterprise_limit.warning`) | Excess amount (`cash.enterprise_position.excess`), headroom (`cash.enterprise_position.headroom`) | Treasury invest-excess notification (`treasury.invest_excess.notified`) | Same business day |
-| Hard limit breached (`cash.enterprise_limit.breached`) | Breach amount, responsible custodian (`cash.custodian.user_id`) | Remediation plan task + CCO alert (`cash.enterprise_limit.remediated`); enforced by `cash.enterprise_limit.remediation.due_at` | Same business day |
-| Limits schedule updated (`cash.limits_schedule.updated`) | Board resolution reference (`board.resolution_id`), new limit percentage (`cash.enterprise_limit.pct`), effective date (`cash.limits_schedule.effective`) | Published limits schedule | Before effective date |
+| Daily position computed (`cash.enterprise_position.posted`) | Total cash across all assets (`cash.enterprise_position`), total assets (`policy_resource.asset_total` `from gl`), approved limit percentage (`cash.enterprise_limit.pct`) | Enterprise position record; warning or breach event as applicable (`cash.enterprise_limit.breached` or `cash.enterprise_limit.warning`) | Daily (end of business) |
+| Warning threshold crossed (`cash.enterprise_limit.warning`) | Excess amount (`policy_finding.excursion` `from cash`), headroom (`policy_resource.available_margin` `from cash`) | Treasury invest-excess notification (`treasury.invest_excess.notified`) | Same business day |
+| Hard limit breached (`cash.enterprise_limit.breached`) | Breach amount, responsible custodian (`policy_party.actor_id` `from cash/custodian`) | Remediation plan task + CCO alert (`cash.enterprise_limit.remediated`); enforced by `cash.enterprise_limit.remediation.due_at` | Same business day |
+| Limits schedule updated (`cash.limits_schedule.updated`) | Board resolution reference (`policy_decision.resolution_id` `from board`), new limit percentage (`cash.enterprise_limit.pct`), effective date (`cash.limits_schedule.effective`) | Published limits schedule | Before effective date |
 
 **ALERTS/METRICS:** Alert if the enterprise position is not posted by end of business on any operating day. Alert if a hard-limit breach is not remediated within the same business day. Target: zero unresolved hard-limit breaches at end of day.
 
@@ -110,10 +110,10 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Load requested for any asset (`cash.load.requested`) | Asset ID (`cash.asset.id`), requested load amount (`cash.load.amount`), current balance (`cash.asset.balance`), asset limit (`cash.asset.limit`), exception ticket if applicable (`cash.exception_ticket.id`) | Load decision (approved or blocked) (`cash.load.decided`); block alert if over limit without ticket (`cash.limit_block.alerted`) | Real-time |
-| Load approved above warning threshold without exception ticket | Asset ID, overage amount (`cash.load.overage`), custodian ID (`cash.custodian.user_id`) | Exception ticket required; load blocked until ticket created (`cash.exception.logged`) | Real-time |
+| Load requested for any asset (`cash.load.requested`) | Asset ID (`policy_resource.resource_id` `from cash`), requested load amount (`policy_event.amount` `from cash/load`), current balance (`policy_resource.balance` `from cash`), asset limit (`policy_obligation.limit` `from cash`), exception ticket if applicable (`cash.exception_ticket.id`) | Load decision (approved or blocked) (`cash.load.decided`); block alert if over limit without ticket (`cash.limit_block.alerted`) | Real-time |
+| Load approved above warning threshold without exception ticket | Asset ID, overage amount (`cash.load.overage`), custodian ID (`policy_party.actor_id` `from cash/custodian`) | Exception ticket required; load blocked until ticket created (`cash.exception.logged`) | Real-time |
 | Limits schedule revised (`cash.limits_schedule.updated`) | Board resolution reference, per-asset limit values, effective date (`cash.limits_schedule.effective`) | Updated limits schedule published; whitelist entries updated (`cash.limits_whitelist.activated`) | Before effective date |
-| Dual-control operation initiated for vault/ATM/ITM/recycler (`cash.dual_control.initiated`) | Two custodian IDs (`cash.custodian.user_id`, `cash.counter.user_id`), asset ID, transaction amount | Dual-control completion record (`cash.dual_control.completed`) | Real-time (before funds move) |
+| Dual-control operation initiated for vault/ATM/ITM/recycler (`cash.dual_control.initiated`) | Two custodian IDs (`policy_party.actor_id` `from cash/custodian`, `policy_party.actor_id` `from cash/counter`), asset ID, transaction amount | Dual-control completion record (`cash.dual_control.completed`) | Real-time (before funds move) |
 
 **ALERTS/METRICS:** Alert if any asset balance exceeds its approved limit without an active exception ticket. Alert if a dual-control operation is recorded with only one custodian ID. Target: zero limit overages without a valid exception ticket; zero single-custodian records for dual-control assets.
 
@@ -129,9 +129,9 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Employee separated (`employee.separated`) | Employee ID (`employee.id`), list of assets for which employee holds keys/combinations (`cash.coverage.registry`) | Immediate revocation task created (`cash.custody.revoked`); registry updated (`cash.coverage.updated`) | Immediately (before last working hour); enforced by `cash.custody.rotation_due_at` |
-| 90-day rotation cycle due (`cash.custody.rotation_due_at`) | Current custodian registry (`cash.coverage.registry`), asset IDs | Rotated combinations/keys recorded; registry attested (`cash.coverage.attested`) | ≤ 90 days from last rotation |
-| Key box accessed (`cash.keybox.opened`) | Accessing employee ID, reason (`cash.keybox.reason`), asset ID | Key box access log entry (`cash.keybox_access.logged`) | Real-time |
+| Employee separated (`employee.separated`) | Employee ID (`policy_party.party_id` `from employee`), list of assets for which employee holds keys/combinations (`policy_evidence.register` `from cash/coverage`) | Immediate revocation task created (`cash.custody.revoked`); registry updated (`cash.coverage.updated`) | Immediately (before last working hour); enforced by `cash.custody.rotation_due_at` |
+| 90-day rotation cycle due (`cash.custody.rotation_due_at`) | Current custodian registry (`policy_evidence.register` `from cash/coverage`), asset IDs | Rotated combinations/keys recorded; registry attested (`cash.coverage.attested`) | ≤ 90 days from last rotation |
+| Key box accessed (`cash.keybox.opened`) | Accessing employee ID, reason (`policy_decision.justification` `from cash/keybox`), asset ID | Key box access log entry (`cash.keybox_access.logged`) | Real-time |
 | Dual-control operation completed for vault/shipment/ATM/night-drop (`cash.dual_control.completed`) | Two custodian IDs, asset ID, transaction type and amount | Dual-control evidence record (`cash.evidence.created`) | Real-time |
 | Coverage registry change requested (`cash.coverage_change.requested`) | Requesting manager ID, reason, new custodian ID | Updated registry entry (`cash.coverage.updated`); attestation due (`cash.coverage.attestation.due_at`) | Before change takes effect |
 
@@ -149,10 +149,10 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Business day closes (`cash.recon_day.closed`) | Per-asset cash balances (`cash.asset.balance`), GL cash account balances (`gl.balances`), prior-day variance carry-forward (`cash.recon.variance`) | Daily reconciliation record; tie-out confirmation or variance flag (`cash.recon.completed`); enforced by `cash.recon.due_at` | Same business day |
-| Variance detected during reconciliation (`cash.recon.variance_found`) | Variance amount (`cash.recon.variance`), asset ID, custodian ID, research notes (`cash.recon.research_notes`) | Variance investigation task created; suspense item posted if unresolved (`gl.cash_suspense.posted`) | Same business day |
-| Suspense item aging threshold breached (`gl.cash_suspense.aged`) | Item age, item amount, item owner (`gl.cash_suspense.item`), aging timer (`gl.cash_suspense.aging_timer`) | Escalation to CCO (`gl.cash_suspense.escalated`) | Per aging schedule (enforced by `gl.cash_suspense.aging_timer`) |
-| Suspense item cleared (`gl.cash_suspense.cleared`) | Clearing transaction ID (`gl.correction.txn_id`), research notes | Cleared suspense record; GL corrected | Same day as resolution |
+| Business day closes (`cash.recon_day.closed`) | Per-asset cash balances (`policy_resource.balance` `from cash`), GL cash account balances (`policy_resource.balances` `from gl`), prior-day variance carry-forward (`cash.recon.variance`) | Daily reconciliation record; tie-out confirmation or variance flag (`cash.recon.completed`); enforced by `cash.recon.due_at` | Same business day |
+| Variance detected during reconciliation (`cash.recon.variance_found`) | Variance amount (`cash.recon.variance`), asset ID, custodian ID, research notes (`policy_finding.investigation_notes` `from cash/recon`) | Variance investigation task created; suspense item posted if unresolved (`gl.cash_suspense.posted`) | Same business day |
+| Suspense item aging threshold breached (`gl.cash_suspense.aged`) | Item age, item amount, item owner (`policy_evidence.custody_item` `from gl`), aging timer (`policy_obligation.timer` `from gl`) | Escalation to CCO (`gl.cash_suspense.escalated`) | Per aging schedule (enforced by `gl.cash_suspense.aging_timer`) |
+| Suspense item cleared (`gl.cash_suspense.cleared`) | Clearing transaction ID (`policy_event.source_id` `from gl`), research notes | Cleared suspense record; GL corrected | Same day as resolution |
 
 **ALERTS/METRICS:** Alert if any asset reconciliation is not completed by end of business. Alert if any suspense item exceeds the aging threshold without an escalation record. Target: zero same-day reconciliation failures; suspense aging queue at zero items past threshold at all times.
 
@@ -168,10 +168,10 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Over/short discovered at drawer balance (`cash.overshort.recorded`) | Employee ID (`cash.custodian.user_id`), location ID (`cash.location.id`), variance amount (`cash.overshort.amount`), transaction review notes | Over/short record posted; investigation task created (`cash.overshort.posted`); enforced by `cash.overshort.investigation.due_at` | Same business day (posting); investigation within 1 business day |
-| Investigation completed (`cash.overshort.resolved`) | Research notes (`cash.overshort.research_notes`), resolution type (resolved/unresolved), correction transaction ID if applicable | Resolved or unresolved over/short record; discrepancy ticket posted (`cash.overshort.resolved`) | 1 business day from discovery |
-| Coaching/discipline threshold crossed (`cash.overshort.threshold_crossed`) | Cumulative amount (`cash.overshort.cumulative`), threshold definition (`cash.overshort.thresholds`), employee ID | HR coaching record triggered (`hr.coaching.recorded`) | Same day as threshold breach |
-| Recurring anomaly pattern detected (`cash.overshort_anomaly.detected`) | Pattern data (`cash.overshort.pattern`), employee ID, location ID | AML case referral (`bsa_alert.created`); investigation opened (`cash.overshort_investigation.opened`) | Same day as pattern detection |
+| Over/short discovered at drawer balance (`cash.overshort.recorded`) | Employee ID (`policy_party.actor_id` `from cash/custodian`), location ID (`policy_resource.resource_id` `from cash/location`), variance amount (`policy_event.amount` `from cash/overshort`), transaction review notes | Over/short record posted; investigation task created (`cash.overshort.posted`); enforced by `cash.overshort.investigation.due_at` | Same business day (posting); investigation within 1 business day |
+| Investigation completed (`cash.overshort.resolved`) | Research notes (`policy_finding.investigation_notes` `from cash/overshort`), resolution type (resolved/unresolved), correction transaction ID if applicable | Resolved or unresolved over/short record; discrepancy ticket posted (`cash.overshort.resolved`) | 1 business day from discovery |
+| Coaching/discipline threshold crossed (`cash.overshort.threshold_crossed`) | Cumulative amount (`cash.overshort.cumulative`), threshold definition (`policy_evidence.thresholds` `from cash`), employee ID | HR coaching record triggered (`hr.coaching.recorded`) | Same day as threshold breach |
+| Recurring anomaly pattern detected (`cash.overshort_anomaly.detected`) | Pattern data (`policy_finding.pattern` `from cash`), employee ID, location ID | AML case referral (`bsa_alert.created`); investigation opened (`cash.overshort_investigation.opened`) | Same day as pattern detection |
 | Month closes (`cash.kri_month.closed`) | All over/short records for the month (`cash.overshort.monthly_summary`) | Monthly over/short report published (`cash.overshort_report.issued`) | 15 calendar days after month end |
 
 **ALERTS/METRICS:** Alert if any over/short investigation is not completed within 1 business day. Alert if any unresolved over/short of $500 or more is outstanding for more than 1 business day. Monitor the monthly count of AML referrals from over/short patterns; target: zero uninvestigated anomalies.
@@ -188,10 +188,10 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| ATM/ITM load or retrieval initiated (`cash.dual_control.initiated`) | Two custodian IDs, device asset ID (`cash.asset.id`), load amount (`cash.load.amount`), exception ticket if over limit (`cash.exception_ticket.id`) | Dual-control load record; device service log (`cash.device_service.logged`); dual-control completion (`cash.dual_control.completed`) | Real-time (before funds move) |
+| ATM/ITM load or retrieval initiated (`cash.dual_control.initiated`) | Two custodian IDs, device asset ID (`policy_resource.resource_id` `from cash`), load amount (`policy_event.amount` `from cash/load`), exception ticket if over limit (`cash.exception_ticket.id`) | Dual-control load record; device service log (`cash.device_service.logged`); dual-control completion (`cash.dual_control.completed`) | Real-time (before funds move) |
 | Night-drop retrieved (`cash.nightdrop.retrieved`) | Two custodian IDs, expected seal (`cash.seal.expected`), found seal (`cash.seal.found`), deposit contents | Night-drop verification record (`cash.nightdrop.verified`); mismatch incident if seals differ (`cash.seal.mismatch`) | Real-time |
-| Cash shipment dispatched or received (`cash.shipment.received`) | Courier receipt ID (`courier.receipt.id`), shipment amount (`cash.shipment.amount`), direction (inbound/outbound), custodian IDs | Shipment log entry; GL verification task (`cash.shipment.verified`); enforced by `cash.shipment.verification.due_at` | Same business day |
-| Shipment verified against GL and courier receipt (`cash.shipment.verified`) | Shipment amount, GL entry reference (`gl.cash_in_transit.entry`), courier receipt ID | Verified shipment record; CMIR flag if applicable (`cmir.reportable.identified`) | Same business day |
+| Cash shipment dispatched or received (`cash.shipment.received`) | Courier receipt ID (`policy_evidence.record_id` `from courier`), shipment amount (`policy_event.amount` `from cash/shipment`), direction (inbound/outbound), custodian IDs | Shipment log entry; GL verification task (`cash.shipment.verified`); enforced by `cash.shipment.verification.due_at` | Same business day |
+| Shipment verified against GL and courier receipt (`cash.shipment.verified`) | Shipment amount, GL entry reference (`policy_evidence.entry` `from gl`), courier receipt ID | Verified shipment record; CMIR flag if applicable (`cmir.reportable.identified`) | Same business day |
 | Seal mismatch detected (`cash.seal.mismatch`) | Expected seal, found seal, location ID, custodian IDs | Incident opened (`incident.created`); CCO notified | Immediately |
 
 **ALERTS/METRICS:** Alert if any shipment is not verified to the GL by end of the same business day. Alert if any night-drop retrieval is recorded without dual-control evidence. Alert if any seal mismatch is not escalated to an incident within 1 hour. Target: zero unverified shipments at end of day; zero single-custodian device operations.
@@ -208,11 +208,11 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Monthly count schedule due (`cash.surprise_count.due`) | Site list, count schedule (`cash.surprise_count.schedule`), assigned counters | Count scheduled and assigned; enforced by `cash.surprise_count.due` | ≥ 1 per site per month |
-| Surprise count conducted (`cash.surprise_count.completed`) | Counter IDs (two), asset ID, physical count amount (`cash.asset.count`), book balance (`cash.asset.balance`), variance (`cash.surprise_count.variance`) | Count sheet record; variance investigation task if variance exists (`cash.overshort_investigation.opened`) | Real-time (during count) |
+| Monthly count schedule due (`cash.surprise_count.due`) | Site list, count schedule (`policy_evidence.schedule` `from cash`), assigned counters | Count scheduled and assigned; enforced by `cash.surprise_count.due` | ≥ 1 per site per month |
+| Surprise count conducted (`cash.surprise_count.completed`) | Counter IDs (two), asset ID, physical count amount (`cash.asset.count`), book balance (`policy_resource.balance` `from cash`), variance (`cash.surprise_count.variance`) | Count sheet record; variance investigation task if variance exists (`cash.overshort_investigation.opened`) | Real-time (during count) |
 | Count variance resolved (`cash.overshort.resolved`) | Research notes, resolution type, correction transaction if applicable | Resolved variance record; count sheet updated | 1 business day from count |
 | Count results delivered to Supervisory Committee (`supervisory.count_results.delivered`) | All count sheets for the period, variance summary | Supervisory Committee delivery record | Monthly (with quarterly Board summary) |
-| AML independent testing export requested (`exam.export.requested`) | Date range, asset scope (`exam.export.scope`) | Records package with count sheets and variance resolutions (`records_package.completed`) | On demand |
+| AML independent testing export requested (`exam.export.requested`) | Date range, asset scope (`policy_obligation.scope` `from exam`) | Records package with count sheets and variance resolutions (`records_package.completed`) | On demand |
 
 **ALERTS/METRICS:** Alert if any site has not had a surprise count in the current calendar month by the 25th of the month. Alert if any count variance is not resolved within 1 business day. Target: 100% of sites counted monthly; zero unresolved count variances older than 1 business day.
 
@@ -228,10 +228,10 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Deviation requested (`cash.deviation.requested`) | Reason (`cash.deviation.reason`), duration (`cash.deviation.period`), revised limit amounts, bond/insurance adjustment documentation (`insurance.bond.adjustment`) | Deviation memo drafted; Board approval task created (`cash.deviation_board.decided`) | Before limit is exceeded |
-| Board approves deviation (`cash.deviation.approved`) | Board resolution reference (`board.resolution_id`), approved revised limits, sunset date (`cash.deviation.sunset_at`) | Whitelist entry activated (`cash.limits_whitelist.activated`); limits schedule updated (`cash.limits_schedule.updated`) | Before effective date |
-| Deviation sunset date reached (`cash.deviation.expired`) | Whitelist entry ID (`cash.limits_whitelist.entry`), sunset date | Whitelist entry removed; standard limits restored; CCO notified | Automatic on sunset date |
-| Exception ticket required for unplanned overage (`cash.exception.logged`) | Exception rationale (`exception.rationale`), approver ID, risk acceptance (`exception.risk_acceptance`), expiry date | Exception register entry; load unblocked for duration of exception | Same day as overage identified |
+| Deviation requested (`cash.deviation.requested`) | Reason (`policy_decision.justification` `from cash`), duration (`policy_obligation.period` `from cash`), revised limit amounts, bond/insurance adjustment documentation (`policy_event.change` `from insurance`) | Deviation memo drafted; Board approval task created (`cash.deviation_board.decided`) | Before limit is exceeded |
+| Board approves deviation (`cash.deviation.approved`) | Board resolution reference (`policy_decision.resolution_id` `from board`), approved revised limits, sunset date (`policy_obligation.expiration` `from cash`) | Whitelist entry activated (`cash.limits_whitelist.activated`); limits schedule updated (`cash.limits_schedule.updated`) | Before effective date |
+| Deviation sunset date reached (`cash.deviation.expired`) | Whitelist entry ID (`policy_evidence.entry` `from cash`), sunset date | Whitelist entry removed; standard limits restored; CCO notified | Automatic on sunset date |
+| Exception ticket required for unplanned overage (`cash.exception.logged`) | Exception rationale (`policy_decision.exception_reason` `from exception`), approver ID, risk acceptance (`policy_decision.acceptance` `from exception`), expiry date | Exception register entry; load unblocked for duration of exception | Same day as overage identified |
 
 **ALERTS/METRICS:** Alert if any load above the standard limit occurs without an active whitelist entry or exception ticket. Alert if a deviation memo is not Board-approved before the deviation effective date. Target: zero unapproved limit exceedances; all whitelist entries sunset automatically with no manual intervention required.
 
@@ -247,9 +247,9 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Employee hired into a cash-handling role (`employee.hired`) | Employee ID (`employee.id`), role (`user.role`), hire date (`training.hire_date`), required curriculum (`training.required_curriculum`) | New-hire training assignment created (`training.assignment.created`); enforced by `training.newhire_due_at` | Within 30 days of hire |
-| Initial training completed (`training.initial.completed`) | Employee ID, module IDs completed (`training.module_id`), assessment score (`training.assessment_score`), proficiency check result | Training completion record (`training.completion.recorded`); proficiency pass/fail logged | Within 30 days of hire |
-| Annual training cycle opens (`training.annual_cycle.opened`) | All active cash-handling employees, current curriculum version (`training.content_version`) | Annual refresher assignments created (`training.annual.assigned`); enforced by `training.annual_due_at` | Annual |
+| Employee hired into a cash-handling role (`employee.hired`) | Employee ID (`policy_party.party_id` `from employee`), role (`policy_party.role` `from user`), hire date (`policy_party.hired_on` `from training`), required curriculum (`policy_evidence.curriculum` `from training`) | New-hire training assignment created (`training.assignment.created`); enforced by `training.newhire_due_at` | Within 30 days of hire |
+| Initial training completed (`training.initial.completed`) | Employee ID, module IDs completed (`training.module_id`), assessment score (`policy_decision.score` `from training`), proficiency check result | Training completion record (`training.completion.recorded`); proficiency pass/fail logged | Within 30 days of hire |
+| Annual training cycle opens (`training.annual_cycle.opened`) | All active cash-handling employees, current curriculum version (`policy_evidence.revision` `from training`) | Annual refresher assignments created (`training.annual.assigned`); enforced by `training.annual_due_at` | Annual |
 | Annual refresher completed (`training.refresher.completed`) | Employee ID, completion date, assessment score | Refresher completion record (`training.completion.recorded`) | Annual |
 | Proficiency check failed (`training.proficiency.failed`) | Employee ID, failed module, failure details | Remedial training assigned (`training.remedial.assigned`); employee restricted from unsupervised cash handling until remedial training completed | Same day as failure |
 
@@ -267,10 +267,10 @@ Pynthia Credit Union ("the Credit Union") maintains this Cash Policy to safeguar
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Month closes (`cash.kri_month.closed`) | All cash KRIs for the month (`cash.kri`), over/short summary (`cash.overshort.monthly_summary`), exception register (`cash.exception_register`), training completion data (`training.coverage_pct`) | Monthly KPI/KRI report published (`cash.kri.published`); enforced by `cash.kri.publish.due_at` | 15 calendar days after month end |
+| Month closes (`cash.kri_month.closed`) | All cash KRIs for the month (`cash.kri`), over/short summary (`cash.overshort.monthly_summary`), exception register (`policy_evidence.register` `from cash`), training completion data (`policy_resource.coverage` `from training`) | Monthly KPI/KRI report published (`cash.kri.published`); enforced by `cash.kri.publish.due_at` | 15 calendar days after month end |
 | Exception register attested (`cash.exception.logged`) | Exception details, approver ID, risk acceptance, expiry date | Attested exception register entry; exception register summary updated (`cash.exception_register.summary`) | Same day as exception identified |
 | Cash evidence created (reconciliation, count sheet, dual-control log, load sheet, shipment manifest) (`cash.evidence.created`) | Evidence type (`cash.evidence.type`), subject asset ID, date, custodian IDs | Evidence record retained with retention clock set (`record.retention_clock_set`); enforced by `record.retention.expires_at` | Real-time (at time of event) |
-| Examiner or AML independent-testing export requested (`exam.export.requested`) | Export scope (`exam.export.scope`), date range, requestor ID | Records package assembled and delivered (`records_package.completed`, `exam.export.delivered`) | On demand (target: within 1 business day of request) |
+| Examiner or AML independent-testing export requested (`exam.export.requested`) | Export scope (`policy_obligation.scope` `from exam`), date range, requestor ID | Records package assembled and delivered (`records_package.completed`, `exam.export.delivered`) | On demand (target: within 1 business day of request) |
 | Record retention expiry reached (`record.retention.expired`) | Record ID, retention class, legal hold status (`record.legal_hold_flag`) | Disposal task created if no legal hold; record destroyed and logged (`record.destroyed`) | Per retention schedule |
 
 **ALERTS/METRICS:** Alert if the monthly KRI report is not published within 15 calendar days of month end. Alert if any cash evidence record does not have a retention clock set within 1 business day of creation. Alert if any examiner export request is not fulfilled within 1 business day. Target: 100% of cash evidence records with retention clocks set; zero overdue KRI publications.

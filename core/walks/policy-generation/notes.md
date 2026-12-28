@@ -1,0 +1,11 @@
+# Limits
+
+I assume preserving approved prose and updating its machine-readable obligations is the intended regeneration scope. The walk cannot certify legal adequacy, real authority, staff time or a deployed service. It exercises local files and commands. No policy is sent to an external model, regulator or production system.
+
+## Local check
+
+From the repository root with Python 3.12+ and PyYAML installed, run `python -B core/verifier/flows/walks/policy_generation.py`. The original obligations were recorded before regeneration at `8514609`. The script processes real policies in a temporary directory, including one restored MP-01 input cell. It exercises the offline compiler for a new control twice with different verification inputs. It compares all 29 source files against their published copies, extracts all 333 controls and 1,232 rules and builds the monitoring catalogue.
+
+The expanded checks reject malformed or incomplete drafts, a pending activation prerequisite and a delay introduced during automatic replacement. Changing the API name in a temporary copy must reach both a cached authoring prompt and a new input declaration.
+
+The portable check compares the write contract and row-by-row bindings with the 2026-12-28 catalogue checked against the local review prototype. It covers caller fields, roles, selectors, ordered producer assignments and action requirements. Review any intentional change to these fingerprints against the [maintenance guide](../../policy-api.md). The prototype and its separate replay of a pending provider match and 494 reviews are outside this checkout. External prose generation, staff sign-off and real service permissions remain unverified.

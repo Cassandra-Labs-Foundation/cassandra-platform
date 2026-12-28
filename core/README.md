@@ -1,5 +1,13 @@
 # core/ — architecture, research, verifier
 
+## Banking policy generation
+
+The [policy API guide](policy-api.md) explains how the standard generator uses
+`x-policy-api` in [core-api.yaml](core-api.yaml). The [member example](../compliance/policies/member/member.md#L60)
+keeps verification as the source of the shared decision result.
+Run the [generation walk](walks/policy-generation/walk.md) when changing
+these mappings. Generated requirements do not grant permission to act.
+
 [Cedar Health](verifier/scenarios/README.md) includes the document API in
 [supabase/functions/api/documents.ts](supabase/functions/api/documents.ts),
 [storage and audit](supabase/migrations/20261224231500_onboarding_documents.sql)

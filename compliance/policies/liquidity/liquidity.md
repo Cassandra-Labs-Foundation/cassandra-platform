@@ -53,8 +53,8 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review cycle opens or material change flagged (`policy.review.due_at` reached or `policy.material_change.flagged`) | Current policy version (`policy.document_version`), limit registry (`policy.limit_registry`), change rationale if ad-hoc (`policy.change_rationale`) | Updated policy draft + Board approval record (`policy.board.approved`); version published (`policy.revision.published`) | Annual; ad-hoc within 10 BD of material change (enforced by `policy.review.due_at`) |
-| Limit change proposed (`policy.limit_change.requested`) | Proposed limit value (`policy.proposed_limit`), CFO rationale (`policy.change_rationale`) | Board-approved limit update (`policy.limit.updated`) | Before effective date of change |
+| Annual review cycle opens or material change flagged (`policy.review.due_at` reached or `policy.material_change.flagged`) | Current policy version (`policy_evidence.revision` `from policy`), limit registry (`policy.limit_registry`), change rationale if ad-hoc (`policy_decision.change_reason` `from policy`) | Updated policy draft + Board approval record (`policy.board.approved`); version published (`policy.revision.published`) | Annual; ad-hoc within 10 BD of material change (enforced by `policy.review.due_at`) |
+| Limit change proposed (`policy.limit_change.requested`) | Proposed limit value (`policy.proposed_limit`), CFO rationale (`policy_decision.change_reason` `from policy`) | Board-approved limit update (`policy.limit.updated`) | Before effective date of change |
 
 **ALERTS/METRICS:** `alert.policy_review_aging` fires when review is overdue by more than 5 BD. Target: zero overdue reviews at any point in the examination cycle.
 
@@ -70,9 +70,9 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD GL posted (`liquidity.eod.posted`) | GL balances (`gl.balances`), behavioral assumptions (`liquidity.behavioral_assumptions`), bucket limits (`mismatch.limit`) | Cumulative gap schedule by bucket (`mismatch.gap_computed`); breach alert if any bucket exceeds limit (`alert.mismatch_breach`) | Daily by 16:00 (enforced by `mismatch.compute.due_at`) |
-| Large unscheduled flow detected (`liquidity.large_flow.detected`) | Flow amount and direction (`funding.draw_amount`, `funding.shortfall_estimate`), current gap schedule (`mismatch.current_gaps`) | Intraday gap recompute (`mismatch.intraday_recomputed`); breach alert if applicable (`alert.mismatch_breach`) | Immediate |
-| Mismatch limit breach dispositioned (`mismatch.breach.dispositioned`) | Breach magnitude (`mismatch.breach_magnitude`), breached bucket (`mismatch.breached_bucket`), remediation plan | Breach disposition record (`mismatch.breach.dispositioned`) | Same day as breach |
+| EOD GL posted (`liquidity.eod.posted`) | GL balances (`policy_resource.balances` `from gl`), behavioral assumptions (`policy_evidence.assumptions` `from liquidity`), bucket limits (`policy_obligation.limit` `from mismatch`) | Cumulative gap schedule by bucket (`mismatch.gap_computed`); breach alert if any bucket exceeds limit (`alert.mismatch_breach`) | Daily by 16:00 (enforced by `mismatch.compute.due_at`) |
+| Large unscheduled flow detected (`liquidity.large_flow.detected`) | Flow amount and direction (`policy_event.amount` `from funding`, `policy_finding.shortfall` `from funding`), current gap schedule (`mismatch.current_gaps`) | Intraday gap recompute (`mismatch.intraday_recomputed`); breach alert if applicable (`alert.mismatch_breach`) | Immediate |
+| Mismatch limit breach dispositioned (`mismatch.breach.dispositioned`) | Breach magnitude (`policy_finding.excursion` `from mismatch`), breached bucket (`mismatch.breached_bucket`), remediation plan | Breach disposition record (`mismatch.breach.dispositioned`) | Same day as breach |
 
 **ALERTS/METRICS:** `alert.mismatch_breach` fires on any bucket limit exceedance; target zero unresolved breaches at EOD. Intraday recompute latency monitored; target <15 minutes from flow detection to updated gap schedule.
 
@@ -88,8 +88,8 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD GL posted (`liquidity.eod.posted`) | Unencumbered liquid assets (`liquidity.liquid_assets`), total assets (`liquidity.total_assets`), haircut table (`liquidity.haircut_table`) | LAR value and current band (`lar.computed`); band-change alert if band differs from prior day (`lar.band_alert.issued`); critical breach event if LAR <6% (`lar.critical.breached`) | Daily by 16:00 (enforced by `lar.compute.due_at`) |
-| LAR band changes (`lar.band.changed`) | New band (`lar.current_band`), prior band (`lar.prior_band`), LAR value (`lar.value`) | Band-change notification to CFO and ALCO (`alert.lar_band_change`); CFP level evaluation initiated | Immediate (real-time) |
+| EOD GL posted (`liquidity.eod.posted`) | Unencumbered liquid assets (`liquidity.liquid_assets`), total assets (`policy_resource.asset_total` `from liquidity`), haircut table (`liquidity.haircut_table`) | LAR value and current band (`lar.computed`); band-change alert if band differs from prior day (`lar.band_alert.issued`); critical breach event if LAR <6% (`lar.critical.breached`) | Daily by 16:00 (enforced by `lar.compute.due_at`) |
+| LAR band changes (`lar.band.changed`) | New band (`lar.current_band`), prior band (`lar.prior_band`), LAR value (`policy_resource.indicator` `from lar`) | Band-change notification to CFO and ALCO (`alert.lar_band_change`); CFP level evaluation initiated | Immediate (real-time) |
 
 **ALERTS/METRICS:** `alert.lar_band_change` fires on any band transition; `lar.critical.breached` fires when LAR <6% and is the primary trigger for NCUA notification. Target: LAR in Normal band (≥10%) as steady-state; Watch or below requires documented management response within 1 BD.
 
@@ -105,8 +105,8 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter opens (`stress.quarter_open`) | Behavioral assumptions (`stress.behavioral_assumptions`), facility haircuts (`liquidity.haircut_table`), scenario set (`stress.set`) | Survival days under idiosyncratic and combined stress (`survival.computed`); below-threshold flag if <15d combined (`survival.below_threshold`) | Quarterly (enforced by `survival.quarterly_due_at`) |
-| Major EWI spike flagged (`ewi.spike.flagged`) | Current EWI values (`ewi.value`), updated assumptions if changed (`stress.assumption_value`) | Ad-hoc survival recompute (`survival.adhoc_computed`); updated below-threshold flag if applicable | +2 BD (enforced by `stress.rerun_due_at`) |
+| Quarter opens (`stress.quarter_open`) | Behavioral assumptions (`policy_evidence.assumptions` `from stress`), facility haircuts (`liquidity.haircut_table`), scenario set (`policy_evidence.scenario_set` `from stress`) | Survival days under idiosyncratic and combined stress (`survival.computed`); below-threshold flag if <15d combined (`survival.below_threshold`) | Quarterly (enforced by `survival.quarterly_due_at`) |
+| Major EWI spike flagged (`ewi.spike.flagged`) | Current EWI values (`policy_resource.indicator` `from ewi`), updated assumptions if changed (`stress.assumption_value`) | Ad-hoc survival recompute (`survival.adhoc_computed`); updated below-threshold flag if applicable | +2 BD (enforced by `stress.rerun_due_at`) |
 
 **ALERTS/METRICS:** `alert.survival_low` fires when survival days fall below the board-approved minimum (15 days combined). Target: survival horizon ≥30 days idiosyncratic and ≥15 days combined in steady state.
 
@@ -122,9 +122,9 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter opens (`stress.quarter_open`) | Approved scenario set (`stress.set`), behavioral assumptions (`stress.behavioral_assumptions`), BaaS shock parameters (`stress.baas_shock_params`), intraday profile (`stress.intraday_profile`) | Stress pack with survival horizon, funding gaps, and action plan deltas (`stress.pack.issued`) | Quarterly (enforced by `stress.quarterly_due_at`) |
-| Major EWI event flagged (`ewi.major_event.flagged`) | Updated EWI values (`ewi.value`), change rationale (`stress.change_rationale`) | Ad-hoc stress rerun (`stress.adhoc_rerun.issued`) | +5 BD (enforced by `stress.rerun_due_at`) |
-| Assumption changed (`stress.assumption.changed`) | Prior assumption value (`stress.assumption_value`), new value, approver (`stress.approver_id` — provisional) | Versioned assumption record (`stress.assumption_versioned`) | Before next scheduled run |
+| Quarter opens (`stress.quarter_open`) | Approved scenario set (`policy_evidence.scenario_set` `from stress`), behavioral assumptions (`policy_evidence.assumptions` `from stress`), BaaS shock parameters (`stress.baas_shock_params`), intraday profile (`stress.intraday_profile`) | Stress pack with survival horizon, funding gaps, and action plan deltas (`stress.pack.issued`) | Quarterly (enforced by `stress.quarterly_due_at`) |
+| Major EWI event flagged (`ewi.major_event.flagged`) | Updated EWI values (`policy_resource.indicator` `from ewi`), change rationale (`policy_decision.change_reason` `from stress`) | Ad-hoc stress rerun (`stress.adhoc_rerun.issued`) | +5 BD (enforced by `stress.rerun_due_at`) |
+| Assumption changed (`stress.assumption.changed`) | Prior assumption value (`stress.assumption_value`), new value, approver (`policy_party.approver_id` `from stress/approver_id` — provisional) | Versioned assumption record (`stress.assumption_versioned`) | Before next scheduled run |
 
 **ALERTS/METRICS:** Stress pack issuance timeliness monitored; target 100% on-time quarterly delivery. Ad-hoc rerun latency target: completed within 5 BD of EWI trigger. Any scenario showing survival <15 days (combined) escalates immediately to CFO.
 
@@ -140,9 +140,9 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD depositor file posted (`liquidity.depositor_file.posted`) | Top-10 depositor balances (`concentration.top10`), single-provider exposure (`concentration.computed`), limits (`concentration.position_id`) | Daily concentration report; breach alert if limit exceeded (`liquidity.concentration.breached`) | Daily by 16:00 (enforced by `concentration.compute.due_at`) |
-| Concentration limit breached (`liquidity.concentration.breached`) | Excess amount (`concentration.excess_amount`), reviewer (`concentration.reviewer_id`), waiver request (`concentration.waiver_request`) | Waiver decision record (`concentration.waiver.decided`) | +2 BD (enforced by `concentration.waiver_due_at`) |
-| Monthly ALCO review (`alco.ratio_review.logged`) | Wholesale exposure history (`wholesale.exposure_history`), listing-service tenor ladder (`wholesale.tenor_ladder`), pricing authority (`wholesale.pricing_authority_id`) | ALCO review log (`alco.ratio_review.logged`) | Monthly |
+| EOD depositor file posted (`liquidity.depositor_file.posted`) | Top-10 depositor balances (`concentration.top10`), single-provider exposure (`concentration.computed`), limits (`policy_resource.resource_id` `from concentration`) | Daily concentration report; breach alert if limit exceeded (`liquidity.concentration.breached`) | Daily by 16:00 (enforced by `concentration.compute.due_at`) |
+| Concentration limit breached (`liquidity.concentration.breached`) | Excess amount (`policy_finding.variance` `from concentration`), reviewer (`policy_party.actor_id` `from concentration`), waiver request (`policy_decision.request` `from concentration`) | Waiver decision record (`concentration.waiver.decided`) | +2 BD (enforced by `concentration.waiver_due_at`) |
+| Monthly ALCO review (`alco.ratio_review.logged`) | Wholesale exposure history (`policy_evidence.history` `from wholesale`), listing-service tenor ladder (`wholesale.tenor_ladder`), pricing authority (`policy_party.authority_id` `from wholesale`) | ALCO review log (`alco.ratio_review.logged`) | Monthly |
 
 **ALERTS/METRICS:** `alert.concentration_breach` fires on any limit exceedance; target zero unresolved breaches beyond 2 BD. Monthly ALCO review completion rate target: 100%.
 
@@ -158,9 +158,9 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD compute complete (`liquidity.eod.posted`) | LAR (`lar.value`, `lar.current_band`), gap schedule (`mismatch.current_gaps`), concentration data (`concentration.top10`), facility headroom (`collateral.headroom_computed`) | Daily ops pack (`report.daily_pack.published`) | 17:00 daily (enforced by `report.daily_due_at`) |
-| Friday close (`report.weekly_digest.published` timer) | Weekly trend deltas (`report.weekly_deltas`), EWI summary (`ewi.ceo_summary`) | Weekly ALCO digest (`report.weekly_digest.published`) | Friday 12:00 (enforced by `report.weekly_due_at`) |
-| Quarter end + 5 BD (`report.board_due_at` reached) | Stress pack (`stress.pack`), survival days (`survival.days_combined`), limit compliance summary (`policy.limit_registry`) | Quarterly Board deck (`report.board_deck.published`) | +5 BD of quarter end (enforced by `report.board_due_at`) |
+| EOD compute complete (`liquidity.eod.posted`) | LAR (`policy_resource.indicator` `from lar`, `lar.current_band`), gap schedule (`mismatch.current_gaps`), concentration data (`concentration.top10`), facility headroom (`policy_resource.available_margin` `from collateral`) | Daily ops pack (`report.daily_pack.published`) | 17:00 daily (enforced by `report.daily_due_at`) |
+| Friday close (`report.weekly_digest.published` timer) | Weekly trend deltas (`report.weekly_deltas`), EWI summary (`policy_evidence.summary` `from ewi`) | Weekly ALCO digest (`report.weekly_digest.published`) | Friday 12:00 (enforced by `report.weekly_due_at`) |
+| Quarter end + 5 BD (`report.board_due_at` reached) | Stress pack (`policy_evidence.review_packet` `from stress`), survival days (`survival.days_combined`), limit compliance summary (`policy.limit_registry`) | Quarterly Board deck (`report.board_deck.published`) | +5 BD of quarter end (enforced by `report.board_due_at`) |
 
 **ALERTS/METRICS:** `alert.policy_review_aging` covers report latency; dedicated metric tracks on-time delivery rate for each report type. Target: 100% on-time; any missed report escalates to CCO within 1 BD.
 
@@ -176,10 +176,10 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD GL posted (`gl.eod.closed`) | GL trial balance (`gl.trial_balance`), liquidity metric outputs (`liquidity.system_balances`), materiality threshold | GL tie-out result; DQ variance alert if threshold exceeded (`dq.variance.detected`) | Daily (enforced by `dq.tieout_due_at`) |
-| DQ variance detected (`dq.variance.detected`) | Variance amount (`dq.variance_amount`), investigation notes (`dq.investigation`) | DQ investigation opened and resolved (`dq.tieout.completed`) | Same day for investigation open; resolution per severity |
+| EOD GL posted (`gl.eod.closed`) | GL trial balance (`gl.trial_balance`), liquidity metric outputs (`policy_resource.balances` `from liquidity`), materiality threshold | GL tie-out result; DQ variance alert if threshold exceeded (`dq.variance.detected`) | Daily (enforced by `dq.tieout_due_at`) |
+| DQ variance detected (`dq.variance.detected`) | Variance amount (`policy_finding.variance` `from dq`), investigation notes (`policy_evidence.test_findings` `from dq`) | DQ investigation opened and resolved (`dq.tieout.completed`) | Same day for investigation open; resolution per severity |
 | Annual model review due (`model.review.due_at` reached) | Model documentation, builder roster (`model.builder_roster`), prior review findings | Independent model review completed (`model.review.completed`) | Annual (enforced by `model.review.due_at`) |
-| Assumption catalogue change proposed | New assumption value (`stress.assumption_value`), change rationale (`stress.change_rationale`), CFO approval | Versioned assumption record (`stress.assumption_versioned`); catalogue sync (`catalogue.sync.completed`) | Before next metric run (enforced by `catalogue.sync_due_at`) |
+| Assumption catalogue change proposed | New assumption value (`stress.assumption_value`), change rationale (`policy_decision.change_reason` `from stress`), CFO approval | Versioned assumption record (`stress.assumption_versioned`); catalogue sync (`catalogue.sync.completed`) | Before next metric run (enforced by `catalogue.sync_due_at`) |
 
 **ALERTS/METRICS:** `alert.dq_variance` fires on any GL tie-out failure above materiality threshold; target zero unresolved variances at EOD. `alert.catalogue_sync.failed` fires if daily sync fails. Annual model review completion rate target: 100% on schedule.
 
@@ -195,9 +195,9 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD collateral inventory updated (`collateral.file.posted`) | Eligible unencumbered balances (`collateral.unencumbered_balance`), haircuts by counterparty (`collateral.eligibility_rules`), pledge schedule (`collateral.pledge_schedule`) | Updated collateral headroom (`collateral.headroom_computed`); low-headroom alert if applicable (`alert.headroom_low`) | Daily (enforced by `collateral.compute.due_at`) |
+| EOD collateral inventory updated (`collateral.file.posted`) | Eligible unencumbered balances (`policy_resource.source_balance` `from collateral`), haircuts by counterparty (`collateral.eligibility_rules`), pledge schedule (`policy_evidence.coverage_schedule` `from collateral`) | Updated collateral headroom (`collateral.headroom_computed`); low-headroom alert if applicable (`alert.headroom_low`) | Daily (enforced by `collateral.compute.due_at`) |
 | Large collateral move detected (`collateral.large_move.detected`) | Move detail (`collateral.move_detail`), updated balances | Headroom recheck (`collateral.headroom_rechecked`) | Immediate |
-| Annual facility test due (`facility.test.due_at` reached) | Test script (`facility.test_script`), facility contacts (`facility.contacts`), collateral schedule (`facility.collateral_schedule`) | Facility test completion record (`facility.test.completed`); corrective plan if partial failure | Annual (enforced by `facility.annual.test.due`) |
+| Annual facility test due (`facility.test.due_at` reached) | Test script (`policy_evidence.script` `from facility`), facility contacts (`policy_party.contacts` `from facility`), collateral schedule (`policy_evidence.coverage_schedule` `from facility`) | Facility test completion record (`facility.test.completed`); corrective plan if partial failure | Annual (enforced by `facility.annual.test.due`) |
 
 **ALERTS/METRICS:** `alert.headroom_low` fires when unencumbered collateral headroom falls below the board-approved minimum. `alert.facility_readiness_aging` fires if annual test is overdue. Target: annual test completed on schedule with no unresolved corrective items.
 
@@ -213,9 +213,9 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| LAR band or survival threshold crossed (`lar.band.changed` or `survival.below_threshold`) | LAR value (`lar.value`), survival days (`survival.days_combined`), CFP threshold table (`cfp.level`) | CFP level change record (`cfp.level.changed`); crisis team convene task opened (`crisis.convene_due_at`) | Immediate detection; team convened within 60 min (enforced by `crisis.convene_due_at`) |
-| CFP Level 2 or 3 activated (`cfp.level.changed` to Low or Critical) | Playbook spec (`playbook.spec`), crisis roster (`crisis.roster`), succession matrix (`crisis.succession_matrix`) | CFP transition started (`cfp.transition.started`); first-line funding tasks opened | Within 2 hours (enforced by `cfp.transition.due_at`) |
-| External draw authorized (`funding.external_draw.requested`) | Draw amount (`funding.draw_amount`), dual-authorization record (`crisis.decision_detail`), source (`funding.next_source`) | External draw executed (`funding.draw.executed`) | Within 2 hours of Level 2 activation (enforced by `funding.first_line_due_at`) |
+| LAR band or survival threshold crossed (`lar.band.changed` or `survival.below_threshold`) | LAR value (`policy_resource.indicator` `from lar`), survival days (`survival.days_combined`), CFP threshold table (`cfp.level`) | CFP level change record (`cfp.level.changed`); crisis team convene task opened (`crisis.convene_due_at`) | Immediate detection; team convened within 60 min (enforced by `crisis.convene_due_at`) |
+| CFP Level 2 or 3 activated (`cfp.level.changed` to Low or Critical) | Playbook spec (`playbook.spec`), crisis roster (`policy_evidence.roster` `from crisis`), succession matrix (`crisis.succession_matrix`) | CFP transition started (`cfp.transition.started`); first-line funding tasks opened | Within 2 hours (enforced by `cfp.transition.due_at`) |
+| External draw authorized (`funding.external_draw.requested`) | Draw amount (`policy_event.amount` `from funding`), dual-authorization record (`crisis.decision_detail`), source (`funding.next_source`) | External draw executed (`funding.draw.executed`) | Within 2 hours of Level 2 activation (enforced by `funding.first_line_due_at`) |
 | CFP deactivated (`cfp.deactivated`) | Deactivation rationale, CFO sign-off | CFP deactivation record (`cfp.deactivated`) | Upon return to Normal band with documented rationale |
 
 **ALERTS/METRICS:** Escalation time from trigger to crisis team convened is monitored; target ≤60 minutes. First-line action initiation target: ≤2 hours from Level 2/3 activation. Any deviation from draw order requires documented rationale (`funding.draw_order_deviated`).
@@ -232,7 +232,7 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Notification trigger condition met (`ncua.notification_required` = true) | Trigger condition (`ncua.trigger_condition`), metrics snapshot (`ncua.metrics_snapshot`), event memo (`ncua.memo`), NCUA contacts (`regulator.contacts`) | NCUA notification sent (`ncua.notification.sent`); acknowledgement logged when received (`ncua.ack.logged`) | 24 hours (enforced by `ncua.notification_due_at`); after-hours by 10:00 next calendar day |
+| Notification trigger condition met (`ncua.notification_required` = true) | Trigger condition (`policy_finding.trigger` `from ncua`), metrics snapshot (`ncua.metrics_snapshot`), event memo (`ncua.memo`), NCUA contacts (`policy_party.contacts` `from regulator`) | NCUA notification sent (`ncua.notification.sent`); acknowledgement logged when received (`ncua.ack.logged`) | 24 hours (enforced by `ncua.notification_due_at`); after-hours by 10:00 next calendar day |
 | NCUA acknowledgement received (`ncua.ack.received`) | Acknowledgement detail (`ncua.ack_detail`) | Acknowledgement record (`ncua.ack.logged`) | Upon receipt |
 
 **ALERTS/METRICS:** `alert.ncua_notification_aging` fires if notification has not been sent within 20 hours of trigger (4-hour buffer before deadline). Target: 100% on-time notification; zero missed notifications in any examination period.
@@ -249,8 +249,8 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| CFP Level 2 or 3 activated (`cfp.level.changed` to Low or Critical) | Approved scripts (`comms.draft_script`), stakeholder matrix (`comms.stakeholder_matrix`), CEO approval (`comms.ceo_approval`) | Depositor/partner notices sent (`comms.notices.sent`); communications log (`comms.notices.sent`) | Same day (enforced by `comms.same_day_due_at`) |
-| Media inquiry received (`comms.media_inquiry.received`) | Approved holding statement (`comms.holding_statement`) | Media response logged (`comms.media_response.logged`) | Immediate; holding statement only |
+| CFP Level 2 or 3 activated (`cfp.level.changed` to Low or Critical) | Approved scripts (`policy_evidence.script` `from comms`), stakeholder matrix (`comms.stakeholder_matrix`), CEO approval (`policy_decision.approval` `from comms`) | Depositor/partner notices sent (`comms.notices.sent`); communications log (`comms.notices.sent`) | Same day (enforced by `comms.same_day_due_at`) |
+| Media inquiry received (`comms.media_inquiry.received`) | Approved holding statement (`policy_event.statement` `from comms`) | Media response logged (`comms.media_response.logged`) | Immediate; holding statement only |
 | Script change requested (`comms.script_change.requested`) | Revised script, CEO approval | Updated script record (`comms.script.approved`) | Before next use |
 
 **ALERTS/METRICS:** Same-day communication completion rate monitored at Level 2/3 activation; target 100%. Any unauthorized external communication is an immediate escalation to CCO and CEO.
@@ -268,7 +268,7 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
 | Regulator request received (`regulator.request.received`) | Request detail (`regulator.request_detail`), response package | Response sent (`regulator.response.sent`) | 1 BD unless otherwise directed (enforced by `regulator.response.due_at`) |
-| Annual contact verification due (`regulator.contact.verification.due`) | Current contact list (`regulator.contacts`) | Verified contact record (`regulator.contacts.verified`) | Annual (enforced by `regulator.verification.due_at`) |
+| Annual contact verification due (`regulator.contact.verification.due`) | Current contact list (`policy_party.contacts` `from regulator`) | Verified contact record (`regulator.contacts.verified`) | Annual (enforced by `regulator.verification.due_at`) |
 | Material liquidity event occurs | Event description, metrics at time of event | Event memo filed (`regulator.memo.filed`) | Same day as event |
 
 **ALERTS/METRICS:** `alert.regulator_request_aging` fires if a regulator request has not been responded to within 20 hours (4-hour buffer). Target: 100% on-time responses; zero overdue items at any examination.
@@ -285,9 +285,9 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual drill scheduled (`drill.aar_due_at` set) | Drill objectives (`drill.objectives`), participant roster (`drill.roster`), scenario | Drill completed (`drill.completed`); element failures logged (`drill.element.failed`) | Annual |
+| Annual drill scheduled (`drill.aar_due_at` set) | Drill objectives (`drill.objectives`), participant roster (`policy_evidence.roster` `from drill`), scenario | Drill completed (`drill.completed`); element failures logged (`drill.element.failed`) | Annual |
 | Drill or facility test completed (`drill.completed` or `facility.test.completed`) | Drill results, failure details (`drill.failure_detail`), corrective plan | After-action review published (`drill.aar.published`) with remediation owners and dates | +10 BD (enforced by `drill.aar_due_at`) |
-| Remediation item identified (`drill.corrective_plan.opened`) | Remediation item (`drill.remediation_item`), owner (`drill.remediation_owner`), target date (`drill.remediation.due_at`) | Remediation closure record (`drill.remediation.closed`) | Per AAR target date (enforced by `drill.remediation.due_at`) |
+| Remediation item identified (`drill.corrective_plan.opened`) | Remediation item (`policy_obligation.required_action` `from drill`), owner (`policy_party.owner` `from drill`), target date (`policy_obligation.deadline_at` `from drill`) | Remediation closure record (`drill.remediation.closed`) | Per AAR target date (enforced by `drill.remediation.due_at`) |
 
 **ALERTS/METRICS:** AAR publication timeliness monitored; target 100% within 10 BD. Remediation item closure rate monitored; target 100% by AAR target dates. Any critical failure in a drill escalates to Board within 5 BD.
 
@@ -319,12 +319,20 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`legal_hold.matter_id`), hold scope (`legal_hold.hold_scope`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`, `record.legal_hold_flag` = true); disposal suspended (`disposal.held`) | Immediately upon notice |
+| Litigation, investigation, or subpoena identified (`legal_hold.created`) | Matter ID (`policy_evidence.matter_ref` `from legal_hold`), hold scope (`policy_resource.data_scope` `from legal_hold`), placed-at timestamp (`legal_hold.placed_at`), authorizing officer | Legal hold placed (`legal.hold.placed`); all in-scope records flagged (`record.hold.placed`, `record.legal_hold_flag` = true); disposal suspended (`disposal.held`) | Immediately upon notice |
 | Hold scope updated — additional records identified (`record.hold.applied`) | Updated scope, matter ID, authorizing officer | Scope update logged (`record.hold.applied`); additional records flagged | Within 1 BD of identification |
-| Legal hold released (`legal_hold.clear.confirmed`) | Release authorization (`legal_hold.release_approved_by`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
-| Record meets all three disposal-eligibility conditions (`record.disposal_eligible` = true) | `record.retention.expires_at` passed, `record.legal_hold_flag` clear, department contact confirmation of no pending inquiry | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | Within 30 days of eligibility (enforced by `record.retention.expires_at`) |
-| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`disposal.batch_manifest_id`), two-associate initials on Destruction Log (Exhibit 1), vendor certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
-| Permanent record disposal attempted — system block | Attempted disposal action, record ID, `record.retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+| Legal hold released (`legal_hold.clear.confirmed`) | Release authorization (`policy_party.approved_by` `from legal_hold`), released-at timestamp (`legal_hold.released_at`), matter resolution basis | Hold released (`legal.hold.released`); `record.hold.released` for all in-scope records; `legal_hold.schedule.resumed` set; disposal clock resumed (`disposal.clock.resumed`) | Upon written authorization from CCO or General Counsel |
+| Record meets all three disposal-eligibility conditions (`record.disposal_eligible` = true) | `policy_obligation.expires_at` `from record` passed, `record.legal_hold_flag` clear, department contact confirmation of no pending inquiry | Record queued for disposal (`disposal.scheduled`); destruction log entry initiated (`destruction_log.entry.created`) | Within 30 days of eligibility (enforced by `record.retention.expires_at`) |
+| Destruction executed by licensed vendor (`disposal.executed`) | Vendor identity, batch manifest (`policy_evidence.manifest_id` `from disposal`), two-associate initials on Destruction Log (Exhibit 1), vendor certificate (`disposal.certificate`) | Destruction certified (`record.destruction.certified`); `record.destroyed` logged; certificate attached to `destruction_log.entry_id` | At time of destruction |
+| Permanent record disposal attempted — system block | Attempted disposal action, record ID, `policy_evidence.record_type` `from record/retention_class` = "Permanent" | Disposal blocked; alert issued to SVP Operations & Finance and CCO; `destruction_log.mismatch.detected` logged | Immediately upon detection |
+<!-- policy-api:start -->
+**Action checks**
+
+Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
+
+- **Before destruction_log.mismatch.detected** Keep the opening prerequisite in place. Maintain immediate protection. Block disposal pending permanent status check.
+<!-- policy-api:end -->
+
 
 **ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
@@ -340,8 +348,8 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Daily GL sync due (`catalogue.sync_due_at` reached) | GL chart-of-accounts map (`catalogue.lineage`), current metric definitions (`catalogue.definition`), formula set (`catalogue.formula`) | Catalogue sync completed (`catalogue.sync.completed`); sync failure alert if applicable (`alert.catalogue_sync.failed`) | Daily (enforced by `catalogue.sync_due_at`) |
-| Metric definition change requested (`catalogue.change.requested`) | Proposed definition, change rationale, CFO approval (`catalogue.approver_id`) | Updated catalogue definition (`catalogue.definition.updated`); version recorded | Before next metric run |
+| Daily GL sync due (`catalogue.sync_due_at` reached) | GL chart-of-accounts map (`policy_evidence.provenance` `from catalogue`), current metric definitions (`policy_evidence.definition` `from catalogue`), formula set (`catalogue.formula`) | Catalogue sync completed (`catalogue.sync.completed`); sync failure alert if applicable (`alert.catalogue_sync.failed`) | Daily (enforced by `catalogue.sync_due_at`) |
+| Metric definition change requested (`catalogue.change.requested`) | Proposed definition, change rationale, CFO approval (`policy_party.approver_id` `from catalogue`) | Updated catalogue definition (`catalogue.definition.updated`); version recorded | Before next metric run |
 | Provisional metric flagged (`catalogue.metrics_flagged_provisional`) | Metric identifier, provisional rationale | Provisional flag set; metric excluded from limit-breach logic until validated | Immediate |
 
 **ALERTS/METRICS:** `alert.catalogue_sync.failed` fires on any daily sync failure; target zero sync failures. Provisional metric count monitored; target zero provisional metrics in production limit-breach logic.
@@ -358,8 +366,8 @@ Pynthia Credit Union maintains a risk-based liquidity program that measures, lim
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD wholesale exposure computed (`wholesale.exposure.posted`) | Listing-service balances by service and tenor (`wholesale.tenor_ladder`), pricing authority (`wholesale.pricing_authority_id`), daily limit | Daily exposure record (`wholesale.exposure_computed`); pricing violation alert if rate exceeds authority (`alert.wholesale_pricing_violation`) | Daily (enforced by `wholesale.compute.due_at`) |
-| Monthly ALCO review (`alco.ratio_review.logged`) | Exposure history (`wholesale.exposure_history`), maturity calendar (`wholesale.maturity_calendar`), limit compliance | ALCO review log with wholesale assessment (`alco.ratio_review.logged`) | Monthly (enforced by `wholesale.monthly.review.due`) |
+| EOD wholesale exposure computed (`wholesale.exposure.posted`) | Listing-service balances by service and tenor (`wholesale.tenor_ladder`), pricing authority (`policy_party.authority_id` `from wholesale`), daily limit | Daily exposure record (`wholesale.exposure_computed`); pricing violation alert if rate exceeds authority (`alert.wholesale_pricing_violation`) | Daily (enforced by `wholesale.compute.due_at`) |
+| Monthly ALCO review (`alco.ratio_review.logged`) | Exposure history (`policy_evidence.history` `from wholesale`), maturity calendar (`wholesale.maturity_calendar`), limit compliance | ALCO review log with wholesale assessment (`alco.ratio_review.logged`) | Monthly (enforced by `wholesale.monthly.review.due`) |
 | New listing service proposed (`wholesale.listing.requested`) | Service due-diligence file, ALCO approval, tenor ladder parameters | Listing service decisioned (`wholesale.listing_decisioned`) | Before first use |
 
 **ALERTS/METRICS:** `alert.wholesale_pricing_violation` fires on any rate exceeding pricing authority; target zero violations. Monthly ALCO review completion rate target: 100%.
