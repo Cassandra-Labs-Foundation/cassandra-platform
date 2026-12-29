@@ -1363,3 +1363,5 @@ Asked by Lorenzo: after a status read of the scenarios (62 of 106, unchanged sin
 
 2026-12-29. Lorenzo's go-ahead for the follow-up commit: "Push it". It changes the walk's step 10 check, the walk's text and notes, `TODO.md` and this log, and nothing the rebuild reads, so the gate was the walk and the doc and architecture checks, rerun on the final commit before the push. The hosted result for that commit is not recorded in this log.
 
+2026-12-29. Hosted result for `2353c1f`, not recorded at the time (Claude Code): doc-gate 52404823304 and core-ci 52404823261 passed; pages 52404823265 deployed, failed one test of its check of the published explorer on the first attempt and passed on a rerun of that job. The failure was a race in the explorer, unrelated to that commit, since fixed in `6e2c87c`; see the entry of this date in `docs/architecture/discussion-log.md`.
+
