@@ -2,6 +2,11 @@ import {decodeRoute} from './navigation.mjs';
 import {inventory,overviewFlow,apiFlow,pipelineFlow} from './inventory.mjs';
 import {diagram,drawDiagrams} from './diagram.mjs';
 const root=document.getElementById('control-atlas');
+// Show the saved Engineering detail choice at once, before the model files below arrive. The box
+// starts disabled in index.html and is enabled after the first render, so a click made while the
+// model is still loading is never shown and then silently undone.
+const detailBox=root.querySelector('[data-engineering]');
+try{detailBox.checked=localStorage.getItem('cassandra-architecture-detail')==='true';}catch{}
 let model,sys,stale=null;
 try{
   const responses=await Promise.all(['./model.json','./system.json'].map(file=>fetch(file)));
@@ -129,3 +134,4 @@ document.fonts?.ready.then(()=>drawDiagrams(flowEl));
 root.querySelector('[data-title]').tabIndex=-1;
 root.querySelector('[data-snapshot]').innerHTML='Inventory generated from the spec, catalogue and source · '+sys.counts.operations+' operations · '+sys.counts.controls+' controls<span>BSA-06 path manually traced · '+snapshot.reviewedAt+' · <a href="'+base+'" target="_blank" rel="noopener noreferrer">'+snapshot.revision.slice(0,7)+'</a> · linked tests are definitions, not run results</span>';
 route();
+detailBox.disabled=false;

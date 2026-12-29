@@ -11,6 +11,7 @@
 //   cd docs/architecture/e2e && npm ci && npx playwright install chromium
 //   npm test                                   # serves docs/ locally
 //   BASE_URL=https://cassandra-labs-foundation.github.io/cassandra-platform npm test
+//   SLOW_JSON_MS=300 npm test                  # local only: every .json arrives late, as on the live site
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -28,6 +29,7 @@ const MODULES = readdirSync(join(ROOT, 'core/supabase/functions/api'))
   .map(f => f.slice(0, -3));
 
 const TYPES = {'.html': 'text/html', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.md': 'text/markdown'};
+const SLOW_JSON_MS = Number(process.env.SLOW_JSON_MS || 0);
 let server, base, browser, page;
 const errors = [];
 
@@ -39,7 +41,8 @@ test.before(async () => {
       const file = join(DOCS, path.endsWith('/') ? path + 'index.html' : path);
       let body;
       try { body = readFileSync(file); } catch { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, {'content-type': TYPES[extname(file)] || 'application/octet-stream'}); res.end(body);
+      const send = () => { res.writeHead(200, {'content-type': TYPES[extname(file)] || 'application/octet-stream'}); res.end(body); };
+      if (SLOW_JSON_MS && extname(file) === '.json') setTimeout(send, SLOW_JSON_MS); else send();
     });
     await new Promise(r => server.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${server.address().port}`;
@@ -305,6 +308,33 @@ test('Engineering detail changes every view, adding identifiers to the boxes', a
     await page.reload();
     assert.ok(await page.locator('[data-engineering]').isChecked(), 'the choice survives a reload');
   }
+  await toggle(false);
+});
+
+// The 2026-12-27 and 2026-12-28 live runs failed 'the choice survives a reload' above: the page
+// restored the choice only after its two model files arrived, which on the live site can be after
+// the page has loaded. Hold those files back, as a slow connection does (the real files still
+// arrive), and require the saved choice at once.
+test('on a slow connection a saved Engineering detail choice shows at once and waits for the map', async () => {
+  await open('#/overview');
+  await toggle(true);
+  let release;
+  const arrived = new Promise(resolve => { release = resolve; });
+  const models = /\/architecture\/(model|system)\.json(\?.*)?$/;
+  await page.route(models, async route => { await arrived; await route.continue(); });
+  const box = page.locator('[data-engineering]');
+  try {
+    await page.reload();
+    assert.ok(await box.isChecked(), 'the saved choice shows before the model has loaded');
+    assert.ok(await box.isDisabled(), 'the box cannot be changed before the map can follow it');
+  } finally {
+    release();
+  }
+  await map().getByText('Financial institution staff', {exact: true}).waitFor({timeout: 5_000});
+  await page.unroute(models);
+  assert.ok(await box.isChecked(), 'the choice is still on once the map is drawn');
+  assert.ok(await box.isEnabled(), 'and the box can be changed again');
+  assert.ok(await map().locator('.dnode .tech').count() > 0, 'the map shows the identifiers the choice asks for');
   await toggle(false);
 });
 

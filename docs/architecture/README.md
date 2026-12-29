@@ -55,7 +55,10 @@ The end-to-end test walks the explorer the way a reviewer does, in a real browse
 cd docs/architecture/e2e && npm ci && npx playwright install chromium
 npm test                                                                  # serves docs/ locally
 BASE_URL=https://cassandra-labs-foundation.github.io/cassandra-platform npm test  # the published site
+SLOW_JSON_MS=300 npm test                                                 # local only: the model files arrive late, as on the published site
 ```
+
+The Engineering detail box shows the saved choice as soon as the page opens and stays disabled until the map is drawn. One test holds the model files back to check that.
 
 For a by-eye review, `npm run shots -- <dir> [base-url]` (in the same folder) screenshots every kind of view, plain and with Engineering detail, and writes each view's resting-picture scores to `scores.json` and `scores.md`. To inspect the explorer by hand, serve the repository's `docs/` directory with any local HTTP server and open `/architecture/`. Opening it straight from the filesystem doesn't work, because the page loads its models over HTTP. Old overview, containers, components and walkthroughs hashes remain usable.
 
