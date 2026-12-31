@@ -864,8 +864,8 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
 - [ ] `core/core-api-loop/prepare/demand.json` is refreshed by hand (last on 2026-12-28). Nothing
       goes red when it falls behind the live policies.
 - [ ] No workflow runs the generation walk itself. It is run by hand before a push.
-- [x] Dead entries in `x-policy-api` fail the rebuild: `scripts/check_policy_api.py`, with a
-      self-test, in `scripts/rebuild_artifacts.sh` (2026-12-31, after a review found that a
+- [x] Dead entries in `x-policy-api` fail the rebuild: `scripts/check_policy_api.py`, which tests
+      itself after it passes, in `scripts/rebuild_artifacts.sh` (2026-12-31, after a review found that a
       `producers` row for a policy that does not exist and an action check for a control that
       does not exist passed every gate).
 - [ ] Role names and field names inside `x-policy-api` `writes` are checked against nothing. The
@@ -880,4 +880,7 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       and `core/policy-api.md` sends an approved revision to hand edits of the policy document.
       That reverses the prompt-first order in `CLAUDE.md`. Read from the code, not run. Lorenzo
       to decide which order stands.
+- [ ] The explorer's Pipeline page is at its height budget: with 35 rebuild steps it measures the
+      same as it did with 34 only because of which steps share a row. The next step added to
+      `scripts/rebuild_artifacts.sh` is likely to fail the pages check again (it did on 2026-12-31).
 - [ ] `CLAUDE.md` has no section for `x-policy-api`. Write it once the two decisions above are made.

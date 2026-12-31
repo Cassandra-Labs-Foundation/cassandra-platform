@@ -29,8 +29,9 @@ describe writers that exist only in the local prototype, so nothing in the
 spec's paths, the handlers or the database says what they should be. A
 misspelt role or field there still passes.
 
-`--self-test` makes each of the five mistakes on a copy in memory and
-requires the matching failure.
+After it passes it tests itself: it makes each of the five mistakes on a copy
+in memory and requires the matching failure. (One rebuild step, not two: the
+explorer's Pipeline page lists every step and has a height budget.)
 
 Run it after extract_controls.py, as scripts/rebuild_artifacts.sh does.
 """
@@ -156,25 +157,20 @@ def self_test(api: dict, rows: list[dict]) -> list[str]:
 def main(argv: list[str]) -> int:
     api = policy_api.vocabulary(ROOT)["policy_api"]
     rows = event_rows(ROOT)
-    if "--self-test" in argv:
-        current = problems(api, rows)
-        if current:
-            print("FAIL policy api: self-test needs a passing tree; run without --self-test first",
-                  file=sys.stderr)
-            return 1
-        failures = self_test(api, rows)
-    else:
-        failures = [message for _, message in problems(api, rows)]
+    failures = [message for _, message in problems(api, rows)]
     for failure in failures:
         print(f"FAIL policy api: {failure}", file=sys.stderr)
-    if failures and "--self-test" not in argv:
+    if failures:
         print("Each entry under x-policy-api in core/core-api.yaml must describe a row the policies "
               "have. Fix or remove the entry (see core/policy-api.md); if the policy row is what "
               "changed, rebuild controls.json first with scripts/extract_controls.py.", file=sys.stderr)
-    if not failures and "--self-test" not in argv:
-        layouts = sum(len(w.get("layouts", {})) for w in api["writes"].values())
-        print(f"policy api: {len(api['producers'])} producers rows, {len(api['stages'])} action checks "
-              f"and {layouts} layouts are each tied to a policy row")
+        return 1
+    layouts = sum(len(w.get("layouts", {})) for w in api["writes"].values())
+    print(f"policy api: {len(api['producers'])} producers rows, {len(api['stages'])} action checks "
+          f"and {layouts} layouts are each tied to a policy row")
+    failures = self_test(api, rows)
+    for failure in failures:
+        print(f"FAIL policy api: {failure}", file=sys.stderr)
     return 1 if failures else 0
 
 

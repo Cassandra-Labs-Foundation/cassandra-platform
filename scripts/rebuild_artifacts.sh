@@ -13,8 +13,7 @@ python3 scripts/extract_controls.py            # -> controls.json
 python3 scripts/check_control_collisions.py    # GATE: one policy per bare control id (OQ-11)
 python3 scripts/check_demand_parity.py         # GATE: the coverage report (control_oracle.py) and controls.json cite the same codes and gaps
 python3 scripts/check_demand_parity.py --self-test  # GATE: the gate above still catches a read that skips the policy API translation
-python3 scripts/check_policy_api.py            # GATE: every x-policy-api producers row, action check and layout is tied to a policy row in controls.json
-python3 scripts/check_policy_api.py --self-test  # GATE: the gate above still catches a dead row, a dead check, a wrong act, an unused layout and a wrong type
+python3 scripts/check_policy_api.py            # GATE: each x-policy-api entry is tied to a policy row
 # Re-stamp the spec's compliance annotations from the fresh catalogue (pure
 # functions of controls.json; --resync clears only generated descriptions).
 python3 core/core-api-loop/migrate/author_control_rules.py
