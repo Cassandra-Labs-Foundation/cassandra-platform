@@ -221,6 +221,9 @@ def build_manifest() -> dict:
                 "timer": r.get("deadline_timer"),
                 "deadline_text": r.get("deadline_text"),
             })
+        if not c["anchor"]:
+            sys.exit(f"build_dashboard: {c['source_file']}: the heading of {c['control_id']} has no {{#anchor}}, "
+                     f"so the dashboard cannot link to it. Add one to the heading.")
         p["controls"].append({
             "id": c["control_id"],
             "uid": c["uid"],

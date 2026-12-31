@@ -1,73 +1,74 @@
-```yaml
 ---
 title: Audit Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Audit, Internal Audit, Risk Management, NCUA]
+tags: [Compliance, Audit, Internal Audit, Audit Committee, Independence, Findings, Risk Acceptance, Work Papers]
 ---
-```
 
 ## General Policy Statement
 
-Pynthia Credit Union is committed to maintaining a rigorous, risk-focused audit function that provides independent assurance over the effectiveness of its controls, risk management practices, and compliance with applicable laws and regulations. This policy applies to all operational, compliance, financial, and IT functions of the credit union and governs the work of both internal and external auditors. The audit function reports functionally to the Audit Committee — not to management — and has unrestricted access to all records, personnel, and systems necessary to fulfill its mandate. Audit risk concentrates in the independence of the audit function and in the timely identification, escalation, and remediation of control deficiencies; this policy addresses both through disciplined governance, defined escalation thresholds, and mandatory follow-up. BSA/AML independent testing is governed by the BSA Policy (control BA-15); information security control testing and IT audit execution are governed by the Information Security Policy; day-to-day internal control design is governed by the Internal Controls Policy; and enterprise risk taxonomy and methodology are governed by the Enterprise Risk Management Policy.
-
----
+Pynthia Credit Union performs regular, risk-focused audits of its operational, compliance, financial, and IT functions to confirm that key controls work and that risk management is sound. Audits are conducted or reviewed by people independent of those who develop or maintain what is being tested. The audit function reports to the Audit Committee, not to management, and has unrestricted access to records, personnel, and systems. Every finding is rated, owned, tracked, and closed only after verified remediation or formally approved risk acceptance. This policy binds internal and external auditors alike.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Annual audit plan submitted to Audit Committee | Auditor submits plan (`audit.annual_plan.submitted`) | Annually, before plan year opens | Scope, frequency schedule, risk assessment | [AU-04](#au-04-risk-based-audit-scope-and-frequency) |
-| Audit Committee meeting held | Calendar month begins (`audit.committee_meeting.scheduled`) | Monthly | Agenda, minutes, findings review | [AU-02](#au-02-audit-committee-governance-and-independence) |
-| Each required audit type executed | Plan year opens (`audit.plan_cycle.opened`) | At least annually | Per AU-05 audit type definitions | [AU-05](#au-05-audit-types-and-network-assessments) |
-| Audit report issued to management | Fieldwork complete (`audit.fieldwork.completed`) | Promptly after fieldwork | Scope, findings, ratings, recommendations, root cause, management response, responsible party, implementation date | [AU-06](#au-06-audit-reporting-and-work-papers) |
-| Management response / risk acceptance due | Final audit report issued (`audit.report.issued`) | 30 days from final report date | Remediation action plan or documented risk acceptance | [AU-08](#au-08-management-response-and-risk-acceptance) |
-| Findings reviewed at Compliance Committee | Month begins (`finding.monthly_review.recorded`) | Monthly | Open findings tracker | [AU-07](#au-07-finding-tracking-and-escalation) |
-| Findings older than 3 months escalated | Finding ages past 90 days (`finding.aging_threshold.breached`) | Immediately upon breach | Escalation package to Audit Committee / Board | [AU-07](#au-07-finding-tracking-and-escalation) |
-| All findings formally reported to Audit Committee | Quarter closes (`finding.quarterly_report.delivered`) | Quarterly | Full open-findings report | [AU-07](#au-07-finding-tracking-and-escalation) |
-| Follow-up audit / finding closure verification | Management asserts remediation complete (`finding.remediation.reported`) | Before closure | Closure evidence reviewed by Internal Audit | [AU-09](#au-09-follow-up-audits) |
-| Board reviews and approves this policy | Policy review cycle opens (`policy.board_review.started`) | At least annually | Current policy document | [AU-01](#au-01-board-of-directors-oversight) |
-| Work papers and audit reports retained | Audit report issued (`audit.report.issued`) | 7 years from report date | Work papers, audit reports | [AU-10](#au-10-work-paper-retention-and-physical-control) |
-| External auditor / work-paper access request | Request received (`audit.workpaper_access.requested`) | Audit Committee decision required before access granted | Access request detail, Audit Committee approval | [AU-10](#au-10-work-paper-retention-and-physical-control) |
-
----
+| Board review of audit results | Annual results reach the Board → `board.audit_review.recorded` | At least annually, coinciding with Audit Committee delivery | Results summary and resource assessment | [AU-01](#au-01-board-of-directors-oversight) |
+| Board approval of this policy | Annual review starts → `policy.board_review.started` | Annually (internal: before plan-year start) | Current policy version | [AU-01](#au-01-board-of-directors-oversight) |
+| Audit Committee meeting | Meeting scheduled → `audit.committee_meeting.scheduled` | Monthly (internal: within 5 BD of month-end) | Minutes, reports, open findings | [AU-02](#au-02-audit-committee-governance-and-independence) |
+| External auditor engagement | Engagement proposed → `audit.external_engagement.proposed` | Before engagement commences | Scope and cost | [AU-02](#au-02-audit-committee-governance-and-independence) |
+| Audit report approval | Report submitted → `audit.report.submitted` | Promptly; internal SLA: within 10 BD of submission | Rated report with exit responses | [AU-02](#au-02-audit-committee-governance-and-independence) |
+| Auditor access request | Auditor asks for records, personnel, or systems | Immediately upon request; denial escalated same day | Approved audit plan | [AU-03](#au-03-internal-auditor-independence-and-reporting) |
+| Report submission by Internal Audit | Fieldwork is finished | Promptly after fieldwork; internal SLA: within 15 BD of fieldwork completion | Rated findings with root cause | [AU-03](#au-03-internal-auditor-independence-and-reporting) |
+| Auditor independence attestation | Plan year starts | Annually (internal: at plan-year start) | Signed attestation | [AU-03](#au-03-internal-auditor-independence-and-reporting) |
+| Annual audit plan submission | Plan cycle opens → `audit.plan_cycle.opened` | Annually, before plan year opens | Scope, frequency schedule, risk assessment | [AU-04](#au-04-risk-based-audit-scope-and-frequency) |
+| Frequency increase after a poor rating | Poor rating recorded → `audit.poor_rating.recorded` | At next schedule review; internal SLA: within 30 days of rating | Rating and findings | [AU-04](#au-04-risk-based-audit-scope-and-frequency) |
+| Required audit types and network assessments | Plan cycle opens → `audit.plan_cycle.opened` | Annually per approved schedule | Seven required audit and assessment types | [AU-05](#au-05-audit-types-and-network-assessments) |
+| Draft audit report | Fieldwork completed → `audit.fieldwork.completed` | Internal SLA: within 15 BD of fieldwork completion | Required report elements | [AU-06](#au-06-audit-reporting-and-work-papers) |
+| Monthly finding review | Review recorded → `finding.monthly_review.recorded` | Monthly | Open findings and aging | [AU-07](#au-07-finding-tracking-and-escalation) |
+| Aged finding escalation | Aging threshold breached → `finding.aging_threshold.breached` | Immediately upon 90-day threshold breach | Aged finding detail | [AU-07](#au-07-finding-tracking-and-escalation) |
+| Quarterly finding report | Report delivered → `finding.quarterly_report.delivered` | Quarterly | All findings | [AU-07](#au-07-finding-tracking-and-escalation) |
+| Management action plan | Final report issued → `audit.report.issued` | Within 30 days of final report date | Remediation action plan | [AU-08](#au-08-management-response-and-risk-acceptance) |
+| Risk acceptance | Acceptance proposed → `finding.risk_acceptance.proposed` | Within 30 days of final report date; Board approval before closure | Documented rationale | [AU-08](#au-08-management-response-and-risk-acceptance) |
+| Remediation retest | Remediation reported → `finding.remediation.reported` | Internal SLA: within 15 BD of remediation assertion | Remediation evidence | [AU-09](#au-09-follow-up-audits) |
+| Work paper and report retention | Final report issued → `audit.report.issued` | Seven years after the audit report date | Reports and work papers | [AU-10](#au-10-work-paper-retention-and-physical-control) |
+| Outside request to see work papers | Request received → `audit.workpaper_access.requested` | At next Audit Committee meeting or sooner if urgent | Access request | [AU-10](#au-10-work-paper-retention-and-physical-control) |
+| Record destruction | Record becomes eligible → `record.disposal_eligible` | Within 30 days of eligibility | Disposal eligibility conditions | [SC-02](#sc-02-record-retention-lifecycle-mechanics) |
 
 ## AU-01 — Board of Directors Oversight {#au-01-board-of-directors-oversight}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires the Supervisory/Audit Committee to be established by the board and to oversee the audit function independent of management; the board's responsibility to ensure adequate resources for testing approved controls flows from this supervisory framework. Annual board approval of the audit policy is a standard governance requirement reinforced by NCUA examination expectations.
+**WHY (Reg cite):** The Board has general direction and control of the credit union under [12 CFR §701.4](https://www.ecfr.gov/current/title-12/section-701.4) and appoints the supervisory committee under [12 USC §1761](https://www.law.cornell.edu/uscode/text/12/1761). It also receives the annual audit report under [12 USC §1761d](https://www.law.cornell.edu/uscode/text/12/1761d).
 
-**SYSTEM BEHAVIOR:** The Board of Directors establishes the Audit Committee by resolution and reviews audit testing results at least annually to confirm that sufficient resources are invested to implement and test approved controls. The Board reviews and approves this policy at least once per calendar year; the policy review cycle is initiated by the Chief Compliance Officer and routed to the Board for approval. The Board receives audit results delivered by the Audit Committee and may receive escalated findings directly when findings exceed the three-month aging threshold. The `policy` record for this document is write-restricted to the Chief Compliance Officer; Board approval is recorded by the Corporate Secretary.
+**SYSTEM BEHAVIOR:** The Board establishes the Audit Committee and records that action in its minutes. At least once a year it reviews audit and testing results and decides whether enough resources are invested to implement and test approved controls. It also reviews and approves this policy every year, even when nothing has changed. Only the Board can approve this policy; management may propose changes but cannot put them into effect.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual policy review cycle opens (`policy.board_review.started`) | Current policy document (`policy_evidence.document_id` `from policy`, `policy_evidence.revision` `from policy`), prior Board approval record (`policy_event.activity_date` `from policy`) | Board-approved policy version (`policy.board.approved`); approval recorded in Board minutes (`board.minutes.recorded`) | Annually (internal: before plan-year start; enforced by `policy.board.approval.due_at`) |
-| Board receives audit results from Audit Committee (`board.audit_review.recorded`) | Annual results summary (`audit.annual_results_summary`), resource assessment (`policy_decision.assessment` `from audit`), Audit Committee delivery record (`policy_event.transmission` `from audit`) | Board review record (`board.audit_review.recorded`); minutes updated (`board.minutes.recorded`) | At least annually, coinciding with Audit Committee delivery |
+| Board reviews annual audit and testing results (`board.audit_review.recorded`) | Annual results summary (`audit.annual_results_summary`), resource assessment (`policy_decision.assessment` `from audit`), record of delivery to the Board (`policy_event.transmission` `from audit`) | Board review of results and resources (`board.audit_review.recorded`); minutes (`board.minutes.recorded`) | At least annually, coinciding with Audit Committee delivery |
+| Annual Board review of this policy starts (`policy.board_review.started`) | Last Board approval date (`policy_event.activity_date` `from policy`), policy document (`policy_evidence.document_id` `from policy`), policy version (`policy_evidence.revision` `from policy`) | Approved policy (`policy.board.approved`); minutes (`board.minutes.recorded`) | Annually (internal: before plan-year start; enforced by `policy.board.approval.due_at`) |
 
-**ALERTS/METRICS:** Alert fires if `policy.board.approval.due_at` passes without a `policy.board.approved` event (target: zero lapses). Dashboard tracks days since last Board audit-results review; threshold alert at 13 months.
-
----
+**ALERTS/METRICS:** Alert when Board approval of this policy is not recorded by its due date (target: zero lapses). Track the days since the last Board review of audit results; more than 365 is a breach.
 
 ## AU-02 — Audit Committee Governance and Independence {#au-02-audit-committee-governance-and-independence}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires the Supervisory/Audit Committee to oversee the audit function and to obtain an annual audit of the credit union's books and records. The Audit Committee's authority over the Chief Audit Executive (CAE) hiring/firing and budget control is the structural mechanism that preserves functional independence from management.
+**WHY (Reg cite):** [12 CFR §715.3](https://www.ecfr.gov/current/title-12/section-715.3) makes the supervisory committee responsible for determining whether internal controls are established and maintained, and [12 CFR §715.4](https://www.ecfr.gov/current/title-12/section-715.4) requires it to obtain an annual audit. Outside auditors are engaged under the terms in [12 CFR §715.9](https://www.ecfr.gov/current/title-12/section-715.9).
 
-**SYSTEM BEHAVIOR:** The Audit Committee meets at least monthly to fulfill its oversight mandate. It develops and manages the audit program; approves audit frequencies, schedules, objectives, and scope; engages external auditors; promptly reviews and approves audit reports; delivers results to the Board; and oversees responses to audit reports. The Audit Committee holds exclusive hiring and firing authority over the Chief Audit Executive and controls the audit budget. Audit Committee meeting minutes are recorded in the `audit.committee_minutes` field and are write-restricted to the Audit Committee Secretary; the `audit.cae_personnel_action` field is write-restricted to the Audit Committee Chair. Any independence impairment (e.g., management attempt to restrict audit scope or access) must be escalated immediately via `audit.independence_escalation_raised`.
+**SYSTEM BEHAVIOR:** The Audit Committee meets at least monthly, manages the audit program, and approves audit frequencies, schedules, objectives, and scope. It engages external auditors, delivers results to the Board, and oversees responses to reports. A submitted report starts the approval clock at once, but the report is not approved until the exit responses have been reconciled to it. To protect independence, the committee alone hires, evaluates, and removes the Chief Audit Executive and controls the audit budget; any management attempt to influence either is escalated to the Board. Write access to report approval, engagement approval, and Chief Audit Executive actions is restricted to the Audit Committee.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Monthly meeting scheduled (`audit.committee_meeting.scheduled`) | Prior month's minutes (`policy_evidence.minutes` `from audit`), open findings tracker (`policy_evidence.report` `from finding`), pending audit reports (`policy_evidence.report_id` `from audit`) | Meeting minutes recorded (`audit.committee_minutes.recorded`); findings review logged (`finding.monthly_review.recorded`) | Monthly (internal: within 5 BD of month-end; enforced by `audit.monthly_schedule_due`) |
-| Audit report submitted for Audit Committee approval (`audit.report.submitted`) | Draft report (`policy_evidence.report_id` `from audit`), engagement scope (`policy_obligation.scope` `from audit`), overall rating (`policy_decision.rating` `from audit`), management responses (`finding.management_response` `from audit/management_responses`) | Approved audit report (`audit.report.approved`); distribution to Board logged (`audit.results_delivered_to_board`) | Promptly; internal SLA: within 10 BD of submission |
-| External auditor engagement proposed (`audit.external_engagement.proposed`) | Engagement scope (`policy_obligation.scope` `from audit`), engagement cost (`audit.engagement_cost`), provider identity | Audit Committee approval recorded (`audit.external_engagement.approved`) | Before engagement commences |
-| CAE personnel action required (hire/fire) | Personnel action detail (`audit.cae_personnel_action`) | CAE action recorded (`audit.cae_action.recorded`) | Per Audit Committee decision; no regulatory deadline |
-| Independence impairment identified | Description of impairment (`audit.independence_escalation_raised`) | Escalation raised and logged (`audit.gap.detected`); Board notified (`board.audit_review.recorded`) | Immediately upon identification |
+| Monthly Audit Committee meeting is scheduled (`audit.committee_meeting.scheduled`) | Committee minutes (`policy_evidence.minutes` `from audit`), audit report (`policy_evidence.report_id` `from audit`), open findings report (`policy_evidence.report` `from finding`) | Committee minutes (`audit.committee_minutes.recorded`); finding review (`finding.monthly_review.recorded`) | Monthly (internal: within 5 BD of month-end; enforced by `audit.monthly_schedule_due`) |
+| External audit engagement is proposed (`audit.external_engagement.proposed`) | Engagement cost (`audit.engagement_cost`), engagement scope (`policy_obligation.scope` `from audit`) | Approved engagement (`audit.external_engagement.approved`) | Before engagement commences |
+| Audit report is submitted to the committee (`audit.report.submitted`) | Engagement scope (`policy_obligation.scope` `from audit`), exit responses (`finding.management_response` `from audit/management_responses`), overall rating (`policy_decision.rating` `from audit`), report (`policy_evidence.report_id` `from audit`) | Approved report (`audit.report.approved`); results delivered to the Board (`audit.results_delivered_to_board`) | Promptly; internal SLA: within 10 BD of submission |
+| Committee decides to hire, evaluate, or remove the Chief Audit Executive | Personnel action (`audit.cae_personnel_action`) | Committee decision on the Chief Audit Executive (`audit.cae_action.recorded`) | Per Audit Committee decision; no regulatory deadline |
+| A threat to audit independence is identified | Independence escalation (`audit.independence_escalation_raised`) | Independence gap (`audit.gap.detected`); Board review (`board.audit_review.recorded`) | Immediately upon identification |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -77,43 +78,39 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert fires if no `audit.committee_minutes.recorded` event occurs within 35 calendar days of the prior meeting (target: zero missed months). Separate alert if `audit.report.submitted` ages more than 10 BD without `audit.report.approved`.
-
----
+**ALERTS/METRICS:** Alert when a calendar month closes without recorded committee minutes, and when a submitted report passes 10 BD without a decision. Target zero external engagements started before approval and zero open independence escalations.
 
 ## AU-03 — Internal Auditor Independence and Reporting {#au-03-internal-auditor-independence-and-reporting}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires that the audit function be independent of the operations it reviews. [12 CFR Part 748](https://www.ecfr.gov/current/title-12/part-748) requires periodic independent testing by staff independent of those who develop or maintain the programs under review.
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748#Appendix-A-to-Part-748) calls for key-control tests to be conducted or reviewed by independent third parties or by staff independent of those who develop or maintain the security program. [12 CFR §715.3](https://www.ecfr.gov/current/title-12/section-715.3) supports extending that independence to all internal controls under committee oversight.
 
-**SYSTEM BEHAVIOR:** The Internal Auditor reports functionally to the Audit Committee, not to management. The Internal Auditor conducts audits per the approved scope and schedule, has unrestricted access to all records, personnel, and systems, holds no operational responsibilities, and reports findings and recommendations on a timely basis. Access grants to records and systems for audit purposes are logged in `auditor.access_grant`; any denial of access is immediately escalated via `auditor.access.denied` and routed to the Audit Committee. The Internal Auditor attests annually to independence using `auditor.independence_attestation`. The `auditor.independence_attestation` field is write-restricted to the Internal Auditor; `auditor.access_denial_detail` is write-restricted to the Internal Auditor and Audit Committee.
+**SYSTEM BEHAVIOR:** The Internal Auditor reports functionally to the Audit Committee, holds no operational responsibilities, and does not audit work they designed or performed. The auditor carries out the approved scope and schedule and reports findings and recommendations on a timely basis. Access to records, personnel, and systems is unrestricted for engagements under the approved plan; a denial is logged as an audit gap and escalated to the Audit Committee the same day. Auditor access is read-only in operational systems, and management cannot narrow or revoke it.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Audit engagement starts (`audit.engagement.started`) | Approved scope (`policy_obligation.scope` `from audit`), annual plan reference (`policy_evidence.plan_id` `from audit`), schedule (`policy_evidence.schedule` `from audit`) | Engagement start logged (`audit.engagement.started`); access grant recorded (`auditor.access_grant`) | Per approved schedule |
-| Access to records, personnel, or systems requested during audit | System or record identifier, audit engagement reference (`policy_evidence.plan_id` `from audit`) | Access grant logged (`auditor.access_grant`) or denial escalated (`auditor.access.denied`, `audit.gap.detected`) | Immediately upon request; denial escalated same day |
-| Annual independence attestation due | Prior year's attestation (`policy_evidence.attestation` `from auditor`), confirmation of no operational responsibilities | Independence attestation recorded (`auditor.independence_attestation`) | Annually (internal: at plan-year start; enforced by `audit.assessment_annual_due_at`) |
-| Audit findings and recommendations ready for reporting | Completed fieldwork (`audit.fieldwork.completed`), findings list (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`, `policy_finding.root_cause` `from finding`), recommendations | Findings reported to Audit Committee (`audit.report.submitted`) | Promptly after fieldwork; internal SLA: within 15 BD of fieldwork completion |
+| Scheduled audit engagement starts (`audit.engagement.started`) | Approved annual plan (`policy_evidence.plan_id` `from audit`), engagement scope (`policy_obligation.scope` `from audit`), audit schedule (`policy_evidence.schedule` `from audit`) | Engagement opened (`audit.engagement.started`); auditor access in place (`auditor.access_grant`) | Per approved schedule |
+| Auditor requests access to records, personnel, or systems | Approved annual plan (`policy_evidence.plan_id` `from audit`) | Access granted (`auditor.access_grant`), or denial logged (`auditor.access.denied`) and gap escalated (`audit.gap.detected`) | Immediately upon request; denial escalated same day |
+| Internal Auditor reports results after fieldwork | Fieldwork completion (`audit.fieldwork.completed`), finding description (`policy_finding.description` `from finding`), finding risk rating (`policy_finding.risk_rating` `from finding`), root cause (`policy_finding.root_cause` `from finding`) | Report submitted to the Audit Committee (`audit.report.submitted`) | Promptly after fieldwork; internal SLA: within 15 BD of fieldwork completion |
+| Annual independence attestation falls due | Signed attestation (`policy_evidence.attestation` `from auditor`) | Attestation on file (`auditor.independence_attestation`) | Annually (internal: at plan-year start; enforced by `audit.assessment_annual_due_at`) |
 
-**ALERTS/METRICS:** Alert fires if `auditor.access.denied` is logged without a corresponding `audit.gap.detected` escalation within 1 BD (target: zero unescalated denials). Annual independence attestation completion tracked; alert if overdue past `audit.assessment_annual_due_at`.
-
----
+**ALERTS/METRICS:** Alert the Audit Committee immediately on any access denial (target: zero unresolved after one business day). Track fieldwork-to-submission time against 15 BD, and target 100% of auditors attested before their first engagement of the plan year.
 
 ## AU-04 — Risk-Based Audit Scope and Frequency {#au-04-risk-based-audit-scope-and-frequency}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires the Supervisory/Audit Committee to approve the audit program, including frequencies and scope. NCUA examination guidance expects audit frequency to be calibrated to risk, with prior audit ratings as a key input.
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748#Appendix-A-to-Part-748) provides that the frequency and nature of control tests should follow the credit union's risk assessment. [12 CFR §715.4](https://www.ecfr.gov/current/title-12/section-715.4) sets the annual audit as the floor.
 
-**SYSTEM BEHAVIOR:** Auditors submit an annual general audit scope, frequency schedule, and risk assessment to the Audit Committee for approval before the plan year opens. Audits are tentatively scheduled monthly and then finalized, providing scheduling flexibility. Frequency is adjusted based on prior audit ratings (`audit.poor_rating`, `audit.overall_rating`) and control strength: weak controls shorten frequency; strong controls with no material exceptions may lengthen it. All scope and frequency changes are documented in work papers, including a full explanation of circumstances and reasons (`audit.scope_change_rationale`, `audit.scope_change.documented`). The cost of auditing is weighed against the risk of material errors. The annual plan and all scope-change records are write-restricted to the Internal Auditor and Audit Committee.
+**SYSTEM BEHAVIOR:** Each year Internal Audit submits a general audit scope, a frequency schedule, and a risk assessment for Audit Committee approval. Within the approved plan, audits are tentatively scheduled each month and then finalized. Weak controls or a poor rating shorten the interval between audits; strong controls may lengthen it, but never beyond one year for a required audit type. A poor rating opens a scheduling review, and frequency increases only once the rating is verified against the completed engagement. Every scope or frequency change is explained in the work papers, including the circumstances and reasons. Internal Audit maintains the plan and schedule; only the Audit Committee can approve them.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Plan year approaches (`audit.plan_cycle.opened`) | Prior year audit ratings (`policy_decision.rating` `from audit`, `audit.poor_rating`), risk assessment results (`risk.assessment_results`), proposed schedule (`policy_evidence.schedule` `from audit`) | Annual plan submitted to Audit Committee (`audit.annual_plan.submitted`) | Annually, before plan year opens (enforced by `audit.assessment_annual_due_at`) |
-| Audit Committee reviews annual plan (`audit.annual_plan.submitted`) | Submitted plan (`policy_evidence.plan_id` `from audit`), scope explanation (`policy_obligation.scope` `from audit`), frequency rationale | Annual plan approved (`audit.annual_plan.approved`); schedule finalized (`audit.schedule_finalized`) | At the Audit Committee meeting immediately following submission |
-| Scope change identified during or before an audit (`audit.scope_change.identified`) | Reason for change (`policy_decision.change_reason` `from audit`), operational changes discovered, prior audit program | Scope change documented in work papers (`audit.scope_change.documented`); updated schedule recorded | Before or during the affected audit engagement |
-| Poor prior audit rating recorded (`audit.poor_rating.recorded`) | Prior overall rating (`policy_decision.rating` `from audit`), control weakness description (`policy_finding.description` `from finding`) | Frequency increase flagged (`audit.frequency_increased`); updated schedule submitted to Audit Committee | At next schedule review; internal SLA: within 30 days of rating |
+| Annual planning cycle opens (`audit.plan_cycle.opened`) | Prior overall ratings (`policy_decision.rating` `from audit`), poor-rating flags (`audit.poor_rating`), tentative schedule (`policy_evidence.schedule` `from audit`), risk assessment results (`risk.assessment_results`) | Annual scope, schedule, and risk assessment submitted (`audit.annual_plan.submitted`) | Annually, before plan year opens (enforced by `audit.assessment_annual_due_at`) |
+| Annual plan is submitted to the Audit Committee (`audit.annual_plan.submitted`) | Annual plan (`policy_evidence.plan_id` `from audit`), planned scope (`policy_obligation.scope` `from audit`) | Approved plan (`audit.annual_plan.approved`); finalized schedule (`audit.schedule_finalized`) | At the Audit Committee meeting immediately following submission |
+| A change to audit scope or frequency is identified (`audit.scope_change.identified`) | Reason for the change (`policy_decision.change_reason` `from audit`) | Change explained in work papers (`audit.scope_change.documented`) | Before or during the affected audit engagement |
+| A poor audit rating is recorded (`audit.poor_rating.recorded`) | Overall rating (`policy_decision.rating` `from audit`), finding description (`policy_finding.description` `from finding`) | Increased audit frequency (`audit.frequency_increased`) | At next schedule review; internal SLA: within 30 days of rating |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -123,42 +120,46 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert fires if `audit.annual_plan.approved` has not occurred by the plan-year start date (target: zero late approvals). Dashboard tracks count of scope changes per plan year; spikes trigger Audit Committee notification.
-
----
+**ALERTS/METRICS:** Alert when a plan year opens without an approved plan, and when a poor rating passes 30 days without a scheduling decision. Report planned against completed audits monthly, and target zero undocumented scope changes.
 
 ## AU-05 — Audit Types and Network Assessments {#au-05-audit-types-and-network-assessments}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires an annual audit of the credit union's books and records and evaluation of risk management practices. [12 CFR Part 748](https://www.ecfr.gov/current/title-12/part-748) requires periodic independent testing of security and compliance programs, including technical assessments of IT systems, by parties independent of those who develop or maintain them. Audit work programs are developed and updated using regulatory audit manuals (CFPB, OCC, FDIC, Federal Reserve) and revised when regulatory guidance changes.
+**WHY (Reg cite):** [12 CFR §748.0(b)](https://www.ecfr.gov/current/title-12/section-748.0#p-748.0(b)) requires a written security program, and [Appendix A to Part 748](https://www.ecfr.gov/current/title-12/part-748#Appendix-A-to-Part-748) calls for regular testing of its key controls, systems, and procedures. The [FFIEC IT Handbook Audit booklet](https://ithandbook.ffiec.gov/it-booklets/audit/) describes the expected coverage of an IT audit program.
 
-**SYSTEM BEHAVIOR:** The following audit types and network assessments must each be executed at least annually. Each engagement is risk-focused, promotes sound controls, and informs the Board of the effectiveness of risk management. Follow-up on prior audit and examination findings is incorporated where possible. **Administrative Audit** — verifies current processes conform to documented policies via interview, observation, and documentation review. **Baseline Compliance Audit** — verifies processes and policies conform to regulations, standards, or other baselines. **Social Engineering Assessment** — tests employee recognition of and response to social engineering attacks. **Acceptable Use Assessment** — verifies employee awareness of and compliance with the Acceptable Use Policy and related agreements using specialized scanning tools. **Vulnerability Assessment** — identifies known vulnerabilities on internal IT systems using specialized scanning tools. **Penetration Test** — probes IT systems and networks for vulnerabilities using specialized tools. **System Configuration Assessment** — verifies systems conform to an industry-accepted standard or baseline using scanning tools and physical observation. Execution of IT-specific assessments (vulnerability, penetration, configuration) is coordinated with the Information Security Policy; this policy governs scheduling, independence, and reporting of results. Each assessment type is tracked as a separate `audit.assessment_type` record; the `audit.cycle_timer` enforces the annual cadence.
+**SYSTEM BEHAVIOR:** Each type below is completed at least annually, either by independent staff or by an independent contractor. Internal Audit schedules the work and confirms coverage; how IT tests are executed is governed by the Information Security Policy. Audit work programs draw on examination manuals published by the CFPB, OCC, FDIC, and Federal Reserve and are updated when that guidance changes. Only Internal Audit may mark an assessment complete, and an assessor with a missing independence attestation is not assigned.
+
+- **Administrative audit:** confirms that current processes follow documented policies.
+- **Baseline compliance audit:** confirms that policies and processes meet regulations and standards.
+- **Social engineering assessment:** tests whether employees recognize and respond properly to attacks.
+- **Acceptable use assessment:** tests awareness of, and compliance with, acceptable use and confidentiality agreements.
+- **Vulnerability assessment:** identifies known weaknesses in internal and external systems and checks that patching works.
+- **Penetration test:** probes internal and external systems and networks for exploitable weaknesses.
+- **System configuration assessment:** compares systems with an industry-accepted standard or baseline.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Plan year opens and each assessment type is due (`audit.plan_cycle.opened`) | Approved annual plan (`policy_evidence.plan_id` `from audit`), assessment type (`policy_decision.review_type` `from audit`), prior results (`audit.annual_results_summary`) | Assessment scheduled (`audit.assessment.scheduled`) | Annually per approved schedule (enforced by `audit.cycle_timer`) |
-| Assessment fieldwork begins (`audit.engagement.started`) | Engagement scope (`policy_obligation.scope` `from audit`), assessment type (`policy_decision.review_type` `from audit`), independence confirmation (`policy_evidence.attestation` `from auditor`) | Fieldwork logged (`audit.fieldwork.logged`) | Per schedule |
-| Assessment fieldwork complete (`audit.fieldwork.completed`) | Completed procedures, findings (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`), work papers | Assessment completed (`audit.assessment.completed`); report drafted (`audit.report.drafted`) | Promptly after fieldwork |
-| Audit work programs require update due to regulatory guidance change | Regulatory change identified (`policy_finding.identified` `from regulatory`), updated audit manual reference | Work program updated; scope change documented (`audit.scope_change.documented`) | Upon identification of regulatory change |
+| Annual planning cycle opens (`audit.plan_cycle.opened`) | Annual plan (`policy_evidence.plan_id` `from audit`), prior-year results (`audit.annual_results_summary`), audit or assessment type (`policy_decision.review_type` `from audit`) | Each required type scheduled (`audit.assessment.scheduled`) | Annually per approved schedule (enforced by `audit.cycle_timer`) |
+| An audit or assessment starts (`audit.engagement.started`) | Audit or assessment type (`policy_decision.review_type` `from audit`), engagement scope (`policy_obligation.scope` `from audit`), independence attestation (`policy_evidence.attestation` `from auditor`) | Fieldwork record (`audit.fieldwork.logged`) | Per schedule |
+| Fieldwork is completed (`audit.fieldwork.completed`) | Finding description (`policy_finding.description` `from finding`), finding risk rating (`policy_finding.risk_rating` `from finding`) | Completed assessment (`audit.assessment.completed`); draft report (`audit.report.drafted`) | Promptly after fieldwork |
+| A regulatory change affecting an audit work program is identified | Identified change (`policy_finding.identified` `from regulatory`) | Updated audit scope (`audit.scope_change.documented`) | Upon identification of regulatory change |
 
-**ALERTS/METRICS:** Alert fires if any required assessment type has no `audit.assessment.completed` event within the plan year (target: all seven types completed annually). Separate alert if `audit.cycle_timer` expires without a corresponding `audit.engagement.started`.
-
----
+**ALERTS/METRICS:** Alert when any of the seven required types is within 60 days of its annual deadline and not yet scheduled. Target 100% annual completion by type.
 
 ## AU-06 — Audit Reporting and Work Papers {#au-06-audit-reporting-and-work-papers}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires that audit results be reported to the Supervisory/Audit Committee. NCUA examination expectations require that audit reports be accurate, timely, and contain sufficient information for management to take corrective action. Regulatory audit manuals (CFPB, OCC, FDIC, Federal Reserve) inform report format and content standards.
+**WHY (Reg cite):** [12 CFR §715.10(a)](https://www.ecfr.gov/current/title-12/section-715.10#p-715.10(a)) governs delivery of the audit report, and [12 CFR §715.10(b)](https://www.ecfr.gov/current/title-12/section-715.10#p-715.10(b)) requires a complete set of original working papers supporting each audit.
 
-**SYSTEM BEHAVIOR:** Each audit report documents: scope and objective, dates of coverage, findings and deficiencies, recommendations, root cause, management responses, responsible party, implementation date, and an overall risk rating plus a per-finding risk rating (High/Moderate/Low). Risk ratings follow the standard: **High** — potential materiality/regulatory/legal implications, critical control not functioning or non-existent, weakness undermines system integrity, or corporate policy violated; **Moderate** — isolated impact, mitigated by other controls, or cost-saving opportunity; **Low** — small/limited impact, enhancement opportunity only. Audit work papers document the procedures followed and provide sufficient evidence to support all conclusions; they include headings (credit union name, audit type, date, preparer, testing objective, sample method and description) and content (subject matter, source, procedures, findings summary, auditor conclusion). The final audit report is distributed to management, the Audit Committee, and external auditors/examiners per `audit.distribution_list`. Work papers and reports are write-restricted to Internal Audit; the distribution list is controlled by the Internal Auditor with Audit Committee approval.
+**SYSTEM BEHAVIOR:** Every report states the audit scope and objective, dates of coverage, findings and deficiencies, recommendations, root cause, management responses, responsible party, and implementation date. It carries an overall rating and a rating for each finding: **High** when a critical control is missing or failing, policy is violated, or the exposure is material, regulatory, or legal; **Moderate** when impact is isolated or other controls mitigate it; **Low** when impact is small and the point is an improvement. Work papers cover every area in scope, describe the procedures followed, and hold enough evidence to support each conclusion. The draft may be prepared while exit responses are outstanding, but its rating is verified and the responses reconciled before the draft is complete, and only the approved, rated edition is issued. Limits on the work performed are disclosed in the scope. Only Internal Audit may edit reports and work papers; management supplies responses but cannot change findings or ratings.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Fieldwork complete (`audit.fieldwork.completed`) | Completed work papers, findings (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`, `policy_finding.root_cause` `from finding`, `policy_party.owner` `from finding`, `policy_event.activity_date` `from finding`), management responses (`finding.management_response` `from audit/management_responses`), overall rating (`policy_decision.rating` `from audit`) | Draft report produced (`audit.report.drafted`); work papers finalized (`audit.record_written`) | Internal SLA: within 15 BD of fieldwork completion |
-| Draft report reviewed with management (exit interview) | Draft report (`policy_evidence.report_id` `from audit`), management response (`finding.management_response`), responsible party (`policy_party.owner` `from finding`), implementation date (`policy_event.activity_date` `from finding`) | Management responses recorded (`audit.management_responses.received`); report updated | Before final report issuance |
-| Final report issued (`audit.report.issued`) | Approved report (`policy_evidence.report_id` `from audit`), distribution list (`audit.distribution_list`), overall rating (`policy_decision.rating` `from audit`), per-finding ratings (`policy_finding.risk_rating` `from finding`) | Report distributed (`audit.report_distributed`); findings opened in tracker (`finding.opened`) | Promptly after Audit Committee approval |
+| Fieldwork is completed (`audit.fieldwork.completed`) | Exit responses (`finding.management_response` `from audit/management_responses`), overall rating (`policy_decision.rating` `from audit`), finding description (`policy_finding.description` `from finding`), implementation date (`policy_event.activity_date` `from finding`), responsible party (`policy_party.owner` `from finding`), finding risk rating (`policy_finding.risk_rating` `from finding`), root cause (`policy_finding.root_cause` `from finding`) | Completed work papers (`audit.record_written`); draft report (`audit.report.drafted`) | Internal SLA: within 15 BD of fieldwork completion |
+| Management answers the findings at the exit meeting | Report (`policy_evidence.report_id` `from audit`), implementation date (`policy_event.activity_date` `from finding`), management response (`finding.management_response`), responsible party (`policy_party.owner` `from finding`) | Exit responses received (`audit.management_responses.received`) | Before final report issuance |
+| Final report is issued (`audit.report.issued`) | Distribution list (`audit.distribution_list`), overall rating (`policy_decision.rating` `from audit`), report (`policy_evidence.report_id` `from audit`), finding risk rating (`policy_finding.risk_rating` `from finding`) | Report distributed (`audit.report_distributed`); findings opened for tracking (`finding.opened`) | Promptly after Audit Committee approval |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -170,62 +171,56 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert fires if `audit.report.drafted` does not follow `audit.fieldwork.completed` within 15 BD (target: zero breaches). Dashboard tracks count of High-rated findings open beyond 30 days without a management response.
-
----
+**ALERTS/METRICS:** Alert when a draft passes 15 BD from fieldwork completion. Target zero issued reports with a missing required element, a missing rating, or no supporting work papers.
 
 ## AU-07 — Finding Tracking and Escalation {#au-07-finding-tracking-and-escalation}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires the Audit Committee to oversee responses to audit reports. NCUA examination expectations require timely follow-up on findings from internal audits, external audits, and regulatory examinations. Findings must be formally reported to the Audit Committee at least quarterly.
+**WHY (Reg cite):** [12 CFR §715.3](https://www.ecfr.gov/current/title-12/section-715.3) charges the supervisory committee with determining that internal controls are effectively maintained, which depends on knowing which deficiencies remain open. The monthly, 90-day, and quarterly intervals are Pynthia's own standards.
 
-**SYSTEM BEHAVIOR:** All findings from internal audits, external audits, and regulatory examinations are entered into the findings tracker immediately upon identification and assigned to a supervisor-level or above owner (`finding.responsible_party`). Findings are reviewed at the Compliance Committee monthly. Any finding that remains open for more than 90 calendar days is automatically escalated to the Audit Committee and Board (`finding.aging_threshold.breached`). All open findings are formally reported to the Audit Committee at least quarterly (`finding.quarterly_report.delivered`). Ownership of findings must be assigned at supervisor level or above; the findings tracker is write-restricted to Internal Audit for creation and closure, and to department supervisors for status updates.
+**SYSTEM BEHAVIOR:** Findings from internal audits, external audits, and examinations are tracked in one population and followed up with department supervisors. Each has a responsible party at supervisor level or above. The Compliance Committee reviews open findings monthly. A finding still open at 90 days is escalated to the Audit Committee and Board whatever its rating, and an extended implementation date does not stop that clock. All findings, open or closed in the period, are formally reported to the Audit Committee at least quarterly. Departments may update remediation progress; only Internal Audit may change a finding's rating, source, or opening date.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Finding identified from any source (`finding.opened`) | Finding description (`policy_finding.description` `from finding`), source (`policy_finding.source` `from deficiency`), severity (`policy_finding.severity` `from finding`), risk rating (`policy_finding.risk_rating` `from finding`), responsible party (`policy_party.owner` `from finding`), root cause (`policy_finding.root_cause` `from finding`) | Finding logged in tracker (`finding.opened`); owner notified (`finding.communicated`) | Immediately upon identification |
-| Monthly Compliance Committee meeting (`finding.monthly_review.recorded`) | Open findings list (`policy_evidence.report` `from finding`), remediation status (`policy_finding.remediation_status` `from finding`), aging report (`policy_evidence.report` `from deficiency`) | Monthly review recorded (`finding.monthly_review.recorded`) | Monthly (enforced by `finding.monthly.review.due`) |
-| Finding ages past 90 days without closure (`finding.aging_threshold.breached`) | Finding record (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`), aging detail (`policy_evidence.report` `from deficiency`), responsible party (`policy_party.owner` `from finding`) | Escalation to Audit Committee / Board (`finding.escalated`); escalation logged (`finding.critical.escalated`) | Immediately upon 90-day threshold breach (enforced by `finding.escalation.due_at`) |
-| Quarter closes (`finding.quarterly_report.delivered`) | All open findings (`policy_evidence.report` `from finding`), remediation statuses (`policy_finding.remediation_status` `from finding`), risk ratings (`policy_finding.risk_rating` `from finding`) | Quarterly findings report delivered to Audit Committee (`finding.quarterly_report.delivered`) | Quarterly (enforced by `finding.quarterly.report.due`) |
+| A finding is opened from an audit or examination (`finding.opened`) | Source (`policy_finding.source` `from deficiency`), description (`policy_finding.description` `from finding`), responsible party (`policy_party.owner` `from finding`), risk rating (`policy_finding.risk_rating` `from finding`), root cause (`policy_finding.root_cause` `from finding`), severity (`policy_finding.severity` `from finding`) | Tracked finding (`finding.opened`); department supervisor informed (`finding.communicated`) | Immediately upon identification |
+| Compliance Committee reviews open findings (`finding.monthly_review.recorded`) | Aging report (`policy_evidence.report` `from deficiency`), open findings report (`policy_evidence.report` `from finding`), remediation status (`policy_finding.remediation_status` `from finding`) | Monthly review on record (`finding.monthly_review.recorded`) | Monthly (enforced by `finding.monthly.review.due`) |
+| A finding passes the aging threshold (`finding.aging_threshold.breached`) | Aging report (`policy_evidence.report` `from deficiency`), description (`policy_finding.description` `from finding`), responsible party (`policy_party.owner` `from finding`), risk rating (`policy_finding.risk_rating` `from finding`) | Escalation to the Audit Committee and Board (`finding.escalated`); critical findings marked separately (`finding.critical.escalated`) | Immediately upon 90-day threshold breach (enforced by `finding.escalation.due_at`) |
+| Quarterly findings report is delivered to the Audit Committee (`finding.quarterly_report.delivered`) | Open findings report (`policy_evidence.report` `from finding`), remediation status (`policy_finding.remediation_status` `from finding`), risk rating (`policy_finding.risk_rating` `from finding`) | Quarterly report of all findings (`finding.quarterly_report.delivered`) | Quarterly (enforced by `finding.quarterly.report.due`) |
 
-**ALERTS/METRICS:** Alert fires when any finding reaches 85 days open without closure (5-day warning before escalation threshold). Dashboard tracks: count of findings by risk rating, count escalated to Board, average days to closure by rating. Target: zero High-rated findings open beyond 90 days without Board-level escalation.
-
----
+**ALERTS/METRICS:** Warn the responsible party at 60 days open and alert at 90 days (target: zero findings past 90 days without escalation). Report open findings by rating, age, source, and department each month.
 
 ## AU-08 — Management Response and Risk Acceptance {#au-08-management-response-and-risk-acceptance}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires the Audit Committee to oversee responses to audit reports. NCUA examination expectations require that management responses be documented and that risk acceptance decisions be subject to appropriate governance, generally including Board-level approval.
+**WHY (Reg cite):** [12 CFR §715.3](https://www.ecfr.gov/current/title-12/section-715.3) looks to controls that are effectively maintained, so each deficiency must be fixed or knowingly accepted at the right level. [12 CFR §701.4](https://www.ecfr.gov/current/title-12/section-701.4) places responsibility for the credit union's direction and control with the Board.
 
-**SYSTEM BEHAVIOR:** Management must respond to each audit finding no later than 30 calendar days from the final report date, either with a remediation action plan or a formal risk acceptance. A remediation action plan must include an implementation timeline, personnel responsible, and processes/procedures to be updated. If management elects to accept the risk, the acceptance must be fully documented (`finding.risk_acceptance_rationale`, `risk_acceptance.rationale`), provided to the Audit Committee, and generally requires Board-level approval before the finding can be closed (`risk_acceptance.decided`). Internal Audit advises on a validation timeline following implementation. Risk acceptance records are write-restricted to the Chief Compliance Officer and Audit Committee; management responses are write-restricted to the responsible department supervisor.
+**SYSTEM BEHAVIOR:** Within 30 days of the final report date, management either records a remediation action plan or formally proposes to accept the risk. This is separate from the exit response given before the report is issued. An action plan names the corrective action, the people involved, the implementation date, and the procedures to be updated. A risk acceptance states management's full rationale, names an accountable owner, and goes to the Audit Committee. It generally needs Board-level approval, and the finding stays open until the required approval is recorded. Management may propose an acceptance but cannot approve its own.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Final audit report issued (`audit.report.issued`) | Report ID (`policy_evidence.report_id` `from audit`), findings list (`policy_finding.description` `from finding`, `policy_finding.risk_rating` `from finding`), responsible party (`policy_party.owner` `from finding`) | Response due date set; management notified (`finding.communicated`) | Response due within 30 days of final report date (enforced by `finding.response.due_at`) |
-| Management submits remediation action plan (`finding.management_response.recorded`) | Action plan detail (`policy_obligation.required_action` `from audit_detail`), implementation timeline (`policy_event.activity_date` `from finding`), personnel involved (`policy_party.owner` `from finding`) | Management response recorded (`finding.management_response.recorded`); remediation timer set (`audit.remediation.timer`) | Within 30 days of final report date |
-| Management elects risk acceptance (`finding.risk_acceptance.proposed`) | Risk acceptance rationale (`policy_decision.risk_reason` `from finding`, `policy_decision.risk_reason` `from risk_acceptance`), owner (`policy_party.owner_id` `from risk_acceptance`), governance documentation | Risk acceptance package provided to Audit Committee (`finding.risk_acceptance_package`); Board approval requested if required (`finding.risk_acceptance.decided`) | Within 30 days of final report date; Board approval before closure |
-| Risk acceptance decided by Board/Audit Committee (`risk_acceptance.decided`) | Acceptance package (`policy_evidence.review_packet` `from finding`), Board resolution or Audit Committee minutes | Risk acceptance recorded (`risk_acceptance.decided`); finding closed if approved (`finding.closed`) | Per Board/Audit Committee meeting schedule |
+| Final report is issued and the response clock starts (`audit.report.issued`) | Report (`policy_evidence.report_id` `from audit`), finding description (`policy_finding.description` `from finding`), responsible party (`policy_party.owner` `from finding`), risk rating (`policy_finding.risk_rating` `from finding`) | Findings sent to management for response (`finding.communicated`) | Response due within 30 days of final report date (enforced by `finding.response.due_at`) |
+| Management commits to remediate (`finding.management_response.recorded`) | Corrective action (`policy_obligation.required_action` `from audit_detail`), implementation date (`policy_event.activity_date` `from finding`), responsible party (`policy_party.owner` `from finding`) | Remediation action plan (`finding.management_response.recorded`); remediation clock running (`audit.remediation.timer`) | Within 30 days of final report date |
+| Management proposes to accept the risk (`finding.risk_acceptance.proposed`) | Rationale on the finding (`policy_decision.risk_reason` `from finding`), accountable owner (`policy_party.owner_id` `from risk_acceptance`), rationale on the acceptance record (`policy_decision.risk_reason` `from risk_acceptance`) | Risk acceptance package (`finding.risk_acceptance_package`); decision (`finding.risk_acceptance.decided`) | Within 30 days of final report date; Board approval before closure |
+| Risk acceptance is decided at the required level (`risk_acceptance.decided`) | Risk acceptance package (`policy_evidence.review_packet` `from finding`) | Recorded decision (`risk_acceptance.decided`); finding closed when accepted (`finding.closed`) | Per Board/Audit Committee meeting schedule |
 
-**ALERTS/METRICS:** Alert fires if `finding.response.due_at` passes without `finding.management_response.recorded` or `finding.risk_acceptance.proposed` (target: zero overdue responses). Dashboard tracks count of open risk acceptances awaiting Board approval.
-
----
+**ALERTS/METRICS:** Remind management at day 20 and alert the Audit Committee at day 31 when neither a plan nor a proposed acceptance exists. Target zero findings closed by risk acceptance without the required approval, and report accepted risks by rating each quarter.
 
 ## AU-09 — Follow-Up Audits {#au-09-follow-up-audits}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) requires the Audit Committee to oversee responses to audit reports, which includes verifying that corrective actions have been appropriately implemented. NCUA examination expectations treat follow-up on prior findings as a core element of an effective audit program.
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748#Appendix-A-to-Part-748) calls for independent testing or review of key controls, and a corrected control is not proven until it has been retested. [12 CFR §715.3](https://www.ecfr.gov/current/title-12/section-715.3) supports the same discipline for all internal controls.
 
-**SYSTEM BEHAVIOR:** Internal Audit reviews all identified findings prior to closure to confirm that management has appropriately remediated the control deficiency. Closure requires documented evidence of remediation (`finding.remediation_evidence`, `finding.closure_evidence`); Internal Audit verifies the evidence before approving closure (`finding.closure.verified`). A sufficiently poor prior audit rating drives enhanced audit review frequency for the affected area, as reflected in the annual risk assessment and schedule (see [AU-04](#au-04-risk-based-audit-scope-and-frequency)). Findings may not be closed by management unilaterally; closure is write-restricted to Internal Audit.
+**SYSTEM BEHAVIOR:** Management's statement that a finding is fixed does not close it. Internal Audit reviews the evidence and retests the control before any remediated finding closes. If the fix is inadequate, the finding stays open, goes back to the responsible party, and receives a new implementation date without resetting its age. A poor prior rating leads to more frequent audits once the prior engagement and its rating have been verified. Open items from earlier audits and examinations are also checked during the next audit of the same area. Only Internal Audit may verify or reject closure, and no one may verify their own remediation work.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Management asserts remediation complete (`finding.remediation.reported`) | Remediation evidence (`finding.remediation_evidence`), implementation date (`policy_event.activity_date` `from finding`), responsible party (`policy_party.owner` `from finding`) | Internal Audit review initiated; retest result recorded (`deficiency.retest_result`) | Internal SLA: within 15 BD of remediation assertion |
-| Internal Audit verifies remediation (`finding.closure.verified`) | Retest result (`policy_decision.check_result` `from deficiency`), closure evidence (`finding.closure_evidence`), original finding (`policy_finding.description` `from finding`) | Finding closed (`finding.closed`); closure logged (`finding.closure.logged`) | Upon satisfactory verification |
-| Internal Audit rejects closure (remediation insufficient) (`finding.closure.rejected`) | Deficiency in remediation (`policy_decision.check_result` `from deficiency`), original finding (`policy_finding.description` `from finding`) | Finding remains open; responsible party notified (`finding.communicated`); new implementation date set (`finding.implementation_date`) | Immediately upon determination |
-| Poor prior audit rating recorded (`audit.poor_rating.recorded`) | Prior overall rating (`policy_decision.rating` `from audit`), affected area | Enhanced frequency flagged (`audit.frequency_increased`); annual plan updated at next cycle | At next schedule review (see AU-04) |
+| Management reports that remediation is complete (`finding.remediation.reported`) | Implementation date (`policy_event.activity_date` `from finding`), remediation evidence (`finding.remediation_evidence`), responsible party (`policy_party.owner` `from finding`) | Retest result (`deficiency.retest_result`) | Internal SLA: within 15 BD of remediation assertion |
+| Internal Audit verifies the remediation (`finding.closure.verified`) | Retest result (`policy_decision.check_result` `from deficiency`), closure evidence (`finding.closure_evidence`), finding description (`policy_finding.description` `from finding`) | Finding closed (`finding.closed`); closure record (`finding.closure.logged`) | Upon satisfactory verification |
+| Internal Audit rejects the remediation (`finding.closure.rejected`) | Retest result (`policy_decision.check_result` `from deficiency`), finding description (`policy_finding.description` `from finding`) | Rejection sent to the responsible party (`finding.communicated`); new implementation date (`finding.implementation_date`) | Immediately upon determination |
+| A poor audit rating is recorded (`audit.poor_rating.recorded`) | Overall rating (`policy_decision.rating` `from audit`) | Enhanced audit frequency (`audit.frequency_increased`) | At next schedule review (see AU-04) |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -235,27 +230,23 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert fires if a finding with `finding.remediation.reported` has no `finding.closure.verified` or `finding.closure.rejected` within 15 BD (target: zero unreviewed closure assertions). Dashboard tracks count of findings closed without Internal Audit verification (target: zero).
-
----
+**ALERTS/METRICS:** Alert when a remediation claim passes 15 BD without a retest result. Target zero remediated findings closed without verification, and track the closure rejection rate and repeat findings by department.
 
 ## AU-10 — Work Paper Retention and Physical Control {#au-10-work-paper-retention-and-physical-control}
 
-**WHY (Reg cite):** [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715) and NCUA examination expectations require that audit records be maintained for a period sufficient to support examination and legal needs. The seven-year retention period reflects standard credit union records retention practice and aligns with NCUA examination cycles.
+**WHY (Reg cite):** [12 CFR §715.10(b)](https://www.ecfr.gov/current/title-12/section-715.10#p-715.10(b)) makes the supervisory committee responsible for maintaining original working papers and giving NCUA access to them. [12 CFR Part 749](https://www.ecfr.gov/current/title-12/part-749) covers credit union record preservation; the seven-year period is Pynthia's own standard.
 
-**SYSTEM BEHAVIOR:** Work papers and audit reports are retained for seven years from the date of the audit report. Work papers are the property of Internal Audit and must be kept under Internal Audit's control in a secure location. During an active audit, the Internal Auditor must know the location of all work papers at all times. When not in use, audit files are stored in a secure location not readily accessible to unauthorized persons. Any request by persons outside Internal Audit to review work papers requires Audit Committee approval before access is granted (`audit.workpaper_access.decided`). The retention clock is set at the time the audit report is issued (`audit.report.issued`) and recorded in `audit.retention.expires_at`. Hold/destruction lifecycle mechanics after clock-setting are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics) embedded in this policy. Work paper access requests are write-restricted to the requestor; approval decisions are write-restricted to the Audit Committee.
+**SYSTEM BEHAVIOR:** Work papers and audit reports are retained for seven years after the audit report date. Work papers belong to Internal Audit, stay under its control, and are kept in a secure location; the auditor knows where they are at all times during an audit. Anyone outside Internal Audit who asks to see them needs Audit Committee approval first, and the request is logged when it arrives. That approval step does not limit or delay access NCUA is entitled to by regulation. What happens after the retention clock is set is governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics). Write access to work papers is restricted to Internal Audit.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Audit report issued (`audit.report.issued`) | Report date, report ID (`policy_evidence.report_id` `from audit`), work paper set | Retention clock set (`audit.retention.applied`); retention expiry recorded (`audit.retention.expires_at`) | Immediately upon report issuance (enforced by `audit.retention.expires_at`) |
-| Work paper access requested by party outside Internal Audit (`audit.workpaper_access.requested`) | Requestor identity, purpose, scope of requested access (`audit.access_request_detail`) | Access request logged (`audit.workpaper_access.requested`); Audit Committee notified | Immediately upon receipt |
-| Audit Committee decides on access request (`audit.workpaper_access.decided`) | Access request detail (`audit.access_request_detail`), Audit Committee deliberation | Access granted or denied (`audit.workpaper_access.decided`); decision logged | At next Audit Committee meeting or sooner if urgent |
+| Final report is issued (`audit.report.issued`) | Report (`policy_evidence.report_id` `from audit`) | Seven-year retention applied to the report and work papers (`audit.retention.applied`); expiry date set (`audit.retention.expires_at`) | Immediately upon report issuance (enforced by `audit.retention.expires_at`) |
+| Someone outside Internal Audit asks to see work papers (`audit.workpaper_access.requested`) | Requester, purpose, and papers sought (`audit.access_request_detail`) | Logged request (`audit.workpaper_access.requested`) | Immediately upon receipt |
+| Audit Committee decides the request (`audit.workpaper_access.decided`) | Requester, purpose, and papers sought (`audit.access_request_detail`) | Approval or denial (`audit.workpaper_access.decided`) | At next Audit Committee meeting or sooner if urgent |
 
-**ALERTS/METRICS:** Alert fires 90 days before `audit.retention.expires_at` to allow legal hold review before destruction. Alert fires if `audit.workpaper_access.requested` has no `audit.workpaper_access.decided` within 5 BD (target: zero unresolved access requests). Dashboard tracks count of work paper sets approaching retention expiry. Hold, destruction, and permanent-record alerts are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
-
----
+**ALERTS/METRICS:** Alert when an issued report has no retention expiry date (target: zero). Alert immediately on any work paper access from outside Internal Audit without an approval on record.
 
 ## SC-02 — Record-Retention Lifecycle Mechanics {#sc-02-record-retention-lifecycle-mechanics}
 
@@ -282,43 +273,39 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
----
+**ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
 ## Governance & Sign-Off {#governance}
 
-| Role | Responsibility |
-|---|---|
-| **Patrick Wilson, Chief Compliance Officer** | Policy owner; initiates annual review; routes to Board for approval |
-| **Audit Committee** | Approves audit program, frequencies, scope, and external engagements; receives all findings reports; approves work-paper access requests; holds CAE hiring/firing authority |
-| **Board of Directors** | Establishes Audit Committee; reviews testing results; approves this policy annually; approves risk acceptances as required |
-| **Internal Auditor / Chief Audit Executive** | Executes audit program; reports functionally to Audit Committee; maintains work papers; verifies finding closures |
+- **Owner:** Patrick Wilson, Chief Compliance Officer, maintains this policy and coordinates its controls. Ownership of the document gives no authority over audit scope, findings, ratings, audit staff, or the audit budget.
+- **Approver:** Patrick Wilson, Chief Compliance Officer. Board approval is also required, as set out in [AU-01](#au-01-board-of-directors-oversight).
+- **Required participants:** Board of Directors, Audit Committee, and Internal Audit.
+- **Review cadence:** At least annually, and sooner after a material change in regulation, charter, or audit structure.
+- **Related policies:** Information Security Policy (security control testing and IT audit execution); BSA Policy, control BA-15 (BSA/AML independent testing); Internal Controls Policy (control design and ownership); Enterprise Risk Management Policy (risk taxonomy and assessment method); Record Retention Policy (retention schedules and destruction).
+- **Outside this policy:** Work paper preparation, sample sizing, exit interview technique, and audit work programs are kept as operating procedures.
 
-**Review cadence:** This policy is reviewed and approved by the Board of Directors at least annually. Material changes to regulatory requirements (NCUA Part 715, Part 748) or the credit union's risk profile may trigger an off-cycle review.
-
-**Cross-references:**
-- BSA Policy (control BA-15) — BSA/AML independent testing
-- Information Security Policy — IT audit execution and security control testing
-- Internal Controls Policy — day-to-day internal control design and ownership
-- Enterprise Risk Management Policy — enterprise risk taxonomy and risk assessment methodology
-
----
+| Role | Name | Signature | Date |
+|---|---|---|---|
+| Owner and approver | Patrick Wilson, Chief Compliance Officer | Pending | Pending |
+| Board of Directors | Board Chair | Pending | Pending |
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** Several field and event codes referenced throughout this policy's control overlays — including `audit.independence_escalation_raised`, `audit.resource_assessment`, `audit.annual_results_summary`, `audit.distribution_list`, `audit.legal_hold_status`, `audit.record_written`, `audit.scope_change.identified`, `audit.scope_change_rationale`, `audit.scope_change.documented`, `audit.frequency_increased`, `audit.tentative_schedule`, `audit.schedule_finalized`, `audit.plan_year`, `auditor.access_grant`, `auditor.access.denied`, `auditor.access_denial_detail`, `auditor.independence_attestation`, and `finding.quarterly_summary` — are either composed per the Composition grammar from registered objects/actions or are provisional spellings. All are flagged for engineering confirmation before the next policy review. Registered codes from `core-vocabulary.json` (e.g., `audit.*`, `finding.*`, `risk_acceptance.*`, `policy.*`, `board.*`, `deficiency.*`) are used verbatim where they fit.
-
-- **NCUA Part 715 applicability confirmed.** This policy assumes Pynthia Credit Union is a federally chartered or federally insured credit union subject to [12 CFR Part 715](https://www.ecfr.gov/current/title-12/part-715). If the credit union is state-chartered and not federally insured, the applicable state supervisory committee audit requirements should be substituted and this assumption updated.
-
-- **NCUA Part 748 scope.** The independent testing requirement under [12 CFR Part 748](https://www.ecfr.gov/current/title-12/part-748) is addressed in AU-05 (audit types and network assessments) and AU-03 (independence). Detailed execution of IT security testing is delegated to the Information Security Policy; this policy governs scheduling, independence, and reporting only.
-
-- **Regulatory audit manuals.** AU-05 references CFPB, OCC, FDIC, and Federal Reserve audit manuals as the basis for developing and updating audit work programs. Pynthia Credit Union is a credit union and is not directly supervised by the OCC, FDIC (for examination purposes), or Federal Reserve; these manuals are used as reference standards only. The primary regulatory authority is NCUA. This assumption should be confirmed with legal counsel.
-
-- **"Promptly" for report issuance.** Patrick's notes and the reference policy both use "promptly" for Audit Committee review and approval of audit reports without specifying a calendar deadline. This policy sets an internal SLA of 10 BD from submission to approval and 15 BD from fieldwork completion to draft. These SLAs should be confirmed by the Audit Committee.
-
-- **Board-level approval for risk acceptance.** The policy states risk acceptance "generally requires Board-level approval." The threshold for when Audit Committee approval alone suffices versus full Board approval is not defined in Patrick's notes. This policy defaults to requiring Board approval for all risk acceptances; the Audit Committee may establish a materiality threshold (e.g., by finding risk rating) below which Audit Committee approval alone is sufficient. This threshold should be documented in Audit Committee operating procedures.
-
-- **Seven-year retention period.** The reference policy specifies seven years from the audit report date. This aligns with common credit union practice but should be confirmed against Pynthia's Records Retention Schedule and any applicable state law requirements.
-
-- **Compliance Committee composition.** AU-07 references monthly finding review at the "Compliance Committee." The composition and charter of this committee are assumed to be defined in the Internal Controls Policy or a separate committee charter. If no such committee exists, the Audit Committee should assume this function.
+- **Engineering vocabulary is provisional.** None — every code used in this policy is registered in `core-vocabulary.json`.
+- **Version and dates are proposed.** The source material gave no version, effective date, or review date. The policy takes effect only when the Board approves it, and the dates should then be corrected.
+- **The Audit Committee is assumed to be the supervisory committee.** NCUA rules assign the annual audit and work paper duties to a supervisory committee. Pynthia must confirm that its Audit Committee is that body and meets the membership limits in federal law or its state equivalent.
+- **Charter type needs confirmation.** The source material does not say whether Pynthia is federally or state chartered. A state charter would change which of the Part 715, Part 701, and Federal Credit Union Act provisions apply directly.
+- **Compliance ownership may weaken audit independence.** The Chief Compliance Officer owns this policy and is its only listed approver, yet compliance is itself audited. The Board should confirm this arrangement or name the Audit Committee as owner or co-approver.
+- **Seven-year retention may be too short for some records.** NCUA's record preservation guidance in Part 749, Appendix A should be checked for audit reports and committee records it recommends keeping permanently. Any such record must be classed as permanent before a disposal date is set.
+- **The shared retention control cites a bank rule.** Part 364, Appendix B applies to FDIC-supervised institutions, not credit unions. Pynthia follows it here only as an internal standard; the NCUA counterpart is Part 748, Appendix A. The shared text should be corrected at its source.
+- **Three months is treated as 90 days.** The source notes say three months; the existing deadline says 90 days. This policy uses 90 days.
+- **Two response points are assumed.** Exit responses are due before the final report is issued, while the action plan or risk acceptance is due within 30 days after the final report date. Management should confirm that both are intended.
+- **Report drafting and submission share one 15-business-day limit.** Both run from fieldwork completion, leaving no reserved time between draft and submission. The Audit Committee should confirm the limit is workable.
+- **Board approval of risk acceptance has no stated exceptions.** The source says it is "generally" required. Until the Board defines which findings the Audit Committee may accept alone, every acceptance goes to the Board.
+- **Risk acceptance may miss its 30-day limit.** The decision depends on Board and Audit Committee meeting dates. This policy assumes the proposal is due in 30 days and the finding stays open until the decision.
+- **Some triggers have no event code.** Chief Audit Executive actions, independence threats, access requests, post-fieldwork reporting, annual attestations, exit responses, regulatory changes, and blocked permanent-record disposals are described in words only. Engineering must decide how each is detected.
+- **Some timers are shared.** The committee meeting deadline uses the monthly audit scheduling timer, and the independence attestation uses the annual assessment timer. Engineering should confirm that each duty can still be tracked and alerted on separately.
+- **Some evidence has no dedicated field.** Board establishment of the Audit Committee, audit budget control, dates of coverage, recommendations, and work paper location are required here but are not separate inputs in the event tables. For now they are evidenced in minutes, reports, and work papers.
+- **Alert thresholds are proposed.** Warning points such as 60 days for aging findings, day 20 for responses, and 60 days for unscheduled assessments were set for this policy and need owner confirmation.
+- **Audit manual sources omit NCUA.** The source list names CFPB, OCC, FDIC, and Federal Reserve manuals. NCUA's examination guidance should probably be added for a credit union.

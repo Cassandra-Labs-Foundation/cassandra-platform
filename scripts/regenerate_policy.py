@@ -154,7 +154,11 @@ def compile_documents(root: Path, slug: str | None, drafts: list[tuple[str, str]
 
 def compile_draft(markdown: str, root: Path, slug: str) -> str:
     """The final step for a model draft or an outer-loop candidate."""
-    return compile_documents(root, slug, [(slug, markdown)], replacement=True)[0]
+    candidate = compile_documents(root, slug, [(slug, markdown)], replacement=True)[0]
+    faults = policy_inventory.draft_faults(root, slug, candidate)
+    if faults:
+        raise ValueError(f"Draft has {len(faults)} fault(s) outside its rows. First: {faults[0]}")
+    return candidate
 
 
 def carry_requirements(policy: Path, candidate: str, requirements: Path) -> str:
@@ -262,7 +266,19 @@ def main() -> int:
         system_text=meta_prompt,                      # cached, shared across policies
         user_text=inputs_block(meta_prompt, inputs, reference_policy),
     )
-    structured = compile_draft(structured.rstrip() + "\n", root, slug)
+    draft = structured.rstrip() + "\n"
+    try:
+        structured = compile_draft(draft, root, slug)
+    except ValueError:
+        # The draft cost a model call. Keep it and say everything that is wrong
+        # with it, because the save check itself stops at the first row.
+        kept = root / ".cache" / "regen" / f"{slug}.rejected.md"
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(draft)
+        log(f"[{slug}] draft rejected and not installed; kept at {kept.relative_to(root)}")
+        for line in policy_inventory.report(root, slug, draft)[0]:
+            log(f"    {line}")
+        raise
     (folder / f"{slug}.md").write_text(structured)
     log(f"[{slug}] wrote {slug}/{slug}.md ({len(structured)} chars)")
 

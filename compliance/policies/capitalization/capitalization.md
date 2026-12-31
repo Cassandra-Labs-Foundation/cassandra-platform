@@ -1,124 +1,129 @@
-```yaml
 ---
 title: Capitalization Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+version: "TBD (set at approval)"
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Capital, PCA, NCUA, Stress Testing, ICAAP]
+tags: [Compliance, Capitalization, Capital Adequacy, Net Worth, PCA, Stress Testing, ICAAP]
 ---
-```
+
+# Capitalization Policy
 
 ## General Policy Statement
 
-Pynthia Credit Union (the "Credit Union") is committed to maintaining capital levels that are sufficient to absorb losses, support balance-sheet growth, sustain member and regulatory confidence, and meet or exceed all standards required for classification as a well-capitalized institution under NCUA Prompt Corrective Action (PCA) rules. The Credit Union sets internal net worth ratio targets above regulatory minimums, governs capital planning and stress testing on a quarterly cycle, and requires disciplined escalation and corrective action whenever ratios approach established thresholds. This policy applies to all capital-impacting decisions across the Credit Union's balance sheet and is owned by the Chief Compliance Officer, with the Chief Financial Officer, ALM Committee, and Board of Directors as required participants. Out of scope: risk-weight methodology and RWA calculation tables (see Basel II Standardized Approach Framework Policy); liquidity management and contingency funding plans (see Liquidity Policy); enterprise risk taxonomy (see Enterprise Risk Management Policy); and investment portfolio composition and limits (see Investment Policy).
-
----
+Pynthia Credit Union maintains enough capital to support its activities, meet member needs, absorb losses, and keep the confidence of members, employees, and regulators. It holds capital at or above every standard required to be classified well capitalized, sets internal targets and triggers so that corrective action starts before a regulatory minimum is breached, and plans and stress-tests capital every quarter. This policy applies to every decision across the balance sheet that affects capital.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Net worth ratio computed from call report data | Quarter closes → `capital.ratios.verified` | Within 15 calendar days of quarter-end | Net worth / total assets per 12 CFR § 702.2 | [CP-02](#cp-02-capital-components-and-measurement) |
-| PCA classification assigned or updated | Ratio computed → `capital.pca_classification.recorded` | Same day as ratio computation | Five-tier PCA schedule per 12 CFR § 702.102 | [CP-03](#cp-03-pca-thresholds-and-internal-triggers) |
-| Internal trigger breached | Ratio falls below internal threshold → `capital.internal_trigger.breached` | Same business day | Internal trigger schedule per CP-03 | [CP-03](#cp-03-pca-thresholds-and-internal-triggers) |
-| Capital conservation buffer assessed | Ratio computed → `capital.buffer_status.recorded` | Same day as ratio computation | 2.5% buffer per CP-04 | [CP-04](#cp-04-capital-conservation-buffer) |
-| Distribution restriction applied | Buffer eroded → `capital.distribution_restriction.applied` | Before any dividend or capital action is executed | Payout restriction schedule per CP-04 | [CP-04](#cp-04-capital-conservation-buffer) |
-| Quarterly capital plan prepared and presented | Quarter closes → `capital.plan.updated` | Within 30 calendar days of quarter-end | Multi-year projections per CP-05 | [CP-05](#cp-05-capital-planning) |
-| Quarterly stress report prepared and presented | Quarter closes → `capital.stress_report.issued` | Within 30 calendar days of quarter-end | Base / adverse / severely adverse scenarios per CP-06 | [CP-06](#cp-06-capital-stress-testing) |
-| Quarterly monitoring report to ALM Committee | Quarter closes → `capital.quarterly_report.issued` | Within 30 calendar days of quarter-end | Ratio dashboard per CP-07 | [CP-07](#cp-07-quarterly-monitoring-and-reporting) |
-| Contingency action memo issued (below internal target) | Projection below internal target → `capital.contingency_memo.issued` | Within 5 business days of trigger | Tier-1 contingency actions per CP-08 | [CP-08](#cp-08-contingency-actions-and-escalation) |
-| Board escalation issued (below well-capitalized) | Projection below well-capitalized → `capital.board_escalation.issued` | Within 2 business days of trigger | Tier-2 contingency actions per CP-08 | [CP-08](#cp-08-contingency-actions-and-escalation) |
-| Capital action (dividend / subordinated debt / redemption) proposed | Action proposed → `capital.action.proposed` | Before execution | Governance requirements per CP-09 | [CP-09](#cp-09-capital-actions-governance) |
-| ICAAP cycle completed and presented | Annual cycle opens → `capital.icaap_report.issued` | Annually, within 60 calendar days of fiscal year-end | Risk-based capital needs assessment per CP-10 | [CP-10](#cp-10-internal-capital-adequacy-assessment-icaap) |
-
----
+| Ratio compared with target | Ratios verified → `capital.ratios.verified` | Within 15 calendar days of quarter-end | [§702.102](https://www.ecfr.gov/current/title-12/section-702.102) | [CP-01](#cp-01-capital-adequacy-targets) |
+| Targets approved | Board approves targets → `capital.targets.approved` | At least annually or upon any regulatory change to PCA thresholds | [§702.102](https://www.ecfr.gov/current/title-12/section-702.102) | [CP-01](#cp-01-capital-adequacy-targets) |
+| Ratios computed | Quarter-end ratios verified → `capital.ratios.verified` | Within 15 calendar days of quarter-end | [§702.2](https://www.ecfr.gov/current/title-12/section-702.2) | [CP-02](#cp-02-capital-components-and-measurement) |
+| Ratio computation signed off | Ratios verified → `capital.ratios.verified` | Same day as computation | [§702.2](https://www.ecfr.gov/current/title-12/section-702.2) | [CP-02](#cp-02-capital-components-and-measurement) |
+| Internal trigger breached | Ratio crosses internal trigger → `capital.internal_trigger.breached` | Same business day as ratio computation | Internal standard | [CP-03](#cp-03-pca-thresholds-and-internal-triggers) |
+| PCA threshold breached | Ratio crosses PCA threshold → `capital.pca_threshold.breached` | Same business day as ratio computation | [§702.102](https://www.ecfr.gov/current/title-12/section-702.102) | [CP-03](#cp-03-pca-thresholds-and-internal-triggers) |
+| PCA response | Response recorded → `capital.pca_response.recorded` | Within 2 business days of classification | [§702.106](https://www.ecfr.gov/current/title-12/section-702.106) to [§702.109](https://www.ecfr.gov/current/title-12/section-702.109) | [CP-03](#cp-03-pca-thresholds-and-internal-triggers) |
+| Buffer assessed | Buffer status recorded → `capital.buffer_status.recorded` | Same day as ratio computation | [§324.11](https://www.ecfr.gov/current/title-12/section-324.11) (internal standard) | [CP-04](#cp-04-capital-conservation-buffer) |
+| Distributions restricted | Restriction applied → `capital.distribution_restriction.applied` | Same business day as buffer breach | [§324.11](https://www.ecfr.gov/current/title-12/section-324.11) (internal standard) | [CP-04](#cp-04-capital-conservation-buffer) |
+| Restricted distribution decided | Buffer restored → `capital.restricted_distribution.decided` | Same business day as restoration confirmed | Internal standard | [CP-04](#cp-04-capital-conservation-buffer) |
+| Capital plan updated | Plan updated → `capital.plan.updated` | Within 30 calendar days of quarter-end | [§702.304](https://www.ecfr.gov/current/title-12/section-702.304) | [CP-05](#cp-05-capital-planning) |
+| Capital plan presented | Plan presented → `capital.plan.presented` | Within 30 calendar days of quarter-end | [§702.304](https://www.ecfr.gov/current/title-12/section-702.304) | [CP-05](#cp-05-capital-planning) |
+| Capital plan reviewed | Plan reviewed → `capital.plan.reviewed` | Same meeting at which plan is presented | [§702.304](https://www.ecfr.gov/current/title-12/section-702.304) | [CP-05](#cp-05-capital-planning) |
+| Stress report issued | Report issued → `capital.stress_report.issued` | Within 30 calendar days of quarter-end | [§702.306](https://www.ecfr.gov/current/title-12/section-702.306) | [CP-06](#cp-06-capital-stress-testing) |
+| Stress report presented | Report presented → `capital.stress_report.presented` | Within 30 calendar days of quarter-end | [§702.306](https://www.ecfr.gov/current/title-12/section-702.306) | [CP-06](#cp-06-capital-stress-testing) |
+| Stress report reviewed | Report reviewed → `capital.stress_report.reviewed` | Same meeting at which report is presented | [§702.306](https://www.ecfr.gov/current/title-12/section-702.306) | [CP-06](#cp-06-capital-stress-testing) |
+| Quarterly capital report issued | Report issued → `capital.quarterly_report.issued` | Within 30 calendar days of quarter-end | [§702.101](https://www.ecfr.gov/current/title-12/section-702.101) | [CP-07](#cp-07-quarterly-monitoring-and-reporting) |
+| Quarterly capital report reviewed | Report reviewed → `capital.quarterly_report.reviewed` | Within 30 calendar days of quarter-end | [§702.101](https://www.ecfr.gov/current/title-12/section-702.101) | [CP-07](#cp-07-quarterly-monitoring-and-reporting) |
+| Projection below target | Contingency memo issued → `capital.contingency_memo.issued` | Within 5 business days of trigger | Internal standard | [CP-08](#cp-08-contingency-actions-and-escalation) |
+| Projection below well capitalized | Board escalation issued → `capital.board_escalation.issued` | Within 2 business days of trigger | [§702.102](https://www.ecfr.gov/current/title-12/section-702.102) | [CP-08](#cp-08-contingency-actions-and-escalation) |
+| Contingency action carried out | Action executed → `capital.contingency_action.executed` | Within timeline specified in contingency memo or Board resolution | Internal standard | [CP-08](#cp-08-contingency-actions-and-escalation) |
+| Capital action proposed | Action proposed → `capital.action.proposed` | Before any execution step | [§702.114](https://www.ecfr.gov/current/title-12/section-702.114) | [CP-09](#cp-09-capital-actions-governance) |
+| Capital action decided | Board decides → `capital.action_board.decided` | Before execution | [§702.114](https://www.ecfr.gov/current/title-12/section-702.114) | [CP-09](#cp-09-capital-actions-governance) |
+| NCUA approval for subordinated debt | Board decides → `capital.action_board.decided` | Per NCUA application timeline under 12 CFR Part 702 Subpart D | [§702.408](https://www.ecfr.gov/current/title-12/section-702.408) | [CP-09](#cp-09-capital-actions-governance) |
+| Capital action executed | Action executed → `capital.action.executed` | Per Board resolution timeline | Internal standard | [CP-09](#cp-09-capital-actions-governance) |
+| ICAAP cycle opened | Cycle opened → `capital.icaap_cycle.opened` | Within 30 calendar days of fiscal year-end | [§702.101(b)](https://www.ecfr.gov/current/title-12/section-702.101#p-702.101(b)) | [CP-10](#cp-10-internal-capital-adequacy-assessment) |
+| ICAAP report issued | Report issued → `capital.icaap_report.issued` | Within 60 calendar days of fiscal year-end | [§702.101(b)](https://www.ecfr.gov/current/title-12/section-702.101#p-702.101(b)) | [CP-10](#cp-10-internal-capital-adequacy-assessment) |
+| ICAAP presented | ICAAP presented → `capital.icaap.presented` | Within 60 calendar days of fiscal year-end | [§702.101(b)](https://www.ecfr.gov/current/title-12/section-702.101#p-702.101(b)) | [CP-10](#cp-10-internal-capital-adequacy-assessment) |
+| ICAAP reviewed | ICAAP reviewed → `capital.icaap.reviewed` | Same meeting at which ICAAP is presented | [§702.101(b)](https://www.ecfr.gov/current/title-12/section-702.101#p-702.101(b)) | [CP-10](#cp-10-internal-capital-adequacy-assessment) |
 
 ## CP-01 — Capital Adequacy Targets {#cp-01-capital-adequacy-targets}
 
-**WHY (Reg cite):** [12 CFR Part 702](https://www.ecfr.gov/current/title-12/part-702), specifically [§ 702.102](https://www.ecfr.gov/current/title-12/part-702/section-702.102), requires federally insured credit unions to maintain minimum net worth ratios and classifies institutions into PCA categories. The Credit Union's policy is to meet or exceed the well-capitalized threshold (net worth ratio ≥ 7%) at all times and to maintain an internal target of ≥ 7% net worth ratio as a floor, with additional internal buffers established in [CP-03](#cp-03-pca-thresholds-and-internal-triggers) and [CP-04](#cp-04-capital-conservation-buffer).
+**WHY (Reg cite):** [12 CFR §702.102](https://www.ecfr.gov/current/title-12/section-702.102) sets the well-capitalized standard at a net worth ratio of 7% or more and adds a risk-based measure for complex credit unions as defined in [§702.103](https://www.ecfr.gov/current/title-12/section-702.103); the statutory basis is [12 USC §1790d](https://www.law.cornell.edu/uscode/text/12/1790d). Any higher state minimum under the [California Financial Code](https://leginfo.legislature.ca.gov/faces/codesTOCSelected.xhtml?tocCode=FIN) governs where it applies.
 
-**SYSTEM BEHAVIOR:** The system enforces a single authoritative capital adequacy target: the Credit Union must be classified as well-capitalized under NCUA PCA at all times, which requires a net worth ratio ≥ 7% per [12 CFR § 702.102(a)(1)](https://www.ecfr.gov/current/title-12/part-702/section-702.102). The internal target mirrors this threshold; internal triggers above the regulatory minimum are defined in CP-03. The `capital.targets` field records the approved target set; changes require CCO sign-off and Board approval. The `capital.targets` field is write-restricted to the Chief Compliance Officer.
+**SYSTEM BEHAVIOR:** The Board approves the capital targets by resolution. The net worth ratio target is never set below 7%, and the credit union must also meet every other standard that applies to it for well-capitalized status. Each quarter's verified ratios are compared with the approved targets, and any ratio below target is recorded as a breach. A breach of an internal target is not by itself a change in PCA category. Target values are write-restricted to Compliance and change only under a Board resolution.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Board approves or revises capital adequacy targets (`capital.targets.approved`) | Approved target ratios (`policy_obligation.targets` `from capital`), regulatory minimum schedule (`policy_obligation.minimum` `from capital`), Board resolution ID (`policy_decision.resolution_id` `from capital`) | Approved target record + Board resolution logged (`capital.targets.approved`) | At least annually or upon any regulatory change to PCA thresholds |
-| Quarterly ratio computed and compared to targets (`capital.ratios.verified`) | Computed net worth ratio (`policy_evidence.record_id` `from capital`), approved targets (`policy_obligation.targets` `from capital`), PCA category (`policy_event.category` `from capital`) | Ratio-vs-target comparison logged; breach flagged if below target (`capital.target.breached`) | Within 15 calendar days of quarter-end (enforced by `capital.ratio_calc_due_at`) |
+| Quarter-end ratios are verified and compared with target (`capital.ratios.verified`) | PCA category (`policy_event.category` `from capital`), ratio record (`policy_evidence.record_id` `from capital`), approved targets (`policy_obligation.targets` `from capital`) | Target breach record when a ratio is below target (`capital.target.breached`) | Within 15 calendar days of quarter-end `capital.ratio_calc_due_at` |
+| Board approves the capital targets (`capital.targets.approved`) | Board resolution (`policy_decision.resolution_id` `from capital`), regulatory minimums (`policy_obligation.minimum` `from capital`), proposed targets (`policy_obligation.targets` `from capital`) | Approved target set (`capital.targets.approved`) | At least annually or upon any regulatory change to PCA thresholds |
 
-**ALERTS/METRICS:** Alert fires when the net worth ratio falls below the internal target of 7% (`capital.target.breached`); target is zero occurrences per quarter. Dashboard tracks ratio headroom above the well-capitalized threshold in basis points each quarter.
-
----
+**ALERTS/METRICS:** Alert on any ratio below target and on a target set older than 12 months. Target zero quarters without a completed comparison.
 
 ## CP-02 — Capital Components and Measurement {#cp-02-capital-components-and-measurement}
 
-**WHY (Reg cite):** [12 CFR § 702.2](https://www.ecfr.gov/current/title-12/part-702/section-702.2) defines "net worth" for federally insured credit unions as retained earnings and undivided earnings, plus any other amounts includible under Part 702. Total assets are computed as the average of total assets reported on the most recent call report, consistent with [12 CFR § 702.2](https://www.ecfr.gov/current/title-12/part-702/section-702.2).
+**WHY (Reg cite):** [12 CFR §702.2](https://www.ecfr.gov/current/title-12/section-702.2) defines net worth, total assets, and the net worth ratio. A consistent calculation supports the financial reports required by [§741.6](https://www.ecfr.gov/current/title-12/section-741.6).
 
-**SYSTEM BEHAVIOR:** The CFO computes the net worth ratio each quarter by dividing net worth (as defined in [12 CFR § 702.2](https://www.ecfr.gov/current/title-12/part-702/section-702.2): retained earnings plus undivided earnings plus any other Part 702-includible amounts) by average total assets (as reported on the most recent call report). The system pulls `capital.retained_earnings`, `capital.undivided_earnings`, and `gl.total_assets` to assemble the ratio inputs. Any adjustments for other includible amounts are documented in `capital.components`. The computed ratio is stored in `capital.ratio_record_id` and is write-restricted to the CFO; the CCO reviews and attests the computation before it is used for PCA classification.
+**SYSTEM BEHAVIOR:** The CFO computes the net worth ratio as net worth divided by total assets. Net worth is retained earnings and undivided earnings plus any other amount Part 702 allows; an amount Part 702 does not allow is excluded. Total assets are the average of total assets as reported on the most recent call report. Each computation creates one ratio record, which every later control in this policy uses. The computation is signed off the same day. Ratio records are write-restricted to Finance, and a correction creates a new record instead of overwriting the old one.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and call report data is available (`capital.ratios.verified`) | Retained earnings (`capital.retained_earnings`), undivided earnings (`capital.undivided_earnings`), other includible amounts (`capital.components`), average total assets from call report (`policy_resource.asset_total` `from gl`) | Computed net worth ratio record (`capital.ratio_record_id`) + event logged (`capital.ratios.verified`) | Within 15 calendar days of quarter-end (enforced by `capital.ratio_calc_due_at`) |
-| CFO attests computation accuracy (`capital.ratios.verified`) | Ratio record (`policy_evidence.record_id` `from capital`), CCO sign-off (`policy_decision.approval` `from capital`) | Attested ratio record logged; feeds CP-03 PCA classification | Same day as computation |
+| Verified ratios are ready for sign-off (`capital.ratios.verified`) | Compliance sign-off (`policy_decision.approval` `from capital`), ratio record (`policy_evidence.record_id` `from capital`) | Sign-off held with the ratio record (uncoded) | Same day as computation |
+| Quarter-end ratios are computed and verified (`capital.ratios.verified`) | Capital components (`capital.components`), retained earnings (`capital.retained_earnings`), undivided earnings (`capital.undivided_earnings`), total assets (`policy_resource.asset_total` `from gl`) | Ratio record (`capital.ratio_record_id`) and verified ratios (`capital.ratios.verified`) | Within 15 calendar days of quarter-end `capital.ratio_calc_due_at` |
 
-**ALERTS/METRICS:** Alert fires if the ratio computation task is not completed within 15 calendar days of quarter-end (`capital.ratio_calc_due_at` overdue). Data-quality alert fires if `gl.total_assets` or `capital.retained_earnings` inputs are stale or missing.
-
----
+**ALERTS/METRICS:** Alert when ratios are not verified by the due date or a ratio record has no same-day sign-off. Track the difference between the recorded ratio and the ratio on the filed call report; target zero.
 
 ## CP-03 — PCA Thresholds and Internal Triggers {#cp-03-pca-thresholds-and-internal-triggers}
 
-**WHY (Reg cite):** [12 CFR § 702.102](https://www.ecfr.gov/current/title-12/part-702/section-702.102) establishes five PCA net worth categories: well-capitalized (≥ 7%), adequately capitalized (≥ 6%), undercapitalized (< 6%), significantly undercapitalized (< 4%), and critically undercapitalized (< 2%). The Credit Union sets internal trigger levels above each regulatory threshold so that corrective action begins before any regulatory minimum is breached.
+**WHY (Reg cite):** [12 CFR §702.102](https://www.ecfr.gov/current/title-12/section-702.102) defines the five PCA categories. Required actions follow by category in [§702.106](https://www.ecfr.gov/current/title-12/section-702.106), [§702.107](https://www.ecfr.gov/current/title-12/section-702.107), [§702.108](https://www.ecfr.gov/current/title-12/section-702.108), and [§702.109](https://www.ecfr.gov/current/title-12/section-702.109), and [§702.111](https://www.ecfr.gov/current/title-12/section-702.111) governs net worth restoration plans.
 
-**SYSTEM BEHAVIOR:** The system maintains a trigger schedule (`capital.pca_threshold`) that maps each NCUA PCA category to both the regulatory floor and the Credit Union's internal early-warning trigger set above that floor. When the computed net worth ratio crosses any internal trigger, the system emits `capital.internal_trigger.breached` and initiates the escalation workflow defined in [CP-08](#cp-08-contingency-actions-and-escalation). When the ratio crosses a regulatory PCA threshold, the system additionally emits `capital.pca_threshold.breached` and records the mandatory PCA classification in `capital.pca_category`. Internal trigger levels are approved by the Board and stored in `capital.targets`; they are write-restricted to the CCO. The PCA classification record is write-restricted to the CFO with CCO attestation.
+**SYSTEM BEHAVIOR:** Each verified net worth ratio is classified by the lowest category it falls into: well capitalized (7% or more), adequately capitalized (6% or more), undercapitalized (below 6%), significantly undercapitalized (below 4%), or critically undercapitalized (below 2%). An internal trigger sits above each regulatory threshold so that corrective action starts first. Crossing an internal trigger is recorded even when the PCA category has not changed. Crossing a PCA threshold records the new category and the mandatory actions that come with it, and the response is then approved and recorded. Trigger levels and classifications are write-restricted to Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarterly ratio computed and compared to internal trigger schedule (`capital.internal_trigger.breached`) | Computed net worth ratio (`policy_evidence.record_id` `from capital`), internal trigger schedule (`policy_obligation.threshold` `from capital`), breached trigger label (`policy_finding.trigger` `from capital`) | Internal trigger breach event logged; escalation workflow initiated (`capital.internal_trigger.breached`) | Same business day as ratio computation |
-| Quarterly ratio computed and compared to regulatory PCA thresholds (`capital.pca_threshold.breached`) | Computed net worth ratio (`policy_evidence.record_id` `from capital`), regulatory PCA schedule (`policy_obligation.minimum` `from capital`), PCA category (`policy_event.category` `from capital`) | PCA classification recorded; mandatory PCA actions noted (`capital.pca_mandatory_actions`) + event logged (`capital.pca_classification.recorded`) | Same business day as ratio computation |
-| PCA classification recorded and mandatory actions identified (`capital.pca_response.recorded`) | PCA category (`policy_event.category` `from capital`), mandatory action list (`capital.pca_mandatory_actions`), CCO sign-off (`policy_decision.approval` `from capital`) | PCA response plan logged (`capital.pca_response.recorded`) | Within 2 business days of classification |
+| A ratio crosses an internal trigger (`capital.internal_trigger.breached`) | Trigger breached (`policy_finding.trigger` `from capital`), related PCA threshold (`policy_obligation.threshold` `from capital`), ratio record (`policy_evidence.record_id` `from capital`) | Internal trigger breach record (`capital.internal_trigger.breached`) | Same business day as ratio computation |
+| The PCA response is approved and recorded (`capital.pca_response.recorded`) | Compliance sign-off (`policy_decision.approval` `from capital`), PCA category (`policy_event.category` `from capital`), mandatory actions (`capital.pca_mandatory_actions`) | PCA response record (`capital.pca_response.recorded`) | Within 2 business days of classification |
+| A ratio crosses a PCA threshold (`capital.pca_threshold.breached`) | PCA category (`policy_event.category` `from capital`), ratio record (`policy_evidence.record_id` `from capital`), regulatory minimums (`policy_obligation.minimum` `from capital`) | PCA classification (`capital.pca_classification.recorded`) and mandatory action list (`capital.pca_mandatory_actions`) | Same business day as ratio computation |
 
-**ALERTS/METRICS:** Alert fires immediately on `capital.internal_trigger.breached` or `capital.pca_threshold.breached`; target is zero unacknowledged breach events older than one business day. Monitoring dashboard tracks ratio distance to each internal trigger in basis points.
-
----
+**ALERTS/METRICS:** Page the CCO and CFO on any internal trigger or PCA threshold breach. Target zero PCA breaches that were not preceded by an internal trigger breach, and zero PCA responses older than 2 business days.
 
 ## CP-04 — Capital Conservation Buffer {#cp-04-capital-conservation-buffer}
 
-**WHY (Reg cite):** The Credit Union adopts the Basel III standardized approach 2.5% capital conservation buffer as an internal standard above the well-capitalized minimum. When the buffer is eroded, distributions are restricted consistent with the Basel III framework's maximum distributable amount (MDA) concept, applied here as an internal governance constraint rather than a direct regulatory mandate on credit unions.
+**WHY (Reg cite):** The 2.5% buffer follows the Basel III standardized approach as written for banks in [12 CFR §324.11](https://www.ecfr.gov/current/title-12/section-324.11). That rule does not bind credit unions; Pynthia adopts it as an internal standard.
 
-**SYSTEM BEHAVIOR:** The system computes the buffer as the net worth ratio minus the 7% well-capitalized floor; the buffer requirement is 2.5%, meaning the internal target net worth ratio is effectively 9.5% when the full buffer is maintained. When the computed ratio falls below 9.5%, `capital.buffer_eroded` is set and `capital.distribution_restriction` is applied, restricting dividends and other capital payouts to the maximum payout ratio defined in `capital.max_payout_ratio`. The buffer status is recorded in `capital.buffer_status` each quarter. Distribution restrictions are lifted automatically when the ratio returns above 9.5%. The `capital.buffer_status` and `capital.distribution_restriction` fields are write-restricted to the CFO with CCO attestation.
+**SYSTEM BEHAVIOR:** The credit union holds a capital conservation buffer of 2.5% on top of minimum ratios. Buffer status is recorded each time ratios are computed. When the buffer is eroded, distributions are restricted to the maximum payout ratio applied to eligible retained income, and a payout restriction schedule is recorded. The restriction stays in force until the buffer is confirmed restored, when any distribution held under it is decided. If the buffer is intact, no restriction applies under this control, but [CP-09](#cp-09-capital-actions-governance) still governs the distribution. Buffer status and restrictions are write-restricted to Finance and Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarterly ratio computed and buffer assessed (`capital.buffer_status.recorded`) | Computed net worth ratio (`policy_evidence.record_id` `from capital`), buffer requirement (`capital.buffer_requirement`), buffer shortfall if any (`policy_finding.shortfall` `from capital`) | Buffer status record logged (`capital.buffer_status.recorded`); if eroded, `capital.buffer.breached` emitted | Same day as ratio computation |
-| Buffer eroded and distribution restriction applied (`capital.distribution_restriction.applied`) | Buffer shortfall amount (`policy_finding.shortfall` `from capital`), eligible retained income (`capital.eligible_retained_income`), maximum payout ratio (`policy_resource.ratio` `from capital/max_payout`) | Distribution restriction applied and logged (`capital.distribution_restriction.applied`); payout restriction schedule set (`capital.payout_restriction_schedule`) | Same business day as buffer breach (enforced by `capital.payout_restriction_due_at`) |
-| Distribution restriction lifted when buffer restored (`capital.restricted_distribution.decided`) | Restored net worth ratio (`policy_evidence.record_id` `from capital`), buffer status (`capital.buffer_status`) | Restriction lifted and logged (`capital.restricted_distribution.decided`) | Same business day as restoration confirmed |
+| Buffer status is assessed (`capital.buffer_status.recorded`) | Buffer requirement (`capital.buffer_requirement`), shortfall (`policy_finding.shortfall` `from capital`), ratio record (`policy_evidence.record_id` `from capital`) | Buffer status (`capital.buffer_status.recorded`) and, when eroded, a buffer breach record (`capital.buffer.breached`) | Same day as ratio computation |
+| Distributions are restricted (`capital.distribution_restriction.applied`) | Shortfall (`policy_finding.shortfall` `from capital`), eligible retained income (`capital.eligible_retained_income`), maximum payout ratio (`policy_resource.ratio` `from capital/max_payout`) | Active restriction (`capital.distribution_restriction.applied`) and payout schedule (`capital.payout_restriction_schedule`) | Same business day as buffer breach `capital.payout_restriction_due_at` |
+| A restricted distribution is decided after restoration (`capital.restricted_distribution.decided`) | Buffer status (`capital.buffer_status`), ratio record (`policy_evidence.record_id` `from capital`) | Decision on the restricted distribution (`capital.restricted_distribution.decided`) | Same business day as restoration confirmed |
 
-**ALERTS/METRICS:** Alert fires on `capital.buffer.breached`; target is zero unacknowledged buffer breach events. Secondary alert fires if any dividend or capital payout is proposed while `capital.distribution_restriction` is active without an approved exception.
-
----
+**ALERTS/METRICS:** Alert on any buffer breach without a same-day restriction. Target zero distributions above the maximum payout ratio while a restriction is active.
 
 ## CP-05 — Capital Planning {#cp-05-capital-planning}
 
-**WHY (Reg cite):** [12 CFR Part 702](https://www.ecfr.gov/current/title-12/part-702) requires credit unions to maintain adequate capital on a forward-looking basis. Sound capital planning practice, consistent with NCUA supervisory expectations, requires the CFO to prepare multi-year capital projections incorporating asset growth, earnings trends, dividends, asset quality, economic conditions, and regulatory requirements, and to present them to the ALM Committee and/or Board at least quarterly.
+**WHY (Reg cite):** [12 CFR §702.304](https://www.ecfr.gov/current/title-12/section-702.304) sets capital planning requirements for covered credit unions, and [§702.101(b)](https://www.ecfr.gov/current/title-12/section-702.101#p-702.101(b)) calls for a written strategy to maintain capital at complex credit unions. Pynthia applies both as internal standards where they do not bind it.
 
-**SYSTEM BEHAVIOR:** The CFO prepares a capital plan at least quarterly. The plan incorporates anticipated asset growth, earnings trends, anticipated dividends, asset and liability diversification, asset quality, general economic conditions, industry comparisons, strategic planning assumptions, and regulatory requirements. The plan includes a comparative review assessing current capital adequacy against regulatory guidelines and internal targets. The plan is stored in `capital.plan_id` and presented to the ALM Committee and/or Board. Prior plan versions are retained in `capital.prior_plan_id` for trend comparison. The capital plan is write-restricted to the CFO; Board presentation is logged by the CCO.
+**SYSTEM BEHAVIOR:** The CFO updates the capital plan at least quarterly with a multi-year forward look. Projections cover expected asset growth, earnings trends, dividends, asset quality, economic conditions, and regulatory requirements. The update compares the new plan with the prior plan and tests projected ratios against regulatory minimums and internal targets. The plan is presented to the ALM Committee, the Board, or both, and the review is recorded with its resolution. Plan versions are write-restricted to Finance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and capital plan cycle opens (`capital.plan.updated`) | Budget assumptions (`policy_evidence.assumptions` `from capital`), prior plan (`policy_evidence.plan_id` `from capital/prior`), pro-forma ratios (`capital.proforma_ratios`), asset growth projections (`gl.loan_growth_yoy`), earnings trends (`capital.retained_earnings`) | Updated capital plan (`capital.plan_id`) + event logged (`capital.plan.updated`) | Within 30 calendar days of quarter-end (enforced by `capital.plan.due_at`) |
-| Capital plan presented to ALM Committee and/or Board (`capital.plan.presented`) | Capital plan (`policy_evidence.plan_id` `from capital`), pro-forma ratios (`capital.proforma_ratios`), regulatory minimum comparison (`policy_obligation.minimum` `from capital`), internal target comparison (`policy_obligation.targets` `from capital`) | Presentation logged (`capital.plan.presented`); Board/ALM minutes reference recorded | Within 30 calendar days of quarter-end |
-| Board or ALM Committee reviews and approves plan (`capital.plan.reviewed`) | Capital plan (`policy_evidence.plan_id` `from capital`), Board resolution or ALM minutes reference (`policy_decision.resolution_id` `from capital`) | Review outcome logged (`capital.plan.reviewed`) | Same meeting at which plan is presented |
+| The plan is presented to the ALM Committee and/or Board (`capital.plan.presented`) | Current plan (`policy_evidence.plan_id` `from capital`), projected ratios (`capital.proforma_ratios`), regulatory minimums (`policy_obligation.minimum` `from capital`), targets (`policy_obligation.targets` `from capital`) | Presentation record (`capital.plan.presented`) | Within 30 calendar days of quarter-end |
+| The plan is reviewed (`capital.plan.reviewed`) | Resolution (`policy_decision.resolution_id` `from capital`), current plan (`policy_evidence.plan_id` `from capital`) | Review record (`capital.plan.reviewed`) | Same meeting at which plan is presented |
+| The CFO updates the plan (`capital.plan.updated`) | Budget assumptions (`policy_evidence.assumptions` `from capital`), prior plan (`policy_evidence.plan_id` `from capital/prior`), projected ratios (`capital.proforma_ratios`), retained earnings (`capital.retained_earnings`), year-over-year loan growth (`gl.loan_growth_yoy`) | Updated plan (`capital.plan.updated`) and plan ID (`capital.plan_id`) | Within 30 calendar days of quarter-end `capital.plan.due_at` |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -128,58 +133,52 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert fires if `capital.plan.due_at` passes without `capital.plan.updated` being emitted. Alert fires if the plan has not been presented to the ALM Committee or Board within 30 days of quarter-end.
-
----
+**ALERTS/METRICS:** Alert when the plan is not updated or presented by its due date. Track projected against actual net worth ratio each quarter.
 
 ## CP-06 — Capital Stress Testing {#cp-06-capital-stress-testing}
 
-**WHY (Reg cite):** [12 CFR Part 702](https://www.ecfr.gov/current/title-12/part-702) and NCUA supervisory guidance require credit unions to assess capital adequacy under adverse conditions. The Credit Union prepares quarterly stress scenarios (base, adverse, and severely adverse) consistent with sound capital management practice and presents results to the ALM Committee and/or Board.
+**WHY (Reg cite):** [12 CFR §702.306](https://www.ecfr.gov/current/title-12/section-702.306) sets supervisory stress testing for covered credit unions. Pynthia applies quarterly stress testing as an internal standard where the rule does not bind it.
 
-**SYSTEM BEHAVIOR:** The CFO prepares a quarterly capital stress report covering at least three scenarios: base (budget assumptions), adverse (moderate economic deterioration), and severely adverse (severe economic stress). Scenario assumptions are documented in `capital.stress_assumptions` and versioned. The stress report is stored in `capital.stress_report_id` and presented to the ALM Committee and/or Board. If any scenario projects the net worth ratio falling below the internal target or the well-capitalized threshold, the failing scenario is flagged in `capital.failing_scenario` and the contingency workflow in [CP-08](#cp-08-contingency-actions-and-escalation) is initiated. The stress report is write-restricted to the CFO; scenario assumptions are reviewed and attested by the CCO before presentation.
+**SYSTEM BEHAVIOR:** The CFO prepares a capital projection and stress report each quarter under three scenarios: base, adverse, and severely adverse. The report tests projected ratios against targets and identifies any failing scenario and its projected shortfall. It is presented to the ALM Committee, the Board, or both, and the review is recorded with its resolution. A failing scenario is reported even when current ratios are above target; a projection below target also starts [CP-08](#cp-08-contingency-actions-and-escalation). Stress assumptions are write-restricted to Finance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and stress cycle opens (`capital.stress_report.issued`) | Stress scenario assumptions (`policy_evidence.assumptions` `from capital/stress`), current ratio (`policy_evidence.record_id` `from capital`), pro-forma ratios under each scenario (`capital.proforma_ratios`), internal targets (`policy_obligation.targets` `from capital`) | Stress report (`capital.stress_report_id`) + event logged (`capital.stress_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.stress.report.due_at`) |
-| Stress report presented to ALM Committee and/or Board (`capital.stress_report.presented`) | Stress report (`policy_evidence.report_id` `from capital/stress`), failing scenario flag if applicable (`policy_evidence.scenario` `from capital`), projected shortfall if applicable (`policy_finding.shortfall` `from capital/projected`) | Presentation logged (`capital.stress_report.presented`); if failing scenario present, contingency workflow triggered | Within 30 calendar days of quarter-end |
-| Stress report reviewed and conclusions recorded (`capital.stress_report.reviewed`) | Stress report (`policy_evidence.report_id` `from capital/stress`), Board/ALM resolution or minutes reference (`policy_decision.resolution_id` `from capital`) | Review outcome logged (`capital.stress_report.reviewed`) | Same meeting at which report is presented |
+| The stress report is issued (`capital.stress_report.issued`) | Projected ratios (`capital.proforma_ratios`), ratio record (`policy_evidence.record_id` `from capital`), stress assumptions (`policy_evidence.assumptions` `from capital/stress`), targets (`policy_obligation.targets` `from capital`) | Stress report (`capital.stress_report.issued`) and report ID (`capital.stress_report_id`) | Within 30 calendar days of quarter-end `capital.stress.report.due_at` |
+| The stress report is presented (`capital.stress_report.presented`) | Failing scenario (`policy_evidence.scenario` `from capital`), projected shortfall (`policy_finding.shortfall` `from capital/projected`), stress report (`policy_evidence.report_id` `from capital/stress`) | Presentation record (`capital.stress_report.presented`) | Within 30 calendar days of quarter-end |
+| The stress report is reviewed (`capital.stress_report.reviewed`) | Resolution (`policy_decision.resolution_id` `from capital`), stress report (`policy_evidence.report_id` `from capital/stress`) | Review record (`capital.stress_report.reviewed`) | Same meeting at which report is presented |
 
-**ALERTS/METRICS:** Alert fires if `capital.stress.report.due_at` passes without `capital.stress_report.issued` being emitted. Alert fires if `capital.failing_scenario` is set and no contingency memo has been issued within 5 business days per [CP-08](#cp-08-contingency-actions-and-escalation).
-
----
+**ALERTS/METRICS:** Alert on a late report or any scenario that falls below target. Track the lowest projected net worth ratio by scenario, quarter over quarter.
 
 ## CP-07 — Quarterly Monitoring and Reporting {#cp-07-quarterly-monitoring-and-reporting}
 
-**WHY (Reg cite):** [12 CFR § 702.102](https://www.ecfr.gov/current/title-12/part-702/section-702.102) requires ongoing monitoring of net worth ratios. NCUA supervisory expectations require the CFO to review capital ratios at least quarterly and report them to the ALM Committee, with a management plan required if ratios approach established guidelines.
+**WHY (Reg cite):** [12 CFR §702.101](https://www.ecfr.gov/current/title-12/section-702.101) sets the capital measures and when a capital classification takes effect. [§741.6](https://www.ecfr.gov/current/title-12/section-741.6) requires the regular financial reports from which those measures are drawn.
 
-**SYSTEM BEHAVIOR:** The CFO reviews capital ratios at least quarterly and prepares a monitoring report that includes current ratios, comparison to internal targets and regulatory minimums, trend analysis, and a summary of any buffer or trigger breaches. The report is presented to the ALM Committee. If ratios approach the internal target (defined as within 50 basis points of any internal trigger), management develops a plan to maintain ratios above acceptable levels; this plan is documented in `capital.recovery_plan_draft` and escalated per [CP-08](#cp-08-contingency-actions-and-escalation). The quarterly report is stored in `capital.quarterly_report_id` and is write-restricted to the CFO; the CCO attests the report before ALM Committee presentation.
+**SYSTEM BEHAVIOR:** The CFO reviews capital ratios at least quarterly and reports them to the ALM Committee with the PCA category, buffer status, and prior-period ratios. If ratios approach the established guidelines, management drafts a plan to keep them above acceptable levels, and the committee reviews that draft with the report. When ratios are not near the guidelines, the review records that no plan is needed. Issued reports are read-only.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes and monitoring cycle opens (`capital.quarterly_report.issued`) | Current net worth ratio (`policy_evidence.record_id` `from capital`), prior quarter ratios (`capital.prior_ratios`), internal targets (`policy_obligation.targets` `from capital`), PCA category (`policy_event.category` `from capital`), buffer status (`capital.buffer_status`) | Quarterly monitoring report (`capital.quarterly_report_id`) + event logged (`capital.quarterly_report.issued`) | Within 30 calendar days of quarter-end (enforced by `capital.quarterly.report.due_at`) |
-| Quarterly report presented to ALM Committee (`capital.quarterly_report.reviewed`) | Quarterly report (`policy_evidence.report_id` `from capital/quarterly`), ratio-below-target flag (`capital.ratio_below_target`), recovery plan draft if applicable (`policy_evidence.draft` `from capital`) | ALM Committee review logged (`capital.quarterly_report.reviewed`); if ratio approaching trigger, recovery plan initiated | Within 30 calendar days of quarter-end |
+| The quarterly capital report is issued (`capital.quarterly_report.issued`) | Buffer status (`capital.buffer_status`), PCA category (`policy_event.category` `from capital`), prior ratios (`capital.prior_ratios`), ratio record (`policy_evidence.record_id` `from capital`), targets (`policy_obligation.targets` `from capital`) | Quarterly capital report (`capital.quarterly_report.issued`) and report ID (`capital.quarterly_report_id`) | Within 30 calendar days of quarter-end `capital.quarterly.report.due_at` |
+| The ALM Committee reviews the report (`capital.quarterly_report.reviewed`) | Quarterly report (`policy_evidence.report_id` `from capital/quarterly`), below-target status (`capital.ratio_below_target`), draft plan to maintain ratios (`policy_evidence.draft` `from capital`) | Review record (`capital.quarterly_report.reviewed`) | Within 30 calendar days of quarter-end |
 
-**ALERTS/METRICS:** Alert fires if `capital.quarterly.report.due_at` passes without `capital.quarterly_report.issued` being emitted. Alert fires if `capital.ratio_below_target` is set and no recovery plan has been documented within 5 business days.
-
----
+**ALERTS/METRICS:** Alert when a report is issued or reviewed late. Target zero below-target quarters reviewed without a draft plan.
 
 ## CP-08 — Contingency Actions and Escalation {#cp-08-contingency-actions-and-escalation}
 
-**WHY (Reg cite):** [12 CFR § 702.111](https://www.ecfr.gov/current/title-12/part-702/section-702.111) and related PCA provisions require credit unions to take corrective action when capital falls below required levels. The Credit Union's internal escalation framework requires management action before regulatory thresholds are breached, with a two-tier response: Tier 1 when projections indicate the net worth ratio may fall below the internal target, and Tier 2 when projections indicate the ratio may fall below the well-capitalized threshold of 7%.
+**WHY (Reg cite):** [12 USC §1790d](https://www.law.cornell.edu/uscode/text/12/1790d) directs prompt corrective action to resolve capital problems at the least long-term cost, so management acts before a [§702.102](https://www.ecfr.gov/current/title-12/section-702.102) category is lost.
 
-**SYSTEM BEHAVIOR:** When the quarterly capital plan or stress report projects the net worth ratio falling below the internal target, management considers Tier 1 actions: slowing loan growth, selling loans or securities, reducing operating expenses, and soliciting additional capital. When projections indicate the ratio may fall below the well-capitalized threshold, management additionally considers Tier 2 actions: selling other assets, mergers/acquisitions, subordinated debt issuance (qualifying under [12 CFR Part 702 Subpart D](https://www.ecfr.gov/current/title-12/part-702/subpart-D)), and structuring real estate loans for secondary-market sale to provide liquidity or reduce assets. All contingency actions are documented in `capital.contingency_action_id`. Tier 1 triggers a contingency memo (`capital.contingency_memo.issued`) within 5 business days; Tier 2 triggers a Board escalation (`capital.board_escalation.issued`) within 2 business days. The contingency action record is write-restricted to the CFO; Board escalation requires CCO co-signature.
+**SYSTEM BEHAVIOR:** If the net worth ratio is projected to fall below the internal target, management issues a contingency memo and considers slowing loan growth, selling loans or securities, reducing operating expenses, and soliciting additional capital. If it is projected to fall below the well-capitalized threshold, management escalates to the Board and also considers selling other assets, a merger or acquisition, and issuing subordinated debt. Management structures real estate loans to secondary-market standards so they can be sold for liquidity or to reduce assets. If both conditions are met, both deadlines apply. A subordinated debt proposal also follows [CP-09](#cp-09-capital-actions-governance). Contingency records are write-restricted to Finance and Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Projection indicates ratio may fall below internal target (`capital.contingency_memo.issued`) | Projection below target flag (`capital.projection_below_target`), projected shortfall (`policy_finding.shortfall` `from capital/projected`), Tier 1 action analysis (`capital.action_analysis_id`), action type selected (`policy_event.transaction_type` `from capital`) | Contingency memo issued and logged (`capital.contingency_memo.issued`); contingency action record created (`capital.contingency_action_id`) | Within 5 business days of trigger (enforced by `capital.contingency_memo_due_at`) |
-| Projection indicates ratio may fall below well-capitalized threshold (`capital.board_escalation.issued`) | Projection below well-capitalized flag (`capital.projection_below_well_capitalized`), projected shortfall (`policy_finding.shortfall` `from capital/projected`), Tier 2 action analysis (`capital.action_analysis_id`), action type selected (`policy_event.transaction_type` `from capital`), subordinated debt terms if applicable (`capital.subordinated_debt`) | Board escalation issued and logged (`capital.board_escalation.issued`); Board resolution required | Within 2 business days of trigger (enforced by `capital.contingency_due_at`) |
-| Contingency action executed (`capital.contingency_action.executed`) | Contingency action record (`capital.contingency_action_id`), action amount (`policy_event.amount` `from capital`), expected capital impact (`capital.expected_capital_impact`) | Action execution logged (`capital.contingency_action.executed`); post-action ratio recomputed | Within timeline specified in contingency memo or Board resolution |
+| A projection below well capitalized is escalated to the Board (`capital.board_escalation.issued`) | Action analysis (`capital.action_analysis_id`), action type (`policy_event.transaction_type` `from capital`), projected shortfall (`policy_finding.shortfall` `from capital/projected`), below-well-capitalized projection (`capital.projection_below_well_capitalized`), subordinated debt (`capital.subordinated_debt`) | Board escalation (`capital.board_escalation.issued`) | Within 2 business days of trigger `capital.contingency_due_at` |
+| A contingency action is executed (`capital.contingency_action.executed`) | Action amount (`policy_event.amount` `from capital`), contingency action (`capital.contingency_action_id`), expected capital impact (`capital.expected_capital_impact`) | Execution record (`capital.contingency_action.executed`) | Within timeline specified in contingency memo or Board resolution |
+| A contingency memo is issued for a projection below target (`capital.contingency_memo.issued`) | Action analysis (`capital.action_analysis_id`), action type (`policy_event.transaction_type` `from capital`), projected shortfall (`policy_finding.shortfall` `from capital/projected`), below-target projection (`capital.projection_below_target`) | Contingency memo (`capital.contingency_memo.issued`) and action ID (`capital.contingency_action_id`) | Within 5 business days of trigger `capital.contingency_memo_due_at` |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -189,24 +188,22 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert fires if `capital.contingency_memo_due_at` or `capital.contingency_due_at` passes without the corresponding event being emitted. Alert fires if a Board escalation has been issued but no Board resolution is recorded within 5 business days.
-
----
+**ALERTS/METRICS:** Alert at 1 business day before each memo and escalation deadline. Track open contingency actions by age, and actual against expected capital impact.
 
 ## CP-09 — Capital Actions Governance {#cp-09-capital-actions-governance}
 
-**WHY (Reg cite):** [12 CFR Part 702 Subpart D](https://www.ecfr.gov/current/title-12/part-702/subpart-D) governs subordinated debt issuance by federally insured credit unions, including eligibility, terms, and NCUA pre-approval requirements. Dividend declarations and capital redemptions are governed by applicable credit union law and the Credit Union's bylaws. All capital actions must be consistent with the capital conservation buffer restrictions in [CP-04](#cp-04-capital-conservation-buffer).
+**WHY (Reg cite):** [12 CFR §702.114](https://www.ecfr.gov/current/title-12/section-702.114) limits dividend payments. For subordinated debt under Part 702 Subpart D, [§702.408](https://www.ecfr.gov/current/title-12/section-702.408) requires NCUA approval before issuance and [§702.411](https://www.ecfr.gov/current/title-12/section-702.411) requires it before prepayment.
 
-**SYSTEM BEHAVIOR:** All proposed capital actions — dividend declarations, subordinated debt issuances, and capital redemptions — must be reviewed for compliance with the distribution restriction in [CP-04](#cp-04-capital-conservation-buffer) before execution. Subordinated debt issuances qualifying under [12 CFR Part 702 Subpart D](https://www.ecfr.gov/current/title-12/part-702/subpart-D) require NCUA pre-approval; the pre-approval status is tracked in `capital.regulatory_preapproval_status` and the approval ID in `capital.regulatory_preapproval_id`. Dividend limits are computed based on eligible retained income (`capital.eligible_retained_income`) and the maximum payout ratio (`capital.max_payout_ratio`). All capital actions require Board approval documented in `capital.board_resolution_id`. The `capital.action.proposed` event initiates the governance workflow; execution is blocked until all approvals are recorded. Capital action records are write-restricted to the CFO; regulatory pre-approval tracking is write-restricted to the CCO.
+**SYSTEM BEHAVIOR:** This control covers dividend declarations, capital raises, and redemptions. Each proposal states the action type, amount, and terms, and tests any distribution against eligible retained income and any restriction active under [CP-04](#cp-04-capital-conservation-buffer). No action is executed until the Board has decided it and any required NCUA approval has been granted; a pending or denied approval does not permit execution. An action that needs no regulatory approval still needs the Board decision. Execution must match the approved amount and terms. Execution records are write-restricted to Finance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Capital action proposed (dividend, subordinated debt, or redemption) (`capital.action.proposed`) | Proposed action type (`policy_event.transaction_type` `from capital`), proposed amount (`policy_event.amount` `from capital/proposed_distribution`), instrument terms if applicable (`capital.instrument_terms`), distribution restriction status (`policy_obligation.restriction` `from capital`), eligible retained income (`capital.eligible_retained_income`) | Capital action proposal logged (`capital.action.proposed`); distribution restriction check performed | Before any execution step |
-| NCUA pre-approval requested for subordinated debt (`capital.action_board.decided`) | Instrument terms (`capital.instrument_terms`), subordinated debt details (`capital.subordinated_debt`), regulatory pre-approval status (`policy_decision.authority_status` `from capital`) | Pre-approval request logged; pre-approval ID recorded when received (`capital.regulatory_preapproval_id`) | Per NCUA application timeline under 12 CFR Part 702 Subpart D |
-| Board approves capital action (`capital.action_board.decided`) | Capital action proposal (`capital.action_analysis_id`), Board resolution (`policy_decision.resolution_id` `from capital`), regulatory pre-approval if required (`policy_decision.decision_id` `from capital`) | Board approval logged (`capital.action_board.decided`) | Before execution |
-| Capital action executed (`capital.action.executed`) | Board approval (`policy_decision.resolution_id` `from capital`), action amount (`policy_event.amount` `from capital`), instrument terms if applicable (`capital.instrument_terms`) | Execution logged (`capital.action.executed`); post-action ratio recomputed | Per Board resolution timeline |
+| An approved action is executed (`capital.action.executed`) | Action amount (`policy_event.amount` `from capital`), Board resolution (`policy_decision.resolution_id` `from capital`), instrument terms (`capital.instrument_terms`) | Execution record (`capital.action.executed`) | Per Board resolution timeline |
+| A capital action is proposed (`capital.action.proposed`) | Action type (`policy_event.transaction_type` `from capital`), active distribution restriction (`policy_obligation.restriction` `from capital`), eligible retained income (`capital.eligible_retained_income`), instrument terms (`capital.instrument_terms`), proposed distribution (`policy_event.amount` `from capital/proposed_distribution`) | Capital action proposal (`capital.action.proposed`) | Before any execution step |
+| The Board decides the action (`capital.action_board.decided`) | Action analysis (`capital.action_analysis_id`), Board resolution (`policy_decision.resolution_id` `from capital`), regulatory approval ID (`policy_decision.decision_id` `from capital`) | Board decision (`capital.action_board.decided`) | Before execution |
+| The Board's decision involves subordinated debt that needs NCUA approval (`capital.action_board.decided`) | Instrument terms (`capital.instrument_terms`), approval status (`policy_decision.authority_status` `from capital`), subordinated debt (`capital.subordinated_debt`) | NCUA approval reference (`capital.regulatory_preapproval_id`) | Per NCUA application timeline under 12 CFR Part 702 Subpart D |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -216,24 +213,22 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert fires if a capital action execution is attempted while `capital.distribution_restriction` is active without a recorded exception. Alert fires if a subordinated debt issuance proceeds without `capital.regulatory_preapproval_id` being set.
+**ALERTS/METRICS:** Target zero actions executed without a Board resolution or, where required, a granted NCUA approval. Alert on any executed amount that differs from the approved amount.
 
----
+## CP-10 — Internal Capital Adequacy Assessment {#cp-10-internal-capital-adequacy-assessment}
 
-## CP-10 — Internal Capital Adequacy Assessment (ICAAP) {#cp-10-internal-capital-adequacy-assessment-icaap}
+**WHY (Reg cite):** [12 CFR §702.101(b)](https://www.ecfr.gov/current/title-12/section-702.101#p-702.101(b)) requires complex credit unions to hold capital commensurate with their risks and to have a process for assessing it; Pynthia applies this as an internal standard if it is not complex. [§741.3(b)(5)](https://www.ecfr.gov/current/title-12/section-741.3#p-741.3(b)(5)) addresses interest rate risk policy and programs.
 
-**WHY (Reg cite):** [12 CFR Part 702](https://www.ecfr.gov/current/title-12/part-702) and NCUA supervisory guidance require credit unions to assess capital needs on a risk-based basis beyond regulatory minimums. The ICAAP covers concentration risk, interest rate risk, and other material risks not fully captured by the net worth ratio, consistent with sound capital management practice.
-
-**SYSTEM BEHAVIOR:** The CCO, with support from the CFO and ALM Committee, conducts an annual ICAAP covering: (a) concentration risk exposures (`capital.concentration_exposures`); (b) interest rate risk measures (`capital.irr_measures`); (c) identification of other material risks (`icaap.material_risk.identified`); and (d) capital projections under the ICAAP framework (`icaap.capital_projections`). The ICAAP report is stored in `capital.icaap_report_id` and presented to the Board. The CCO signs off on the ICAAP (`capital.icaap_cco_signoff`) before Board presentation. The ICAAP cycle is tracked by `capital.icaap_cycle` and the due date by `capital.icaap_due_at`. The ICAAP report is write-restricted to the CCO.
+**SYSTEM BEHAVIOR:** Each year the credit union assesses the capital it needs beyond regulatory minimums. The internal capital adequacy assessment process (ICAAP) covers concentration risk, interest rate risk, and any other material risk identified. The report combines the risk measures with capital projections and carries the CCO's sign-off. The same report is then presented to the Board and reviewed at that meeting. A material risk found after the cycle opens is assessed in the report for that cycle. ICAAP reports are write-restricted to Finance and Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual ICAAP cycle opens (`capital.icaap_cycle.opened`) | Prior ICAAP report (`policy_evidence.report_id` `from capital/icaap`), current risk profile (concentration exposures `policy_resource.allocation` `from capital`, IRR measures `policy_evidence.measurement` `from capital`), material risk register (`policy_finding.identified` `from icaap`) | ICAAP cycle opened and logged (`capital.icaap_cycle.opened`) | Within 30 calendar days of fiscal year-end |
-| ICAAP assessment completed and report issued (`capital.icaap_report.issued`) | ICAAP capital projections (`icaap.capital_projections`), concentration exposures (`policy_resource.allocation` `from capital`), IRR measures (`policy_evidence.measurement` `from capital`), new risk assessments (`policy_decision.assessment` `from icaap`), CCO sign-off (`policy_decision.approval` `from capital`) | ICAAP report issued and logged (`capital.icaap_report.issued`) | Within 60 calendar days of fiscal year-end (enforced by `capital.icaap_due_at`) |
-| ICAAP presented to Board (`capital.icaap.presented`) | ICAAP report (`policy_evidence.report_id` `from capital/icaap`), Board agenda reference (`policy_decision.resolution_id` `from capital`) | Board presentation logged (`capital.icaap.presented`) | Within 60 calendar days of fiscal year-end |
-| Board reviews ICAAP and records conclusions (`capital.icaap.reviewed`) | ICAAP report (`policy_evidence.report_id` `from capital/icaap`), Board resolution or minutes reference (`policy_decision.resolution_id` `from capital`) | Board review outcome logged (`capital.icaap.reviewed`) | Same meeting at which ICAAP is presented |
+| The ICAAP is presented to the Board (`capital.icaap.presented`) | Board resolution (`policy_decision.resolution_id` `from capital`), ICAAP report (`policy_evidence.report_id` `from capital/icaap`) | Presentation record (`capital.icaap.presented`) | Within 60 calendar days of fiscal year-end |
+| The Board reviews the ICAAP (`capital.icaap.reviewed`) | Board resolution (`policy_decision.resolution_id` `from capital`), ICAAP report (`policy_evidence.report_id` `from capital/icaap`) | Review record (`capital.icaap.reviewed`) | Same meeting at which ICAAP is presented |
+| The annual ICAAP cycle opens (`capital.icaap_cycle.opened`) | Concentration exposures (`policy_resource.allocation` `from capital`), ICAAP report ID (`policy_evidence.report_id` `from capital/icaap`), interest rate risk measures (`policy_evidence.measurement` `from capital`), material risks identified (`policy_finding.identified` `from icaap`) | Open ICAAP cycle (`capital.icaap_cycle.opened`) | Within 30 calendar days of fiscal year-end |
+| The ICAAP report is issued (`capital.icaap_report.issued`) | Concentration exposures (`policy_resource.allocation` `from capital`), CCO sign-off (`policy_decision.approval` `from capital`), interest rate risk measures (`policy_evidence.measurement` `from capital`), capital projections (`icaap.capital_projections`), new risk assessment (`policy_decision.assessment` `from icaap`) | ICAAP report (`capital.icaap_report.issued`) | Within 60 calendar days of fiscal year-end `capital.icaap_due_at` |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -244,43 +239,37 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert fires if `capital.icaap_due_at` passes without `capital.icaap_report.issued` being emitted. Alert fires if the ICAAP has been issued but not presented to the Board within 5 business days of issuance.
-
----
+**ALERTS/METRICS:** Alert at 15 calendar days before the ICAAP due date if no report is issued. Track assessed capital need against actual capital, and the number of material risks without an assessment.
 
 ## Governance & Sign-Off {#governance}
 
-| Role | Responsibility |
-|---|---|
-| **Patrick Wilson, Chief Compliance Officer** | Policy owner; approves all capital targets, ICAAP sign-off, regulatory pre-approval tracking, and Board escalations |
-| **Chief Financial Officer** | Prepares quarterly capital plan, stress report, monitoring report, and ratio computations; executes approved capital actions |
-| **ALM Committee** | Reviews and accepts quarterly capital plan, stress report, and monitoring report; recommends contingency actions |
-| **Board of Directors** | Approves capital adequacy targets annually; receives quarterly capital plan and stress report; approves all capital actions and ICAAP |
+- **Owner:** Patrick Wilson, Chief Compliance Officer. Governance of all controls in this policy is centralized with this role.
+- **Approver:** Patrick Wilson, Chief Compliance Officer.
+- **Required participants:** Chief Financial Officer, ALM Committee, and Board of Directors, each in the role stated in the controls above.
+- **Review cadence:** At least every 12 months, and whenever NCUA changes the PCA thresholds.
+- **Related policies:**
+  - Basel II Standardized Approach Framework Policy: risk-weight methodology and risk-weighted asset tables.
+  - Liquidity Policy: liquidity management and contingency funding.
+  - Enterprise Risk Management Policy: the risk taxonomy that includes capital.
+  - Investment Policy: portfolio composition and limits.
 
-**Review cadence:** This policy is reviewed annually by the CCO, or immediately upon any material change to NCUA PCA regulations, the Credit Union's risk profile, or a capital ratio breach. The next scheduled review is 2026-07-01.
-
-**Cross-references:**
-- Basel II Standardized Approach Framework Policy (RWA methodology)
-- Liquidity Policy (contingency funding plans)
-- Enterprise Risk Management Policy (enterprise risk taxonomy)
-- Investment Policy (investment portfolio composition and limits)
-
----
+| Role | Name | Signature | Date |
+|---|---|---|---|
+| Owner and approver, Chief Compliance Officer | Patrick Wilson | ____________________ | ____________________ |
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional for capital-domain fields.** The `capital.*`, `icaap.*`, and `gl.*` fields and events referenced throughout this document are registered in `core-vocabulary.json` (the `capital` object has 95 fields and the `icaap` object has 4 fields, all confirmed present). All event codes used (e.g., `capital.ratios.verified`, `capital.stress_report.issued`, `capital.icaap_report.issued`) are registered in the Events table. Timer codes (`capital.ratio_calc_due_at`, `capital.plan.due_at`, `capital.stress.report.due_at`, `capital.quarterly.report.due_at`, `capital.contingency_memo_due_at`, `capital.contingency_due_at`, `capital.payout_restriction_due_at`, `capital.icaap_due_at`) are registered in the Tasks & timers table. No new codes were coined; all codes reuse registered vocabulary.
-
-- **California DFPI minimum capital expectations.** AUTHORITY_HINTS references California Financial Code / DFPI minimum capital requirements as potentially exceeding federal minimums. Pynthia Credit Union's charter type (state-chartered vs. federally chartered) and whether DFPI imposes capital requirements above NCUA Part 702 minimums has not been confirmed. If Pynthia is state-chartered and subject to DFPI capital rules, those requirements must be incorporated into CP-01 targets and CP-03 trigger levels. This assumption requires confirmation from legal counsel before the next review.
-
-- **Internal trigger levels above regulatory PCA thresholds (CP-03).** PATRICK_NOTES require internal triggers "above" each regulatory PCA threshold but do not specify the exact basis-point cushion for each tier. This policy establishes the framework and requires Board approval of the specific trigger levels; the approved levels are stored in `capital.targets`. The specific cushion values must be approved by the Board at the next meeting and recorded before this policy is effective.
-
-- **Capital conservation buffer threshold (CP-04).** The 9.5% effective internal target (7% well-capitalized floor + 2.5% buffer) is derived from PATRICK_NOTES' reference to the Basel III standardized approach buffer. Credit unions are not directly subject to Basel III capital conservation buffer rules as a matter of federal regulation; this buffer is adopted as an internal governance standard only. The Board should confirm this standard at the next meeting.
-
-- **50-basis-point "approaching" threshold (CP-07).** PATRICK_NOTES state that management develops a plan "if ratios approach the established guidelines" but do not define "approach." This policy uses 50 basis points as the early-warning threshold. The Board should confirm or adjust this threshold.
-
-- **ICAAP annual cycle timing (CP-10).** PATRICK_NOTES require an ICAAP but do not specify the cycle anchor date. This policy anchors the ICAAP to the fiscal year-end with a 60-day completion deadline. If the Credit Union's fiscal year-end differs from December 31, the `capital.icaap_due_at` timer must be configured accordingly.
-
-- **Subordinated debt NCUA pre-approval timeline (CP-09).** The NCUA pre-approval process under [12 CFR Part 702 Subpart D](https://www.ecfr.gov/current/title-12/part-702/subpart-D) has variable timelines depending on the application. No specific SLA is set in this policy for the pre-approval step; the CFO should initiate the application sufficiently in advance of any planned issuance to accommodate NCUA review.
-
-- **Single approver.** The OWNER & APPROVERS input lists Patrick Wilson as both owner and sole approver. A single-approver governance structure for a capital policy is noted as a gap; best practice requires at least one independent approver (e.g., Board Chair or Audit Committee Chair). This should be remediated before the next Board review.
+- **Engineering vocabulary is provisional.** None — every code used in this policy is registered in `core-vocabulary.json`.
+- **Ratio sign-off has no event.** The same-day sign-off in CP-02 is a published step with no event code, so it cannot be confirmed from the event log. Engineering needs to decide how it is evidenced.
+- **Sign-off source.** The sign-off used for ratio computation and PCA response draws on the field held for the ICAAP sign-off. Engineering needs to confirm that one field can evidence three separate approvals.
+- **Trigger levels are not set.** No numeric internal trigger was supplied for any PCA category. The Board needs to approve a value above each threshold before CP-03 can operate.
+- **Target equals the regulatory threshold.** The internal target is stated as at or above 7%, the same as the well-capitalized threshold. At exactly 7%, the two projections in CP-08 occur together and the target gives no early warning. The Board needs to confirm the target value.
+- **Buffer base is not defined.** The notes do not say which minimum ratio carries the 2.5% buffer, or how a buffer designed for risk-weighted ratios applies to the net worth ratio. The payout limits and the definition of eligible retained income are assumed to follow the bank rule cited in CP-04.
+- **Total assets method.** The policy uses the average of total assets as reported on the most recent call report, as instructed. Part 702 lists specific measurement methods for total assets; Finance needs to confirm which one this wording selects.
+- **Net worth restoration plan filing.** An undercapitalized or lower category brings a duty to file a restoration plan with NCUA, generally within 45 calendar days. The notes and published rows do not track that filing. Compliance needs to decide whether to add it.
+- **Size-based rules.** Asset size was not supplied. Confirm whether Pynthia is a complex credit union (more than $500 million in assets), which adds a risk-based capital measure, and whether it is a covered credit union subject to the NCUA capital planning and stress testing rules.
+- **Charter and California minimums.** The charter type was not stated. If Pynthia is state-chartered, Compliance needs to identify the specific California provision and minimum, which may exceed the federal one.
+- **Approval authority.** The owner is also the only listed approver, although the Board is a required participant and approves the targets. Confirm whether the Board must approve this policy.
+- **Version and dates.** The version, effective date, and next review date were not supplied and must be set at approval.
+- **Access restrictions and alert lead times.** The notes do not say who may change capital records or when to warn before a deadline. The write restrictions and alert timings in the controls are assumptions to confirm.
+- **Reference policy.** The reference is a bank policy. Its 9% leverage and 12% total risk-based targets and its stock offering option were not carried over because they do not fit a credit union's net worth framework.

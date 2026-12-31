@@ -7179,24 +7179,11 @@
         "title": "Minimum Capital Requirements",
         "testable_events": [
           {
-            "trigger": "capital.ratios.verified",
+            "trigger": "capital.contingency.activated",
             "outputs": [
-              "capital.quarterly_report.issued",
-              "capital.quarterly_report_id"
+              "capital.contingency_action.executed"
             ],
-            "within": "15 calendar days after quarter-end (enforced by)",
-            "subject": "capital",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "capital.target.breached",
-            "outputs": [
-              "capital.board_escalation.issued",
-              "capital.board_escalation"
-            ],
-            "within": "10 calendar days (enforced by)",
+            "within": "Per Capitalization Policy SLA",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -7215,11 +7202,24 @@
             }
           },
           {
-            "trigger": "capital.contingency.activated",
+            "trigger": "capital.ratios.verified",
             "outputs": [
-              "capital.contingency_action.executed"
+              "capital.quarterly_report.issued",
+              "capital.quarterly_report_id"
             ],
-            "within": "Per Capitalization Policy SLA",
+            "within": "15 calendar days after quarter-end",
+            "subject": "capital",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "capital.target.breached",
+            "outputs": [
+              "capital.board_escalation",
+              "capital.board_escalation.issued"
+            ],
+            "within": "10 calendar days",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -7270,23 +7270,23 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BA-03 (basel-ii-standardized-approach-framework) \u2014 Risk-Weighted Assets Computation",
+      "source": "controls.json BA-03 (basel-ii-standardized-approach-framework) \u2014 Risk-Weighted Assets",
       "floor": false,
       "payload": {
         "control_id": "BA-03",
         "policy": "basel-ii-standardized-approach-framework",
-        "title": "Risk-Weighted Assets Computation",
+        "title": "Risk-Weighted Assets",
         "testable_events": [
           {
             "trigger": "rwa.mapping_run.started",
             "outputs": [
-              "rwa.credit_calculated",
-              "rwa.operational_calculated",
-              "rwa.market_calculated",
               "capital.rwa_total",
+              "rwa.credit_calculated",
+              "rwa.market_calculated",
+              "rwa.operational_calculated",
               "rwa.weights.applied"
             ],
-            "within": "15 calendar days after quarter-end (enforced by)",
+            "within": "15 calendar days after quarter-end",
             "subject": "rwa",
             "inducer": {
               "via": "emitted_trigger"
@@ -7305,12 +7305,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BA-04 (basel-ii-standardized-approach-framework) \u2014 Risk-Weight Schedule",
+      "source": "controls.json BA-04 (basel-ii-standardized-approach-framework) \u2014 Risk Weight Schedule",
       "floor": false,
       "payload": {
         "control_id": "BA-04",
         "policy": "basel-ii-standardized-approach-framework",
-        "title": "Risk-Weight Schedule",
+        "title": "Risk Weight Schedule",
         "testable_events": [
           {
             "trigger": "loan.delinquency_day_90",
@@ -7356,12 +7356,12 @@
         "title": "Liquidity Requirements",
         "testable_events": [
           {
-            "trigger": "liquidity.report.published",
+            "trigger": "cfp.level.changed",
             "outputs": [
-              "liquidity.report"
+              "cfp.transition.started"
             ],
-            "within": "Monday by close of business (enforced by)",
-            "subject": "liquidity",
+            "within": "Within 1 business day of level change",
+            "subject": "cfp",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -7378,12 +7378,12 @@
             }
           },
           {
-            "trigger": "cfp.level.changed",
+            "trigger": "liquidity.report.published",
             "outputs": [
-              "cfp.transition.started"
+              "liquidity.report"
             ],
-            "within": "Within 1 business day of level change (enforced by)",
-            "subject": "cfp",
+            "within": "Monday by close of business",
+            "subject": "liquidity",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -7423,12 +7423,11 @@
             }
           },
           {
-            "trigger": "capital.distribution_restriction.applied",
+            "trigger": "capital.buffer_status.recorded",
             "outputs": [
-              "capital.restricted_distribution.decided",
-              "capital.payout_restriction_schedule"
+              "capital.payout_restricted"
             ],
-            "within": "Before any dividend or discretionary payout is processed (enforced by)",
+            "within": "Same quarter as restoration confirmed",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -7447,11 +7446,12 @@
             }
           },
           {
-            "trigger": "capital.buffer_status.recorded",
+            "trigger": "capital.distribution_restriction.applied",
             "outputs": [
-              "capital.payout_restricted"
+              "capital.payout_restriction_schedule",
+              "capital.restricted_distribution.decided"
             ],
-            "within": "Same quarter as restoration confirmed",
+            "within": "Before any dividend or discretionary payout is processed",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -7478,6 +7478,31 @@
         "title": "Pillar 2 ICAAP and Stress Testing",
         "testable_events": [
           {
+            "trigger": "capital.stress_report.issued",
+            "outputs": [
+              "capital.stress_report_id",
+              "stress_test.completed"
+            ],
+            "within": "Within 90 calendar days of fiscal year-end",
+            "subject": "capital",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "icaap.completed",
+            "outputs": [
+              "capital.icaap.presented",
+              "capital.icaap_report.issued"
+            ],
+            "within": "Within 90 calendar days of fiscal year-end",
+            "subject": "icaap",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/capital.ts"
+            }
+          },
+          {
             "trigger": "icaap.cycle.started",
             "outputs": [
               "capital.icaap_cycle.opened"
@@ -7490,37 +7515,12 @@
             }
           },
           {
-            "trigger": "icaap.completed",
-            "outputs": [
-              "capital.icaap_report.issued",
-              "capital.icaap.presented"
-            ],
-            "within": "Within 90 calendar days of fiscal year-end (enforced by)",
-            "subject": "icaap",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/capital.ts"
-            }
-          },
-          {
-            "trigger": "capital.stress_report.issued",
-            "outputs": [
-              "stress_test.completed",
-              "capital.stress_report_id"
-            ],
-            "within": "Within 90 calendar days of fiscal year-end (enforced by)",
-            "subject": "capital",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "stress_test.minimum.breached",
             "outputs": [
               "capital.contingency.activated",
               "capital.stress_report.presented"
             ],
-            "within": "Within 30 calendar days of stress test completion (enforced by)",
+            "within": "Within 30 calendar days of stress test completion",
             "subject": "stress_test",
             "inducer": {
               "via": "emitted_trigger"
@@ -7558,6 +7558,19 @@
             }
           },
           {
+            "trigger": "capital.target_breach.notified",
+            "outputs": [
+              "board.shortfall.notified",
+              "capital.board_escalation.issued"
+            ],
+            "within": "10 calendar days after breach detection",
+            "subject": "capital",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/basel.ts"
+            }
+          },
+          {
             "trigger": "ncua.notification.sent",
             "outputs": [
               "ncua.ack.logged"
@@ -7569,25 +7582,12 @@
             }
           },
           {
-            "trigger": "capital.target_breach.notified",
-            "outputs": [
-              "board.shortfall.notified",
-              "capital.board_escalation.issued"
-            ],
-            "within": "10 calendar days after breach detection (enforced by)",
-            "subject": "capital",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/basel.ts"
-            }
-          },
-          {
             "trigger": "training.capital_cycle.started",
             "outputs": [
               "training.assignment.created",
               "training.capital"
             ],
-            "within": "Within 90 calendar days of cycle open (enforced by)",
+            "within": "Within 90 calendar days of cycle open",
             "subject": "training",
             "inducer": {
               "via": "routed_outputs",
@@ -10184,12 +10184,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json CM-01 (compliance) \u2014 Governance and Board Reporting Line",
+      "source": "controls.json CM-01 (compliance) \u2014 Governance and Reporting Line",
       "floor": false,
       "payload": {
         "control_id": "CM-01",
         "policy": "compliance",
-        "title": "Governance and Board Reporting Line",
+        "title": "Governance and Reporting Line",
         "testable_events": []
       }
     },
@@ -10241,12 +10241,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json CM-04 (compliance) \u2014 Compliance Risk Assessment",
+      "source": "controls.json CM-04 (compliance) \u2014 Compliance Risk Assessments",
       "floor": false,
       "payload": {
         "control_id": "CM-04",
         "policy": "compliance",
-        "title": "Compliance Risk Assessment",
+        "title": "Compliance Risk Assessments",
         "testable_events": []
       }
     },
@@ -10336,12 +10336,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json CM-09 (compliance) \u2014 Policy and CMS Review Cadence",
+      "source": "controls.json CM-09 (compliance) \u2014 Review Cadence",
       "floor": false,
       "payload": {
         "control_id": "CM-09",
         "policy": "compliance",
-        "title": "Policy and CMS Review Cadence",
+        "title": "Review Cadence",
         "testable_events": []
       }
     },
@@ -10470,17 +10470,6 @@
             }
           },
           {
-            "trigger": "complaint.investigation.completed",
-            "outputs": [
-              "complaint.resolved"
-            ],
-            "within": "Within 30 days of receipt; enforced by",
-            "subject": "complaint",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "complaint.regulator.received",
             "outputs": [
               "complaint.initial_response.sent"
@@ -10497,6 +10486,17 @@
               "complaint.final_response.sent"
             ],
             "within": "Within 60 days; enforced by",
+            "subject": "complaint",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "complaint.investigation.completed",
+            "outputs": [
+              "complaint.resolved"
+            ],
+            "within": "Within 30 days of receipt; enforced by",
             "subject": "complaint",
             "inducer": {
               "via": "emitted_trigger"
@@ -10627,7 +10627,7 @@
             "outputs": [
               "capital.target.breached"
             ],
-            "within": "Within 15 calendar days of quarter-end (enforced by)",
+            "within": "Within 15 calendar days of quarter-end",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -10658,7 +10658,7 @@
             "outputs": [
               "capital.ratio_record_id"
             ],
-            "within": "Within 15 calendar days of quarter-end (enforced by)",
+            "within": "Within 15 calendar days of quarter-end",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -10687,8 +10687,8 @@
           {
             "trigger": "capital.pca_threshold.breached",
             "outputs": [
-              "capital.pca_mandatory_actions",
-              "capital.pca_classification.recorded"
+              "capital.pca_classification.recorded",
+              "capital.pca_mandatory_actions"
             ],
             "within": "Same business day as ratio computation",
             "subject": "capital",
@@ -10732,7 +10732,7 @@
             "outputs": [
               "capital.payout_restriction_schedule"
             ],
-            "within": "Same business day as buffer breach (enforced by)",
+            "within": "Same business day as buffer breach",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -10763,7 +10763,7 @@
             "outputs": [
               "capital.plan_id"
             ],
-            "within": "Within 30 calendar days of quarter-end (enforced by)",
+            "within": "Within 30 calendar days of quarter-end",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -10794,7 +10794,7 @@
             "outputs": [
               "capital.stress_report_id"
             ],
-            "within": "Within 30 calendar days of quarter-end (enforced by)",
+            "within": "Within 30 calendar days of quarter-end",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -10825,7 +10825,7 @@
             "outputs": [
               "capital.quarterly_report_id"
             ],
-            "within": "Within 30 calendar days of quarter-end (enforced by)",
+            "within": "Within 30 calendar days of quarter-end",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -10856,7 +10856,7 @@
             "outputs": [
               "capital.contingency_action_id"
             ],
-            "within": "Within 5 business days of trigger (enforced by)",
+            "within": "Within 5 business days of trigger",
             "subject": "capital",
             "inducer": {
               "via": "emitted_trigger"
@@ -10906,12 +10906,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "degenerate_output",
-      "source": "controls.json CP-10 (capitalization) \u2014 Internal Capital Adequacy Assessment (ICAAP)",
+      "source": "controls.json CP-10 (capitalization) \u2014 Internal Capital Adequacy Assessment",
       "floor": false,
       "payload": {
         "control_id": "CP-10",
         "policy": "capitalization",
-        "title": "Internal Capital Adequacy Assessment (ICAAP)",
+        "title": "Internal Capital Adequacy Assessment",
         "testable_events": []
       }
     },
@@ -10925,12 +10925,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json DF-01 (director-fiduciary-duties) \u2014 Fiduciary Duties Defined",
+      "source": "controls.json DF-01 (director-fiduciary-duties) \u2014 Fiduciary Duties and Financial Literacy",
       "floor": false,
       "payload": {
         "control_id": "DF-01",
         "policy": "director-fiduciary-duties",
-        "title": "Fiduciary Duties Defined",
+        "title": "Fiduciary Duties and Financial Literacy",
         "testable_events": []
       }
     },
@@ -10982,12 +10982,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json DF-04 (director-fiduciary-duties) \u2014 Conflict Management, Recusal, and Board Determination",
+      "source": "controls.json DF-04 (director-fiduciary-duties) \u2014 Management of Conflicts",
       "floor": false,
       "payload": {
         "control_id": "DF-04",
         "policy": "director-fiduciary-duties",
-        "title": "Conflict Management, Recusal, and Board Determination",
+        "title": "Management of Conflicts",
         "testable_events": []
       }
     },
@@ -11001,12 +11001,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json DF-05 (director-fiduciary-duties) \u2014 Insider Transactions (Reg O / 12 CFR \u00a7701.21(d))",
+      "source": "controls.json DF-05 (director-fiduciary-duties) \u2014 Insider Transactions",
       "floor": false,
       "payload": {
         "control_id": "DF-05",
         "policy": "director-fiduciary-duties",
-        "title": "Insider Transactions (Reg O / 12 CFR \u00a7701.21(d))",
+        "title": "Insider Transactions",
         "testable_events": []
       }
     },
@@ -11020,13 +11020,25 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json DF-06 (director-fiduciary-duties) \u2014 Transactions with Affiliates (Reg W)",
+      "source": "controls.json DF-06 (director-fiduciary-duties) \u2014 Transactions With Affiliates",
       "floor": false,
       "payload": {
         "control_id": "DF-06",
         "policy": "director-fiduciary-duties",
-        "title": "Transactions with Affiliates (Reg W)",
+        "title": "Transactions With Affiliates",
         "testable_events": [
+          {
+            "trigger": "affiliate.asset_purchase.proposed",
+            "outputs": [
+              "affiliate.lqa_screen.logged"
+            ],
+            "within": "Before purchase",
+            "subject": "affiliate",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/tail.ts"
+            }
+          },
           {
             "trigger": "affiliate.covered_transaction.proposed",
             "outputs": [
@@ -11045,18 +11057,6 @@
               "affiliate.transaction.recorded"
             ],
             "within": "Before funding",
-            "subject": "affiliate",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/tail.ts"
-            }
-          },
-          {
-            "trigger": "affiliate.asset_purchase.proposed",
-            "outputs": [
-              "affiliate.lqa_screen.logged"
-            ],
-            "within": "Before purchase",
             "subject": "affiliate",
             "inducer": {
               "via": "routed_outputs",
@@ -11150,7 +11150,7 @@
               "insider.public_disclosure.issued",
               "insider.public_request.retention.expires_at"
             ],
-            "within": "Promptly on receipt; retention for 2 years from request date (enforced by)",
+            "within": "Promptly on receipt; retention for 2 years from request date",
             "subject": "insider",
             "inducer": {
               "via": "routed_outputs",
@@ -11189,12 +11189,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EC-01 (e-commerce) \u2014 Safeguarding Member Information",
+      "source": "controls.json EC-01 (e-commerce) \u2014 Risk Assessment and Annual Policy Approval",
       "floor": false,
       "payload": {
         "control_id": "EC-01",
         "policy": "e-commerce",
-        "title": "Safeguarding Member Information",
+        "title": "Risk Assessment and Annual Policy Approval",
         "testable_events": [
           {
             "trigger": "ecommerce.risk.assessment.due",
@@ -11221,12 +11221,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EC-02 (e-commerce) \u2014 Network and Data Access Controls",
+      "source": "controls.json EC-02 (e-commerce) \u2014 Network, Application, and Data Access Controls",
       "floor": false,
       "payload": {
         "control_id": "EC-02",
         "policy": "e-commerce",
-        "title": "Network and Data Access Controls",
+        "title": "Network, Application, and Data Access Controls",
         "testable_events": [
           {
             "trigger": "access.granted",
@@ -11242,8 +11242,8 @@
           {
             "trigger": "access.review.due_at",
             "outputs": [
-              "access_review.completed",
-              "access.review_attestation"
+              "access.review_attestation",
+              "access_review.completed"
             ],
             "within": "Periodically per internal schedule (enforced by)",
             "subject": "access",
@@ -11265,12 +11265,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EC-03 (e-commerce) \u2014 User Authentication and Enrollment",
+      "source": "controls.json EC-03 (e-commerce) \u2014 Member Enrollment and Authentication",
       "floor": false,
       "payload": {
         "control_id": "EC-03",
         "policy": "e-commerce",
-        "title": "User Authentication and Enrollment",
+        "title": "Member Enrollment and Authentication",
         "testable_events": [
           {
             "trigger": "ecommerce.enrollment.received",
@@ -11287,8 +11287,8 @@
           {
             "trigger": "ecommerce.credentials.issued",
             "outputs": [
-              "member_credential.issued",
-              "ecommerce.enrollment_confirmation.sent"
+              "ecommerce.enrollment_confirmation.sent",
+              "member_credential.issued"
             ],
             "within": "Immediately upon approval",
             "subject": "ecommerce",
@@ -11347,8 +11347,8 @@
           {
             "trigger": "ecommerce.credentials.issued",
             "outputs": [
-              "member_credential.password.changed",
               "member_credential.is_temporary",
+              "member_credential.password.changed",
               "member_credential.password_set_at"
             ],
             "within": "On first access (system blocks account functions until change is complete)",
@@ -11383,12 +11383,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EC-05 (e-commerce) \u2014 Firewalls",
+      "source": "controls.json EC-05 (e-commerce) \u2014 Firewall Management and Independent Review",
       "floor": false,
       "payload": {
         "control_id": "EC-05",
         "policy": "e-commerce",
-        "title": "Firewalls",
+        "title": "Firewall Management and Independent Review",
         "testable_events": [
           {
             "trigger": "firewall.review.due",
@@ -11428,12 +11428,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EC-06 (e-commerce) \u2014 Encryption",
+      "source": "controls.json EC-06 (e-commerce) \u2014 Encryption and TLS Certificate Management",
       "floor": false,
       "payload": {
         "control_id": "EC-06",
         "policy": "e-commerce",
-        "title": "Encryption",
+        "title": "Encryption and TLS Certificate Management",
         "testable_events": [
           {
             "trigger": "tls.assessment.due",
@@ -11473,12 +11473,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EC-07 (e-commerce) \u2014 Transaction Verification",
+      "source": "controls.json EC-07 (e-commerce) \u2014 Transaction Verification and Audit Trails",
       "floor": false,
       "payload": {
         "control_id": "EC-07",
         "policy": "e-commerce",
-        "title": "Transaction Verification",
+        "title": "Transaction Verification and Audit Trails",
         "testable_events": [
           {
             "trigger": "ecommerce.transaction.initiated",
@@ -11580,18 +11580,6 @@
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/ops_security.ts"
             }
-          },
-          {
-            "trigger": "incident_trend.review_due",
-            "outputs": [
-              "incident_trend.report.issued"
-            ],
-            "within": "Quarterly (internal cadence)",
-            "subject": "incident_trend",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/ops_security.ts"
-            }
           }
         ]
       }
@@ -11654,8 +11642,8 @@
           {
             "trigger": "incident.detected",
             "outputs": [
-              "incident.declared",
-              "incident.created"
+              "incident.created",
+              "incident.declared"
             ],
             "within": "Immediately on detection",
             "subject": "incident",
@@ -11699,12 +11687,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EPS-01 (electronic-payment-systems) \u2014 Planning and Feasibility Analysis",
+      "source": "controls.json EPS-01 (electronic-payment-systems) \u2014 New Service Planning and Product Risk Analysis",
       "floor": false,
       "payload": {
         "control_id": "EPS-01",
         "policy": "electronic-payment-systems",
-        "title": "Planning and Feasibility Analysis",
+        "title": "New Service Planning and Product Risk Analysis",
         "testable_events": [
           {
             "trigger": "eps.erm_review.decided",
@@ -11730,12 +11718,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EPS-03 (electronic-payment-systems) \u2014 Internal Routines and Controls",
+      "source": "controls.json EPS-03 (electronic-payment-systems) \u2014 Internal Routines and Control Reviews",
       "floor": false,
       "payload": {
         "control_id": "EPS-03",
         "policy": "electronic-payment-systems",
-        "title": "Internal Routines and Controls",
+        "title": "Internal Routines and Control Reviews",
         "testable_events": [
           {
             "trigger": "eps.control_review.opened",
@@ -11785,12 +11773,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json EPS-04 (electronic-payment-systems) \u2014 Management Supervision and Oversight",
+      "source": "controls.json EPS-04 (electronic-payment-systems) \u2014 Management and Board Oversight",
       "floor": false,
       "payload": {
         "control_id": "EPS-04",
         "policy": "electronic-payment-systems",
-        "title": "Management Supervision and Oversight",
+        "title": "Management and Board Oversight",
         "testable_events": []
       }
     },
@@ -11804,12 +11792,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EPS-05 (electronic-payment-systems) \u2014 Authentication Controls",
+      "source": "controls.json EPS-05 (electronic-payment-systems) \u2014 Client Authentication Controls",
       "floor": false,
       "payload": {
         "control_id": "EPS-05",
         "policy": "electronic-payment-systems",
-        "title": "Authentication Controls",
+        "title": "Client Authentication Controls",
         "testable_events": [
           {
             "trigger": "eps.auth.decided",
@@ -11846,12 +11834,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EPS-06 (electronic-payment-systems) \u2014 Dual Control for High-Risk Processes",
+      "source": "controls.json EPS-06 (electronic-payment-systems) \u2014 Dual Control and Payment Limits",
       "floor": false,
       "payload": {
         "control_id": "EPS-06",
         "policy": "electronic-payment-systems",
-        "title": "Dual Control for High-Risk Processes",
+        "title": "Dual Control and Payment Limits",
         "testable_events": [
           {
             "trigger": "ach_transfer.created",
@@ -11860,6 +11848,17 @@
             ],
             "within": "Before batch submission to network",
             "subject": "ach_transfer",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "eps.client_limit_change.requested",
+            "outputs": [
+              "eps.client_limit.changed"
+            ],
+            "within": "Before new limit takes effect",
+            "subject": "eps",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -11881,17 +11880,6 @@
               "eps.wire_ip.verified"
             ],
             "within": "Before wire is released to Fedwire",
-            "subject": "eps",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "eps.client_limit_change.requested",
-            "outputs": [
-              "eps.client_limit.changed"
-            ],
-            "within": "Before new limit takes effect",
             "subject": "eps",
             "inducer": {
               "via": "emitted_trigger"
@@ -11921,12 +11909,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json EPS-07 (electronic-payment-systems) \u2014 Electronic Fraud Protection Systems",
+      "source": "controls.json EPS-07 (electronic-payment-systems) \u2014 Electronic Fraud Protection",
       "floor": false,
       "payload": {
         "control_id": "EPS-07",
         "policy": "electronic-payment-systems",
-        "title": "Electronic Fraud Protection Systems",
+        "title": "Electronic Fraud Protection",
         "testable_events": [
           {
             "trigger": "eps.card_control.applied",
@@ -11971,12 +11959,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json EPS-09 (electronic-payment-systems) \u2014 Expertise and Training",
+      "source": "controls.json EPS-09 (electronic-payment-systems) \u2014 Training and Client Education",
       "floor": false,
       "payload": {
         "control_id": "EPS-09",
         "policy": "electronic-payment-systems",
-        "title": "Expertise and Training",
+        "title": "Training and Client Education",
         "testable_events": []
       }
     },
@@ -12070,12 +12058,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json ERM-02 (enterprise-risk-management) \u2014 Risk Taxonomy & Categories",
+      "source": "controls.json ERM-02 (enterprise-risk-management) \u2014 Risk Taxonomy and Categories",
       "floor": false,
       "payload": {
         "control_id": "ERM-02",
         "policy": "enterprise-risk-management",
-        "title": "Risk Taxonomy & Categories",
+        "title": "Risk Taxonomy and Categories",
         "testable_events": []
       }
     },
@@ -12089,12 +12077,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json ERM-03 (enterprise-risk-management) \u2014 Risk Scoring Matrix & Rating Scale",
+      "source": "controls.json ERM-03 (enterprise-risk-management) \u2014 Risk Scoring Matrix and Rating Scale",
       "floor": false,
       "payload": {
         "control_id": "ERM-03",
         "policy": "enterprise-risk-management",
-        "title": "Risk Scoring Matrix & Rating Scale",
+        "title": "Risk Scoring Matrix and Rating Scale",
         "testable_events": []
       }
     },
@@ -12108,12 +12096,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json ERM-04 (enterprise-risk-management) \u2014 Risk Assessment & Register Maintenance",
+      "source": "controls.json ERM-04 (enterprise-risk-management) \u2014 Risk Assessment and Register Maintenance",
       "floor": false,
       "payload": {
         "control_id": "ERM-04",
         "policy": "enterprise-risk-management",
-        "title": "Risk Assessment & Register Maintenance",
+        "title": "Risk Assessment and Register Maintenance",
         "testable_events": []
       }
     },
@@ -12127,12 +12115,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json ERM-05 (enterprise-risk-management) \u2014 Key Risk Indicators & Thresholds",
+      "source": "controls.json ERM-05 (enterprise-risk-management) \u2014 Key Risk Indicators and Thresholds",
       "floor": false,
       "payload": {
         "control_id": "ERM-05",
         "policy": "enterprise-risk-management",
-        "title": "Key Risk Indicators & Thresholds",
+        "title": "Key Risk Indicators and Thresholds",
         "testable_events": []
       }
     },
@@ -12146,13 +12134,24 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json ERM-06 (enterprise-risk-management) \u2014 Risk Appetite Breach Escalation & Incident Management",
+      "source": "controls.json ERM-06 (enterprise-risk-management) \u2014 Risk Appetite Breach Escalation and Incident Management",
       "floor": false,
       "payload": {
         "control_id": "ERM-06",
         "policy": "enterprise-risk-management",
-        "title": "Risk Appetite Breach Escalation & Incident Management",
+        "title": "Risk Appetite Breach Escalation and Incident Management",
         "testable_events": [
+          {
+            "trigger": "risk_breach.committee_due_at",
+            "outputs": [
+              "risk_breach.committee.presented"
+            ],
+            "within": "30 calendar days from breach opening",
+            "subject": "risk_breach",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
           {
             "trigger": "risk_breach.detected",
             "outputs": [
@@ -12165,33 +12164,22 @@
             }
           },
           {
-            "trigger": "risk_breach.triage.due_at",
-            "outputs": [
-              "risk_breach.cro.notified"
-            ],
-            "within": "1 business day (enforced by)",
-            "subject": "risk_breach",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "risk_breach.committee_due_at",
-            "outputs": [
-              "risk_breach.committee.presented"
-            ],
-            "within": "30 calendar days from breach opening (enforced by)",
-            "subject": "risk_breach",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "risk_breach.review.due_at",
             "outputs": [
               "risk_breach.status.reviewed"
             ],
-            "within": "Monthly until (enforced by)",
+            "within": "Monthly until",
+            "subject": "risk_breach",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "risk_breach.triage.due_at",
+            "outputs": [
+              "risk_breach.cro.notified"
+            ],
+            "within": "1 business day",
             "subject": "risk_breach",
             "inducer": {
               "via": "emitted_trigger"
@@ -12210,52 +12198,19 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json ERM-07 (enterprise-risk-management) \u2014 Risk Acceptance & Exceptions",
+      "source": "controls.json ERM-07 (enterprise-risk-management) \u2014 Risk Acceptance and Exceptions",
       "floor": false,
       "payload": {
         "control_id": "ERM-07",
         "policy": "enterprise-risk-management",
-        "title": "Risk Acceptance & Exceptions",
+        "title": "Risk Acceptance and Exceptions",
         "testable_events": [
-          {
-            "trigger": "risk_acceptance.requested",
-            "outputs": [
-              "risk_acceptance.decision.due_at"
-            ],
-            "within": "Immediate on submission",
-            "subject": "risk_acceptance",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
           {
             "trigger": "risk_acceptance.decision.due_at",
             "outputs": [
               "risk_acceptance.decided"
             ],
-            "within": "30 calendar days from request (enforced by)",
-            "subject": "risk_acceptance",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "risk_acceptance.expiry_alert_at",
-            "outputs": [
-              "risk_acceptance.expiry_alerted"
-            ],
-            "within": "30 days before (enforced by)",
-            "subject": "risk_acceptance",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "risk_acceptance.expiry.warning",
-            "outputs": [
-              "risk_acceptance.expiry_alerted"
-            ],
-            "within": "7 days before (enforced by)",
+            "within": "30 calendar days from request",
             "subject": "risk_acceptance",
             "inducer": {
               "via": "emitted_trigger"
@@ -12267,6 +12222,39 @@
               "risk_breach.opened"
             ],
             "within": "Immediately at",
+            "subject": "risk_acceptance",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "risk_acceptance.expiry.warning",
+            "outputs": [
+              "risk_acceptance.expiry_alerted"
+            ],
+            "within": "7 days before",
+            "subject": "risk_acceptance",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "risk_acceptance.expiry_alert_at",
+            "outputs": [
+              "risk_acceptance.expiry_alerted"
+            ],
+            "within": "30 days before",
+            "subject": "risk_acceptance",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "risk_acceptance.requested",
+            "outputs": [
+              "risk_acceptance.decision.due_at"
+            ],
+            "within": "Immediate on submission",
             "subject": "risk_acceptance",
             "inducer": {
               "via": "emitted_trigger"
@@ -12285,12 +12273,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json ERM-08 (enterprise-risk-management) \u2014 Risk Reporting & Governance Oversight",
+      "source": "controls.json ERM-08 (enterprise-risk-management) \u2014 Risk Reporting and Governance Oversight",
       "floor": false,
       "payload": {
         "control_id": "ERM-08",
         "policy": "enterprise-risk-management",
-        "title": "Risk Reporting & Governance Oversight",
+        "title": "Risk Reporting and Governance Oversight",
         "testable_events": []
       }
     },
@@ -12705,8 +12693,8 @@
             "trigger": "access.role.requested",
             "outputs": [
               "sod.check_result",
-              "sod.grant.blocked",
-              "sod.conflict.detected"
+              "sod.conflict.detected",
+              "sod.grant.blocked"
             ],
             "within": "Real-time (before grant executes)",
             "subject": "access",
@@ -12732,7 +12720,7 @@
             "outputs": [
               "authority.matrix.updated"
             ],
-            "within": "Annual (enforced by)",
+            "within": "Annual",
             "subject": "sod",
             "inducer": {
               "via": "routed_outputs",
@@ -12784,7 +12772,7 @@
               "recon.daily.completed",
               "recon.item"
             ],
-            "within": "Daily (enforced by)",
+            "within": "Daily",
             "subject": "gl",
             "inducer": {
               "via": "routed_outputs",
@@ -12796,7 +12784,7 @@
             "outputs": [
               "recon.monthly.completed"
             ],
-            "within": "Monthly (enforced by)",
+            "within": "Monthly",
             "subject": "gl",
             "inducer": {
               "via": "routed_outputs",
@@ -12858,7 +12846,7 @@
             "outputs": [
               "exception.reverted"
             ],
-            "within": "Per defined expiry warning period (enforced by)",
+            "within": "Per defined expiry warning period",
             "subject": "exception",
             "inducer": {
               "via": "emitted_trigger"
@@ -12939,12 +12927,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json IP-01 (investment) \u2014 Policy Record and Review Cycle",
+      "source": "controls.json IP-01 (investment) \u2014 Policy Objectives, Scope, and Covered Instruments",
       "floor": false,
       "payload": {
         "control_id": "IP-01",
         "policy": "investment",
-        "title": "Policy Record and Review Cycle",
+        "title": "Policy Objectives, Scope, and Covered Instruments",
         "testable_events": []
       }
     },
@@ -13054,7 +13042,7 @@
             "outputs": [
               "position.analytics.updated"
             ],
-            "within": "At booking; updated monthly (enforced by)",
+            "within": "At booking; updated monthly",
             "subject": "position",
             "inducer": {
               "via": "emitted_trigger"
@@ -13108,7 +13096,7 @@
               "credit_file.internal_rating",
               "credit_file.reanalysis_due_at"
             ],
-            "within": "\u2264 12 months from last analysis (enforced by)",
+            "within": "\u2264 12 months from last analysis",
             "subject": "credit_file",
             "inducer": {
               "via": "emitted_trigger"
@@ -13119,7 +13107,7 @@
             "outputs": [
               "security.downgrade.reviewed"
             ],
-            "within": "Review completed within 5 business days (enforced by)",
+            "within": "Review completed within 5 business days",
             "subject": "security",
             "inducer": {
               "via": "emitted_trigger"
@@ -13170,8 +13158,8 @@
           {
             "trigger": "liquidity.stress.declared",
             "outputs": [
-              "cfp.level.changed",
-              "liquidity.cfp.activated"
+              "liquidity.cfp.activated",
+              "cfp.level.changed"
             ],
             "within": "Immediately on declaration",
             "subject": "liquidity",
@@ -13252,9 +13240,9 @@
           {
             "trigger": "repo.booked",
             "outputs": [
-              "repo.blocked_rule_violation"
+              "repo.collateral_revaluation_due_at"
             ],
-            "within": "Immediate at booking",
+            "within": "At booking",
             "subject": "repo",
             "inducer": {
               "via": "emitted_trigger"
@@ -13263,9 +13251,9 @@
           {
             "trigger": "repo.booked",
             "outputs": [
-              "repo.collateral_revaluation_due_at"
+              "repo.blocked_rule_violation"
             ],
-            "within": "At booking",
+            "within": "Immediate at booking",
             "subject": "repo",
             "inducer": {
               "via": "emitted_trigger"
@@ -13276,7 +13264,7 @@
             "outputs": [
               "repo.margin_call.issued"
             ],
-            "within": "Weekly (enforced by); daily under stress",
+            "within": "Weekly; daily under stress",
             "subject": "repo",
             "inducer": {
               "via": "emitted_trigger"
@@ -13496,18 +13484,6 @@
         "title": "Contingency Planning and Liquidity Stress Events",
         "testable_events": [
           {
-            "trigger": "liquidity.stress.declared",
-            "outputs": [
-              "cfp.execution_plan.documented",
-              "cfp.level.changed"
-            ],
-            "within": "Initial execution plan within 1 business day (enforced by)",
-            "subject": "liquidity",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "cfp.investment_test.completed",
             "outputs": [
               "finding.opened",
@@ -13515,6 +13491,18 @@
             ],
             "within": "Remediation plan within 10 business days of test completion",
             "subject": "cfp",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "liquidity.stress.declared",
+            "outputs": [
+              "cfp.level.changed",
+              "cfp.execution_plan.documented"
+            ],
+            "within": "Initial execution plan within 1 business day",
+            "subject": "liquidity",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -13551,12 +13539,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json IS-01 (information-security) \u2014 Governance and Oversight",
+      "source": "controls.json IS-01 (information-security) \u2014 Governance & Oversight",
       "floor": false,
       "payload": {
         "control_id": "IS-01",
         "policy": "information-security",
-        "title": "Governance and Oversight",
+        "title": "Governance & Oversight",
         "testable_events": []
       }
     },
@@ -13589,12 +13577,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json IS-03 (information-security) \u2014 Asset Inventory and Classification",
+      "source": "controls.json IS-03 (information-security) \u2014 Asset Inventory & Classification",
       "floor": false,
       "payload": {
         "control_id": "IS-03",
         "policy": "information-security",
-        "title": "Asset Inventory and Classification",
+        "title": "Asset Inventory & Classification",
         "testable_events": [
           {
             "trigger": "asset.changed",
@@ -13633,12 +13621,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json IS-04 (information-security) \u2014 Change Management and Configuration Control",
+      "source": "controls.json IS-04 (information-security) \u2014 Change Management & Configuration Control",
       "floor": false,
       "payload": {
         "control_id": "IS-04",
         "policy": "information-security",
-        "title": "Change Management and Configuration Control",
+        "title": "Change Management & Configuration Control",
         "testable_events": []
       }
     },
@@ -13652,12 +13640,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json IS-05 (information-security) \u2014 Vulnerability and Penetration Testing",
+      "source": "controls.json IS-05 (information-security) \u2014 Vulnerability & Penetration Testing",
       "floor": false,
       "payload": {
         "control_id": "IS-05",
         "policy": "information-security",
-        "title": "Vulnerability and Penetration Testing",
+        "title": "Vulnerability & Penetration Testing",
         "testable_events": [
           {
             "trigger": "vuln.finding.confirmed",
@@ -13694,12 +13682,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json IS-06 (information-security) \u2014 Access Control and Authentication",
+      "source": "controls.json IS-06 (information-security) \u2014 Access Control & Authentication",
       "floor": false,
       "payload": {
         "control_id": "IS-06",
         "policy": "information-security",
-        "title": "Access Control and Authentication",
+        "title": "Access Control & Authentication",
         "testable_events": [
           {
             "trigger": "employee.hired",
@@ -13759,25 +13747,13 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json IS-07 (information-security) \u2014 Data Protection, Encryption, and Disposal",
+      "source": "controls.json IS-07 (information-security) \u2014 Data Protection, Encryption & Disposal",
       "floor": false,
       "payload": {
         "control_id": "IS-07",
         "policy": "information-security",
-        "title": "Data Protection, Encryption, and Disposal",
+        "title": "Data Protection, Encryption & Disposal",
         "testable_events": [
-          {
-            "trigger": "tls.certificate_expires_at",
-            "outputs": [
-              "tls.certificate.renewed"
-            ],
-            "within": "Before expiry (enforced by)",
-            "subject": "tls",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/ops_security.ts"
-            }
-          },
           {
             "trigger": "dlp.violation.detected",
             "outputs": [
@@ -13794,10 +13770,22 @@
             "outputs": [
               "disposal.certificate.recorded"
             ],
-            "within": "30 days (enforced by); suspended if legal hold active",
+            "within": "30 days; suspended if legal hold active (enforced by)",
             "subject": "record",
             "inducer": {
               "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "tls.certificate_expires_at",
+            "outputs": [
+              "tls.certificate.renewed"
+            ],
+            "within": "Before expiry (enforced by)",
+            "subject": "tls",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/ops_security.ts"
             }
           }
         ]
@@ -13813,12 +13801,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json IS-08 (information-security) \u2014 Backup and Disaster Recovery",
+      "source": "controls.json IS-08 (information-security) \u2014 Backup & Disaster Recovery",
       "floor": false,
       "payload": {
         "control_id": "IS-08",
         "policy": "information-security",
-        "title": "Backup and Disaster Recovery",
+        "title": "Backup & Disaster Recovery",
         "testable_events": [
           {
             "trigger": "backup.cycle.completed",
@@ -13877,8 +13865,8 @@
           {
             "trigger": "redflag.detected",
             "outputs": [
-              "redflags.case.opened",
-              "redflag.stepup.completed"
+              "redflag.stepup.completed",
+              "redflags.case.opened"
             ],
             "within": "Same day (enforced by)",
             "subject": "redflag",
@@ -13922,12 +13910,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json IS-11 (information-security) \u2014 Vendor Information Security Diligence",
+      "source": "controls.json IS-11 (information-security) \u2014 Vendor Information-Security Risk",
       "floor": false,
       "payload": {
         "control_id": "IS-11",
         "policy": "information-security",
-        "title": "Vendor Information Security Diligence",
+        "title": "Vendor Information-Security Risk",
         "testable_events": []
       }
     },
@@ -13941,12 +13929,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json IS-12 (information-security) \u2014 Physical Security and Facilities",
+      "source": "controls.json IS-12 (information-security) \u2014 Physical Security & Facilities",
       "floor": false,
       "payload": {
         "control_id": "IS-12",
         "policy": "information-security",
-        "title": "Physical Security and Facilities",
+        "title": "Physical Security & Facilities",
         "testable_events": []
       }
     },
@@ -13960,12 +13948,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json IS-13 (information-security) \u2014 AI Governance and Usage Disclosure",
+      "source": "controls.json IS-13 (information-security) \u2014 AI Governance & Usage Disclosure",
       "floor": false,
       "payload": {
         "control_id": "IS-13",
         "policy": "information-security",
-        "title": "AI Governance and Usage Disclosure",
+        "title": "AI Governance & Usage Disclosure",
         "testable_events": [
           {
             "trigger": "ai.tool.proposed",
@@ -14014,12 +14002,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json IS-14 (information-security) \u2014 Logging, Monitoring, and Alerting",
+      "source": "controls.json IS-14 (information-security) \u2014 Logging, Monitoring & Alerting",
       "floor": false,
       "payload": {
         "control_id": "IS-14",
         "policy": "information-security",
-        "title": "Logging, Monitoring, and Alerting",
+        "title": "Logging, Monitoring & Alerting",
         "testable_events": [
           {
             "trigger": "siem.alert_critical",
@@ -14067,12 +14055,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json IS-15 (information-security) \u2014 Acceptable Use and Communications Systems",
+      "source": "controls.json IS-15 (information-security) \u2014 Acceptable Use & Communications Systems",
       "floor": false,
       "payload": {
         "control_id": "IS-15",
         "policy": "information-security",
-        "title": "Acceptable Use and Communications Systems",
+        "title": "Acceptable Use & Communications Systems",
         "testable_events": []
       }
     },
@@ -14105,12 +14093,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json IS-17 (information-security) \u2014 Training, Awareness, and Testing",
+      "source": "controls.json IS-17 (information-security) \u2014 Training, Awareness & Testing",
       "floor": false,
       "payload": {
         "control_id": "IS-17",
         "policy": "information-security",
-        "title": "Training, Awareness, and Testing",
+        "title": "Training, Awareness & Testing",
         "testable_events": []
       }
     },
@@ -14124,12 +14112,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json IS-18 (information-security) \u2014 Records Management and Retention",
+      "source": "controls.json IS-18 (information-security) \u2014 Security Records Retention",
       "floor": false,
       "payload": {
         "control_id": "IS-18",
         "policy": "information-security",
-        "title": "Records Management and Retention",
+        "title": "Security Records Retention",
         "testable_events": []
       }
     },
@@ -14143,12 +14131,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json IS-19 (information-security) \u2014 Incident Response Plan, Post-Mortem & Law Enforcement Coordination",
+      "source": "controls.json IS-19 (information-security) \u2014 Incident Response Program & Post-Mortem",
       "floor": false,
       "payload": {
         "control_id": "IS-19",
         "policy": "information-security",
-        "title": "Incident Response Plan, Post-Mortem & Law Enforcement Coordination",
+        "title": "Incident Response Program & Post-Mortem",
         "testable_events": [
           {
             "trigger": "incident.closed",
@@ -14174,12 +14162,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json LP-01 (lending) \u2014 Governance, Roles & Program Scope",
+      "source": "controls.json LP-01 (lending) \u2014 Governance, Roles and Program Scope",
       "floor": false,
       "payload": {
         "control_id": "LP-01",
         "policy": "lending",
-        "title": "Governance, Roles & Program Scope",
+        "title": "Governance, Roles and Program Scope",
         "testable_events": []
       }
     },
@@ -14193,12 +14181,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-02 (lending) \u2014 Product Eligibility & Prohibited Practices",
+      "source": "controls.json LP-02 (lending) \u2014 Product Eligibility and Prohibited Practices",
       "floor": false,
       "payload": {
         "control_id": "LP-02",
         "policy": "lending",
-        "title": "Product Eligibility & Prohibited Practices",
+        "title": "Product Eligibility and Prohibited Practices",
         "testable_events": []
       }
     },
@@ -14212,12 +14200,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-03 (lending) \u2014 Applications, Acceptance & Denial Standards",
+      "source": "controls.json LP-03 (lending) \u2014 Applications, Acceptance and Denial Standards",
       "floor": false,
       "payload": {
         "control_id": "LP-03",
         "policy": "lending",
-        "title": "Applications, Acceptance & Denial Standards",
+        "title": "Applications, Acceptance and Denial Standards",
         "testable_events": []
       }
     },
@@ -14231,12 +14219,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-04 (lending) \u2014 Credit Scoring & Adverse Credit History",
+      "source": "controls.json LP-04 (lending) \u2014 Credit Scoring and Adverse Credit History",
       "floor": false,
       "payload": {
         "control_id": "LP-04",
         "policy": "lending",
-        "title": "Credit Scoring & Adverse Credit History",
+        "title": "Credit Scoring and Adverse Credit History",
         "testable_events": []
       }
     },
@@ -14250,12 +14238,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-05 (lending) \u2014 ATR/QM & Mortgage Underwriting",
+      "source": "controls.json LP-05 (lending) \u2014 ATR/QM and Mortgage Underwriting",
       "floor": false,
       "payload": {
         "control_id": "LP-05",
         "policy": "lending",
-        "title": "ATR/QM & Mortgage Underwriting",
+        "title": "ATR/QM and Mortgage Underwriting",
         "testable_events": []
       }
     },
@@ -14269,12 +14257,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-06 (lending) \u2014 Appraisals, Valuations & Collateral",
+      "source": "controls.json LP-06 (lending) \u2014 Appraisals, Valuations and Collateral",
       "floor": false,
       "payload": {
         "control_id": "LP-06",
         "policy": "lending",
-        "title": "Appraisals, Valuations & Collateral",
+        "title": "Appraisals, Valuations and Collateral",
         "testable_events": []
       }
     },
@@ -14307,12 +14295,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-08 (lending) \u2014 Exceptions, Mitigating Factors & Overrides",
+      "source": "controls.json LP-08 (lending) \u2014 Exceptions, Mitigating Factors and Overrides",
       "floor": false,
       "payload": {
         "control_id": "LP-08",
         "policy": "lending",
-        "title": "Exceptions, Mitigating Factors & Overrides",
+        "title": "Exceptions, Mitigating Factors and Overrides",
         "testable_events": []
       }
     },
@@ -14326,12 +14314,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-09 (lending) \u2014 Documentation, Recordkeeping & Retention",
+      "source": "controls.json LP-09 (lending) \u2014 Documentation, Recordkeeping and Retention",
       "floor": false,
       "payload": {
         "control_id": "LP-09",
         "policy": "lending",
-        "title": "Documentation, Recordkeeping & Retention",
+        "title": "Documentation, Recordkeeping and Retention",
         "testable_events": []
       }
     },
@@ -14345,12 +14333,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-10 (lending) \u2014 Pricing, Rate Sheets & HPML Controls",
+      "source": "controls.json LP-10 (lending) \u2014 Pricing, Rate Sheets and HPML Controls",
       "floor": false,
       "payload": {
         "control_id": "LP-10",
         "policy": "lending",
-        "title": "Pricing, Rate Sheets & HPML Controls",
+        "title": "Pricing, Rate Sheets and HPML Controls",
         "testable_events": []
       }
     },
@@ -14364,12 +14352,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-11 (lending) \u2014 OFAC & Sanctions Gate",
+      "source": "controls.json LP-11 (lending) \u2014 OFAC and Sanctions Gate",
       "floor": true,
       "payload": {
         "control_id": "LP-11",
         "policy": "lending",
-        "title": "OFAC & Sanctions Gate",
+        "title": "OFAC and Sanctions Gate",
         "testable_events": []
       }
     },
@@ -14383,12 +14371,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LP-12 (lending) \u2014 Prequalification, Marketing & Steering Controls",
+      "source": "controls.json LP-12 (lending) \u2014 Prequalification, Marketing and Steering Controls",
       "floor": false,
       "payload": {
         "control_id": "LP-12",
         "policy": "lending",
-        "title": "Prequalification, Marketing & Steering Controls",
+        "title": "Prequalification, Marketing and Steering Controls",
         "testable_events": [
           {
             "trigger": "fair_lending.discouragement.reported",
@@ -14415,19 +14403,19 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LP-13 (lending) \u2014 Fair Lending Risk Assessment & Monitoring",
+      "source": "controls.json LP-13 (lending) \u2014 Fair Lending Risk Assessment and Monitoring",
       "floor": false,
       "payload": {
         "control_id": "LP-13",
         "policy": "lending",
-        "title": "Fair Lending Risk Assessment & Monitoring",
+        "title": "Fair Lending Risk Assessment and Monitoring",
         "testable_events": [
           {
             "trigger": "analytics.disparity_report.completed",
             "outputs": [
               "analytics.threshold.breached"
             ],
-            "within": "Per assessment schedule (enforced by)",
+            "within": "Per assessment schedule",
             "subject": "analytics",
             "inducer": {
               "via": "routed_outputs",
@@ -14447,12 +14435,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json LP-14 (lending) \u2014 Insider Lending & Employee Conflicts",
+      "source": "controls.json LP-14 (lending) \u2014 Insider Lending and Employee Conflicts",
       "floor": false,
       "payload": {
         "control_id": "LP-14",
         "policy": "lending",
-        "title": "Insider Lending & Employee Conflicts",
+        "title": "Insider Lending and Employee Conflicts",
         "testable_events": []
       }
     },
@@ -15115,8 +15103,8 @@
           {
             "trigger": "member.application.submitted",
             "outputs": [
-              "member.eligibility.determined",
-              "member.eligibility.denied"
+              "member.eligibility.denied",
+              "member.eligibility.determined"
             ],
             "within": "Immediate \u2014 before account creation",
             "subject": "member",
@@ -15151,8 +15139,8 @@
           {
             "trigger": "verification.completed",
             "outputs": [
-              "member.activated",
-              "account.created"
+              "account.created",
+              "member.activated"
             ],
             "within": "Same business day as CIP pass",
             "subject": "verification",
@@ -15194,6 +15182,17 @@
             }
           },
           {
+            "trigger": "card.request_during_address_hold",
+            "outputs": [
+              "member.address.hold.expires_at"
+            ],
+            "within": "Hold expires 7 calendar days after address change",
+            "subject": "card",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
             "trigger": "redflag.detected",
             "outputs": [
               "redflags.case.opened",
@@ -15201,17 +15200,6 @@
             ],
             "within": "Same business day",
             "subject": "redflag",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "card.request_during_address_hold",
-            "outputs": [
-              "member.address.hold.expires_at"
-            ],
-            "within": "Hold expires 7 calendar days after address change",
-            "subject": "card",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -15293,8 +15281,8 @@
           {
             "trigger": "complaint.received",
             "outputs": [
-              "complaint.logged",
-              "complaint.ack_due_at"
+              "complaint.ack_due_at",
+              "complaint.logged"
             ],
             "within": "Logged same business day",
             "subject": "complaint",
@@ -15314,10 +15302,22 @@
             }
           },
           {
+            "trigger": "complaint.investigation.completed",
+            "outputs": [
+              "complaint.final_response.sent",
+              "complaint.resolved"
+            ],
+            "within": "45 calendar days from receipt",
+            "subject": "complaint",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
             "trigger": "dispute.opened",
             "outputs": [
-              "dispute.rege_clock.started",
-              "dispute.provisional_credit_due_at"
+              "dispute.provisional_credit_due_at",
+              "dispute.rege_clock.started"
             ],
             "within": "Clock starts on date of receipt",
             "subject": "dispute",
@@ -15339,23 +15339,11 @@
           {
             "trigger": "dispute.investigation.completed",
             "outputs": [
-              "dispute.response.sent",
-              "dispute.resolved"
+              "dispute.resolved",
+              "dispute.response.sent"
             ],
             "within": "45 calendar days from dispute receipt",
             "subject": "dispute",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "complaint.investigation.completed",
-            "outputs": [
-              "complaint.final_response.sent",
-              "complaint.resolved"
-            ],
-            "within": "45 calendar days from receipt",
-            "subject": "complaint",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -15666,7 +15654,7 @@
             "outputs": [
               "privacy.optout_propagated"
             ],
-            "within": "30 days from opt-out receipt (enforced by)",
+            "within": "30 days from opt-out receipt",
             "subject": "privacy",
             "inducer": {
               "via": "routed_outputs",
@@ -15781,17 +15769,6 @@
         "title": "Data Accuracy and Corrections",
         "testable_events": [
           {
-            "trigger": "furnishing.correction.applied",
-            "outputs": [
-              "correction.propagation.due_at"
-            ],
-            "within": "Correction propagated within 30 days (enforced by)",
-            "subject": "furnishing",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "address.ncoa_mismatch.detected",
             "outputs": [
               "redflag.detected"
@@ -15803,11 +15780,22 @@
             }
           },
           {
+            "trigger": "furnishing.correction.applied",
+            "outputs": [
+              "correction.propagation.due_at"
+            ],
+            "within": "Correction propagated within 30 days",
+            "subject": "furnishing",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
             "trigger": "furnishing.dispute.received",
             "outputs": [
               "furnishing.dispute_due_at"
             ],
-            "within": "Investigation within 30 days (enforced by)",
+            "within": "Investigation within 30 days",
             "subject": "furnishing",
             "inducer": {
               "via": "emitted_trigger"
@@ -15874,8 +15862,8 @@
           {
             "trigger": "record.retention.expires_at",
             "outputs": [
-              "disposal.scheduled",
-              "disposal.held"
+              "disposal.held",
+              "disposal.scheduled"
             ],
             "within": "Disposal task created within 1 BD of expiry",
             "subject": "record",
@@ -15908,31 +15896,31 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json PR-10 (privacy) \u2014 Recordkeeping, Complaints, and Board Reporting",
+      "source": "controls.json PR-10 (privacy) \u2014 Complaints, Recordkeeping and Board Reporting",
       "floor": false,
       "payload": {
         "control_id": "PR-10",
         "policy": "privacy",
-        "title": "Recordkeeping, Complaints, and Board Reporting",
+        "title": "Complaints, Recordkeeping and Board Reporting",
         "testable_events": [
           {
             "trigger": "complaint.privacy.received",
             "outputs": [
               "complaint.logged"
             ],
-            "within": "Logged within 1 BD; initial response within 5 BD (enforced by)",
+            "within": "Logged within 1 BD; initial response within 5 BD",
             "subject": "complaint",
             "inducer": {
               "via": "emitted_trigger"
             }
           },
           {
-            "trigger": "privacy.board.report.due_at",
+            "trigger": "complaint.trend.review.due",
             "outputs": [
-              "privacy.board_report.delivered"
+              "complaint.trend.reported"
             ],
-            "within": "Annually (enforced by)",
-            "subject": "privacy",
+            "within": "Quarterly",
+            "subject": "complaint",
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/complaints.ts"
@@ -15951,12 +15939,12 @@
             }
           },
           {
-            "trigger": "complaint.trend.review.due",
+            "trigger": "privacy.board.report.due_at",
             "outputs": [
-              "complaint.trend.reported"
+              "privacy.board_report.delivered"
             ],
-            "within": "Quarterly",
-            "subject": "complaint",
+            "within": "Annually",
+            "subject": "privacy",
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/complaints.ts"
@@ -15983,6 +15971,18 @@
         "title": "Website Posting and E-SIGN Delivery",
         "testable_events": [
           {
+            "trigger": "privacy.esign_consent.started",
+            "outputs": [
+              "member.esign_consent.captured",
+              "privacy.esign_consent.recorded"
+            ],
+            "within": "Before first electronic delivery",
+            "subject": "privacy",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
             "trigger": "privacy.notice_template.published",
             "outputs": [
               "privacy.website_notice.updated"
@@ -15994,23 +15994,11 @@
             }
           },
           {
-            "trigger": "privacy.esign_consent.started",
-            "outputs": [
-              "privacy.esign_consent.recorded",
-              "member.esign_consent.captured"
-            ],
-            "within": "Before first electronic delivery",
-            "subject": "privacy",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "privacy.notice_copy.requested",
             "outputs": [
               "privacy.notice_copy.delivered"
             ],
-            "within": "10 calendar days (enforced by)",
+            "within": "10 calendar days",
             "subject": "privacy",
             "inducer": {
               "via": "routed_outputs",
@@ -16030,12 +16018,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json PR-12 (privacy) \u2014 State Privacy Rights: Universal Floor",
+      "source": "controls.json PR-12 (privacy) \u2014 State Privacy Rights as Universal Floor",
       "floor": false,
       "payload": {
         "control_id": "PR-12",
         "policy": "privacy",
-        "title": "State Privacy Rights: Universal Floor",
+        "title": "State Privacy Rights as Universal Floor",
         "testable_events": [
           {
             "trigger": "privacy.state_request.received",
@@ -16103,11 +16091,11 @@
             }
           },
           {
-            "trigger": "analytics.method.review.due_at",
+            "trigger": "analytics.reid_risk_assessment",
             "outputs": [
-              "analytics.method_review.completed"
+              "analytics.threshold.breached"
             ],
-            "within": "Annually (enforced by)",
+            "within": "Immediate",
             "subject": "analytics",
             "inducer": {
               "via": "routed_outputs",
@@ -16115,11 +16103,11 @@
             }
           },
           {
-            "trigger": "analytics.reid_risk_assessment",
+            "trigger": "analytics.method.review.due_at",
             "outputs": [
-              "analytics.threshold.breached"
+              "analytics.method_review.completed"
             ],
-            "within": "Immediate",
+            "within": "Annually",
             "subject": "analytics",
             "inducer": {
               "via": "routed_outputs",
@@ -16160,24 +16148,24 @@
             }
           },
           {
-            "trigger": "web.tag_review",
-            "outputs": [
-              "web.tag.approved",
-              "web.tag.rejected"
-            ],
-            "within": "Quarterly",
-            "subject": "web",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "web.tag_review.requested",
             "outputs": [
               "web.tag.approved",
               "web.tag.rejected"
             ],
             "within": "Before tag deployment",
+            "subject": "web",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "web.tag_review",
+            "outputs": [
+              "web.tag.approved",
+              "web.tag.rejected"
+            ],
+            "within": "Quarterly",
             "subject": "web",
             "inducer": {
               "via": "emitted_trigger"
@@ -16215,23 +16203,23 @@
             }
           },
           {
-            "trigger": "connection.scope_violation.detected",
+            "trigger": "connection.revoke.requested",
             "outputs": [
-              "connection.suspended"
+              "connection.suspended",
+              "connection.token.revoked"
             ],
-            "within": "Immediate (real-time)",
+            "within": "Immediate",
             "subject": "connection",
             "inducer": {
               "via": "emitted_trigger"
             }
           },
           {
-            "trigger": "connection.revoke.requested",
+            "trigger": "connection.scope_violation.detected",
             "outputs": [
-              "connection.token.revoked",
               "connection.suspended"
             ],
-            "within": "Immediate",
+            "within": "Immediate (real-time)",
             "subject": "connection",
             "inducer": {
               "via": "emitted_trigger"
@@ -16285,7 +16273,7 @@
             "outputs": [
               "verification.biometric_purged"
             ],
-            "within": "Per applicable state biometric law deadline (enforced by)",
+            "within": "Per applicable state biometric law deadline",
             "subject": "verification",
             "inducer": {
               "via": "emitted_trigger"
@@ -16323,12 +16311,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json PR-18 (privacy) \u2014 Incident Detection, Classification & SAR Referral",
+      "source": "controls.json PR-18 (privacy) \u2014 Incident Detection, Classification and SAR Referral",
       "floor": false,
       "payload": {
         "control_id": "PR-18",
         "policy": "privacy",
-        "title": "Incident Detection, Classification & SAR Referral",
+        "title": "Incident Detection, Classification and SAR Referral",
         "testable_events": [
           {
             "trigger": "incident.detected",
@@ -16548,18 +16536,18 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json RR-01 (record-retention) \u2014 Retention Schedule and Clock Setting",
+      "source": "controls.json RR-01 (record-retention) \u2014 Retention Schedule and Record Classification",
       "floor": false,
       "payload": {
         "control_id": "RR-01",
         "policy": "record-retention",
-        "title": "Retention Schedule and Clock Setting",
+        "title": "Retention Schedule and Record Classification",
         "testable_events": [
           {
             "trigger": "record.created",
             "outputs": [
-              "record.retention_clock_set",
-              "record.retention.expires_at"
+              "record.retention.expires_at",
+              "record.retention_clock_set"
             ],
             "within": "Same business day (internal: same BD; enforced by)",
             "subject": "record",
@@ -16570,8 +16558,8 @@
           {
             "trigger": "record_class.unmatched",
             "outputs": [
-              "schedule_a.entry_inherited",
-              "schedule_a.entry.added"
+              "schedule_a.entry.added",
+              "schedule_a.entry_inherited"
             ],
             "within": "Within 5 BD of identification",
             "subject": "record_class",
@@ -16611,18 +16599,6 @@
         "title": "Retention Methods and Electronic-Record Integrity",
         "testable_events": [
           {
-            "trigger": "record.media_converted",
-            "outputs": [
-              "record.conversion.certified"
-            ],
-            "within": "At time of conversion",
-            "subject": "record",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/records_admin.ts"
-            }
-          },
-          {
             "trigger": "record.integrity.test.due",
             "outputs": [
               "record.integrity_test.completed"
@@ -16642,6 +16618,18 @@
             "subject": "record",
             "inducer": {
               "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "record.media_converted",
+            "outputs": [
+              "record.conversion.certified"
+            ],
+            "within": "At time of conversion",
+            "subject": "record",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/records_admin.ts"
             }
           }
         ]
@@ -16665,29 +16653,29 @@
         "title": "Document Destruction",
         "testable_events": [
           {
-            "trigger": "record.retention.expired",
-            "outputs": [
-              "disposal.scheduled",
-              "destruction_log.entry.created"
-            ],
-            "within": "At a reasonable time after documented destruction date (internal: within 30 days of eligibility)",
-            "subject": "record",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "disposal.executed",
             "outputs": [
-              "record.destruction.certified",
+              "destruction_log.entry_id",
               "record.destroyed",
-              "destruction_log.entry_id"
+              "record.destruction.certified"
             ],
             "within": "At time of destruction",
             "subject": "disposal",
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/retention.ts"
+            }
+          },
+          {
+            "trigger": "record.retention.expired",
+            "outputs": [
+              "destruction_log.entry.created",
+              "disposal.scheduled"
+            ],
+            "within": "At a reasonable time after documented destruction date (internal: within 30 days of eligibility)",
+            "subject": "record",
+            "inducer": {
+              "via": "emitted_trigger"
             }
           }
         ]
@@ -16703,13 +16691,25 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json RR-04 (record-retention) \u2014 Destruction Logging and Storage Labeling",
+      "source": "controls.json RR-04 (record-retention) \u2014 Destruction Logging and Storage Convention",
       "floor": false,
       "payload": {
         "control_id": "RR-04",
         "policy": "record-retention",
-        "title": "Destruction Logging and Storage Labeling",
+        "title": "Destruction Logging and Storage Convention",
         "testable_events": [
+          {
+            "trigger": "records.annual.review.due_at",
+            "outputs": [
+              "records.policy_review.completed"
+            ],
+            "within": "Annually",
+            "subject": "records",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/records_admin.ts"
+            }
+          },
           {
             "trigger": "storage_box.created",
             "outputs": [
@@ -16719,18 +16719,6 @@
             "subject": "storage_box",
             "inducer": {
               "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "records.annual.review.due_at",
-            "outputs": [
-              "records.policy_review.completed"
-            ],
-            "within": "Annually (enforced by)",
-            "subject": "records",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/records_admin.ts"
             }
           }
         ]
@@ -16754,27 +16742,27 @@
         "title": "Legal Holds",
         "testable_events": [
           {
-            "trigger": "legal_hold.created",
+            "trigger": "legal_hold.clear.confirmed",
             "outputs": [
-              "legal.hold.placed",
-              "record.hold.placed",
-              "disposal.held"
+              "disposal.clock.resumed",
+              "legal.hold.released",
+              "legal_hold.schedule.resumed",
+              "record.hold.released"
             ],
-            "within": "Immediately upon notice",
+            "within": "Upon written authorization from CCO or General Counsel",
             "subject": "legal_hold",
             "inducer": {
               "via": "emitted_trigger"
             }
           },
           {
-            "trigger": "legal_hold.clear.confirmed",
+            "trigger": "legal_hold.created",
             "outputs": [
-              "legal.hold.released",
-              "record.hold.released",
-              "legal_hold.schedule.resumed",
-              "disposal.clock.resumed"
+              "disposal.held",
+              "legal.hold.placed",
+              "record.hold.placed"
             ],
-            "within": "Upon written authorization from CCO or General Counsel",
+            "within": "Immediately upon notice",
             "subject": "legal_hold",
             "inducer": {
               "via": "emitted_trigger"
@@ -16793,31 +16781,20 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json RR-06 (record-retention) \u2014 Core Processor and Email Archive Retention",
+      "source": "controls.json RR-06 (record-retention) \u2014 Core Processor and Email Archives",
       "floor": false,
       "payload": {
         "control_id": "RR-06",
         "policy": "record-retention",
-        "title": "Core Processor and Email Archive Retention",
+        "title": "Core Processor and Email Archives",
         "testable_events": [
           {
             "trigger": "core_archive.confirmation_due",
             "outputs": [
               "core_archive.retention.confirmed"
             ],
-            "within": "Annually (enforced by)",
+            "within": "Annually",
             "subject": "core_archive",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "email_archive.test.due",
-            "outputs": [
-              "email_archive.test.completed"
-            ],
-            "within": "At least annually (enforced by)",
-            "subject": "email_archive",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -16828,6 +16805,17 @@
               "finding.opened"
             ],
             "within": "Within 1 BD of test completion",
+            "subject": "email_archive",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "email_archive.test.due",
+            "outputs": [
+              "email_archive.test.completed"
+            ],
+            "within": "At least annually",
             "subject": "email_archive",
             "inducer": {
               "via": "emitted_trigger"
@@ -16846,20 +16834,20 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json RR-07 (record-retention) \u2014 BSA/AML Anonymization and Extended Analytical Retention",
+      "source": "controls.json RR-07 (record-retention) \u2014 BSA-AML Anonymization and Extended Analytical Retention",
       "floor": false,
       "payload": {
         "control_id": "RR-07",
         "policy": "record-retention",
-        "title": "BSA/AML Anonymization and Extended Analytical Retention",
+        "title": "BSA-AML Anonymization and Extended Analytical Retention",
         "testable_events": [
           {
             "trigger": "record.retention.expired",
             "outputs": [
-              "record.disposed",
-              "record.disposal_method"
+              "record.disposal_method",
+              "record.disposed"
             ],
-            "within": "At 5-year mark (enforced by)",
+            "within": "At 5-year mark",
             "subject": "record",
             "inducer": {
               "via": "emitted_trigger"
@@ -16890,7 +16878,7 @@
             "outputs": [
               "cdd.profile.refreshed"
             ],
-            "within": "Annually (enforced by)",
+            "within": "Annually",
             "subject": "cdd",
             "inducer": {
               "via": "emitted_trigger"
@@ -16901,7 +16889,7 @@
             "outputs": [
               "cdd.profile.refreshed"
             ],
-            "within": "Every 2 years (enforced by)",
+            "within": "Every 2 years",
             "subject": "cdd",
             "inducer": {
               "via": "emitted_trigger"
@@ -16928,18 +16916,6 @@
         "title": "Annual Policy and Schedule Review",
         "testable_events": [
           {
-            "trigger": "regulation.retention_change.detected",
-            "outputs": [
-              "schedule_a.entry.amended"
-            ],
-            "within": "Within 30 days of effective date of regulatory change",
-            "subject": "regulation",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/records_admin.ts"
-            }
-          },
-          {
             "trigger": "records.policy_review.completed",
             "outputs": [
               "policy.revision.published",
@@ -16949,6 +16925,18 @@
             "subject": "records",
             "inducer": {
               "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "regulation.retention_change.detected",
+            "outputs": [
+              "schedule_a.entry.amended"
+            ],
+            "within": "Within 30 days of effective date of regulatory change",
+            "subject": "regulation",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/records_admin.ts"
             }
           }
         ]
@@ -16964,12 +16952,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json RR-10 (record-retention) \u2014 Training",
+      "source": "controls.json RR-10 (record-retention) \u2014 Record Retention Training",
       "floor": false,
       "payload": {
         "control_id": "RR-10",
         "policy": "record-retention",
-        "title": "Training",
+        "title": "Record Retention Training",
         "testable_events": []
       }
     },
@@ -16983,18 +16971,18 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json RR-11 (record-retention) \u2014 Permanent Record Governance",
+      "source": "controls.json RR-11 (record-retention) \u2014 Institutional and Permanent Records",
       "floor": false,
       "payload": {
         "control_id": "RR-11",
         "policy": "record-retention",
-        "title": "Permanent Record Governance",
+        "title": "Institutional and Permanent Records",
         "testable_events": [
           {
             "trigger": "record.created",
             "outputs": [
-              "record.retention.expires_at",
-              "record.disposal_eligible"
+              "record.disposal_eligible",
+              "record.retention.expires_at"
             ],
             "within": "At time of creation/receipt",
             "subject": "record",
@@ -17008,7 +16996,7 @@
               "records.board_report.filed",
               "records.policy_review.completed"
             ],
-            "within": "Annually (enforced by)",
+            "within": "Annually",
             "subject": "records",
             "inducer": {
               "via": "routed_outputs",
@@ -18593,7 +18581,7 @@
               "disclosure.account_opening.delivered",
               "disclosure.account_opening_due_at"
             ],
-            "within": "Within 10 business days of account creation (enforced by)",
+            "within": "Within 10 business days of account creation",
             "subject": "account",
             "inducer": {
               "via": "emitted_trigger"
@@ -18624,19 +18612,19 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json TIS-03 (truth-in-savings) \u2014 Change-in-Terms Notices",
+      "source": "controls.json TIS-03 (truth-in-savings) \u2014 Change-in-Terms Disclosures",
       "floor": false,
       "payload": {
         "control_id": "TIS-03",
         "policy": "truth-in-savings",
-        "title": "Change-in-Terms Notices",
+        "title": "Change-in-Terms Disclosures",
         "testable_events": [
           {
             "trigger": "disclosure.change_in_terms.approved",
             "outputs": [
               "disclosure.change_in_terms_due_at"
             ],
-            "within": "Notice must be sent \u2265 30 calendar days before effective date (enforced by)",
+            "within": "Notice must be sent \u2265 30 calendar days before effective date",
             "subject": "disclosure",
             "inducer": {
               "via": "routed_outputs",
@@ -18668,7 +18656,7 @@
             "outputs": [
               "account.maturity.notice.due_at"
             ],
-            "within": "Task created at window open; notice must be delivered \u2265 30 calendar days before maturity (enforced by)",
+            "within": "Task created at window open; notice must be delivered \u2265 30 calendar days before maturity",
             "subject": "account",
             "inducer": {
               "via": "routed_outputs",
@@ -18743,7 +18731,7 @@
             "outputs": [
               "interest.accrual_run.completed"
             ],
-            "within": "Per crediting schedule in (enforced by)",
+            "within": "Per crediting schedule in",
             "subject": "interest",
             "inducer": {
               "via": "routed_outputs",
@@ -18790,6 +18778,17 @@
         "title": "Overdraft Service Disclosures",
         "testable_events": [
           {
+            "trigger": "balance.inquiry.received",
+            "outputs": [
+              "balance.disclosed"
+            ],
+            "within": "At time of inquiry; overdraft funds excluded from disclosed balance unless opt-in confirmed",
+            "subject": "balance",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
             "trigger": "fee.overdraft.posted",
             "outputs": [
               "fee.ytd_total",
@@ -18813,17 +18812,6 @@
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/deposits_member.ts"
             }
-          },
-          {
-            "trigger": "balance.inquiry.received",
-            "outputs": [
-              "balance.disclosed"
-            ],
-            "within": "At time of inquiry; overdraft funds excluded from disclosed balance unless opt-in confirmed",
-            "subject": "balance",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
           }
         ]
       }
@@ -18846,22 +18834,22 @@
         "title": "Recordkeeping",
         "testable_events": [
           {
-            "trigger": "record.retention.expired",
+            "trigger": "record.hold.placed",
             "outputs": [
-              "record.disposed"
+              "record.hold.applied"
             ],
-            "within": "At expiry date; disposal blocked if is set",
+            "within": "Immediately upon hold order",
             "subject": "record",
             "inducer": {
               "via": "emitted_trigger"
             }
           },
           {
-            "trigger": "record.hold.placed",
+            "trigger": "record.retention.expired",
             "outputs": [
-              "record.hold.applied"
+              "record.disposed"
             ],
-            "within": "Immediately upon hold order",
+            "within": "At expiry date; disposal blocked if is set",
             "subject": "record",
             "inducer": {
               "via": "emitted_trigger"
@@ -18880,12 +18868,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json TIS-10 (truth-in-savings) \u2014 Training and Monitoring",
+      "source": "controls.json TIS-10 (truth-in-savings) \u2014 Training, Monitoring, and Error Escalation",
       "floor": false,
       "payload": {
         "control_id": "TIS-10",
         "policy": "truth-in-savings",
-        "title": "Training and Monitoring",
+        "title": "Training, Monitoring, and Error Escalation",
         "testable_events": []
       }
     },

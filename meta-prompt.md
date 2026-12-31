@@ -43,6 +43,17 @@ CONTROL IDs
 - Use a short, scoped prefix (2–3 letters) + two-digit number (e.g., **FL-01** … **FL-12** for Fair Lending).
 - If the caller doesn't provide an ID map, create one and keep it stable within the doc.
 
+POLICY API AND PUBLISHED ROWS (binding whenever DESIGN_NOTES contains "Banking policy API")
+- DESIGN_NOTES opens with the policy API: seven review objects (Party, Resource, Event, Evidence, Decision, Obligation, Finding), each with its own shared fields. Treat it as the first vocabulary. The entity tables below it are the sources those shared fields are drawn from.
+- If DESIGN_NOTES ends with "Existing EVENTS rows for this policy", that table is the locked part of the control inventory. Every listed control ID and every listed row must appear in your EVENTS tables with the same trigger code, exactly the same set of input codes, exactly the same set of produced codes, the same deadline wording and the same timer code. Do not merge, split, reword or drop a listed row, and do not add a code to one. A draft that changes one cell of one listed row is discarded whole. "Default to deletion" and "Question every requirement" apply to prose and to anything you would add, never to a listed row.
+- When that table is present, add no EVENTS row that is not listed in it. Describe a missing obligation under Assumptions & Gaps instead.
+- Copy the input codes of a listed row exactly as the table prints them, selector included: the shared field in backticks, then its `from` selector in backticks.
+- In a row you add, cite a shared field with its selector, copied from the "Source → selector" column, whenever the policy API lists the fact. If it does not, cite the source field directly. Never write a shared field without its selector and never invent a selector.
+- Do not write action checks. The compiler adds them under the table from the "Checks before acting" list. Where that list names one of this policy's controls, SYSTEM BEHAVIOR must not say the dependent act may proceed on review status alone.
+- Never describe a new operation, form, submission, approval step or caller task in order to satisfy a control.
+- Every control heading ends with its anchor: `## XX-nn — Title {#xx-nn-title-in-lowercase-with-hyphens}`. Each Timing Matrix link points at that anchor. A draft with a control heading that has no `{#anchor}` is not saved.
+- Write `effective: TBD` and `next_review: TBD` unless PATRICK_NOTES gives a date.
+
 REGULATION LINKING (examples the model may reuse)
 - ECOA/Reg B (12 CFR Part 1002): e.g., §1002.5 (inquiries), §1002.6 (evaluation), §1002.9 (action taken), §1002.12 (retention), §1002.14 (appraisals/ROV)
   - Base: https://www.ecfr.gov/current/title-12/part-1002
@@ -89,7 +100,7 @@ For each `## XX-nn — Title  {#xx-nn-slug}` output **exactly four** labeled fie
   Notes on the EVENTS table — **every column references vocabulary codes where the engineering spec registers them**. The codes are the contract surface between the policy and the systems that implement it; the table is where they live.
 
   - The *When* column captures both the human-language trigger AND the trigger event code from vocabulary, e.g., `Application complete and decisioned adversely (\`application.adverse_action.decided\`)`. Event codes are `object.property.action` (a registered object, a property of it, a registered action); whole-object lifecycle events omit the property (e.g. `application.decided`). Required for every event the control consumes.
-  - The *What's needed* column captures plain-language input description AND the field codes from vocabulary, in backticks, e.g., `Applicant identity (\`applicant.identity\`), decision basis (\`application.decision_basis\`), reason codes (\`application.reason_codes[]\`)`. Every operationally significant field referenced by this row must appear by its code. Do not paraphrase fields without also citing the code.
+  - The *What's needed* column captures plain-language input description AND the field codes from vocabulary, in backticks, e.g., `Provider result (a shared field and its selector, each copied from the policy API), reason codes (\`application.reason_codes[]\`)`: the first is a shared field with its selector, the second a source field the policy API does not list. For a row listed under "Existing EVENTS rows for this policy" the codes are exactly the listed ones, no more and no fewer. Every operationally significant field referenced by this row must appear by its code. Do not paraphrase fields without also citing the code.
   - The *Produced (and logged)* column captures BOTH the business artifact AND the emitted event code from vocabulary, e.g., `AAN with specific reasons + ECOA notice (\`aan.issued\`)`. There is no separate AUDIT LOGS field — the audit code lives here with what it logs.
   - The *Within* column captures the regulatory deadline AND any internal SLA AND — when vocabulary registers a corresponding timer, scheduler event, or state-machine transition — that reference too, e.g., `30 days (internal: 5 BD; enforced by \`application.aan_due_at\`)`. If vocabulary has no corresponding timer, write the time only.
 
@@ -148,7 +159,7 @@ The deleted Multi-Rule Authority Table and Control Index were planning artifacts
 
 1. **Authority map.** From POLICY_NAME, AUTHORITY_HINTS (or "auto"), REFERENCE_POLICY, and PATRICK_NOTES, enumerate every applicable statute/regulation with the specific clauses (e.g., "ECOA/Reg B §1002.4, §1002.5, §1002.6, §1002.9, §1002.13, §1002.14; FHA 42 USC §3605; HMDA Reg C Part 1003; Reg Z §1026.36(d)(e); NCUA 701.31"). This is your private inventory of authorities.
 
-2. **Control inventory.** List every control by stable ID (XX-NN) and plain-language name, in the order they will appear. Decide the full set now. Do not add, drop, or renumber controls mid-document — the inventory is locked once you start writing.
+2. **Control inventory.** List every control by stable ID (XX-NN) and plain-language name, in the order they will appear. Decide the full set now. Do not add, drop, or renumber controls mid-document — the inventory is locked once you start writing. When DESIGN_NOTES lists "Existing EVENTS rows for this policy", start the inventory from it: every listed control keeps its ID and its listed rows, and anything new comes after them.
 
 3. **Anchor map.** For each control in the inventory, decide which clauses from the authority map populate its WHY field. Each WHY should cite the most specific anchoring clause(s), not the whole part.
 

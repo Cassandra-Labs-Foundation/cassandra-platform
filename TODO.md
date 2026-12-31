@@ -884,3 +884,65 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       same as it did with 34 only because of which steps share a row. The next step added to
       `scripts/rebuild_artifacts.sh` is likely to fail the pages check again (it did on 2026-12-31).
 - [ ] `CLAUDE.md` has no section for `x-policy-api`. Write it once the two decisions above are made.
+- [ ] No model has drafted a policy since `x-policy-api` landed (last workflow run 2026-11-19), and
+      `meta-prompt.md` does not mention the API or the published rows. Proposed wording, the pilot
+      and four decisions for Lorenzo: `core/policy-regeneration-proposal.md` (2026-12-31).
+- [ ] The compiler binds only the EVENTS input cells. Shared fields are still named the old way
+      845 times elsewhere in the 26 policies with a `prompt.md`, and API names written in prose
+      are turned back. Lorenzo to decide whether that stays (same proposal).
+- [ ] The draft prompt lists the writers but not `producers`, so the model is never told which
+      writer records which row. Held until the writers are declared somewhere a gate can read.
+- [ ] A regeneration pull request gets none of this repo's checks (seen on number 29: GitBook and
+      Vercel only). The rebuild first sees a redrafted policy after the merge, on main.
+- [ ] Pull request 29 (liquidity, 2026-11-19) is still open and predates the API bindings.
+- [ ] The design notes, about 440,000 characters and nearly identical across policies, sit in the
+      uncached part of each drafting call. Only `meta-prompt.md` is cached.
+- [ ] Pilot on capitalization, 2026-12-31 (two local drafts, neither installed): both kept all 29
+      published rows and passed every gate in the rebuild. Lorenzo to accept one or neither
+      before any batch. Result table: `core/policy-regeneration-proposal.md`.
+- [ ] Only 1 of the 26 prompts names an effective date, so a redraft resets or blanks version,
+      effective date and review date. Both pilot drafts did. Decide where those come from.
+- [ ] A redraft drops numbers the earlier draft assumed and the prompt does not state (in
+      capitalization: the 9.5% buffer target and the 50-basis-point early-warning line).
+- [ ] The generation walk fails on any real redraft at its pinned fingerprint (step 8): both pilot
+      drafts stopped citing two codes that today's prose cites. Same item as the pinned
+      fingerprints above, now seen on a real case.
+- [x] The generation walk was red on the redrafts. Fixed 2026-12-31 (uncommitted): its lookups find
+      member's rows by event code, an independent agent re-pinned the cited-code list (70 codes
+      accepted as gone, see below) and the ordered catalogue (same obligations, new order), and three
+      examples in `meta-prompt.md` that named real shared fields were reworded on Lorenzo's
+      instruction. The walk passes.
+- [ ] **Review the 70 codes the redrafted policies stopped citing.** Accepted as gone for now by
+      Lorenzo on 2026-12-31 ("I don't like this idea that the requirements are changing like
+      this"). List, with the control that cited each: `core/policy-regeneration-dropped-codes.md`.
+      For each, decide whether the old prose stated a real requirement; if so it goes back.
+- [x] A redraft could drop cited codes unnoticed. Fixed 2026-12-31 (uncommitted): the save gate
+      refuses a draft whose control stops citing a code its published text cites, unless a person
+      lists it in `policy-retired-codes.json`; the drafting inputs list those codes per control.
+      It compares codes, not meaning.
+- [ ] 19 of the 25 enabled policies redrafted 2026-12-31 with the new wording applied to
+      `meta-prompt.md`; committed 2027-01-01 on branch `claude/policy-regen-1e0f3f`, not pushed and
+      not on main. On Lorenzo's instruction the 16 rows the redrafts added were removed and dates
+      set to TBD by hand, and two lines now tell the next draft to add no rows and write no dates
+      (untried on a model draft). Still open: the push, which needs the pre-push review; the six
+      policies whose prompts are too large for a local agent (bsa, business-continuity-plan, cash,
+      fair-lending, liquidity, resolution). `core/policy-regeneration-proposal.md`.
+- [x] Fourteen prompts tell the model to copy a shared-control block verbatim from a file the
+      drafting pipeline never put in the prompt: 10 batch drafts with a rewritten block passed the
+      whole rebuild. Fixed 2026-12-31 (uncommitted): the block is in the drafting inputs and a
+      draft whose copy differs is refused (`scripts/policy_inventory.py`).
+- [ ] Published documents are still not checked for shared-control drift in the rebuild. Today
+      privacy's SC-01 differs from `shared-controls/ncua-incident-notification.md` in two places
+      (a state-clock clause and the notice-template input), and its published row differs to match.
+      Decide which is right, then add the check to the rebuild.
+- [ ] `shared-controls/incident-declaration.md` wraps its block in a code fence; the other two do
+      not. Harmless to the check, untidy.
+- [ ] third-party-risk's drafting prompt carries a reference image as one long base64 line.
+- [x] The existing-rows table shown to the model omitted a trigger's status ("with status
+      `approved`"), which the MP-01 action check requires. Fixed 2026-12-31 (uncommitted): the
+      table shows it. Only two published rows carry one, both in member; the save gate still
+      checks it only where an action check needs it (MP-01, not MP-03).
+- [x] `scripts/build_dashboard.py` stopped with a Python error when a control heading had no
+      `{#anchor}`. Fixed 2026-12-31 (uncommitted): it names the heading, and the save gate refuses
+      such a draft first. `meta-prompt.md` still shows headings both ways; one line of proposed
+      wording covers it.

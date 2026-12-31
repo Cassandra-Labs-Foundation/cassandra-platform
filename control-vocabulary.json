@@ -1,7 +1,7 @@
 {
   "meta": {
     "generator": "scripts/build_control_vocabulary.py",
-    "generated_at": "2026-12-28T22:10:06+00:00",
+    "generated_at": "2026-12-31T09:32:19+00:00",
     "source": "controls.json",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
@@ -10,15 +10,15 @@
       "fields": 3071,
       "entities": 309
     },
-    "controls_generated_at": "2026-12-28T22:10:04+00:00"
+    "controls_generated_at": "2026-12-31T09:32:13+00:00"
   },
   "stats": {
     "entities": 264,
-    "unique_codes": 2933,
-    "registered_events": 1220,
-    "registered_fields": 1685,
+    "unique_codes": 2863,
+    "registered_events": 1217,
+    "registered_fields": 1618,
     "unregistered_codes": 28,
-    "statuses": 32
+    "statuses": 10
   },
   "entities": {
     "aan": {
@@ -83,9 +83,9 @@
     },
     "access": {
       "entity": "access",
-      "code_count": 30,
+      "code_count": 28,
       "registered_events": 12,
-      "registered_fields": 18,
+      "registered_fields": 16,
       "unregistered": 0,
       "codes": [
         {
@@ -246,16 +246,12 @@
             "entity": "access",
             "description": "canonical event_type: `recorded`"
           },
-          "ref_count": 3,
+          "ref_count": 1,
           "controls": [
-            "EC-02",
-            "IC-05",
-            "PR-06"
+            "EC-02"
           ],
           "policies": [
-            "e-commerce",
-            "internal-controls",
-            "privacy"
+            "e-commerce"
           ]
         },
         {
@@ -307,24 +303,6 @@
           "policies": [
             "e-commerce",
             "information-security",
-            "privacy"
-          ]
-        },
-        {
-          "code": "access.authenticated",
-          "status": "field",
-          "spec": {
-            "entity": "access",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-04"
-          ],
-          "policies": [
             "privacy"
           ]
         },
@@ -452,24 +430,6 @@
             "e-commerce",
             "information-security",
             "internal-controls"
-          ]
-        },
-        {
-          "code": "access.poa.validated",
-          "status": "field",
-          "spec": {
-            "entity": "access",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-04"
-          ],
-          "policies": [
-            "privacy"
           ]
         },
         {
@@ -890,13 +850,12 @@
             "required": false,
             "description": null
           },
-          "ref_count": 7,
+          "ref_count": 6,
           "controls": [
             "MP-04",
             "MP-05",
             "MP-06",
             "MP-07",
-            "TIS-05",
             "TIS-06",
             "TIS-08"
           ],
@@ -1694,13 +1653,11 @@
             "entity": "advertising",
             "description": "canonical event_type: `completed`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "LP-12",
             "TIS-07"
           ],
           "policies": [
-            "lending",
             "truth-in-savings"
           ]
         },
@@ -2416,9 +2373,9 @@
     },
     "alco": {
       "entity": "alco",
-      "code_count": 3,
+      "code_count": 2,
       "registered_events": 1,
-      "registered_fields": 2,
+      "registered_fields": 1,
       "unregistered": 0,
       "codes": [
         {
@@ -2441,24 +2398,6 @@
         },
         {
           "code": "alco.meeting_convened",
-          "status": "field",
-          "spec": {
-            "entity": "alco",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "BA-08"
-          ],
-          "policies": [
-            "basel-ii-standardized-approach-framework"
-          ]
-        },
-        {
-          "code": "alco.ratio_review",
           "status": "field",
           "spec": {
             "entity": "alco",
@@ -4932,9 +4871,9 @@
     },
     "auditor": {
       "entity": "auditor",
-      "code_count": 4,
+      "code_count": 3,
       "registered_events": 1,
-      "registered_fields": 3,
+      "registered_fields": 2,
       "unregistered": 0,
       "codes": [
         {
@@ -4958,24 +4897,6 @@
           "spec": {
             "entity": "auditor",
             "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "AU-03"
-          ],
-          "policies": [
-            "audit"
-          ]
-        },
-        {
-          "code": "auditor.access_denial_detail",
-          "status": "field",
-          "spec": {
-            "entity": "auditor",
-            "type": "object",
             "pii": false,
             "required": false,
             "description": null
@@ -6400,9 +6321,9 @@
     },
     "capital": {
       "entity": "capital",
-      "code_count": 116,
+      "code_count": 115,
       "registered_events": 49,
-      "registered_fields": 67,
+      "registered_fields": 66,
       "unregistered": 0,
       "codes": [
         {
@@ -6777,11 +6698,10 @@
             "entity": "capital",
             "description": "canonical event_type: `recorded`"
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "BA-06",
-            "CP-04",
-            "CP-09"
+            "CP-04"
           ],
           "policies": [
             "basel-ii-standardized-approach-framework",
@@ -7316,24 +7236,6 @@
           ]
         },
         {
-          "code": "capital.buffer_eroded",
-          "status": "field",
-          "spec": {
-            "entity": "capital",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CP-04"
-          ],
-          "policies": [
-            "capitalization"
-          ]
-        },
-        {
           "code": "capital.buffer_requirement",
           "status": "field",
           "spec": {
@@ -7504,9 +7406,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "CP-04",
             "CP-09"
           ],
           "policies": [
@@ -7674,14 +7575,12 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "BA-07",
-            "CP-10"
+            "BA-07"
           ],
           "policies": [
-            "basel-ii-standardized-approach-framework",
-            "capitalization"
+            "basel-ii-standardized-approach-framework"
           ]
         },
         {
@@ -7772,13 +7671,11 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "BA-07",
             "CP-10"
           ],
           "policies": [
-            "basel-ii-standardized-approach-framework",
             "capitalization"
           ]
         },
@@ -8431,11 +8328,10 @@
             "required": false,
             "description": null
           },
-          "ref_count": 6,
+          "ref_count": 5,
           "controls": [
             "BA-01",
             "CP-01",
-            "CP-03",
             "CP-05",
             "CP-06",
             "CP-07"
@@ -13353,16 +13249,14 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "EC-06",
-            "IC-05",
             "IS-04"
           ],
           "policies": [
             "e-commerce",
-            "information-security",
-            "internal-controls"
+            "information-security"
           ]
         },
         {
@@ -14339,9 +14233,9 @@
     },
     "collections": {
       "entity": "collections",
-      "code_count": 29,
+      "code_count": 28,
       "registered_events": 12,
-      "registered_fields": 17,
+      "registered_fields": 16,
       "unregistered": 0,
       "codes": [
         {
@@ -14759,24 +14653,6 @@
           ]
         },
         {
-          "code": "collections.policy_bound",
-          "status": "field",
-          "spec": {
-            "entity": "collections",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-01"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
           "code": "collections.policy_review",
           "status": "field",
           "spec": {
@@ -15149,9 +15025,9 @@
     },
     "complaint": {
       "entity": "complaint",
-      "code_count": 29,
+      "code_count": 27,
       "registered_events": 11,
-      "registered_fields": 17,
+      "registered_fields": 15,
       "unregistered": 1,
       "codes": [
         {
@@ -15434,24 +15310,6 @@
           ]
         },
         {
-          "code": "complaint.direct",
-          "status": "field",
-          "spec": {
-            "entity": "complaint",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-06"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
           "code": "complaint.final.response.due_at",
           "status": "field",
           "spec": {
@@ -15583,24 +15441,6 @@
           ],
           "policies": [
             "collections"
-          ]
-        },
-        {
-          "code": "complaint.privacy",
-          "status": "field",
-          "spec": {
-            "entity": "complaint",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-10"
-          ],
-          "policies": [
-            "privacy"
           ]
         },
         {
@@ -16253,9 +16093,9 @@
     },
     "connection": {
       "entity": "connection",
-      "code_count": 10,
+      "code_count": 9,
       "registered_events": 6,
-      "registered_fields": 4,
+      "registered_fields": 3,
       "unregistered": 0,
       "codes": [
         {
@@ -16367,24 +16207,6 @@
           ]
         },
         {
-          "code": "connection.consent",
-          "status": "field",
-          "spec": {
-            "entity": "connection",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-15"
-          ],
-          "policies": [
-            "privacy"
-          ]
-        },
-        {
           "code": "connection.id",
           "status": "field",
           "spec": {
@@ -16424,9 +16246,9 @@
     },
     "control": {
       "entity": "control",
-      "code_count": 9,
+      "code_count": 8,
       "registered_events": 3,
-      "registered_fields": 5,
+      "registered_fields": 4,
       "unregistered": 1,
       "codes": [
         {
@@ -16448,10 +16270,9 @@
             "entity": "control",
             "description": "canonical event_type: `approved`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "IC-01",
-            "IC-07"
+            "IC-01"
           ],
           "policies": [
             "internal-controls"
@@ -16508,24 +16329,6 @@
         },
         {
           "code": "control.owner_vacancy_timer",
-          "status": "field",
-          "spec": {
-            "entity": "control",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IC-01"
-          ],
-          "policies": [
-            "internal-controls"
-          ]
-        },
-        {
-          "code": "control.owner_vacated",
           "status": "field",
           "spec": {
             "entity": "control",
@@ -17086,10 +16889,9 @@
             "entity": "credit_config",
             "description": "canonical event_type: `requested`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "LP-01",
-            "LP-04"
+            "LP-01"
           ],
           "policies": [
             "lending"
@@ -18177,9 +17979,9 @@
     },
     "destruction_log": {
       "entity": "destruction_log",
-      "code_count": 5,
+      "code_count": 4,
       "registered_events": 4,
-      "registered_fields": 1,
+      "registered_fields": 0,
       "unregistered": 0,
       "codes": [
         {
@@ -18215,9 +18017,8 @@
             "entity": "destruction_log",
             "description": "canonical event_type: `recorded`"
           },
-          "ref_count": 4,
+          "ref_count": 3,
           "controls": [
-            "PR-08",
             "RR-03",
             "RR-04",
             "SC-02"
@@ -18231,7 +18032,6 @@
             "investment",
             "lending",
             "liquidity",
-            "privacy",
             "record-retention",
             "shared-controls"
           ]
@@ -18243,9 +18043,8 @@
             "entity": "destruction_log",
             "description": "canonical event_type: `detected`"
           },
-          "ref_count": 5,
+          "ref_count": 4,
           "controls": [
-            "IS-18",
             "RR-03",
             "RR-04",
             "RR-11",
@@ -18278,34 +18077,14 @@
           "policies": [
             "record-retention"
           ]
-        },
-        {
-          "code": "destruction_log.mismatch",
-          "status": "field",
-          "spec": {
-            "entity": "destruction_log",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 2,
-          "controls": [
-            "PR-08",
-            "RR-04"
-          ],
-          "policies": [
-            "privacy",
-            "record-retention"
-          ]
         }
       ]
     },
     "disclosure": {
       "entity": "disclosure",
-      "code_count": 24,
+      "code_count": 23,
       "registered_events": 12,
-      "registered_fields": 12,
+      "registered_fields": 11,
       "unregistered": 0,
       "codes": [
         {
@@ -18533,24 +18312,6 @@
         },
         {
           "code": "disclosure.change_effective_date",
-          "status": "field",
-          "spec": {
-            "entity": "disclosure",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TIS-03"
-          ],
-          "policies": [
-            "truth-in-savings"
-          ]
-        },
-        {
-          "code": "disclosure.change_in_terms.classified_nonadverse",
           "status": "field",
           "spec": {
             "entity": "disclosure",
@@ -18890,9 +18651,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
-            "PR-08",
             "RR-03",
             "SC-02"
           ],
@@ -18905,7 +18665,6 @@
             "investment",
             "lending",
             "liquidity",
-            "privacy",
             "record-retention",
             "shared-controls"
           ]
@@ -18932,9 +18691,9 @@
     },
     "dispute": {
       "entity": "dispute",
-      "code_count": 14,
+      "code_count": 13,
       "registered_events": 6,
-      "registered_fields": 8,
+      "registered_fields": 7,
       "unregistered": 0,
       "codes": [
         {
@@ -19142,24 +18901,6 @@
           ]
         },
         {
-          "code": "dispute.rege_clock",
-          "status": "field",
-          "spec": {
-            "entity": "dispute",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "MP-04"
-          ],
-          "policies": [
-            "member"
-          ]
-        },
-        {
           "code": "dispute.response.due_at",
           "status": "field",
           "spec": {
@@ -19238,9 +18979,9 @@
     },
     "document": {
       "entity": "document",
-      "code_count": 5,
+      "code_count": 4,
       "registered_events": 1,
-      "registered_fields": 4,
+      "registered_fields": 3,
       "unregistered": 0,
       "codes": [
         {
@@ -19264,24 +19005,6 @@
           "spec": {
             "entity": "Document",
             "type": "string (date-time)",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IP-15"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
-          "code": "document.retention_schedule",
-          "status": "field",
-          "spec": {
-            "entity": "Document",
-            "type": "string",
             "pii": false,
             "required": false,
             "description": null
@@ -19746,9 +19469,9 @@
     },
     "ecommerce": {
       "entity": "ecommerce",
-      "code_count": 16,
+      "code_count": 15,
       "registered_events": 14,
-      "registered_fields": 2,
+      "registered_fields": 1,
       "unregistered": 0,
       "codes": [
         {
@@ -19978,24 +19701,6 @@
           "ref_count": 1,
           "controls": [
             "EC-01"
-          ],
-          "policies": [
-            "e-commerce"
-          ]
-        },
-        {
-          "code": "ecommerce.session_authenticated",
-          "status": "field",
-          "spec": {
-            "entity": "ecommerce",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "EC-03"
           ],
           "policies": [
             "e-commerce"
@@ -20388,8 +20093,8 @@
     },
     "employee": {
       "entity": "employee",
-      "code_count": 6,
-      "registered_events": 3,
+      "code_count": 5,
+      "registered_events": 2,
       "registered_fields": 2,
       "unregistered": 1,
       "codes": [
@@ -20439,25 +20144,6 @@
             "internal-controls",
             "investment",
             "privacy"
-          ]
-        },
-        {
-          "code": "employee.role.changed",
-          "status": "event",
-          "spec": {
-            "entity": "employee",
-            "description": "canonical event_type: `changed`"
-          },
-          "ref_count": 3,
-          "controls": [
-            "IC-05",
-            "IP-16",
-            "IS-06"
-          ],
-          "policies": [
-            "information-security",
-            "internal-controls",
-            "investment"
           ]
         },
         {
@@ -20915,9 +20601,9 @@
     },
     "eps": {
       "entity": "eps",
-      "code_count": 119,
+      "code_count": 113,
       "registered_events": 51,
-      "registered_fields": 68,
+      "registered_fields": 62,
       "unregistered": 0,
       "codes": [
         {
@@ -21411,10 +21097,9 @@
             "entity": "eps",
             "description": "canonical event_type: `activated`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "EPS-01",
-            "EPS-10"
+            "EPS-01"
           ],
           "policies": [
             "electronic-payment-systems"
@@ -21728,24 +21413,6 @@
         },
         {
           "code": "eps.auth.risk_tier",
-          "status": "field",
-          "spec": {
-            "entity": "eps",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "EPS-05"
-          ],
-          "policies": [
-            "electronic-payment-systems"
-          ]
-        },
-        {
-          "code": "eps.auth_failure_threshold.reached",
           "status": "field",
           "spec": {
             "entity": "eps",
@@ -22420,42 +22087,6 @@
           ]
         },
         {
-          "code": "eps.staffing.backup_map",
-          "status": "field",
-          "spec": {
-            "entity": "eps",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "EPS-09"
-          ],
-          "policies": [
-            "electronic-payment-systems"
-          ]
-        },
-        {
-          "code": "eps.staffing.critical_roles",
-          "status": "field",
-          "spec": {
-            "entity": "eps",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "EPS-09"
-          ],
-          "policies": [
-            "electronic-payment-systems"
-          ]
-        },
-        {
           "code": "eps.summary.ebanking",
           "status": "field",
           "spec": {
@@ -22565,47 +22196,11 @@
           ]
         },
         {
-          "code": "eps.test.signed_off",
-          "status": "field",
-          "spec": {
-            "entity": "eps",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "EPS-10"
-          ],
-          "policies": [
-            "electronic-payment-systems"
-          ]
-        },
-        {
           "code": "eps.training.employee_plan",
           "status": "field",
           "spec": {
             "entity": "eps",
             "type": "object",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "EPS-09"
-          ],
-          "policies": [
-            "electronic-payment-systems"
-          ]
-        },
-        {
-          "code": "eps.training.guide_version",
-          "status": "field",
-          "spec": {
-            "entity": "eps",
-            "type": "string",
             "pii": false,
             "required": false,
             "description": null
@@ -22638,24 +22233,6 @@
         },
         {
           "code": "eps.training.self_cert_form",
-          "status": "field",
-          "spec": {
-            "entity": "eps",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "EPS-09"
-          ],
-          "policies": [
-            "electronic-payment-systems"
-          ]
-        },
-        {
-          "code": "eps.training_fraud_comm",
           "status": "field",
           "spec": {
             "entity": "eps",
@@ -24055,9 +23632,9 @@
     },
     "expulsion": {
       "entity": "expulsion",
-      "code_count": 6,
+      "code_count": 5,
       "registered_events": 2,
-      "registered_fields": 4,
+      "registered_fields": 3,
       "unregistered": 0,
       "codes": [
         {
@@ -24081,24 +23658,6 @@
           "spec": {
             "entity": "expulsion",
             "description": "canonical event_type: `scheduled`"
-          },
-          "ref_count": 1,
-          "controls": [
-            "MP-06"
-          ],
-          "policies": [
-            "member"
-          ]
-        },
-        {
-          "code": "expulsion.board_report",
-          "status": "field",
-          "spec": {
-            "entity": "expulsion",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
           },
           "ref_count": 1,
           "controls": [
@@ -24875,9 +24434,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "TIS-02",
             "TIS-08"
           ],
           "policies": [
@@ -25185,14 +24743,12 @@
             "entity": "finding",
             "description": "canonical event_type: `opened`"
           },
-          "ref_count": 18,
+          "ref_count": 16,
           "controls": [
             "AU-06",
             "AU-07",
-            "CM-05",
             "CM-06",
             "CM-07",
-            "ERM-04",
             "FL-02",
             "FL-03",
             "FL-04",
@@ -25209,7 +24765,6 @@
           "policies": [
             "audit",
             "compliance",
-            "enterprise-risk-management",
             "fair-lending",
             "investment",
             "record-retention",
@@ -25894,9 +25449,9 @@
     },
     "furnishing": {
       "entity": "furnishing",
-      "code_count": 10,
+      "code_count": 9,
       "registered_events": 4,
-      "registered_fields": 6,
+      "registered_fields": 5,
       "unregistered": 0,
       "codes": [
         {
@@ -26041,24 +25596,6 @@
         },
         {
           "code": "furnishing.file_transmitted",
-          "status": "field",
-          "spec": {
-            "entity": "furnishing",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-07"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
-          "code": "furnishing.idtheft_dispute",
           "status": "field",
           "spec": {
             "entity": "furnishing",
@@ -26706,15 +26243,13 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "BSA-01",
-            "CM-03",
             "IC-01"
           ],
           "policies": [
             "bsa",
-            "compliance",
             "internal-controls"
           ]
         }
@@ -27431,17 +26966,15 @@
             "entity": "incident",
             "description": "canonical event_type: `recorded`"
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "BC-06",
-            "PR-18",
             "SC-03"
           ],
           "policies": [
             "business-continuity-plan",
             "e-commerce",
             "information-security",
-            "privacy",
             "shared-controls"
           ]
         },
@@ -27482,7 +27015,7 @@
             "entity": "incident",
             "description": "canonical event_type: `created`"
           },
-          "ref_count": 11,
+          "ref_count": 10,
           "controls": [
             "BC-05",
             "BC-09",
@@ -27492,7 +27025,6 @@
             "EC-09",
             "EC-13",
             "EPS-11",
-            "ERM-04",
             "PR-18",
             "TR-11"
           ],
@@ -27502,7 +27034,6 @@
             "collections",
             "e-commerce",
             "electronic-payment-systems",
-            "enterprise-risk-management",
             "privacy",
             "third-party-risk"
           ]
@@ -28441,9 +27972,8 @@
             "entity": "indemnification",
             "description": "canonical event_type: `flagged`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "RII-03",
             "RII-06"
           ],
           "policies": [
@@ -29167,14 +28697,12 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "DF-05",
-            "LP-14"
+            "DF-05"
           ],
           "policies": [
-            "director-fiduciary-duties",
-            "lending"
+            "director-fiduciary-duties"
           ]
         },
         {
@@ -29370,14 +28898,12 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "DF-05",
-            "LP-14"
+            "DF-05"
           ],
           "policies": [
-            "director-fiduciary-duties",
-            "lending"
+            "director-fiduciary-duties"
           ]
         }
       ]
@@ -29693,9 +29219,9 @@
     },
     "insurance": {
       "entity": "insurance",
-      "code_count": 13,
+      "code_count": 12,
       "registered_events": 5,
-      "registered_fields": 8,
+      "registered_fields": 7,
       "unregistered": 0,
       "codes": [
         {
@@ -29813,24 +29339,6 @@
         },
         {
           "code": "insurance.dfpi_minimum",
-          "status": "field",
-          "spec": {
-            "entity": "insurance",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "RII-02"
-          ],
-          "policies": [
-            "reimbursement-insurance-indemnification"
-          ]
-        },
-        {
-          "code": "insurance.fidelity_bond.deficient",
           "status": "field",
           "spec": {
             "entity": "insurance",
@@ -30251,9 +29759,9 @@
     },
     "kri": {
       "entity": "kri",
-      "code_count": 14,
+      "code_count": 13,
       "registered_events": 4,
-      "registered_fields": 9,
+      "registered_fields": 8,
       "unregistered": 1,
       "codes": [
         {
@@ -30330,24 +29838,6 @@
         },
         {
           "code": "kri.data_source",
-          "status": "field",
-          "spec": {
-            "entity": "kri",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "ERM-05"
-          ],
-          "policies": [
-            "enterprise-risk-management"
-          ]
-        },
-        {
-          "code": "kri.data_stale",
           "status": "field",
           "spec": {
             "entity": "kri",
@@ -30446,9 +29936,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "ERM-05",
             "ERM-08"
           ],
           "policies": [
@@ -31005,9 +30494,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "RR-05",
             "SC-02"
           ],
           "policies": [
@@ -31019,7 +30507,6 @@
             "investment",
             "lending",
             "liquidity",
-            "record-retention",
             "shared-controls"
           ]
         },
@@ -31287,9 +30774,9 @@
     },
     "liquidity": {
       "entity": "liquidity",
-      "code_count": 27,
+      "code_count": 26,
       "registered_events": 10,
-      "registered_fields": 17,
+      "registered_fields": 16,
       "unregistered": 0,
       "codes": [
         {
@@ -31410,15 +30897,13 @@
             "entity": "liquidity",
             "description": "canonical event_type: `recorded`"
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "BA-05",
-            "BA-08",
-            "IP-06"
+            "BA-08"
           ],
           "policies": [
-            "basel-ii-standardized-approach-framework",
-            "investment"
+            "basel-ii-standardized-approach-framework"
           ]
         },
         {
@@ -31492,24 +30977,6 @@
         },
         {
           "code": "liquidity.cfp.activation.due_at",
-          "status": "field",
-          "spec": {
-            "entity": "liquidity",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "BA-05"
-          ],
-          "policies": [
-            "basel-ii-standardized-approach-framework"
-          ]
-        },
-        {
-          "code": "liquidity.cfp_trigger",
           "status": "field",
           "spec": {
             "entity": "liquidity",
@@ -31836,23 +31303,21 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "FL-08",
-            "LP-10"
+            "FL-08"
           ],
           "policies": [
-            "fair-lending",
-            "lending"
+            "fair-lending"
           ]
         }
       ]
     },
     "loan": {
       "entity": "loan",
-      "code_count": 65,
+      "code_count": 62,
       "registered_events": 14,
-      "registered_fields": 51,
+      "registered_fields": 48,
       "unregistered": 0,
       "codes": [
         {
@@ -32230,24 +31695,6 @@
           ]
         },
         {
-          "code": "loan.classified_substandard",
-          "status": "field",
-          "spec": {
-            "entity": "Loan",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-03"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
           "code": "loan.collateral_value",
           "status": "field",
           "spec": {
@@ -32342,24 +31789,6 @@
         },
         {
           "code": "loan.delinquency_day_10",
-          "status": "field",
-          "spec": {
-            "entity": "Loan",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-02"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
-          "code": "loan.delinquency_day_20",
           "status": "field",
           "spec": {
             "entity": "Loan",
@@ -32638,24 +32067,6 @@
           ]
         },
         {
-          "code": "loan.io_capitalization",
-          "status": "field",
-          "spec": {
-            "entity": "Loan",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-04"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
           "code": "loan.io_term_months",
           "status": "field",
           "spec": {
@@ -32888,9 +32299,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "CO-03",
             "CO-09"
           ],
           "policies": [
@@ -32981,9 +32391,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "CO-02",
             "CO-03"
           ],
           "policies": [
@@ -34173,9 +33582,9 @@
     },
     "loan_pricing": {
       "entity": "loan_pricing",
-      "code_count": 8,
+      "code_count": 7,
       "registered_events": 4,
-      "registered_fields": 4,
+      "registered_fields": 3,
       "unregistered": 0,
       "codes": [
         {
@@ -34275,24 +33684,6 @@
           ]
         },
         {
-          "code": "loan_pricing.hpml",
-          "status": "field",
-          "spec": {
-            "entity": "loan_pricing",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "LP-10"
-          ],
-          "policies": [
-            "lending"
-          ]
-        },
-        {
           "code": "loan_pricing.points_fees",
           "status": "field",
           "spec": {
@@ -34341,9 +33732,9 @@
     },
     "member": {
       "entity": "member",
-      "code_count": 40,
+      "code_count": 39,
       "registered_events": 23,
-      "registered_fields": 17,
+      "registered_fields": 16,
       "unregistered": 0,
       "codes": [
         {
@@ -34770,7 +34161,7 @@
           ]
         },
         {
-          "code": "member.closure_payout",
+          "code": "member.contact_preferences",
           "status": "field",
           "spec": {
             "entity": "member",
@@ -34781,30 +34172,10 @@
           },
           "ref_count": 1,
           "controls": [
-            "MP-05"
+            "CO-02"
           ],
           "policies": [
-            "member"
-          ]
-        },
-        {
-          "code": "member.contact_preferences",
-          "status": "field",
-          "spec": {
-            "entity": "member",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 2,
-          "controls": [
-            "CO-02",
-            "MP-03"
-          ],
-          "policies": [
-            "collections",
-            "member"
+            "collections"
           ]
         },
         {
@@ -34992,14 +34363,12 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "MP-02",
-            "PR-04"
+            "MP-02"
           ],
           "policies": [
-            "member",
-            "privacy"
+            "member"
           ]
         },
         {
@@ -35807,17 +35176,15 @@
             "required": false,
             "description": null
           },
-          "ref_count": 5,
+          "ref_count": 4,
           "controls": [
             "CM-04",
             "CM-06",
             "CM-07",
-            "CM-09",
-            "IC-07"
+            "CM-09"
           ],
           "policies": [
-            "compliance",
-            "internal-controls"
+            "compliance"
           ]
         },
         {
@@ -35850,14 +35217,12 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "CM-06",
-            "IC-07"
+            "CM-06"
           ],
           "policies": [
-            "compliance",
-            "internal-controls"
+            "compliance"
           ]
         },
         {
@@ -36678,9 +36043,9 @@
     },
     "overdraft": {
       "entity": "overdraft",
-      "code_count": 17,
+      "code_count": 14,
       "registered_events": 6,
-      "registered_fields": 11,
+      "registered_fields": 8,
       "unregistered": 0,
       "codes": [
         {
@@ -36794,43 +36159,7 @@
           ]
         },
         {
-          "code": "overdraft.daily_report_generated",
-          "status": "field",
-          "spec": {
-            "entity": "overdraft",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-10"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
           "code": "overdraft.days_outstanding",
-          "status": "field",
-          "spec": {
-            "entity": "overdraft",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-10"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
-          "code": "overdraft.fee_assessed",
           "status": "field",
           "spec": {
             "entity": "overdraft",
@@ -36903,24 +36232,6 @@
         },
         {
           "code": "overdraft.recurring_pattern",
-          "status": "field",
-          "spec": {
-            "entity": "overdraft",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "CO-10"
-          ],
-          "policies": [
-            "collections"
-          ]
-        },
-        {
-          "code": "overdraft.referral",
           "status": "field",
           "spec": {
             "entity": "overdraft",
@@ -37556,9 +36867,9 @@
     },
     "policy": {
       "entity": "policy",
-      "code_count": 41,
+      "code_count": 38,
       "registered_events": 21,
-      "registered_fields": 20,
+      "registered_fields": 17,
       "unregistered": 0,
       "codes": [
         {
@@ -37631,12 +36942,11 @@
             "entity": "policy",
             "description": "canonical event_type: `scheduled`"
           },
-          "ref_count": 4,
+          "ref_count": 3,
           "controls": [
             "AU-01",
             "EC-01",
-            "IP-01",
-            "IP-18"
+            "IP-01"
           ],
           "policies": [
             "audit",
@@ -37982,14 +37292,12 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "CO-01",
-            "IP-18"
+            "CO-01"
           ],
           "policies": [
-            "collections",
-            "investment"
+            "collections"
           ]
         },
         {
@@ -38002,11 +37310,10 @@
             "required": false,
             "description": null
           },
-          "ref_count": 6,
+          "ref_count": 5,
           "controls": [
             "AU-01",
             "CM-01",
-            "CM-09",
             "IP-01",
             "IP-18",
             "IS-01"
@@ -38071,11 +37378,10 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "CM-09",
-            "IP-01",
-            "IP-18"
+            "IP-01"
           ],
           "policies": [
             "compliance",
@@ -38092,15 +37398,13 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "AU-01",
-            "BA-05",
             "CM-09"
           ],
           "policies": [
             "audit",
-            "basel-ii-standardized-approach-framework",
             "compliance"
           ]
         },
@@ -38134,11 +37438,10 @@
             "required": false,
             "description": null
           },
-          "ref_count": 4,
+          "ref_count": 3,
           "controls": [
             "CM-09",
             "IP-01",
-            "IP-18",
             "TR-01"
           ],
           "policies": [
@@ -38230,24 +37533,6 @@
           ]
         },
         {
-          "code": "policy.noncompliance",
-          "status": "field",
-          "spec": {
-            "entity": "policy",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IP-01"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
           "code": "policy.proposed_limit",
           "status": "field",
           "spec": {
@@ -38311,44 +37596,6 @@
             "investment",
             "lending",
             "liquidity"
-          ]
-        },
-        {
-          "code": "policy.review_due_soon",
-          "status": "field",
-          "spec": {
-            "entity": "policy",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IP-01"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
-          "code": "policy.review_warning_at",
-          "status": "field",
-          "spec": {
-            "entity": "policy",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 2,
-          "controls": [
-            "CM-09",
-            "IP-01"
-          ],
-          "policies": [
-            "compliance",
-            "investment"
           ]
         },
         {
@@ -38590,9 +37837,9 @@
     },
     "position": {
       "entity": "position",
-      "code_count": 17,
+      "code_count": 15,
       "registered_events": 3,
-      "registered_fields": 14,
+      "registered_fields": 12,
       "unregistered": 0,
       "codes": [
         {
@@ -38755,24 +38002,6 @@
           ]
         },
         {
-          "code": "position.days_to_liquidate",
-          "status": "field",
-          "spec": {
-            "entity": "position",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IP-06"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
           "code": "position.effective_duration",
           "status": "field",
           "spec": {
@@ -38867,7 +38096,7 @@
           ]
         },
         {
-          "code": "position.policy_tagged",
+          "code": "position.stress_haircut",
           "status": "field",
           "spec": {
             "entity": "position",
@@ -38878,25 +38107,6 @@
           },
           "ref_count": 1,
           "controls": [
-            "IP-01"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
-          "code": "position.stress_haircut",
-          "status": "field",
-          "spec": {
-            "entity": "position",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 2,
-          "controls": [
-            "IP-06",
             "IP-17"
           ],
           "policies": [
@@ -39012,14 +38222,12 @@
             "entity": "pricing",
             "description": "canonical event_type: `decided`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "FL-03",
-            "LP-10"
+            "FL-03"
           ],
           "policies": [
-            "fair-lending",
-            "lending"
+            "fair-lending"
           ]
         },
         {
@@ -39207,9 +38415,9 @@
     },
     "privacy": {
       "entity": "privacy",
-      "code_count": 42,
+      "code_count": 38,
       "registered_events": 21,
-      "registered_fields": 21,
+      "registered_fields": 17,
       "unregistered": 0,
       "codes": [
         {
@@ -39644,42 +38852,6 @@
           ]
         },
         {
-          "code": "privacy.data_classification",
-          "status": "field",
-          "spec": {
-            "entity": "privacy",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-12"
-          ],
-          "policies": [
-            "privacy"
-          ]
-        },
-        {
-          "code": "privacy.esign_access_confirmation",
-          "status": "field",
-          "spec": {
-            "entity": "privacy",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-11"
-          ],
-          "policies": [
-            "privacy"
-          ]
-        },
-        {
           "code": "privacy.esign_consent",
           "status": "field",
           "spec": {
@@ -39775,43 +38947,7 @@
           ]
         },
         {
-          "code": "privacy.optout.revoked",
-          "status": "field",
-          "spec": {
-            "entity": "privacy",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-02"
-          ],
-          "policies": [
-            "privacy"
-          ]
-        },
-        {
           "code": "privacy.optout_channel",
-          "status": "field",
-          "spec": {
-            "entity": "privacy",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-02"
-          ],
-          "policies": [
-            "privacy"
-          ]
-        },
-        {
-          "code": "privacy.optout_enforced",
           "status": "field",
           "spec": {
             "entity": "privacy",
@@ -39948,8 +39084,8 @@
     },
     "product": {
       "entity": "product",
-      "code_count": 11,
-      "registered_events": 4,
+      "code_count": 10,
+      "registered_events": 3,
       "registered_fields": 6,
       "unregistered": 1,
       "codes": [
@@ -39980,22 +39116,6 @@
           ],
           "policies": [
             "information-security"
-          ]
-        },
-        {
-          "code": "product.initiated",
-          "status": "event",
-          "spec": {
-            "entity": "product",
-            "description": "canonical event_type: `initiated`"
-          },
-          "ref_count": 2,
-          "controls": [
-            "CM-04",
-            "CM-09"
-          ],
-          "policies": [
-            "compliance"
           ]
         },
         {
@@ -40147,9 +39267,9 @@
     },
     "product_menu": {
       "entity": "product_menu",
-      "code_count": 6,
+      "code_count": 5,
       "registered_events": 2,
-      "registered_fields": 4,
+      "registered_fields": 3,
       "unregistered": 0,
       "codes": [
         {
@@ -40224,24 +39344,6 @@
           "spec": {
             "entity": "product_menu",
             "type": "object",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "LP-12"
-          ],
-          "policies": [
-            "lending"
-          ]
-        },
-        {
-          "code": "product_menu.steering_review",
-          "status": "field",
-          "spec": {
-            "entity": "product_menu",
-            "type": "string",
             "pii": false,
             "required": false,
             "description": null
@@ -40525,9 +39627,9 @@
     },
     "record": {
       "entity": "record",
-      "code_count": 49,
+      "code_count": 48,
       "registered_events": 18,
-      "registered_fields": 30,
+      "registered_fields": 29,
       "unregistered": 1,
       "codes": [
         {
@@ -40684,10 +39786,9 @@
             "entity": "record",
             "description": "canonical event_type: `recorded`"
           },
-          "ref_count": 5,
+          "ref_count": 4,
           "controls": [
             "IS-18",
-            "RII-09",
             "RR-03",
             "RR-11",
             "SC-02"
@@ -40702,7 +39803,6 @@
             "lending",
             "liquidity",
             "record-retention",
-            "reimbursement-insurance-indemnification",
             "shared-controls"
           ]
         },
@@ -40858,7 +39958,7 @@
             "entity": "record",
             "description": "canonical event_type: `flagged`"
           },
-          "ref_count": 11,
+          "ref_count": 9,
           "controls": [
             "CA-12",
             "FL-12",
@@ -40867,8 +39967,6 @@
             "IS-18",
             "MP-08",
             "PR-08",
-            "RII-09",
-            "RR-05",
             "SC-02",
             "TIS-09"
           ],
@@ -40884,8 +39982,6 @@
             "liquidity",
             "member",
             "privacy",
-            "record-retention",
-            "reimbursement-insurance-indemnification",
             "shared-controls",
             "truth-in-savings"
           ]
@@ -40920,13 +40016,12 @@
             "entity": "record",
             "description": "canonical event_type: `recorded`"
           },
-          "ref_count": 5,
+          "ref_count": 4,
           "controls": [
             "BSA-21",
             "IC-08",
             "IS-18",
-            "RR-01",
-            "RR-07"
+            "RR-01"
           ],
           "policies": [
             "bsa",
@@ -41116,24 +40211,6 @@
           ]
         },
         {
-          "code": "record.dispositioned",
-          "status": "field",
-          "spec": {
-            "entity": "record",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "RR-07"
-          ],
-          "policies": [
-            "record-retention"
-          ]
-        },
-        {
           "code": "record.export_approved_by",
           "status": "field",
           "spec": {
@@ -41257,10 +40334,9 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "RR-03",
-            "RR-05"
+            "RR-03"
           ],
           "policies": [
             "record-retention"
@@ -41571,9 +40647,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "RR-02",
             "RR-11"
           ],
           "policies": [
@@ -42069,14 +41144,12 @@
             "entity": "redflag",
             "description": "canonical event_type: `completed`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "IS-10",
-            "MP-02"
+            "IS-10"
           ],
           "policies": [
-            "information-security",
-            "member"
+            "information-security"
           ]
         },
         {
@@ -42597,10 +41670,9 @@
             "entity": "regulatory",
             "description": "canonical event_type: `recorded`"
           },
-          "ref_count": 4,
+          "ref_count": 3,
           "controls": [
             "BSA-19",
-            "CM-04",
             "CM-08",
             "CM-09"
           ],
@@ -42633,10 +41705,9 @@
             "entity": "regulatory",
             "description": "canonical event_type: `received`"
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "BSA-19",
-            "CM-02",
             "CM-08"
           ],
           "policies": [
@@ -42715,9 +41786,9 @@
     },
     "repo": {
       "entity": "repo",
-      "code_count": 13,
+      "code_count": 12,
       "registered_events": 5,
-      "registered_fields": 8,
+      "registered_fields": 7,
       "unregistered": 0,
       "codes": [
         {
@@ -42851,24 +41922,6 @@
         },
         {
           "code": "repo.haircut",
-          "status": "field",
-          "spec": {
-            "entity": "repo",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IP-09"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
-          "code": "repo.margin_call",
           "status": "field",
           "spec": {
             "entity": "repo",
@@ -43833,9 +42886,9 @@
     },
     "risk": {
       "entity": "risk",
-      "code_count": 28,
-      "registered_events": 9,
-      "registered_fields": 19,
+      "code_count": 23,
+      "registered_events": 8,
+      "registered_fields": 15,
       "unregistered": 0,
       "codes": [
         {
@@ -43947,21 +43000,6 @@
           "policies": [
             "compliance",
             "information-security"
-          ]
-        },
-        {
-          "code": "risk.registered",
-          "status": "event",
-          "spec": {
-            "entity": "risk",
-            "description": "canonical event_type: `recorded`"
-          },
-          "ref_count": 1,
-          "controls": [
-            "ERM-04"
-          ],
-          "policies": [
-            "enterprise-risk-management"
           ]
         },
         {
@@ -44080,24 +43118,6 @@
           ]
         },
         {
-          "code": "risk.impact_score",
-          "status": "field",
-          "spec": {
-            "entity": "risk",
-            "type": "number",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "ERM-04"
-          ],
-          "policies": [
-            "enterprise-risk-management"
-          ]
-        },
-        {
           "code": "risk.inherent_score",
           "status": "field",
           "spec": {
@@ -44107,52 +43127,14 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "BSA-02",
-            "EPS-01",
-            "ERM-04"
+            "EPS-01"
           ],
           "policies": [
             "bsa",
-            "electronic-payment-systems",
-            "enterprise-risk-management"
-          ]
-        },
-        {
-          "code": "risk.last_assessed_at",
-          "status": "field",
-          "spec": {
-            "entity": "risk",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "ERM-04"
-          ],
-          "policies": [
-            "enterprise-risk-management"
-          ]
-        },
-        {
-          "code": "risk.likelihood_score",
-          "status": "field",
-          "spec": {
-            "entity": "risk",
-            "type": "number",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "ERM-04"
-          ],
-          "policies": [
-            "enterprise-risk-management"
+            "electronic-payment-systems"
           ]
         },
         {
@@ -44214,24 +43196,6 @@
           ]
         },
         {
-          "code": "risk.reassessed",
-          "status": "field",
-          "spec": {
-            "entity": "risk",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "ERM-04"
-          ],
-          "policies": [
-            "enterprise-risk-management"
-          ]
-        },
-        {
           "code": "risk.reassessment_due_at",
           "status": "field",
           "spec": {
@@ -44279,9 +43243,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
-            "ERM-04",
             "ERM-07",
             "IS-02"
           ],
@@ -44746,9 +43709,9 @@
     },
     "risk_breach": {
       "entity": "risk_breach",
-      "code_count": 16,
+      "code_count": 15,
       "registered_events": 6,
-      "registered_fields": 10,
+      "registered_fields": 9,
       "unregistered": 0,
       "codes": [
         {
@@ -44863,24 +43826,6 @@
         },
         {
           "code": "risk_breach.current_excursion",
-          "status": "field",
-          "spec": {
-            "entity": "risk_breach",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "ERM-06"
-          ],
-          "policies": [
-            "enterprise-risk-management"
-          ]
-        },
-        {
-          "code": "risk_breach.excursion_size",
           "status": "field",
           "spec": {
             "entity": "risk_breach",
@@ -45214,9 +44159,9 @@
     },
     "risk_scale": {
       "entity": "risk_scale",
-      "code_count": 9,
+      "code_count": 8,
       "registered_events": 2,
-      "registered_fields": 7,
+      "registered_fields": 6,
       "unregistered": 0,
       "codes": [
         {
@@ -45269,24 +44214,6 @@
         },
         {
           "code": "risk_scale.definition",
-          "status": "field",
-          "spec": {
-            "entity": "risk_scale",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "ERM-03"
-          ],
-          "policies": [
-            "enterprise-risk-management"
-          ]
-        },
-        {
-          "code": "risk_scale.exemption_id",
           "status": "field",
           "spec": {
             "entity": "risk_scale",
@@ -45535,10 +44462,9 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "BA-03",
-            "BA-04"
+            "BA-03"
           ],
           "policies": [
             "basel-ii-standardized-approach-framework"
@@ -46173,10 +45099,9 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "RR-01",
-            "RR-11"
+            "RR-01"
           ],
           "policies": [
             "record-retention"
@@ -46827,9 +45752,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "MP-04",
             "MP-09"
           ],
           "policies": [
@@ -46919,13 +45843,11 @@
             "entity": "siem",
             "description": "canonical event_type: `detected`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "EC-09",
             "IS-14"
           ],
           "policies": [
-            "e-commerce",
             "information-security"
           ]
         },
@@ -47215,14 +46137,12 @@
             "entity": "socialmedia",
             "description": "canonical event_type: `approved`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "IS-16",
-            "TIS-07"
+            "IS-16"
           ],
           "policies": [
-            "information-security",
-            "truth-in-savings"
+            "information-security"
           ]
         },
         {
@@ -47407,14 +46327,12 @@
             "entity": "sod",
             "description": "canonical event_type: `detected`"
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "IC-02",
-            "IP-14"
+            "IC-02"
           ],
           "policies": [
-            "internal-controls",
-            "investment"
+            "internal-controls"
           ]
         },
         {
@@ -48867,9 +47785,9 @@
     },
     "trade": {
       "entity": "trade",
-      "code_count": 28,
+      "code_count": 24,
       "registered_events": 17,
-      "registered_fields": 11,
+      "registered_fields": 7,
       "unregistered": 0,
       "codes": [
         {
@@ -49135,43 +48053,6 @@
           ]
         },
         {
-          "code": "trade.approval",
-          "status": "field",
-          "spec": {
-            "entity": "trade",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IP-02"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
-          "code": "trade.exception_raised",
-          "status": "field",
-          "spec": {
-            "entity": "trade",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 2,
-          "controls": [
-            "IP-02",
-            "IP-11"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
           "code": "trade.instrument_type",
           "status": "field",
           "spec": {
@@ -49204,42 +48085,6 @@
           "ref_count": 1,
           "controls": [
             "IP-08"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
-          "code": "trade.permissibility",
-          "status": "field",
-          "spec": {
-            "entity": "trade",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IP-03"
-          ],
-          "policies": [
-            "investment"
-          ]
-        },
-        {
-          "code": "trade.pretrade_checklist",
-          "status": "field",
-          "spec": {
-            "entity": "trade",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IP-11"
           ],
           "policies": [
             "investment"
@@ -49516,9 +48361,8 @@
             "entity": "training",
             "description": "canonical event_type: `completed`"
           },
-          "ref_count": 8,
+          "ref_count": 7,
           "controls": [
-            "CM-05",
             "DF-01",
             "DF-10",
             "EC-12",
@@ -49528,7 +48372,6 @@
             "TIS-10"
           ],
           "policies": [
-            "compliance",
             "director-fiduciary-duties",
             "e-commerce",
             "investment",
@@ -49908,7 +48751,7 @@
             "required": false,
             "description": null
           },
-          "ref_count": 8,
+          "ref_count": 7,
           "controls": [
             "BSA-15",
             "CA-11",
@@ -49916,8 +48759,7 @@
             "DF-01",
             "EC-12",
             "FL-11",
-            "IP-16",
-            "RR-10"
+            "IP-16"
           ],
           "policies": [
             "bsa",
@@ -49926,8 +48768,7 @@
             "director-fiduciary-duties",
             "e-commerce",
             "fair-lending",
-            "investment",
-            "record-retention"
+            "investment"
           ]
         },
         {
@@ -50307,9 +49148,9 @@
     },
     "transaction": {
       "entity": "transaction",
-      "code_count": 7,
+      "code_count": 6,
       "registered_events": 2,
-      "registered_fields": 4,
+      "registered_fields": 3,
       "unregistered": 1,
       "codes": [
         {
@@ -50381,24 +49222,6 @@
             "e-commerce",
             "internal-controls",
             "resolution"
-          ]
-        },
-        {
-          "code": "transaction.approval_required",
-          "status": "field",
-          "spec": {
-            "entity": "transaction",
-            "type": "boolean",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "IC-03"
-          ],
-          "policies": [
-            "internal-controls"
           ]
         },
         {
@@ -50736,9 +49559,9 @@
     },
     "vendor": {
       "entity": "vendor",
-      "code_count": 136,
+      "code_count": 126,
       "registered_events": 48,
-      "registered_fields": 86,
+      "registered_fields": 76,
       "unregistered": 2,
       "codes": [
         {
@@ -51331,14 +50154,12 @@
             "entity": "vendor",
             "description": "canonical event_type: `started`"
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
-            "IS-11",
             "PR-07",
             "TR-04"
           ],
           "policies": [
-            "information-security",
             "privacy",
             "third-party-risk"
           ]
@@ -51581,13 +50402,15 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 4,
           "controls": [
+            "EPS-08",
             "FL-09",
             "IS-11",
             "PR-07"
           ],
           "policies": [
+            "electronic-payment-systems",
             "fair-lending",
             "information-security",
             "privacy"
@@ -51726,43 +50549,7 @@
           ]
         },
         {
-          "code": "vendor.clause_exception",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TR-05"
-          ],
-          "policies": [
-            "third-party-risk"
-          ]
-        },
-        {
           "code": "vendor.clause_library.review.due",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TR-05"
-          ],
-          "policies": [
-            "third-party-risk"
-          ]
-        },
-        {
-          "code": "vendor.clause_library_version",
           "status": "field",
           "spec": {
             "entity": "vendor",
@@ -51825,9 +50612,8 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "TR-05",
             "TR-10"
           ],
           "policies": [
@@ -51948,24 +50734,6 @@
           ]
         },
         {
-          "code": "vendor.core_tag",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TR-06"
-          ],
-          "policies": [
-            "third-party-risk"
-          ]
-        },
-        {
           "code": "vendor.criticality_tier",
           "status": "field",
           "spec": {
@@ -51975,10 +50743,9 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "TR-01",
-            "TR-02",
             "TR-10"
           ],
           "policies": [
@@ -52080,24 +50847,6 @@
           ]
         },
         {
-          "code": "vendor.destruction_certificate",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TR-09"
-          ],
-          "policies": [
-            "third-party-risk"
-          ]
-        },
-        {
           "code": "vendor.dr.attestation.due",
           "status": "field",
           "spec": {
@@ -52145,16 +50894,14 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "BC-14",
-            "EC-11",
-            "TR-06"
+            "EC-11"
           ],
           "policies": [
             "business-continuity-plan",
-            "e-commerce",
-            "third-party-risk"
+            "e-commerce"
           ]
         },
         {
@@ -52167,14 +50914,12 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 1,
           "controls": [
-            "PR-07",
-            "TR-04"
+            "PR-07"
           ],
           "policies": [
-            "privacy",
-            "third-party-risk"
+            "privacy"
           ]
         },
         {
@@ -52409,38 +51154,18 @@
             "required": false,
             "description": null
           },
-          "ref_count": 3,
+          "ref_count": 2,
           "controls": [
             "IS-11",
-            "PR-03",
             "TR-05"
           ],
           "policies": [
             "information-security",
-            "privacy",
             "third-party-risk"
           ]
         },
         {
           "code": "vendor.governance.review.due",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TR-01"
-          ],
-          "policies": [
-            "third-party-risk"
-          ]
-        },
-        {
-          "code": "vendor.governance_map",
           "status": "field",
           "spec": {
             "entity": "vendor",
@@ -52520,24 +51245,6 @@
           ]
         },
         {
-          "code": "vendor.incident_history",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TR-11"
-          ],
-          "policies": [
-            "third-party-risk"
-          ]
-        },
-        {
           "code": "vendor.incident_member_count",
           "status": "field",
           "spec": {
@@ -52574,24 +51281,6 @@
           "policies": [
             "business-continuity-plan",
             "information-security",
-            "third-party-risk"
-          ]
-        },
-        {
-          "code": "vendor.inherent_risk",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TR-02"
-          ],
-          "policies": [
             "third-party-risk"
           ]
         },
@@ -52898,24 +51587,6 @@
           ]
         },
         {
-          "code": "vendor.privacy.blocked",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "PR-07"
-          ],
-          "policies": [
-            "privacy"
-          ]
-        },
-        {
           "code": "vendor.program.audit.due",
           "status": "field",
           "spec": {
@@ -52935,24 +51606,6 @@
         },
         {
           "code": "vendor.provisional.review.due",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 1,
-          "controls": [
-            "TR-03"
-          ],
-          "policies": [
-            "third-party-risk"
-          ]
-        },
-        {
-          "code": "vendor.provisional_engagement",
           "status": "field",
           "spec": {
             "entity": "vendor",
@@ -53026,7 +51679,7 @@
           ]
         },
         {
-          "code": "vendor.remediation_plan_accepted",
+          "code": "vendor.risk_assessment",
           "status": "field",
           "spec": {
             "entity": "vendor",
@@ -53037,26 +51690,7 @@
           },
           "ref_count": 1,
           "controls": [
-            "TR-07"
-          ],
-          "policies": [
-            "third-party-risk"
-          ]
-        },
-        {
-          "code": "vendor.risk_assessment",
-          "status": "field",
-          "spec": {
-            "entity": "vendor",
-            "type": "string",
-            "pii": false,
-            "required": false,
-            "description": null
-          },
-          "ref_count": 2,
-          "controls": [
-            "TR-01",
-            "TR-03"
+            "TR-01"
           ],
           "policies": [
             "third-party-risk"
@@ -54359,16 +52993,6 @@
       ]
     },
     {
-      "value": "authority_matrix",
-      "ref_count": 1,
-      "controls": [
-        "IP-02"
-      ],
-      "policies": [
-        "investment"
-      ]
-    },
-    {
       "value": "bsa_alert",
       "ref_count": 1,
       "controls": [
@@ -54389,49 +53013,6 @@
       ]
     },
     {
-      "value": "covered_person",
-      "ref_count": 2,
-      "controls": [
-        "DF-01",
-        "IP-16"
-      ],
-      "policies": [
-        "director-fiduciary-duties",
-        "investment"
-      ]
-    },
-    {
-      "value": "credit_config",
-      "ref_count": 2,
-      "controls": [
-        "LP-01",
-        "LP-02"
-      ],
-      "policies": [
-        "lending"
-      ]
-    },
-    {
-      "value": "credit_file",
-      "ref_count": 1,
-      "controls": [
-        "IP-05"
-      ],
-      "policies": [
-        "investment"
-      ]
-    },
-    {
-      "value": "credit_report",
-      "ref_count": 1,
-      "controls": [
-        "LP-03"
-      ],
-      "policies": [
-        "lending"
-      ]
-    },
-    {
       "value": "edd_file",
       "ref_count": 1,
       "controls": [
@@ -54439,87 +53020,6 @@
       ],
       "policies": [
         "bsa"
-      ]
-    },
-    {
-      "value": "instrument_list",
-      "ref_count": 1,
-      "controls": [
-        "IP-03"
-      ],
-      "policies": [
-        "investment"
-      ]
-    },
-    {
-      "value": "inventory_id",
-      "ref_count": 1,
-      "controls": [
-        "TR-02"
-      ],
-      "policies": [
-        "third-party-risk"
-      ]
-    },
-    {
-      "value": "legal_hold",
-      "ref_count": 1,
-      "controls": [
-        "RR-05"
-      ],
-      "policies": [
-        "record-retention"
-      ]
-    },
-    {
-      "value": "lending_program",
-      "ref_count": 1,
-      "controls": [
-        "LP-01"
-      ],
-      "policies": [
-        "lending"
-      ]
-    },
-    {
-      "value": "limit_set",
-      "ref_count": 2,
-      "controls": [
-        "IP-03",
-        "IP-07"
-      ],
-      "policies": [
-        "investment"
-      ]
-    },
-    {
-      "value": "loan_exception",
-      "ref_count": 1,
-      "controls": [
-        "LP-08"
-      ],
-      "policies": [
-        "lending"
-      ]
-    },
-    {
-      "value": "loan_party",
-      "ref_count": 1,
-      "controls": [
-        "LP-11"
-      ],
-      "policies": [
-        "lending"
-      ]
-    },
-    {
-      "value": "loan_pricing",
-      "ref_count": 1,
-      "controls": [
-        "LP-01"
-      ],
-      "policies": [
-        "lending"
       ]
     },
     {
@@ -54533,26 +53033,6 @@
       ]
     },
     {
-      "value": "ofac_status",
-      "ref_count": 1,
-      "controls": [
-        "LP-11"
-      ],
-      "policies": [
-        "lending"
-      ]
-    },
-    {
-      "value": "open",
-      "ref_count": 1,
-      "controls": [
-        "TIS-02"
-      ],
-      "policies": [
-        "truth-in-savings"
-      ]
-    },
-    {
       "value": "policy_doc",
       "ref_count": 1,
       "controls": [
@@ -54560,58 +53040,6 @@
       ],
       "policies": [
         "bsa"
-      ]
-    },
-    {
-      "value": "reg_dd",
-      "ref_count": 1,
-      "controls": [
-        "TIS-09"
-      ],
-      "policies": [
-        "truth-in-savings"
-      ]
-    },
-    {
-      "value": "regulation_inventory",
-      "ref_count": 1,
-      "controls": [
-        "CM-02"
-      ],
-      "policies": [
-        "compliance"
-      ]
-    },
-    {
-      "value": "risk_acceptance",
-      "ref_count": 1,
-      "controls": [
-        "ERM-07"
-      ],
-      "policies": [
-        "enterprise-risk-management"
-      ]
-    },
-    {
-      "value": "risk_appetite",
-      "ref_count": 2,
-      "controls": [
-        "ERM-01",
-        "ERM-05"
-      ],
-      "policies": [
-        "enterprise-risk-management"
-      ]
-    },
-    {
-      "value": "risk_breach",
-      "ref_count": 2,
-      "controls": [
-        "ERM-06",
-        "ERM-07"
-      ],
-      "policies": [
-        "enterprise-risk-management"
       ]
     },
     {
@@ -54625,16 +53053,6 @@
       ]
     },
     {
-      "value": "risk_scale",
-      "ref_count": 1,
-      "controls": [
-        "ERM-03"
-      ],
-      "policies": [
-        "enterprise-risk-management"
-      ]
-    },
-    {
       "value": "scope_registry",
       "ref_count": 1,
       "controls": [
@@ -54642,16 +53060,6 @@
       ],
       "policies": [
         "cash"
-      ]
-    },
-    {
-      "value": "steering_review",
-      "ref_count": 1,
-      "controls": [
-        "LP-12"
-      ],
-      "policies": [
-        "lending"
       ]
     },
     {

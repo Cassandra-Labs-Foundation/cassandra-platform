@@ -1,385 +1,357 @@
-```yaml
 ---
 title: Investment Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Investment, NCUA Part 703, ALM, Liquidity, Credit Risk]
+tags: [Compliance, Investments, Part 703, ALM, Liquidity, Credit Risk, Concentration, Repurchase Agreements, Safekeeping]
 ---
-```
 
-## General Policy Statement
+# Investment Policy
 
-Pynthia Credit Union ("the Credit Union") invests surplus funds and places non-loan assets to protect safety and soundness, maintain adequate liquidity, earn a reasonable risk-adjusted yield, and comply with the Federal Credit Union Act and [12 CFR Part 703](https://www.ecfr.gov/current/title-12/part-703). The portfolio is managed to simultaneously provide earnings, liquidity, interest-rate-risk mitigation, safety of principal, and pledging capacity — all consistent with safe and sound practices. This policy governs all investments, repurchase and reverse repurchase agreements, deposits, and other non-loan asset placements held on the balance sheet, whether executed directly or through third parties. It does not authorize derivative activity (which requires a separate board-approved Derivatives Policy under [12 CFR Part 703 Subpart B](https://www.ecfr.gov/current/title-12/part-703)) or retail nondeposit investment product sales programs. Governance is centralized with the Chief Compliance Officer; the CFO/Chief Investment Officer, ALCO/Investment Committee, Treasury, Risk, Finance, and Internal Audit/Supervisory Committee are required participants.
+## General Policy Statement {#general-policy-statement}
 
----
+Pynthia Credit Union invests surplus funds only in instruments that the Federal Credit Union Act and NCUA Part 703 permit, and only within limits its Board has approved. Safety of principal comes first; liquidity, interest-rate-risk management, pledging capacity, and a reasonable risk-adjusted yield follow from it. This policy covers every investment, repurchase and reverse repurchase agreement, deposit, and other non-loan placement on the balance sheet, whether executed directly or through a third party. It does not authorize derivatives or retail nondeposit investment products. A trade that fails a control in this policy is blocked, not booked and explained later.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Policy review warning — 60 days | 60 days before `policy.next_review_at` | 60 days prior | Board approval required within 12 months | [IP-01](#ip-01-policy-record-and-review-cycle) |
-| Policy review warning — 30 days | 30 days before `policy.next_review_at` | 30 days prior | Escalation if not yet scheduled | [IP-01](#ip-01-policy-record-and-review-cycle) |
-| Policy lapses without board approval | `policy.next_review_at` passes without `policy.board.approved` | Immediate flag | Prior policy governs; non-compliant flag set | [IP-01](#ip-01-policy-record-and-review-cycle) |
-| Board annual policy approval | Board meeting at or before 12-month anniversary | ≤ 12 months | Full policy + authority matrix | [IP-02](#ip-02-governance-board-oversight-and-delegations) |
-| Board quarterly investment report | End of each calendar quarter | Quarterly (monthly preferred) | Purchases, sales, composition, total return, duration, credit, market depreciation | [IP-02](#ip-02-governance-board-oversight-and-delegations) |
-| ALCO monthly investment review | End of each calendar month | Monthly | Composition, total return, duration, liquidity, net worth | [IP-02](#ip-02-governance-board-oversight-and-delegations) |
-| CFO monthly aggregate limit check | End of each calendar month | Monthly | Purchases + sales vs. authority-matrix limit | [IP-02](#ip-02-governance-board-oversight-and-delegations) |
-| Prohibited instrument attempted at booking | Trade entry (`trade.permissibility.checked`) | Immediate block | Instrument not on allow-list or Part 703 prohibited | [IP-03](#ip-03-permissible-investments-and-prohibited-activities) |
-| Instrument allow-list annual review | 12-month anniversary of last review | ≤ 12 months | Part 703 §703.13–703.14 mapping | [IP-03](#ip-03-permissible-investments-and-prohibited-activities) |
-| Market depreciation stress calculation | End of each calendar quarter | Quarterly | +100/+200/+300 bp parallel shift; limit 30% of Net Worth | [IP-04](#ip-04-interest-rate-risk-and-alm-integration) |
-| IRR simulation | ALCO calendar; threshold breach | Quarterly minimum | Scenario-based total return; EVE; duration/convexity | [IP-04](#ip-04-interest-rate-risk-and-alm-integration) |
-| Credit file required before purchase | Trade entry for non-government instrument | Before settlement | Credit memo, investment-grade determination | [IP-05](#ip-05-credit-risk-standards-and-downgrade-management) |
-| Annual credit re-analysis | 12-month anniversary of last analysis | ≤ 12 months | Per-instrument due diligence | [IP-05](#ip-05-credit-risk-standards-and-downgrade-management) |
-| Downgrade review | Rating downgrade event detected | 5 business days | Board notification for material positions | [IP-05](#ip-05-credit-risk-standards-and-downgrade-management) |
-| Liquidity report | End of each calendar month | Monthly (more frequent under stress) | On-demand and 30-day stress capacity | [IP-06](#ip-06-liquidity-and-marketability-limits) |
-| Concentration limit check | Trade entry | Immediate (soft warn / hard block) | Issuer, sector, rating, product, counterparty | [IP-07](#ip-07-concentration-and-counterparty-limits) |
-| Broker/dealer annual due-diligence review | 12-month anniversary of last review | ≤ 12 months | Capital, reputation, FINRA, rep experience | [IP-08](#ip-08-approved-brokers-dealers-and-safekeepers) |
-| Safekeeping reconciliation | End of each calendar month | Monthly | Bank records vs. safekeeping agent statements | [IP-08](#ip-08-approved-brokers-dealers-and-safekeepers) |
-| Repo collateral mark-to-market | Weekly (daily under stress) | Weekly / daily | Fair value vs. required margin; margin call on shortfall | [IP-09](#ip-09-repurchase-and-reverse-repurchase-agreements) |
-| Fair-value update | End of each calendar month | Monthly | Reputable independent pricing source | [IP-10](#ip-10-valuation-accounting-and-fair-value-measurement) |
-| OTTI evaluation | End of each calendar quarter | Quarterly | Security-by-security; 10% loss threshold | [IP-10](#ip-10-valuation-accounting-and-fair-value-measurement) |
-| Pre-purchase checklist and approval | Trade entry for non-government instrument | Before settlement | Credit memo + valuation support linked to trade | [IP-11](#ip-11-pre-purchase-due-diligence-and-exceptions) |
-| Document attachment to trade | Trade booking | Within 2 business days | Trade ticket, confirmation, credit memo, approvals | [IP-15](#ip-15-recordkeeping-and-documentation-retention) |
-| Management portfolio report | End of each calendar month | Monthly | Composition, duration, liquidity, gain/loss, limits | [IP-12](#ip-12-ongoing-monitoring-reporting-and-stress-testing) |
-| Board portfolio report | End of each calendar quarter | Quarterly (monthly preferred) | Full board report package | [IP-12](#ip-12-ongoing-monitoring-reporting-and-stress-testing) |
-| Portfolio stress test | Annual minimum; more often as metrics approach limits | Annual | Scenario set; limit-adherence | [IP-12](#ip-12-ongoing-monitoring-reporting-and-stress-testing) |
-| Performance attribution | End of each calendar quarter | Quarterly | Benchmark attribution by segment | [IP-13](#ip-13-performance-measurement-and-benchmarks) |
-| Trade reconciliation | Trade settlement | T+1 | Confirmation match; settlement vs. ticket | [IP-14](#ip-14-trade-execution-controls-and-segregation-of-duties) |
-| Training completion before system access | New hire / role change | Before access granted | Investment-role curriculum | [IP-16](#ip-16-training-competency-and-conflicts-of-interest) |
-| COI annual certification | Annual cycle | Annual | All covered staff and board members | [IP-16](#ip-16-training-competency-and-conflicts-of-interest) |
-| CFP investment-liquidation test | Annual minimum | Annual | Stress scenarios; liquidation hierarchy | [IP-17](#ip-17-contingency-planning-and-liquidity-stress-events) |
-| Stress declaration execution plan | Actual stress event declared | 1 business day | Initial execution plan documented | [IP-17](#ip-17-contingency-planning-and-liquidity-stress-events) |
+| Policy approval | Board approves the policy → `policy.board.approved` | ≤ 12 months from prior approval | Approved version, redline, minutes | [IP-01](#ip-01-policy-objectives-scope-and-covered-instruments) |
+| Policy review warnings | Review date approaches → `policy.review_warning.issued` | 60 and 30 days before next review | Current version and review date | [IP-01](#ip-01-policy-objectives-scope-and-covered-instruments) |
+| Lapsed policy | Review date passes without approval → `policy.noncompliance.flagged` | Immediately on date passage | Non-compliance flag | [IP-01](#ip-01-policy-objectives-scope-and-covered-instruments) |
+| Trade above delegated authority | Trade exceeds role limit → `trade.limit.blocked` | Before settlement; no grace period | Authority matrix | [IP-02](#ip-02-governance-board-oversight-and-delegations) |
+| Allow-list review | Annual review completed → `instrument_list.review.completed` | ≤ 12 months | Instrument list and limits table | [IP-03](#ip-03-permissible-investments-and-prohibited-activities) |
+| Prohibited instrument | Permissibility checked → `trade.permissibility.checked` | Immediate at trade entry | Allow-list and prohibited list | [IP-03](#ip-03-permissible-investments-and-prohibited-activities) |
+| Interest-rate-risk simulation | Simulation run → `alm.irr_simulation.completed` | Quarterly minimum; within 5 business days of threshold breach | ALCO scenario results | [IP-04](#ip-04-interest-rate-risk-and-alm-integration) |
+| Market depreciation test | Quarterly rate shocks run | Quarterly | Depreciation against 30% of Net Worth | [IP-04](#ip-04-interest-rate-risk-and-alm-integration) |
+| Credit file | File approved → `credit_file.approved` | Before settlement | Credit analysis | [IP-05](#ip-05-credit-risk-standards-and-downgrade-management) |
+| Credit re-analysis | Re-analysis completed → `credit_file.reanalysis.completed` | ≤ 12 months from last analysis | Updated analysis | [IP-05](#ip-05-credit-risk-standards-and-downgrade-management) |
+| Downgrade | Security downgraded → `security.downgraded` | Review within 5 business days | Downgrade review | [IP-05](#ip-05-credit-risk-standards-and-downgrade-management) |
+| Liquidity capacity report | Report published → `liquidity.report.published` | Monthly; daily under stress | On-demand and 30-day stress capacity | [IP-06](#ip-06-liquidity-and-marketability-limits) |
+| Concentration limits review | Limit set reviewed → `limit_set.review.completed` | ≤ 12 months | Limit set | [IP-07](#ip-07-concentration-and-counterparty-limits) |
+| Dealer and safekeeper review | Review completed → `intermediary.review.completed` | ≤ 12 months | Due-diligence file | [IP-08](#ip-08-approved-brokers-dealers-and-safekeepers) |
+| Safekeeping reconciliation | Reconciliation completed → `safekeeping.reconciliation.completed` | Monthly | Safekeeping statement | [IP-08](#ip-08-approved-brokers-dealers-and-safekeepers) |
+| Repo collateral mark | Collateral marked → `repo.collateral_marked` | Weekly; daily under stress | Mark and margin | [IP-09](#ip-09-repurchase-and-reverse-repurchase-agreements) |
+| Repo margin shortfall | Shortfall detected → `repo.margin_shortfall.detected` | Immediately on detection | Margin call | [IP-09](#ip-09-repurchase-and-reverse-repurchase-agreements) |
+| Fair-value update | Fair value updated → `security.fair_value.updated` | Monthly; independent verification quarterly | Pricing source and date | [IP-10](#ip-10-valuation-accounting-and-fair-value-measurement) |
+| Impairment evaluation | Analysis completed → `security.otti_analysis.completed` | Quarterly | Security-by-security evaluation | [IP-10](#ip-10-valuation-accounting-and-fair-value-measurement) |
+| Pre-trade checklist | Checklist completed → `trade.checklist.completed` | Before booking | Credit memo and valuation support | [IP-11](#ip-11-pre-purchase-due-diligence-and-exceptions) |
+| Management report | Report issued → `portfolio.management_report.issued` | Monthly | ALCO report content | [IP-12](#ip-12-ongoing-monitoring-reporting-and-stress-testing) |
+| Board report | Report issued → `portfolio.board_report.issued` | Quarterly; monthly preferred | Board report content | [IP-12](#ip-12-ongoing-monitoring-reporting-and-stress-testing) |
+| Portfolio stress test | Test completed → `portfolio.stress_test.completed` | Annual minimum; more frequent as metrics approach limits | Stress results | [IP-12](#ip-12-ongoing-monitoring-reporting-and-stress-testing) |
+| Performance attribution | Attribution completed → `performance.attribution.completed` | Quarterly | Return and income by segment | [IP-13](#ip-13-performance-measurement-and-benchmarks) |
+| Trade reconciliation | Reconciliation completed → `trade.reconciliation.completed` | T+1 | Trade, confirmation, and ledger | [IP-14](#ip-14-trade-execution-controls-and-segregation-of-duties) |
+| Trade documents | Required set checked → `document.required_set` | Within 2 business days of trade booking | Required document set | [IP-15](#ip-15-recordkeeping-and-documentation-retention) |
+| Disposal of expired records | Record becomes eligible → `record.disposal_eligible` | Within 30 days of eligibility | Destruction log | [SC-02](#sc-02-record-retention-lifecycle-mechanics) |
+| Conflict-of-interest certification | Annual cycle opens → `coi.annual_cycle.opened` | Annual cycle open date | Questionnaire | [IP-16](#ip-16-training-competency-and-conflicts-of-interest) |
+| Contingency test | Test completed → `cfp.investment_test.completed` | Annual minimum | Liquidation hierarchy | [IP-17](#ip-17-contingency-planning-and-liquidity-stress-events) |
+| Stress declaration | Stress declared → `liquidity.stress.declared` | Initial execution plan within 1 business day | Execution plan | [IP-17](#ip-17-contingency-planning-and-liquidity-stress-events) |
+| Regulatory change | Analysis logged → `regulatory.change_analysis.logged` | As soon as practicable; before next affected trade | Proposed amendment | [IP-18](#ip-18-policy-review-amendments-and-version-control) |
 
----
+## IP-01 — Policy Objectives, Scope, and Covered Instruments {#ip-01-policy-objectives-scope-and-covered-instruments}
 
-## IP-01 — Policy Record and Review Cycle {#ip-01-policy-record-and-review-cycle}
+**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/section-703.3) requires a written investment policy, consistent with the Act and Part 703, that states the purposes and objectives of the credit union's investment activities and is reviewed by the board at least annually. [12 USC §1757](https://www.law.cornell.edu/uscode/text/12/1757) sets the outer boundary of what a federal credit union may invest in.
 
-**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires a federal credit union to maintain a written investment policy approved by the board of directors and reviewed at least annually. Investments made after a policy lapses without board re-approval remain subject to the prior policy but constitute a supervisory deficiency.
-
-**SYSTEM BEHAVIOR:** The system maintains a single canonical Investment Policy record (`policy`) with `policy.effective_date`, `policy.next_review_at`, and `policy.document_version`. Automated alerts fire at 60 days (`policy.review_due_soon`) and 30 days (`policy.review_warning_at`) before `policy.next_review_at`. If the board approval event (`policy.board.approved`) is not recorded by `policy.next_review_at`, the system sets `policy.noncompliance` to flagged and emits a non-compliant alert; the prior policy version continues to govern all positions tagged to it. Every balance-sheet position (investments, repos, deposits, other non-loan placements) carries a `position.policy_tagged` reference to the active policy version. Policy records are write-restricted to Compliance; read access is unrestricted.
+**SYSTEM BEHAVIOR:** The system holds one canonical Investment Policy record with its effective and next-review dates, and tags every covered balance-sheet position to it at booking. All investment activity pursues five objectives: (1) *safety of principal*, the primary consideration at all times; (2) *liquidity*, so that anticipated share outflows and loan demand can be met by converting marketable securities to cash at fair value in a reasonable time; (3) *interest-rate-risk mitigation*, in line with Board-approved ALCO goals; (4) *earnings*, a reasonable risk-adjusted return from securities that individually and in combination give the total portfolio a superior risk/reward profile; and (5) *pledging capacity* for FHLB advances, public unit deposits, and other permissible funding. If the review date passes without Board approval, the prior policy still governs but is flagged non-compliant until the Board acts. Write access to the policy record is restricted to Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| 60 days before policy next-review date (`policy.review_warning.issued`) | Active policy record (`policy_obligation.next_review_at` `from policy`, `policy_evidence.revision` `from policy`) | 60-day review warning alert (`policy.review_warning.issued`) | 60 days before `policy.next_review_at` (enforced by `policy.review.due_at`) |
-| 30 days before policy next-review date (`policy.review_warning.issued`) | Active policy record (`policy_obligation.next_review_at` `from policy`, `policy_evidence.revision` `from policy`) | 30-day review warning alert (`policy.review_warning.issued`) | 30 days before `policy.next_review_at` (enforced by `policy.review.due_at`) |
-| Policy next-review date passes without board approval (`policy.noncompliance.flagged`) | `policy_obligation.next_review_at` `from policy`, absence of `policy_event.activity_date` `from policy` within cycle | Non-compliant flag on policy record + alert to CCO (`policy.noncompliance.flagged`) | Immediately on date passage (enforced by `policy.review.due_at`) |
-| Board approves revised Investment Policy (`policy.board.approved`) | Revised policy draft (`policy_evidence.document_id` `from policy/draft`, `policy_event.change_summary` `from policy`, `policy_evidence.redline` `from policy`), board minutes reference (`policy.minutes_reference`), approver identity | Approved policy version published; `policy.effective_date` and `policy.next_review_at` updated; prior version archived (`policy.version.approved`, `policy.revision.published`) | ≤ 12 months from prior approval (enforced by `policy.board.approval.due_at`) |
-| Material change to Part 703 or related guidance detected (`regulatory.change_analysis.logged`) | Regulatory change description (`policy_evidence.source_material` `from regulatory`, `policy_decision.change_analysis` `from regulatory`), CCO review | Out-of-cycle policy amendment initiated (`policy.amendment.proposed`) | As soon as practicable; no fixed deadline but must precede next affected trade |
+| Board approves the policy (`policy.board.approved`) | Draft (`policy_evidence.document_id` `from policy/draft`), redline (`policy_evidence.redline` `from policy`), change summary (`policy_event.change_summary` `from policy`), minutes reference (`policy.minutes_reference`) | Approved version (`policy.version.approved`) published (`policy.revision.published`) with its effective date (`policy.effective_date`) and next review date (`policy.next_review_at`) | ≤ 12 months from prior approval `policy.board.approval.due_at` |
+| Review date is 60 days away (`policy.review_warning.issued`) | Current version (`policy_evidence.revision` `from policy`), next review date (`policy_obligation.next_review_at` `from policy`) | First review warning to the policy owner (`policy.review_warning.issued`) | 60 days before `policy.next_review_at` |
+| Review date is 30 days away (`policy.review_warning.issued`) | Current version (`policy_evidence.revision` `from policy`), next review date (`policy_obligation.next_review_at` `from policy`) | Second review warning to the policy owner (`policy.review_warning.issued`) | 30 days before `policy.next_review_at` |
+| Review date passes without Board approval (`policy.noncompliance.flagged`) | Last Board approval date (`policy_event.activity_date` `from policy`), next review date (`policy_obligation.next_review_at` `from policy`) | Policy flagged non-compliant; prior version stays in force (`policy.noncompliance.flagged`) | Immediately on date passage `policy.review.due_at` |
+| Analysis of a regulatory change is logged (`regulatory.change_analysis.logged`) | Change analysis (`policy_decision.change_analysis` `from regulatory`), source document (`policy_evidence.source_material` `from regulatory`) | Proposed policy amendment (`policy.amendment.proposed`) | As soon as practicable; no fixed deadline but must precede next affected trade |
 
-**ALERTS/METRICS:** Alert fires at 60-day and 30-day marks; a separate escalation alert fires to the CCO and Board Chair if `policy.board_approved_at` is not recorded within 5 business days of `policy.next_review_at`. Target: zero policies in non-compliant state at any month-end.
-
----
+**ALERTS/METRICS:** Target zero covered positions without a policy tag and zero days in lapsed status. Alert the owner and the CFO on each review warning and on any non-compliance flag.
 
 ## IP-02 — Governance, Board Oversight, and Delegations {#ip-02-governance-board-oversight-and-delegations}
 
-**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires board approval of the investment policy and oversight of investment activities. NCUA Examiner's Guide expectations require documented delegation of authority, periodic board reporting, and ALCO-level monitoring on at least a monthly basis.
+**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/section-703.3) requires the policy to identify who holds investment authority and the extent of that authority, and [§703.5](https://www.ecfr.gov/current/title-12/section-703.5) limits delegation of discretionary control. [12 CFR §701.4](https://www.ecfr.gov/current/title-12/section-701.4) keeps ultimate responsibility for direction and control with the board.
 
-**SYSTEM BEHAVIOR:** The system maintains an authority matrix (`authority_matrix`) with `authority_matrix.role_limits` defining single-trade and aggregate monthly limits by role. Each trade record (`trade`) carries `trade.approval` linked to an authorized approver; trades that exceed the CFO's monthly aggregate limit are blocked (`trade.limit.blocked`) until the President/CEO or ALCO provides documented prior approval per the matrix. Exceptions must be documented and approved before settlement; any exception is logged to the exception register (`trade.exception_raised`, `trade.exception.logged`). Board reports are generated quarterly (monthly preferred) and ALCO reports monthly; both are produced as `portfolio.board.report.due_at` and `portfolio.report.due_at` tasks respectively. The authority matrix is write-restricted to Compliance with CFO concurrence; the board-approved dealer and safekeeper lists are maintained by the CFO and approved by the Board annually.
+**SYSTEM BEHAVIOR:** An authority matrix sets decision rights and single-trade and aggregate limits by role, and every trade and exception is linked to an authorized approver. The *Board* approves this policy, the authority matrix, the securities-dealer list, and safekeeping agents, and reviews investment activity at least quarterly (monthly preferred). *ALCO/Investment Committee*, at least monthly, develops strategy, monitors activity and risk, checks compliance, reviews economic conditions and interest rates, and reports all investment activity to the Board. The *CFO* (or designated Chief Investment Officer) runs the portfolio day to day: buying and selling within policy and overseeing accounting and safekeeping. The CFO's combined purchases and sales in a calendar month may not exceed the matrix limit; anything beyond it needs prior approval from the President/CEO or ALCO, as the matrix specifies. A trade over a role limit is blocked until the approval is recorded, and exceptions are documented and approved before settlement. The matrix changes only with Board approval.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Trade entered that exceeds CFO monthly aggregate limit (`trade.limit.blocked`) | Trade details (`policy_resource.instrument_type` `from trade`, `policy_event.amount` `from trade`), CFO aggregate-to-date, authority matrix (`policy_obligation.limits` `from authority_matrix`) | Trade blocked; escalation to President/CEO or ALCO for prior approval (`trade.limit.blocked`, `trade.approval.requested`) | Before settlement; no grace period |
-| Exception to authority matrix identified at trade entry (`trade.exception.logged`) | Exception rationale, approver identity, trade details | Exception logged and linked to trade; approval recorded before settlement (`trade.exception.logged`, `trade.exception.approved`) | Before settlement |
-| End of calendar quarter — board report due (`portfolio.board_report.issued`) | Portfolio composition, purchases, sales, net gain/loss, total return profile, yield, effective duration, average life, credit risk summary, market depreciation as % of Net Worth (`portfolio.performance_metrics`, `portfolio.gain_loss_summary`) | Board investment report package distributed (`portfolio.board_report.issued`) | Quarterly; monthly preferred (enforced by `portfolio.board.report.due_at`) |
-| End of calendar month — ALCO report due (`portfolio.management_report.issued`) | Current and desired composition, total return profile, risk analysis, liquidity objectives, duration, average life, net worth levels (`portfolio.performance_metrics`) | ALCO investment report package (`portfolio.management_report.issued`) | Monthly (enforced by `portfolio.report.due_at`) |
-| End of calendar month — CFO aggregate limit reconciliation | All trades in calendar month (`policy_event.amount` `from trade`, `policy_resource.instrument_type` `from trade`), authority matrix limit | Aggregate utilization report; alert if limit approached or exceeded (`trade.limit_warning.issued`) | Monthly |
-| Board annual review of approved dealer list (`intermediary.review.completed`) | Current approved dealer list (`policy_evidence.approved_list` `from intermediary`), due-diligence files (`policy_evidence.due_diligence_file` `from intermediary`) | Board-approved dealer list updated and dated (`intermediary.review.completed`) | ≤ 12 months (enforced by `intermediary.review.due_at`) |
-| Board annual review of approved safekeeping agents | Current safekeeper list, board resolution | Board-approved safekeeper list updated (`policy.board.approved` for safekeeper schedule) | ≤ 12 months |
+| Board completes its annual review of the policy and authority matrix | Current policy, authority matrix, and proposed changes | Board approval recorded (`policy.board.approved`) | ≤ 12 months |
+| Trade exceeds the initiator's authority (`trade.limit.blocked`) | Role limits (`policy_obligation.limits` `from authority_matrix`), instrument type (`policy_resource.instrument_type` `from trade`), settlement amount (`policy_event.amount` `from trade`) | Trade blocked (`trade.limit.blocked`); higher approval requested (`trade.approval.requested`) | Before settlement; no grace period |
+| CFO's calendar-month purchases and sales are totaled against the matrix limit | Instrument type (`policy_resource.instrument_type` `from trade`), settlement amounts (`policy_event.amount` `from trade`) | Aggregate-authority warning (`trade.limit_warning.issued`) | Monthly |
+| Exception to policy or authority is logged (`trade.exception.logged`) | Exception description, reason, and authorized approver | Exception record (`trade.exception.logged`) and approval (`trade.exception.approved`) | Before settlement |
+| Dealer list is reviewed for Board approval (`intermediary.review.completed`) | Approved list (`policy_evidence.approved_list` `from intermediary`), due-diligence file (`policy_evidence.due_diligence_file` `from intermediary`) | Completed review of the list (`intermediary.review.completed`) | ≤ 12 months `intermediary.review.due_at` |
+| Board receives the investment activity report (`portfolio.board_report.issued`) | Gain/loss summary (`portfolio.gain_loss_summary`), performance metrics (`portfolio.performance_metrics`) | Board report (`portfolio.board_report.issued`) | Quarterly; monthly preferred `portfolio.board.report.due_at` |
+| ALCO receives the monthly management report (`portfolio.management_report.issued`) | Performance metrics (`portfolio.performance_metrics`) | Management report (`portfolio.management_report.issued`) | Monthly `portfolio.report.due_at` |
 
-**ALERTS/METRICS:** Alert fires when CFO monthly aggregate reaches 80% of matrix limit. Target: zero trades settled without a linked approver; zero board reports delivered more than 5 business days after quarter-end.
-
----
+**ALERTS/METRICS:** Target zero trades settled without an authorized approver and zero exceptions approved after settlement. Track the CFO's month-to-date use of aggregate authority and the count of authority blocks by role.
 
 ## IP-03 — Permissible Investments and Prohibited Activities {#ip-03-permissible-investments-and-prohibited-activities}
 
-**WHY (Reg cite):** [12 CFR §§703.13–703.14](https://www.ecfr.gov/current/title-12/part-703) enumerate permissible investment categories and instruments for federal credit unions. [12 CFR §703.15](https://www.ecfr.gov/current/title-12/part-703) prohibits specific activities including derivatives (absent a separate board-approved policy), subordinated debt, and non-investment-grade instruments. [12 CFR §703.16](https://www.ecfr.gov/current/title-12/part-703) addresses conflicts of interest.
+**WHY (Reg cite):** [12 CFR §703.13](https://www.ecfr.gov/current/title-12/section-703.13) and [§703.14](https://www.ecfr.gov/current/title-12/section-703.14) list permissible activities and investments; [§703.15](https://www.ecfr.gov/current/title-12/section-703.15) and [§703.16](https://www.ecfr.gov/current/title-12/section-703.16) list prohibited ones. [12 USC §1757](https://www.law.cornell.edu/uscode/text/12/1757) is the statutory source of investment authority.
 
-**SYSTEM BEHAVIOR:** The system maintains a versioned instrument allow-list (`instrument_list`) with `instrument_list.part703_category` mapped to each permitted instrument type. At trade entry, the system checks `trade.permissibility` against the allow-list; any instrument not on the list or flagged as prohibited under §703.15 is hard-blocked (`trade.blocked_prohibited`). Portfolio diversification limits (expressed as % of total portfolio and % of Net Worth) and instrument-level parameters (single-security limit, single-issuer limit, maximum maturity, maximum weighted average life) are stored in `limit_set` with `limit_set.parameters` and enforced at booking: soft warnings fire at 80% of any limit; hard blocks fire at 100%. The allow-list and limit parameters are reviewed at least annually and whenever Part 703 changes materially; the review is recorded as `instrument_list.review.completed`. The following are hard-blocked at trade entry: derivatives (absent a separate derivatives policy), subordinated debt, instruments below the four highest NRSRO rating categories, stripped MBS unless specifically permitted, and any instrument not on the approved allow-list. The allow-list and limit-set records are write-restricted to Compliance.
+**SYSTEM BEHAVIOR:** Every trade is checked at entry against a versioned allow-list that maps each instrument type to a category in §703.13 or §703.14. An instrument with no mapped category is blocked, even if the table below gives it a limit: **a limit is a ceiling, not a grant of authority**. Where Part 703 sets a lower limit than the table, the lower limit applies, including the municipal-security limits in [§703.14(e)](https://www.ecfr.gov/current/title-12/section-703.14#p-703.14(e)). ALCO chooses among permitted instruments by asking which combination gives the total portfolio the best risk/reward profile. The following are always blocked: derivatives (absent a separate Board-approved derivatives policy under Part 703 Subpart B); subordinated debt; instruments below the four highest NRSRO rating categories; stripped mortgage-backed securities unless specifically permitted; anything that would involve a §703.15 prohibited activity; and anything not on the allow-list. The list and the parameters below are reviewed at least annually and whenever Part 703 changes materially. Write access to the allow-list is restricted to Compliance.
 
-**Portfolio Diversification Hard Limits (% of Total Portfolio / % of Net Worth):**
+*Portfolio and instrument limits. "NW" is Net Worth. "Not set" means no baseline has been approved; see [Assumptions & Gaps](#assumptions).*
 
-| Category | Max % Portfolio | Max % Net Worth |
-|---|---|---|
-| U.S. Treasury Bills, Notes, Bonds | 100% | No limit |
-| Direct Debt Obligations of U.S. Agencies | 100% | No limit |
-| Agency MBS | 100% | No limit |
-| Agency CMOs | 100% | No limit |
-| Agency HECM Securities | 50% | No limit |
-| Structured Notes / Callable Agency | 50% | 100% |
-| Other U.S. Agency Securities | 25% | 100% |
-| Municipal GO Bonds (all munis combined ≤ 50% portfolio / 200% NW) | 50%¹ | 200%¹ |
-| Municipal Essential Purpose Revenue | 50% | 100% |
-| Other Municipal Revenue | 25% | 100% |
-| Private-Label MBS | 25% | 100% |
-| Private-Label ABS | 25% | 100% |
-| Corporate Bonds | 25% | 100% |
-| Overnight Fed Funds Sold | N/A | 200% |
-| Term Fed Funds Sold | N/A | 200% |
-| NCUA-Insured / Fully Collateralized CDs | N/A | 200% |
-| Uninsured/Uncollateralized CDs | N/A | 50% |
-| Repurchase Agreements | N/A | 50% |
-| Commercial Paper | N/A | 50% |
+| Instrument | Max % of portfolio | Max % of NW | Single security (% of NW) | Single issuer (% of NW) | Max maturity | Max weighted average life |
+|---|---:|---:|---:|---:|---:|---:|
+| **Obligations guaranteed by the U.S. Government, directly or indirectly** | | | | | | |
+| U.S. Treasury bills, notes, and bonds | 100% | No limit | 25% | Not set | 15 years | Not set |
+| Direct debt of U.S. agencies | 100% | No limit | 25% | 200% | 15 years | Not set |
+| Agency mortgage-backed securities | 100% | No limit | Not set | 200% | 30 years | 20 years |
+| Agency collateralized mortgage obligations | 100% | No limit | Not set | 200% | 30 years | 20 years |
+| Agency securities backed by home equity conversion mortgages | 50% | No limit | Not set | 100% | 50 years | 20 years |
+| Structured notes and callable agency securities | 50% | 100% | Not set | 100% | 20 years | 10 years |
+| Other securities issued by U.S. agencies | 25% | 100% | Not set | Not set | Not set | Not set |
+| **Obligations not guaranteed by the U.S. Government** | | | | | | |
+| State and political subdivision: general obligation | 50%¹ | 200%¹ | 15% | 25% | 30 years | 20 years |
+| State and political subdivision: essential purpose revenue | 50% | 100% | 15% | 25% | 30 years | 20 years |
+| State and political subdivision: other revenue | 25% | 100% | 15% | 25% | 15 years | 10 years |
+| Privately issued mortgage-backed securities | 25% | 100% | 15% | Not set | 30 years | 20 years |
+| Privately issued asset-backed securities | 25% | 100% | 15% | Not set | 15 years | 10 years |
+| Debt of private corporations | 25% | 100% | 15% | 15% | 20 years | Not set |
+| **Money market instruments** | | | | | | |
+| Overnight fed funds sold | Not used | 200% | Not set | 100% (25% if the counterparty is only adequately capitalized) | Overnight | Not set |
+| Term fed funds sold | Not used | 200% | Not set | 100% (25% if the counterparty is only adequately capitalized) | 90 days | Not set |
+| NCUA-insured or fully collateralized certificates of deposit | Not used | 200% | Not set | Fully insured or collateralized amount, per institution | 5 years | Not set |
+| Uninsured, uncollateralized certificates of deposit | Not used | 50% | Not set | Not set | Not set | Not set |
+| Repurchase agreements | Not used | 50% | Not set | 25% | 3 months | Not set |
+| Commercial paper | Not used | 50% | Not set | 25% | 30 days | Not set |
 
-¹ Total of all municipal obligations combined may not exceed 50% of total portfolio or 200% of Net Worth.
+*¹ Obligations of all U.S. states and political subdivisions combined may not exceed 50% of the total portfolio or 200% of Net Worth.*
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Trade entry attempted for prohibited or non-permitted instrument (`trade.permissibility.checked`) | Instrument type (`policy_resource.instrument_type` `from trade`), CUSIP, allow-list version (`policy_evidence.revision` `from instrument_list`), Part 703 category (`policy_resource.category` `from instrument_list`) | Hard block; trade rejected with reason code (`trade.blocked_prohibited`) | Immediate at trade entry |
-| Trade entry triggers soft concentration warning (`trade.limit_warning.issued`) | Proposed position size, current portfolio totals, Net Worth, limit parameters (`limit_set.parameters`) | Warning alert to CFO and Compliance (`trade.limit_warning.issued`) | Immediate at trade entry |
-| Trade entry triggers hard concentration block (`trade.limit.blocked`) | Same as soft warning | Trade blocked; exception workflow required (`trade.limit.blocked`) | Immediate at trade entry |
-| Annual allow-list review (`instrument_list.review.completed`) | Current allow-list (`policy_evidence.revision` `from instrument_list`), Part 703 §§703.13–703.14 mapping, any regulatory changes | Updated allow-list version published; review date recorded (`instrument_list.review.completed`) | ≤ 12 months (enforced by `instrument_list.review.due_at`) |
-| Material Part 703 regulatory change detected (`regulatory.change_analysis.logged`) | Regulatory change description, CCO and CFO review | Out-of-cycle allow-list review initiated; affected positions flagged (`instrument_list.review.completed`) | As soon as practicable before next affected trade |
+| Trade is checked for permissibility and fails (`trade.permissibility.checked`) | Instrument type (`policy_resource.instrument_type` `from trade`), Part 703 category (`policy_resource.category` `from instrument_list`), allow-list version (`policy_evidence.revision` `from instrument_list`) | Trade blocked as prohibited or not permitted (`trade.blocked_prohibited`) | Immediate at trade entry |
+| Trade would exceed a hard limit in the table (`trade.limit.blocked`) | Proposed trade, current holdings, and the hard limit | Trade blocked (`trade.limit.blocked`) | Immediate at trade entry |
+| Trade would reach a warning level (`trade.limit_warning.issued`) | Limit parameters (`limit_set.parameters`) | Warning to the initiator and approver (`trade.limit_warning.issued`) | Immediate at trade entry |
+| Annual review of the allow-list is completed (`instrument_list.review.completed`) | Allow-list version (`policy_evidence.revision` `from instrument_list`) | Reviewed allow-list and parameters (`instrument_list.review.completed`) | ≤ 12 months `instrument_list.review.due_at` |
+| Analysis of a material Part 703 change is logged (`regulatory.change_analysis.logged`) | Change analysis and the affected instrument types | Out-of-cycle allow-list review (`instrument_list.review.completed`) | As soon as practicable before next affected trade |
 
-**ALERTS/METRICS:** Target: zero prohibited-instrument trades reaching settlement. Alert fires on any `trade.blocked_prohibited` event. Concentration soft-warning count reported monthly to ALCO; hard-block count reported quarterly to the Board.
-
----
+**ALERTS/METRICS:** Target zero booked positions without a mapped Part 703 category. Report blocks by instrument type and reason, and headroom to every limit in the table.
 
 ## IP-04 — Interest Rate Risk and ALM Integration {#ip-04-interest-rate-risk-and-alm-integration}
 
-**WHY (Reg cite):** [12 CFR §703.3(b)](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires the investment policy to address interest rate risk. NCUA Examiner's Guide expectations require integration of the investment portfolio into the institution's ALM framework, including scenario-based total return analysis and periodic IRR simulations. The market depreciation limit (30% of Net Worth under +100/+200/+300 bp parallel shifts) is a board-approved internal limit consistent with safe and sound practices.
+**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/section-703.3) requires the policy to say how interest rate risk is managed, and [§703.12](https://www.ecfr.gov/current/title-12/section-703.12) requires monitoring of securities, including rate-shock estimates for certain holdings. [12 CFR §741.3](https://www.ecfr.gov/current/title-12/section-741.3) makes interest-rate-risk policy and management part of insurability.
 
-**SYSTEM BEHAVIOR:** Each position record (`position`) carries `position.effective_duration`, `position.convexity`, and cash-flow vectors that feed the ALM model (`alm`). The system runs ALCO IRR simulations at least quarterly (`alm.irr.simulation.due_at`) and more frequently when any IRR threshold is breached. The primary analytical tool is prospective, scenario-based total return analysis combining income simulation with projected market value at the horizon (equivalent to income simulation + EVE). Market depreciation stress calculations are run at least quarterly: given parallel yield-curve shifts of +100, +200, and +300 basis points, aggregate price depreciation of the combined AFS and HTM portfolio may not exceed 30% of Net Worth; results are reported to ALCO and the Board. If the 30% limit is breached, an immediate escalation is triggered. Position analytics are updated at least monthly (`position.analytics.update.due`). The ALM model and scenario-set configuration are write-restricted to Treasury/Risk with CFO approval.
+**SYSTEM BEHAVIOR:** For each security the system captures effective duration, convexity, and cash-flow vectors and feeds them to the ALM model. The primary tool for choosing securities is prospective, scenario-based total return analysis: simulate income to a set horizon, then add or subtract projected market value at that horizon, which is equivalent to combining an income simulation with an economic-value-of-equity calculation. It lets unlike cash flows be compared on common terms of time, rate scenario, and assumptions. Management does not predict rates; it evaluates what could happen to each security and the whole portfolio across plausible scenarios. **Market depreciation limit:** under parallel shifts of +100, +200, and +300 basis points, aggregate price depreciation of the combined AFS and HTM portfolio may not exceed **30% of Net Worth**. The test runs at least quarterly and is reported to ALCO and the Board. Model assumptions are write-restricted to the ALM function under ALCO oversight.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| New position booked or existing position updated (`position.booked`, `position.analytics.updated`) | CUSIP, instrument type, coupon, maturity, book value, amortized cost, fair value, CPR/PSA assumptions (`policy_resource.cusip` `from position`, `policy_resource.instrument_type` `from position`, `position.coupon`, `policy_resource.book_value` `from position`, `position.amortized_cost`, `policy_resource.fair_value` `from position`, `position.effective_duration`, `position.convexity`) | Position analytics record updated; duration and convexity fed to ALM model (`position.analytics.updated`) | At booking; updated monthly (enforced by `position.analytics.update.due`) |
-| Quarterly IRR simulation due (`alm.irr_simulation.completed`) | Full position set with cash-flow vectors, scenario set (`policy_evidence.scenario_set` `from alm`), behavioral assumptions | IRR simulation results; total return profile across rate scenarios; EVE output (`alm.irr_simulation.completed`) | Quarterly minimum (enforced by `alm.irr.simulation.due_at`); more frequent on threshold breach |
-| Quarterly market depreciation stress calculation | Full AFS + HTM portfolio fair values, Net Worth, +100/+200/+300 bp shock parameters | Market depreciation report: aggregate depreciation as % of Net Worth for each shock scenario; breach flag if > 30% (`portfolio.stress_test.completed`) | Quarterly (enforced by `portfolio.stress.test.due_at`) |
-| Market depreciation limit breached (> 30% of Net Worth) (`stress_test.minimum.breached`) | Stress calculation output, Net Worth (`policy_resource.fair_value` `from position` aggregated, Net Worth) | Immediate escalation to ALCO and Board; remediation plan required (`stress_test.minimum.breached`, `stress_test.remediation.escalated`) | Immediate on detection |
-| IRR threshold breached between scheduled simulations | Threshold monitoring output, current position set | Ad-hoc IRR simulation triggered (`alm.irr_simulation.completed`) | Within 5 business days of threshold breach |
+| Security position is booked (`position.booked`) | CUSIP (`policy_resource.cusip` `from position`), instrument type (`policy_resource.instrument_type` `from position`), coupon (`position.coupon`), book value (`policy_resource.book_value` `from position`), amortized cost (`position.amortized_cost`), fair value (`policy_resource.fair_value` `from position`), effective duration (`position.effective_duration`), convexity (`position.convexity`) | Position analytics, with cash-flow vectors for the ALM model (`position.analytics.updated`) | At booking; updated monthly `position.analytics.update.due` |
+| ALCO interest-rate-risk simulation is run (`alm.irr_simulation.completed`) | Scenario set (`policy_evidence.scenario_set` `from alm`) | Simulation results for ALCO (`alm.irr_simulation.completed`) | Quarterly minimum ; more frequent on threshold breach `alm.irr.simulation.due_at` |
+| An interest-rate-risk threshold is breached | Breached measure and current positions | Off-cycle simulation (`alm.irr_simulation.completed`) | Within 5 business days of threshold breach |
+| Quarterly +100, +200, and +300 basis point shocks are run on the combined portfolio | Current positions, rate shocks, and Net Worth | Market depreciation result for ALCO and the Board (`portfolio.stress_test.completed`) | Quarterly `portfolio.stress.test.due_at` |
+| Depreciation exceeds 30% of Net Worth (`stress_test.minimum.breached`) | Fair value (`policy_resource.fair_value` `from position`) | Breach logged (`stress_test.minimum.breached`) and escalated to ALCO and the Board (`stress_test.remediation.escalated`) | Immediate on detection |
 
-**ALERTS/METRICS:** Alert fires when market depreciation under any shock scenario exceeds 25% of Net Worth (soft warning) or 30% (hard breach). IRR simulation aging alert fires if `alm.irr.simulation.due_at` is overdue by more than 5 business days. Target: zero quarters without a completed market depreciation calculation reported to the Board.
-
----
+**ALERTS/METRICS:** Report depreciation as a percent of Net Worth for each shock against the 30% limit. Target zero overdue simulations and zero positions with missing duration or convexity.
 
 ## IP-05 — Credit Risk Standards and Downgrade Management {#ip-05-credit-risk-standards-and-downgrade-management}
 
-**WHY (Reg cite):** [12 CFR §703.6](https://www.ecfr.gov/current/title-12/part-703/section-703.6) requires credit unions to perform independent credit analysis before purchasing non-government investments and to monitor credit quality on an ongoing basis. NCUA Letter to Credit Unions [LCU 2013-05](https://www.ncua.gov/files/supervisory-letters/LCU2013-05_SupervisoryLetter.pdf) establishes that NRSRO ratings may support but may not be the sole basis for investment-grade determination.
+**WHY (Reg cite):** [12 CFR §703.6](https://www.ecfr.gov/current/title-12/section-703.6) requires a documented credit analysis before purchase, updated at least annually while the investment is held, except for investments issued or fully guaranteed by the U.S. government or its agencies, enterprises, or corporations, or fully insured. [§703.7](https://www.ecfr.gov/current/title-12/section-703.7) requires board notice when an investment falls outside policy or fails a Part 703 requirement.
 
-**SYSTEM BEHAVIOR:** For all investments not directly guaranteed by the U.S. government, a completed credit file (`credit_file`) with `credit_file.issuer_analysis`, `credit_file.internal_rating`, and `credit_file.reanalysis_due_at` must exist and be approved (`credit_file.approved`) before the trade is booked. The system blocks booking of non-government instruments without a linked approved credit file. Investment-grade determination requires documented internal analysis confirming: adequate capacity to meet financial commitments over the projected life, low default risk, and expected full and timely repayment of principal and interest. NRSRO ratings (minimum four highest categories) are a supporting input, not the sole basis. Per-instrument due diligence requirements (municipal GO, essential purpose revenue, other revenue, private-label MBS/ABS, corporate bonds, commercial paper) are documented in the permissible instruments appendix and enforced via the pre-purchase checklist (see [IP-11](#ip-11-pre-purchase-due-diligence-and-exceptions)). Credit files are re-analyzed at least annually (`credit_file.reanalysis_due_at`). On any rating downgrade event, the system flags the affected position (`security.downgraded`) and requires a documented review within 5 business days (`security.downgrade.review.due_at`); if the position is material (defined in the authority matrix), the Board is notified. Credit file records are write-restricted to the CFO/Investment Officer and Compliance.
+**SYSTEM BEHAVIOR:** An investment not directly guaranteed by the U.S. government may be bought only if it is **investment grade**: the issuer can meet its commitments over the projected life, default risk is low, and full and timely repayment is expected. Management reaches that conclusion through its own credit analysis. NRSRO ratings may support it but may never be the sole basis. As a general floor, nothing below the four highest categories (AAA/Aaa, AA/Aa, A, BBB/Baa) is bought. No approved credit file means the trade is blocked. Files are re-analyzed at least annually. A downgrade from the internal investment-grade threshold is reviewed within 5 business days, with Board notification for material positions. Credit files are write-restricted to credit analysts, and the trade initiator cannot approve the file.
+
+Due diligence by instrument:
+
+- **Municipal general obligation:** spreads to Treasuries consistent with similar-quality bonds; low default risk; internal analysis of capacity to pay and of operating and financial performance; local demographics and economy; soundness of the budget and stability of tax revenues.
+- **Municipal revenue (essential purpose and other):** everything above, plus sources and strength of the revenue structure, debt service coverage, and the issuer's ability to raise rates.
+- **Private-label MBS and ABS:** low default risk and capacity to pay; tranche position and cash-flow waterfall; loss allocation rules, default definitions, performance triggers, and credit and liquidity enhancements; underwriting quality and concentrations in the collateral; whether current underwriting matches the historical performance; adequacy of subordination; tranche performance if collateral deteriorates under adverse conditions.
+- **Corporate bonds:** spreads to Treasuries consistent with similar quality; low default risk; capacity to pay, through internal analysis of operating and financial performance.
+- **Commercial paper and other short-term corporate obligations:** credit due diligence confirming investment-grade quality before any commitment.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Non-government instrument trade entry attempted without approved credit file (`credit_file.approved`) | Instrument CUSIP, instrument type (`policy_resource.instrument_type` `from trade`), credit file status (`policy_resource.resource_id` `from credit_file`) | Trade blocked until credit file approved (`trade.limit.blocked`); credit file approval required (`credit_file.approved`) | Before settlement |
-| Credit file approved for non-government instrument (`credit_file.approved`) | Issuer analysis (`policy_decision.assessment` `from credit_file`), internal rating (`policy_finding.risk_rating` `from credit_file`), NRSRO rating (supporting), due diligence checklist per instrument type, approver identity | Approved credit file linked to position; booking unblocked (`credit_file.approved`) | Before settlement |
-| Annual credit re-analysis due (`credit_file.reanalysis.completed`) | Prior credit file (`policy_resource.resource_id` `from credit_file`), current issuer financials, NRSRO rating update, due diligence factors per instrument type | Updated credit file with new `credit_file.internal_rating` and `credit_file.reanalysis_due_at` (`credit_file.reanalysis.completed`) | ≤ 12 months from last analysis (enforced by `credit_file.reanalysis_due_at`) |
-| Rating downgrade event detected (`security.downgraded`) | CUSIP, prior rating, new rating, position size, Net Worth (for materiality check) (`policy_event.change` `from security`) | Downgrade flag on position; review task created (`security.downgraded`, `security.downgrade.reviewed`) | Review completed within 5 business days (enforced by `security.downgrade.review.due_at`) |
-| Downgrade review completed — material position (`security.downgrade.reviewed`) | Review findings, materiality determination, remediation options | Board notification issued; remediation plan if required (`board.notification.sent`, `security.downgrade.reviewed`) | Within 5 business days of downgrade detection |
+| Trade is checked for an approved credit file (`credit_file.approved`) | Credit file (`policy_resource.resource_id` `from credit_file`), instrument type (`policy_resource.instrument_type` `from trade`) | Approved file confirmed (`credit_file.approved`), or trade blocked when there is none (`trade.limit.blocked`) | Before settlement |
+| Credit analysis is approved (`credit_file.approved`) | Issuer analysis (`policy_decision.assessment` `from credit_file`), internal rating (`policy_finding.risk_rating` `from credit_file`) | Approved credit file with investment-grade determination (`credit_file.approved`) | Before settlement |
+| Annual re-analysis is completed (`credit_file.reanalysis.completed`) | Credit file (`policy_resource.resource_id` `from credit_file`) | Re-analysis (`credit_file.reanalysis.completed`), updated internal rating (`credit_file.internal_rating`), next due date (`credit_file.reanalysis_due_at`) | ≤ 12 months from last analysis `credit_file.reanalysis_due_at` |
+| Security is downgraded from the internal threshold (`security.downgraded`) | Rating change (`policy_event.change` `from security`) | Downgrade logged (`security.downgraded`); hold-or-sell review (`security.downgrade.reviewed`) | Review completed within 5 business days `security.downgrade.review.due_at` |
+| Downgrade review covers a material position (`security.downgrade.reviewed`) | Position size, review outcome, and recommendation | Completed review (`security.downgrade.reviewed`); Board notified (`board.notification.sent`) | Within 5 business days of downgrade detection |
 
-**ALERTS/METRICS:** Alert fires on any `security.downgraded` event; aging alert fires if `security.downgrade.review.due_at` is not cleared within 3 business days. Target: zero non-government positions without a current approved credit file; zero annual re-analyses overdue by more than 30 days.
-
----
+**ALERTS/METRICS:** Target zero non-exempt positions without a current credit file and zero downgrade reviews past 5 business days. Alert 30 days before each re-analysis is due.
 
 ## IP-06 — Liquidity and Marketability Limits {#ip-06-liquidity-and-marketability-limits}
 
-**WHY (Reg cite):** [12 CFR §703.3(b)](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires the investment policy to address liquidity risk. [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires a Contingency Funding Plan that identifies the investment portfolio as a core contingent liquidity source. NCUA Examiner's Guide expectations require the portfolio to consist largely of securities with active secondary markets.
+**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/section-703.3) requires the policy to address liquidity risk. [12 CFR §741.12](https://www.ecfr.gov/current/title-12/section-741.12) sets liquidity and contingency funding expectations by asset size, and the portfolio is a core contingent source.
 
-**SYSTEM BEHAVIOR:** Each position is classified into a liquidity bucket (`position.liquidity_bucket`) with `position.days_to_liquidate` and `position.stress_haircut` assigned at booking and reviewed at least monthly (`position.liquidity.classification.due`). The system generates a liquidity report (`liquidity.report`) at least monthly showing on-demand and 30-day stress liquidity capacity across the portfolio; under stress conditions (CFP activation or ALCO declaration), reporting frequency increases to daily or as directed by ALCO. AFS securities may be sold prior to maturity to provide liquid funds; the system tracks AFS vs. HTM classification per position (see [IP-10](#ip-10-valuation-accounting-and-fair-value-measurement)). The portfolio must consist largely of securities with active secondary or resale markets; instruments with no active secondary market require explicit ALCO approval and are flagged in the liquidity report. Liquidity classification records are write-restricted to Treasury/Risk.
+**SYSTEM BEHAVIOR:** Liquidity risk is the risk that a position cannot be sold, unwound, or offset at a fair price because the market is too thin. Each investment is classified by liquidity bucket, days to liquidate, and stress haircut. The portfolio consists largely of securities with active secondary or resale markets, and enough of it must be convertible to cash to meet reasonably anticipated operating needs. AFS securities may be sold before maturity for this purpose. On-demand and 30-day stress capacity are reported at least monthly, and daily under stress. The haircut table is write-restricted to Risk.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| New position booked (`position.booked`) | Instrument type, maturity, market depth indicator (`policy_resource.instrument_type` `from position`, `position.liquidity_bucket`), stress haircut table (`liquidity.haircut_table`) | Liquidity bucket, days-to-liquidate, and stress haircut assigned to position (`position.liquidity.classified`) | At booking |
-| End of calendar month — liquidity report due (`liquidity.report.published`) | Full position set with liquidity classifications, stress haircuts, on-demand capacity, 30-day stress outflow estimates (`liquidity.net_outflows_30d`, `liquidity.liquid_assets`) | Monthly liquidity report to ALCO (`liquidity.report.published`) | Monthly (enforced by `liquidity.report.due_at`); daily under stress |
-| Stress event declared or CFP activated (`liquidity.stress.declared`) | CFP level (`cfp.level`), ALCO declaration, current liquidity position | Liquidity reporting frequency increased to daily; investment liquidation hierarchy activated (`cfp.level.changed`, `liquidity.cfp.activated`) | Immediately on declaration |
-| Position liquidity classification review due (`position.liquidity.classified`) | Current market depth data (`market.depth_indicator`), position details | Updated liquidity classification; alert if classification deteriorates (`position.liquidity.classified`) | Monthly (enforced by `position.liquidity.classification.due`) |
+| Position is booked (`position.booked`) | Instrument type (`policy_resource.instrument_type` `from position`), liquidity bucket (`position.liquidity_bucket`), haircut table (`liquidity.haircut_table`) | Initial liquidity classification (`position.liquidity.classified`) | At booking |
+| Classification is refreshed (`position.liquidity.classified`) | Market depth (`market.depth_indicator`) | Updated bucket, days to liquidate, and haircut (`position.liquidity.classified`) | Monthly `position.liquidity.classification.due` |
+| Liquidity capacity report is published (`liquidity.report.published`) | Liquid assets (`liquidity.liquid_assets`), 30-day net outflows (`liquidity.net_outflows_30d`) | On-demand and 30-day stress capacity report (`liquidity.report.published`) | Monthly ; daily under stress `liquidity.report.due_at` |
+| Liquidity stress is declared (`liquidity.stress.declared`) | Contingency funding level (`cfp.level`) | Contingency Funding Plan activated (`liquidity.cfp.activated`); level changed (`cfp.level.changed`) | Immediately on declaration |
 
-**ALERTS/METRICS:** Alert fires if on-demand liquidity capacity falls below the ALCO-approved minimum threshold. Alert fires if any position's days-to-liquidate exceeds the bucket maximum. Target: 100% of positions classified at all times; zero positions with stale liquidity classifications (> 35 days).
-
----
+**ALERTS/METRICS:** Alert when 30-day stress capacity falls below projected net outflows. Track the portfolio share in each liquidity bucket; target zero unclassified positions.
 
 ## IP-07 — Concentration and Counterparty Limits {#ip-07-concentration-and-counterparty-limits}
 
-**WHY (Reg cite):** [12 CFR §703.3(b)](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires the investment policy to address concentration risk. NCUA Examiner's Guide expectations require concentration limits addressing single or related issuer, geographic area, and obligations with similar cash-flow or risk characteristics. The diversification limits in [IP-03](#ip-03-permissible-investments-and-prohibited-activities) constitute the hard limits; ALCO may establish tighter operating limits by sector.
+**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/section-703.3) requires the policy to address concentration risk, including single or related issuers, geographic areas, and obligations with similar characteristics. [§703.14](https://www.ecfr.gov/current/title-12/section-703.14) adds specific limits for some investment types.
 
-**SYSTEM BEHAVIOR:** The system maintains parameterized concentration limits in `limit_set` covering single-issuer, sector, rating category, product type, and counterparty dimensions. Soft warnings fire at 80% of any limit; hard blocks fire at 100%. ALCO may establish tighter operating limits by sector on a periodic basis; these are stored as overlay limits in `limit_set` and take precedence over the policy hard limits for operating purposes. Concentration limits are reviewed at least annually (`limit_set.review.due_at`) and whenever the portfolio composition or Net Worth changes materially. The instrument-level parameters from [IP-03](#ip-03-permissible-investments-and-prohibited-activities) (single-security limit, single-issuer limit, maximum maturity, maximum weighted average life) are enforced at trade entry as part of this control. Limit-set records are write-restricted to Compliance with ALCO concurrence.
+**SYSTEM BEHAVIOR:** Issuer, sector, rating, product, and counterparty limits are held as parameters. A soft limit warns; a hard limit blocks at trade entry. The limits cover single or related issuers, geographic areas, and obligations with similar cash-flow or risk characteristics. The hard limits are those in the [IP-03 table](#ip-03-permissible-investments-and-prohibited-activities). ALCO may set tighter operating limits by sector but may not loosen a hard limit. A limit exceeded without a new trade, for example because Net Worth fell, opens a waiver case for decision. The limit set is reviewed at least annually, and write access is restricted to Risk.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Trade entry — concentration soft warning (`trade.limit_warning.issued`) | Proposed trade details, current issuer/sector/counterparty exposures (`exposure.by_issuer`, `exposure.by_sector`, `exposure.by_counterparty`), limit parameters (`limit_set.parameters`), Net Worth | Soft warning alert to CFO and Compliance; trade may proceed with acknowledgment (`trade.limit_warning.issued`) | Immediate at trade entry |
-| Trade entry — concentration hard block (`trade.limit.blocked`) | Same as soft warning | Trade blocked; exception workflow required before settlement (`trade.limit.blocked`) | Immediate at trade entry |
-| ALCO sets tighter operating limits by sector | ALCO decision, sector definition, new limit percentage | Operating limit overlay recorded in `limit_set`; effective immediately (`limit_set.review.completed`) | Effective at ALCO meeting |
-| Annual concentration limit review (`limit_set.review.completed`) | Current limit parameters, portfolio composition, Net Worth, ALCO strategy | Updated limit-set version published; review date recorded (`limit_set.review.completed`) | ≤ 12 months (enforced by `limit_set.review.due_at`) |
-| Concentration breach detected post-trade (e.g., Net Worth decline) (`concentration.limit_exceeded`) | Current position set, updated Net Worth, limit parameters | Breach alert to CFO and ALCO; remediation plan required within 5 business days (`concentration.waiver.opened`) | Immediate on detection |
+| Trade reaches a soft limit (`trade.limit_warning.issued`) | Exposure by issuer (`exposure.by_issuer`), sector (`exposure.by_sector`), and counterparty (`exposure.by_counterparty`); limit parameters (`limit_set.parameters`) | Warning at trade entry (`trade.limit_warning.issued`) | Immediate at trade entry |
+| Trade would exceed a hard limit (`trade.limit.blocked`) | Post-trade exposure and the hard limit | Trade blocked (`trade.limit.blocked`) | Immediate at trade entry |
+| Existing exposure is found over a limit (`concentration.limit_exceeded`) | Excess amount, affected exposure, and cause | Waiver case opened (`concentration.waiver.opened`) | Immediate on detection |
+| ALCO sets a tighter sector operating limit | ALCO decision and the new limit | Updated limit set (`limit_set.review.completed`) | Effective at ALCO meeting |
+| Annual review of limits is completed (`limit_set.review.completed`) | Current limits, utilization, and exceptions since the last review | Reviewed limit set (`limit_set.review.completed`) | ≤ 12 months `limit_set.review.due_at` |
 
-**ALERTS/METRICS:** Soft-warning count reported monthly to ALCO; hard-block count and any post-trade breaches reported quarterly to the Board. Target: zero hard-block overrides without documented exception approval; zero post-trade concentration breaches outstanding more than 5 business days.
-
----
+**ALERTS/METRICS:** Show utilization of every limit daily. Target zero hard-limit overrides at trade entry; age every open waiver case.
 
 ## IP-08 — Approved Brokers, Dealers, and Safekeepers {#ip-08-approved-brokers-dealers-and-safekeepers}
 
-**WHY (Reg cite):** [12 CFR §703.8](https://www.ecfr.gov/current/title-12/part-703/section-703.8) requires credit unions to conduct business only with approved securities dealers and to maintain due-diligence records. [12 CFR §703.9](https://www.ecfr.gov/current/title-12/part-703/section-703.9) requires purchased securities to be held by an approved safekeeping agent (not the selling dealer) and bank records to be reconciled to safekeeping agent statements at least monthly per [§703.9(c)](https://www.ecfr.gov/current/title-12/part-703/section-703.9).
+**WHY (Reg cite):** [12 CFR §703.8](https://www.ecfr.gov/current/title-12/section-703.8) sets the background and financial analysis required before using a broker-dealer. [§703.9](https://www.ecfr.gov/current/title-12/section-703.9) requires a board-approved safekeeper, and [§703.9(c)](https://www.ecfr.gov/current/title-12/section-703.9#p-703.9(c)) requires monthly reconciliation of safekeeping statements.
 
-**SYSTEM BEHAVIOR:** The system maintains an approved intermediaries list (`intermediary`) with `intermediary.approved_list`, `intermediary.due_diligence_file`, and `intermediary.review.due_at`. At trade entry, the system validates `trade.intermediary_id` against the approved list; trades with unapproved intermediaries are hard-blocked (`trade.intermediary.blocked`). Annual due-diligence reviews cover: (1) capital strength, liquidity, and operating results; (2) general reputation for financial stability and fair dealings; (3) FINRA and state/federal regulator enforcement actions; and (4) sales representative experience and expertise. Purchased securities must be transferred to an approved safekeeping agent (`safekeeping`) and may not remain with the selling dealer; the system enforces this by requiring a `safekeeping.statement` reference on each settled position. Safekeeping statements are reconciled to bank records at least monthly (`safekeeping.reconciliation.due_at`). Board approval is required for any new or existing safekeeping agent. The approved intermediaries list and safekeeping agent list are write-restricted to the CFO; board approval events are recorded by Compliance.
+**SYSTEM BEHAVIOR:** Trades run only through intermediaries on the approved list; any other is blocked. The Board approves the dealer list at least annually and approves every existing or additional safekeeping agent. The CFO keeps dealer information current. Dealer analysis covers: (1) ability of the dealer and its affiliates to meet commitments, shown by capital strength, liquidity, and operating results; (2) reputation for financial stability and fair, honest dealing; (3) formal enforcement actions reported by state or federal securities regulators or self-regulatory organizations such as FINRA against the dealer, its affiliates, or associated personnel; and (4) the sales representative's experience and expertise. Purchased securities never stay with the selling dealer; they move to an approved safekeeping agent. The person who reconciles safekeeping statements cannot be a trader, and list changes are write-restricted to Compliance after Board approval.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Trade entry with unapproved intermediary (`trade.intermediary.blocked`) | Dealer/broker identity (`policy_party.party_id` `from trade`), approved list (`policy_evidence.approved_list` `from intermediary`) | Trade hard-blocked; alert to CFO (`trade.intermediary.blocked`) | Immediate at trade entry |
-| Annual dealer due-diligence review (`intermediary.review.completed`) | Due-diligence file per dealer (`policy_evidence.due_diligence_file` `from intermediary`): capital/liquidity/operating results, reputation, FINRA/regulator enforcement history, sales rep credentials | Updated due-diligence file; board-approved dealer list refreshed (`intermediary.review.completed`) | ≤ 12 months (enforced by `intermediary.review.due_at`) |
-| Securities settled — safekeeping transfer required | Settled trade details, approved safekeeper list (`policy_evidence.statement` `from safekeeping`) | Safekeeping transfer confirmed; position linked to safekeeper (`safekeeping.statement.received`) | At or before settlement |
-| Monthly safekeeping reconciliation due (`safekeeping.reconciliation.completed`) | Bank position records, safekeeping agent statement (`policy_evidence.statement` `from safekeeping`) | Reconciliation completed; discrepancies flagged for immediate resolution (`safekeeping.reconciliation.completed`) | Monthly (enforced by `safekeeping.reconciliation.due_at`) |
-| Board approves new or existing safekeeping agent | Board resolution, safekeeper due-diligence package | Safekeeper added to approved list; board approval recorded (`policy.board.approved` for safekeeper schedule) | Before any securities are transferred to new agent |
+| Trade names an intermediary not on the approved list (`trade.intermediary.blocked`) | Intermediary (`policy_party.party_id` `from trade`), approved list (`policy_evidence.approved_list` `from intermediary`) | Trade blocked (`trade.intermediary.blocked`) | Immediate at trade entry |
+| Annual due-diligence review is completed (`intermediary.review.completed`) | Due-diligence file (`policy_evidence.due_diligence_file` `from intermediary`) | Completed intermediary review (`intermediary.review.completed`) | ≤ 12 months `intermediary.review.due_at` |
+| Board acts on a new or additional safekeeping agent | Agent analysis and CFO recommendation | Board approval of the agent (`policy.board.approved`) | Before any securities are transferred to new agent |
+| Purchased securities are delivered to the safekeeping agent | Safekeeping statement (`policy_evidence.statement` `from safekeeping`) | Receipt from the agent (`safekeeping.statement.received`) | At or before settlement |
+| Safekeeping statement is reconciled to credit union records (`safekeeping.reconciliation.completed`) | Safekeeping statement (`policy_evidence.statement` `from safekeeping`) | Reconciliation with any breaks listed (`safekeeping.reconciliation.completed`) | Monthly `safekeeping.reconciliation.due_at` |
 
-**ALERTS/METRICS:** Alert fires on any `trade.intermediary.blocked` event. Reconciliation aging alert fires if `safekeeping.reconciliation.due_at` is not cleared within 5 business days of month-end. Target: zero trades settled with unapproved intermediaries; zero safekeeping reconciliation breaks outstanding more than 10 business days.
-
----
+**ALERTS/METRICS:** Target zero trades with unapproved intermediaries, zero securities held by a selling dealer, and 100% of safekeeping statements reconciled each month. Alert 60 days before any intermediary review is due.
 
 ## IP-09 — Repurchase and Reverse Repurchase Agreements {#ip-09-repurchase-and-reverse-repurchase-agreements}
 
-**WHY (Reg cite):** [12 CFR §703.13](https://www.ecfr.gov/current/title-12/part-703/section-703.13) addresses permissible investment activities including repurchase agreements. NCUA IRPS 1985-2 and Part 703 guidance establish safe-and-sound collateral practices, haircut requirements, and maturity-mismatch limits for repurchase and reverse repurchase transactions. The single-issuer limit of 25% of Net Worth and maximum maturity of 3 months apply as baseline limits.
+**WHY (Reg cite):** [12 CFR §703.13(c)](https://www.ecfr.gov/current/title-12/section-703.13#p-703.13(c)) sets collateral-value, margin, and contract conditions for investment repurchase transactions, and [§703.13(d)](https://www.ecfr.gov/current/title-12/section-703.13#p-703.13(d)) sets conditions, including maturity matching, for borrowing repurchase transactions. [§703.9](https://www.ecfr.gov/current/title-12/section-703.9) governs custody of repurchase collateral.
 
-**SYSTEM BEHAVIOR:** Each repurchase agreement is represented as a `repo` record with explicit fields: `repo.collateral_cusip`, `repo.haircut`, `repo.counterparty_id`, `repo.maturity_mismatch_days`, `repo.required_margin`, and `repo.margin_shortfall_amount`. Repos are treated as secured borrowings: the credit union simultaneously sells securities and agrees to repurchase them at a specified price on a specified future date, creating a balance-sheet liability while the investment remains as an asset. The system blocks booking of any repo that violates the 3-month maximum maturity, the 25% of Net Worth single-issuer limit, or applicable maturity-mismatch limits (`repo.blocked_rule_violation`). Collateral is marked to market at least weekly (`repo.collateral_revaluation_due_at`) and daily under stress; margin calls are issued automatically on any shortfall (`repo.margin_call`). Repo records are write-restricted to Treasury/CFO; Compliance has read access.
+**SYSTEM BEHAVIOR:** Each agreement is recorded with explicit collateral, haircut, counterparty, and maturity-mismatch fields. A repurchase agreement is treated as a secured borrowing: the credit union sells securities and agrees to buy them back at a set price and date, so a liability goes on the balance sheet and the investment stays there as an asset. Maximum maturity is 3 months, and the single-issuer limit is 25% of Net Worth; any tighter regulatory mismatch or collateral rule governs. Bookings that break a mismatch or collateral rule are blocked. Collateral is marked at least weekly and daily in stress, or more often where Part 703 requires it, and a shortfall triggers a margin call. Haircut and mismatch settings are write-restricted to Risk.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Repo booking attempted — rule violation detected (`repo.booked`) | Repo terms (`repo.maturity_mismatch_days`, `policy_party.party_id` `from repo`), counterparty aggregate exposure, Net Worth, limit parameters (`limit_set.parameters`) | Booking blocked; violation reason recorded (`repo.blocked_rule_violation`) | Immediate at booking |
-| Repo booked within limits (`repo.booked`) | Collateral CUSIP (`policy_resource.cusip` `from repo`), haircut (`policy_resource.haircut` `from repo`), counterparty (`policy_party.party_id` `from repo`), maturity, settlement amount | Repo record created; collateral revaluation schedule set (`repo.booked`, `repo.collateral_revaluation_due_at`) | At booking |
-| Weekly collateral mark-to-market (`repo.collateral_marked`) | Current fair value of collateral (`policy_resource.cusip` `from repo`), required margin (`policy_obligation.minimum` `from repo`), haircut (`policy_resource.haircut` `from repo`) | Collateral marked; margin shortfall computed (`repo.collateral_marked`); margin call issued if shortfall > 0 (`repo.margin_call.issued`) | Weekly (enforced by `repo.collateral_revaluation_due_at`); daily under stress |
-| Margin shortfall detected (`repo.margin_shortfall.detected`) | Shortfall amount (`policy_finding.variance` `from repo`), counterparty contact | Margin call issued to counterparty; alert to CFO (`repo.margin_call.issued`, `repo.margin_shortfall.detected`) | Immediately on detection |
+| Agreement is booked (`repo.booked`) | Collateral CUSIP (`policy_resource.cusip` `from repo`), haircut (`policy_resource.haircut` `from repo`), counterparty (`policy_party.party_id` `from repo`) | Booked agreement (`repo.booked`) with its first revaluation date (`repo.collateral_revaluation_due_at`) | At booking |
+| Booking breaks a mismatch, collateral, or counterparty rule (`repo.booked`) | Maturity mismatch (`repo.maturity_mismatch_days`), counterparty (`policy_party.party_id` `from repo`), limit parameters (`limit_set.parameters`) | Booking blocked (`repo.blocked_rule_violation`) | Immediate at booking |
+| Collateral is marked to market (`repo.collateral_marked`) | Collateral CUSIP (`policy_resource.cusip` `from repo`), haircut (`policy_resource.haircut` `from repo`), required margin (`policy_obligation.minimum` `from repo`) | Collateral mark (`repo.collateral_marked`); margin call if the mark falls short (`repo.margin_call.issued`) | Weekly ; daily under stress `repo.collateral_revaluation_due_at` |
+| Margin shortfall is detected (`repo.margin_shortfall.detected`) | Shortfall amount (`policy_finding.variance` `from repo`) | Shortfall logged (`repo.margin_shortfall.detected`); margin call sent (`repo.margin_call.issued`) | Immediately on detection |
 
-**ALERTS/METRICS:** Alert fires on any `repo.blocked_rule_violation` event and on any `repo.margin_shortfall.detected` event. Aging alert fires if a margin call is not resolved within 1 business day. Target: zero repos booked in violation of maturity or issuer limits; zero unresolved margin shortfalls at any weekly mark.
-
----
+**ALERTS/METRICS:** Alert on any overdue collateral mark and any open margin call. Track open shortfall by counterparty and blocks by rule; target zero uncollateralized exposure.
 
 ## IP-10 — Valuation, Accounting, and Fair-Value Measurement {#ip-10-valuation-accounting-and-fair-value-measurement}
 
-**WHY (Reg cite):** [12 CFR §703.11](https://www.ecfr.gov/current/title-12/part-703/section-703.11) requires credit unions to value investment securities in accordance with GAAP. GAAP (ASC 320) requires classification of debt securities as HTM (amortized cost) or AFS (fair value with unrealized gains/losses in equity) at purchase, with transfers between categories rare and documented. OTTI recognition requirements (ASC 320-10-35) require quarterly security-by-security evaluation.
+**WHY (Reg cite):** [12 CFR §703.11](https://www.ecfr.gov/current/title-12/section-703.11) requires fair values to be determined at least monthly and checked against independent sources. [§703.4](https://www.ecfr.gov/current/title-12/section-703.4) requires accounting for investments consistent with GAAP.
 
-**SYSTEM BEHAVIOR:** At purchase, each security is classified as HTM or AFS (`position.instrument_type` carries the classification designation); the classification is recorded in the trade ticket and linked to the position. HTM securities are reported at amortized cost (`position.amortized_cost`); AFS securities are reported at fair value (`position.fair_value`) with unrealized gains/losses excluded from income and reported in a separate component of members' equity on a tax-affected basis. Transfers between HTM and AFS are rare and require documented CFO approval; permissible transfer reasons are: (1) less than 3 months to maturity or effective call date; (2) less than 15% of purchase face remaining on MBS/CMO; (3) deterioration of creditworthiness; (4) major regulatory change; or (5) a business combination or disposition resulting in an unacceptable asset/liability position. Fair value is updated at least monthly from reputable, independent pricing sources (`security.fair_value.updated`); at least quarterly, the CFO verifies that reported fair values are reasonable and supported (`security.fair_value.update.due_at`). OTTI evaluation is conducted quarterly on a security-by-security basis; for securities in a loss position of 10% or more, management assesses whether the issuer is unable to pay all contractual amounts due; if probable, OTTI is recorded and the security is written down to fair value with credit impairment flowing through income (`security.otti_analysis.completed`). Pricing overrides are restricted to CFO/Controller under dual approval; all overrides are logged. AFS repositioning (sale prior to maturity) is permitted when warranted to improve risk/reward profile, adjust IRR sensitivity, improve liquidity, or improve credit quality.
+**SYSTEM BEHAVIOR:** Book value, amortized cost, and fair value are kept for each security with pricing source and date. Fair value is the price that would be received to sell the asset in an orderly transaction between market participants at the measurement date. It is updated at least monthly and verified at least quarterly against reputable, independent sources. At purchase each security is classified as **HTM** (positive intent and ability to hold to maturity; carried at amortized cost) or **AFS** (all others; carried at fair value, with unrealized gains and losses in a separate, tax-affected component of members' equity until realized). A security may leave HTM only for: (1) less than 3 months to maturity or effective call date; (2) less than 15% of purchase face remaining on an MBS or CMO; (3) deterioration of creditworthiness; (4) major regulatory change; or (5) a business combination or disposition that leaves an unacceptable asset/liability position. The CFO documents every transfer. AFS securities may be sold to improve risk/reward, adjust rate sensitivity, improve liquidity, or improve credit quality. Each quarter management evaluates every security for other-than-temporary impairment. For a loss position of 10% or more, it assesses whether the issuer will be unable to pay all contractual amounts; if probable, the security is written down to fair value and the credit impairment flows through income. Pricing overrides are restricted to the CFO and Controller under dual approval.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Security purchased — classification required (`position.booked`) | AFS vs. HTM designation, instrument type, purchase price, amortized cost (`policy_resource.book_value` `from position`, `position.amortized_cost`, `policy_resource.instrument_type` `from position`) | Classification recorded on position; linked to trade ticket (`position.booked`) | At purchase |
-| Monthly fair-value update due (`security.fair_value.updated`) | Independent pricing source data, CUSIP, prior fair value (`policy_resource.fair_value` `from position`, `policy_resource.cusip` `from position`) | Updated fair value recorded on position; unrealized gain/loss computed (`security.fair_value.updated`) | Monthly (enforced by `security.fair_value.update.due_at`) |
-| Quarterly fair-value reasonableness verification | Fair values from pricing source, CFO review, independent benchmark | Verification documented; any discrepancies flagged for override review (`security.fair_value.updated`) | Quarterly (enforced by `security.fair_value.update.due_at`) |
-| Quarterly OTTI evaluation (`security.otti_analysis.completed`) | Full position set, fair values, amortized cost, loss positions ≥ 10% (`policy_resource.fair_value` `from position`, `position.amortized_cost`), issuer credit assessment | OTTI evaluation documented per security; OTTI recorded and write-down booked if probable (`security.otti_analysis.completed`) | Quarterly (enforced by `portfolio.stress.test.due_at` as proxy; dedicated OTTI task) |
-| Pricing override requested | Override rationale, CFO and Controller dual approval, original and proposed price | Override logged with dual-approval evidence; alert to Compliance (`override.recorded`, `override.senior_decision.recorded`) | Before fair-value publication |
-| HTM-to-AFS transfer requested | Transfer rationale (one of five permissible reasons), CFO documentation | Transfer documented and approved; position reclassified; board notified at next meeting (`position.analytics.updated`) | Before next reporting period |
+| Security is purchased and classified HTM or AFS (`position.booked`) | Instrument type (`policy_resource.instrument_type` `from position`), book value (`policy_resource.book_value` `from position`), amortized cost (`position.amortized_cost`), classification | Classified position (`position.booked`) | At purchase |
+| Fair value is updated (`security.fair_value.updated`) | CUSIP (`policy_resource.cusip` `from position`), fair value (`policy_resource.fair_value` `from position`), pricing source and date | Updated fair value (`security.fair_value.updated`) | Monthly `security.fair_value.update.due_at` |
+| Quarterly verification against independent pricing sources is performed | Reported fair values and independent prices | Verified fair values (`security.fair_value.updated`) | Quarterly `security.fair_value.update.due_at` |
+| CFO or Controller overrides a price | Original price, proposed price, rationale, and both approvals | Override (`override.recorded`) and second approval (`override.senior_decision.recorded`) | Before fair-value publication |
+| Security is transferred between HTM and AFS | CFO's documented reason and the permitted ground | Updated position record (`position.analytics.updated`) | Before next reporting period |
+| Quarterly impairment evaluation is completed (`security.otti_analysis.completed`) | Amortized cost (`position.amortized_cost`), fair value (`policy_resource.fair_value` `from position`) | Security-by-security impairment analysis (`security.otti_analysis.completed`) | Quarterly `portfolio.stress.test.due_at` |
 
-**ALERTS/METRICS:** Alert fires on any pricing override; aging alert fires if monthly fair-value update is not completed within 5 business days of month-end. Target: zero OTTI evaluations missed in any quarter; zero pricing overrides without dual-approval documentation.
-
----
+**ALERTS/METRICS:** Alert on any fair value older than one month and any security in a loss position of 10% or more. Target zero single-approver overrides; report overrides and HTM transfers to ALCO.
 
 ## IP-11 — Pre-Purchase Due Diligence and Exceptions {#ip-11-pre-purchase-due-diligence-and-exceptions}
 
-**WHY (Reg cite):** [12 CFR §703.6](https://www.ecfr.gov/current/title-12/part-703/section-703.6) requires independent credit analysis before purchasing non-government investments. [12 CFR §703.3](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires the investment policy to establish pre-purchase analysis procedures. The pre-purchase checklist and exception log are the operational implementation of these requirements.
+**WHY (Reg cite):** [12 CFR §703.6](https://www.ecfr.gov/current/title-12/section-703.6) requires credit analysis before purchase, and [§703.11](https://www.ecfr.gov/current/title-12/section-703.11) requires price support before a purchase or sale. [§703.4](https://www.ecfr.gov/current/title-12/section-703.4) requires documentation of each investment transaction.
 
-**SYSTEM BEHAVIOR:** For all non-government, non-fully-insured instruments, the system enforces a pre-trade checklist (`trade.pretrade_checklist`) that must be completed and linked to a credit memo (`credit_file.issuer_analysis`) and valuation support (`trade.valuation_support`) before the trade is booked. The checklist is instrument-type-specific and captures all required documentation fields (see purchase documentation list below). U.S. government obligations and fully NCUA-insured instruments are exempt from the credit memo requirement but still require trade ticket documentation. Any exception to the pre-purchase checklist requires documented approval before settlement; exceptions are logged to the board-thresholded exception register (`trade.exception_raised`). The exception threshold (dollar amount or frequency) is defined in the authority matrix; exceptions exceeding the threshold are reported to the Board at the next quarterly meeting. Pre-trade checklist completion is write-restricted to the CFO/Investment Officer; exception approvals require Compliance sign-off.
-
-**Required purchase documentation:** bond issuer; bond/security type; CUSIP; issue size; issue date, maturity date, call date; coupon and coupon frequency; trade date and settlement date; par value, original issue price, and credit union purchase price; prospective total return profile; yield, duration, and weighted average life; CPR/PSA assumptions and analysis (if applicable); credit analysis memo (required for non-government instruments); AFS vs. HTM classification designation; name of dealer.
-
-**Required sale documentation:** bond issuer; bond/security type; CUSIP; rationale for sale; total return profile at sale price; trade date; settlement date; coupon; price; yield; par value; name of dealer.
+**SYSTEM BEHAVIOR:** A trade cannot be booked until its pre-trade checklist is complete and approved, with a linked credit memo and valuation support. U.S. government and fully insured instruments are exempt from the credit memo. **Purchase file:** issuer; security type; CUSIP; issue size; issue, maturity, and call dates; coupon and frequency; trade and settlement dates; par value, original issue price, and purchase price; prospective total return profile; yield, duration, and weighted average life; CPR/PSA assumptions and analysis where applicable; credit memo for non-government instruments; AFS or HTM designation; and dealer. **Sale file:** issuer; security type; CUSIP; rationale for sale; total return profile at the sale price; trade and settlement dates; coupon; price; yield; par value; and dealer. An incomplete checklist raises an exception that must be approved before settlement, and exceptions above the Board's threshold go to the Board. The initiator cannot approve their own checklist or exception.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Non-government instrument trade entry — pre-trade checklist required (`trade.checklist.completed`) | All required purchase documentation fields, credit memo (`policy_decision.assessment` `from credit_file`), valuation support (`policy_evidence.source_material` `from trade`), AFS/HTM designation | Completed pre-trade checklist linked to trade; booking unblocked (`trade.checklist.completed`) | Before booking |
-| Pre-trade checklist exception identified (`trade.checklist_exception_raised`) | Exception rationale, approver identity, missing documentation description | Exception logged; Compliance approval required before settlement (`trade.checklist_exception_raised`, `trade.exception.approved`) | Before settlement |
-| Sale transaction executed | All required sale documentation fields, rationale for sale, total return profile at sale price | Sale documentation linked to trade ticket (`trade.booked`) | At trade entry; documents attached within 2 business days |
-| Exception count or amount exceeds board threshold | Exception register summary, threshold from authority matrix | Board notification at next quarterly meeting (`board.notification.sent`) | Next quarterly board meeting |
+| Pre-trade checklist is completed (`trade.checklist.completed`) | Credit memo (`policy_decision.assessment` `from credit_file`), valuation support (`policy_evidence.source_material` `from trade`) | Completed checklist linked to the trade (`trade.checklist.completed`) | Before booking |
+| Checklist item is missing or fails (`trade.checklist_exception_raised`) | Missing item, reason, and authorized approver | Exception (`trade.checklist_exception_raised`) and its approval (`trade.exception.approved`) | Before settlement |
+| Sale is entered | The sale file items listed above | Booked sale (`trade.booked`) | At trade entry; documents attached within 2 business days |
+| Exception exceeds the Board's threshold | Exception log entry and approval | Board notified (`board.notification.sent`) | Next quarterly board meeting |
 
-**ALERTS/METRICS:** Alert fires on any `trade.checklist_exception_raised` event. Aging alert fires if any exception is not resolved (approved or rejected) within 1 business day. Target: zero trades settled without a completed pre-trade checklist; exception rate reported quarterly to the Board.
-
----
+**ALERTS/METRICS:** Target zero trades booked without a completed checklist and zero exceptions approved after settlement. Trend exceptions by type, initiator, and approver.
 
 ## IP-12 — Ongoing Monitoring, Reporting, and Stress Testing {#ip-12-ongoing-monitoring-reporting-and-stress-testing}
 
-**WHY (Reg cite):** [12 CFR §703.12](https://www.ecfr.gov/current/title-12/part-703/section-703.12) requires ongoing monitoring of the investment portfolio. [12 CFR §703.3(b)](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires the investment policy to address monitoring and reporting. NCUA Examiner's Guide expectations require periodic stress testing of the portfolio and regular reporting to management and the board.
+**WHY (Reg cite):** [12 CFR §703.12](https://www.ecfr.gov/current/title-12/section-703.12) requires monthly written reports on securities, delivered to the board or an investment-related committee. [§703.10](https://www.ecfr.gov/current/title-12/section-703.10) sets monitoring requirements for non-security investments.
 
-**SYSTEM BEHAVIOR:** The system generates recurring reports on portfolio composition, duration, liquidity, gain/loss, and limit adherence. Management (ALCO) receives reports at least monthly; the Board receives reports at least quarterly (monthly preferred). Portfolio stress tests are run at least annually and more frequently as metrics approach limits (`portfolio.stress.test.due_at`). Board reports include: all security purchases; all security sales and net gains/(losses); portfolio composition; prospective total return profile; portfolio total return results; portfolio yield, current effective duration, and current average life; credit risk considerations; market appreciation or depreciation; and market appreciation/depreciation as a percent of Net Worth. ALCO reports include: current and desired portfolio composition; prospective total return profile over one or more time horizons; analysis of risk considerations; liquidity objectives; portfolio total return results, current effective duration, and current average life; and credit union net worth levels. Report generation is automated from position and trade data; report distribution is logged. Report records are write-restricted to Finance/Treasury; Compliance and the Board have read access.
+**SYSTEM BEHAVIOR:** The system generates composition, duration, liquidity, gain/loss, and limit-adherence reports. **ALCO, at least monthly:** current and desired composition; prospective total return over one or more horizons; analysis of risk considerations; liquidity objectives; total return results, current effective duration, and current average life; and Net Worth levels. **Board, at least quarterly (monthly preferred):** all purchases; all sales with net gains or losses; composition; prospective total return profile; total return results; yield, current effective duration, and current average life; credit risk considerations; and market appreciation or depreciation in dollars and as a percent of Net Worth. Portfolio stress scenarios run at least annually and more often as metrics approach limits; the rate-shock test in [IP-04](#ip-04-interest-rate-risk-and-alm-integration) runs on its own quarterly schedule. Issued reports are read-only.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| End of calendar month — ALCO management report due (`portfolio.management_report.issued`) | Full position set, trade activity, duration, liquidity metrics, net worth, total return results (`portfolio.performance_metrics`, `portfolio.gain_loss_summary`) | Monthly ALCO investment report (`portfolio.management_report.issued`) | Monthly (enforced by `portfolio.report.due_at`) |
-| End of calendar quarter — board report due (`portfolio.board_report.issued`) | Full position set, purchases, sales, net gain/loss, total return, yield, duration, average life, credit risk summary, market depreciation as % of Net Worth | Quarterly board investment report package (`portfolio.board_report.issued`) | Quarterly; monthly preferred (enforced by `portfolio.board.report.due_at`) |
-| Annual portfolio stress test due (`portfolio.stress_test.completed`) | Stress scenario set, full position set, limit parameters, Net Worth | Stress test results; limit-adherence summary; remediation plan if limits approached (`portfolio.stress_test.completed`) | Annual minimum (enforced by `portfolio.stress.test.due_at`); more frequent as metrics approach limits |
-| Metric approaches limit threshold (80% of any limit) | Current metric value, limit parameter (`limit_set.parameters`) | Soft warning alert to CFO and ALCO; ad-hoc stress test may be triggered (`trade.limit_warning.issued`) | Immediate on detection |
+| Monthly management report is issued (`portfolio.management_report.issued`) | Gain/loss summary (`portfolio.gain_loss_summary`), performance metrics (`portfolio.performance_metrics`) | Management and ALCO report (`portfolio.management_report.issued`) | Monthly `portfolio.report.due_at` |
+| Board report is issued (`portfolio.board_report.issued`) | The Board report items listed above | Board report (`portfolio.board_report.issued`) | Quarterly; monthly preferred `portfolio.board.report.due_at` |
+| Portfolio stress test is completed (`portfolio.stress_test.completed`) | Stress scenarios, positions, and applicable limits | Stress results for ALCO and the Board (`portfolio.stress_test.completed`) | Annual minimum ; more frequent as metrics approach limits `portfolio.stress.test.due_at` |
+| Monitoring finds a metric near its limit | Limit parameters (`limit_set.parameters`) | Limit warning (`trade.limit_warning.issued`) | Immediate on detection |
 
-**ALERTS/METRICS:** Aging alert fires if monthly management report is not distributed within 5 business days of month-end; quarterly board report within 10 business days of quarter-end. Target: zero quarters without a completed board report; zero annual stress tests missed.
-
----
+**ALERTS/METRICS:** Track on-time issue of both reports (target 100%) and stress results against limits. Alert on any report overdue by one day.
 
 ## IP-13 — Performance Measurement and Benchmarks {#ip-13-performance-measurement-and-benchmarks}
 
-**WHY (Reg cite):** [12 CFR §703.3(b)](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires the investment policy to address performance measurement. NCUA Examiner's Guide expectations require that performance targets not incentivize breaching risk limits and that performance measurement support ALCO's assessment of the portfolio's risk/reward profile relative to approved strategy.
+**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/section-703.3) requires stated investment objectives, so results must be measured against them. [§703.12](https://www.ecfr.gov/current/title-12/section-703.12) supplies the monitoring data used here.
 
-**SYSTEM BEHAVIOR:** Total return analysis — combining income simulation with projected market value at the horizon — is the primary performance measurement tool. Performance attribution is conducted quarterly by portfolio segment (`performance.attribution_due_at`), comparing actual total return against approved benchmarks. Benchmarks are defined in the ALCO-approved strategy and stored in `performance.targets`; any proposed change to performance targets is reviewed to confirm it does not incentivize breaching risk limits (`performance.target_risk.reviewed`). Performance results are included in the quarterly board report (see [IP-12](#ip-12-ongoing-monitoring-reporting-and-stress-testing)) and the monthly ALCO report. Performance records are write-restricted to Treasury/Finance; Compliance has read access.
+**SYSTEM BEHAVIOR:** Return and income are attributed to benchmarks by segment each quarter. The measure is total return, using the method described in [IP-04](#ip-04-interest-rate-risk-and-alm-integration), so that unlike cash flows are judged on the same terms. Results tell ALCO whether the portfolio's risk/reward profile still matches approved strategy. A target may not reward breaching a risk limit: targets are checked for that at each attribution and before any change takes effect. Portfolio managers cannot set or change their own benchmarks or targets.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| End of calendar quarter — performance attribution due (`performance.attribution.completed`) | Actual total return by segment, benchmark returns (`policy_obligation.targets` `from performance`), rate scenario assumptions, position-level total return data (`portfolio.performance_metrics`) | Quarterly performance attribution report by segment; variance to benchmark documented (`performance.attribution.completed`) | Quarterly (enforced by `performance.attribution_due_at`) |
-| Proposed change to performance targets or benchmarks (`performance.target_change.proposed`) | Proposed new target, risk-limit impact analysis, ALCO review | Risk-limit impact assessment documented; ALCO approval required before target change effective (`performance.target_risk.reviewed`) | Before target change takes effect |
-| Performance target breach detected (actual return materially below benchmark) | Attribution results, benchmark, variance magnitude | Alert to ALCO; strategy review initiated (`performance.target_risk.reviewed`) | At quarterly attribution |
+| Quarterly attribution is completed (`performance.attribution.completed`) | Performance targets (`policy_obligation.targets` `from performance`), performance metrics (`portfolio.performance_metrics`) | Return and income attribution by segment (`performance.attribution.completed`) | Quarterly `performance.attribution_due_at` |
+| Existing targets are checked for incentives to breach limits | Current targets, results, and limit utilization | Target risk review (`performance.target_risk.reviewed`) | At quarterly attribution |
+| Change to a target is proposed (`performance.target_change.proposed`) | Proposed target, rationale, and affected limits | Target risk review (`performance.target_risk.reviewed`) | Before target change takes effect |
 
-**ALERTS/METRICS:** Alert fires if any segment's total return falls more than a board-approved threshold below benchmark for two consecutive quarters. Target: 100% of quarters with completed attribution reports; zero target changes implemented without documented risk-limit impact review.
-
----
+**ALERTS/METRICS:** Report return against benchmark by segment beside limit utilization. Target zero target changes in effect without a completed risk review.
 
 ## IP-14 — Trade Execution, Controls, and Segregation of Duties {#ip-14-trade-execution-controls-and-segregation-of-duties}
 
-**WHY (Reg cite):** [12 CFR §703.3(b)](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires the investment policy to address internal controls. [12 CFR §703.15](https://www.ecfr.gov/current/title-12/part-703/section-703.15) prohibits conflicts of interest in investment activities. NCUA Examiner's Guide expectations require segregation of trade initiation, approval, confirmation, settlement, and accounting, with dual control and no single user controlling a full transaction lifecycle.
+**WHY (Reg cite):** [12 CFR §703.13(a)](https://www.ecfr.gov/current/title-12/section-703.13#p-703.13(a)) sets settlement and delivery conditions for investment trades. [12 CFR §715.3](https://www.ecfr.gov/current/title-12/section-715.3) makes the Supervisory Committee responsible for determining whether controls safeguard members' assets against error, conflict of interest, self-dealing, and fraud.
 
-**SYSTEM BEHAVIOR:** The system enforces segregation of duties (`sod`) across the trade lifecycle: trade initiation, approval, confirmation, settlement, and accounting are assigned to distinct roles; no single user may perform more than one of these steps on the same trade (`trade.sod.blocked`). Dual control is enforced for trades above a threshold defined in the authority matrix. Trade confirmations are matched against trade tickets (`trade.confirmation_matched`); discrepancies are flagged immediately (`trade.confirmation_discrepancy.flagged`). Settlement is reconciled within T+1 (`trade.reconciliation.due_at`). All trade lifecycle steps are logged as `trade.step.recorded` events. The SOD matrix is maintained by Compliance and reviewed annually; any SOD conflict detected at access provisioning is blocked (`sod.conflict.detected`). Trade execution records are write-restricted per role; Compliance and Internal Audit have read access to all steps.
+**SYSTEM BEHAVIOR:** Initiation, approval, confirmation, settlement, and accounting are performed by different people. The system records who performs each step and blocks anyone who tries to take a conflicting one, so no single user controls a full transaction. Dealer confirmations are matched to the trade ticket by someone other than the initiator, and a discrepancy is resolved before settlement. Trades are reconciled to the ledger within T+1. The segregation matrix is write-restricted to Compliance and cannot be changed by Treasury.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Trade initiation attempted by user with conflicting role (`trade.sod.blocked`) | User role (`policy_party.role` `from user`), SOD matrix (`policy_evidence.revision` `from sod`), trade step attempted (`trade.step_attempted`) | Trade step blocked; SOD violation logged (`trade.sod.blocked`, `sod.violation.logged`) | Immediate at step attempt |
-| Trade confirmation received from dealer (`trade.confirmation.received`) | Dealer confirmation details, original trade ticket (`trade.ticket`) | Confirmation matched or discrepancy flagged (`trade.confirmation_matched`, `trade.confirmation_discrepancy.flagged`) | Same business day as confirmation receipt |
-| Trade confirmation discrepancy detected (`trade.confirmation_discrepancy.flagged`) | Discrepancy details, original trade ticket, dealer confirmation | Discrepancy flagged; CFO and Compliance notified; resolution required before settlement (`trade.confirmation_discrepancy.flagged`) | Before settlement |
-| T+1 reconciliation due (`trade.reconciliation.completed`) | Settled trade details, safekeeping confirmation, GL entries | Reconciliation completed; breaks flagged for immediate resolution (`trade.reconciliation.completed`) | T+1 (enforced by `trade.reconciliation.due_at`) |
-| Each trade lifecycle step completed (`trade.step.recorded`) | Step type, actor identity (`policy_party.party_id` `from user`, `policy_party.role` `from user`), trade ID, timestamp | Audit log entry for each step (`trade.step.recorded`) | At each step |
+| Trade step is performed (`trade.step.recorded`) | User (`policy_party.party_id` `from user`), role (`policy_party.role` `from user`) | Step logged with user and role (`trade.step.recorded`) | At each step |
+| User attempts a conflicting step (`trade.sod.blocked`) | Step attempted (`trade.step_attempted`), role (`policy_party.role` `from user`), segregation matrix version (`policy_evidence.revision` `from sod`) | Step blocked (`trade.sod.blocked`); violation logged (`sod.violation.logged`) | Immediate at step attempt |
+| Dealer confirmation arrives (`trade.confirmation.received`) | Trade ticket (`trade.ticket`), dealer confirmation | Confirmation matched (`trade.confirmation_matched`) or discrepancy flagged (`trade.confirmation_discrepancy.flagged`) | Same business day as confirmation receipt |
+| Discrepancy is worked to resolution (`trade.confirmation_discrepancy.flagged`) | Disputed terms and dealer response | Discrepancy record with its resolution (`trade.confirmation_discrepancy.flagged`) | Before settlement |
+| Trade is reconciled (`trade.reconciliation.completed`) | Trade ticket, confirmation, settlement, and ledger entry | Completed reconciliation (`trade.reconciliation.completed`) | T+1 `trade.reconciliation.due_at` |
 
-**ALERTS/METRICS:** Alert fires on any `trade.sod.blocked` or `trade.confirmation_discrepancy.flagged` event. Aging alert fires if T+1 reconciliation is not completed by end of T+2. Target: zero SOD violations; zero unresolved confirmation discrepancies at settlement; zero T+1 reconciliation breaks outstanding more than 2 business days.
-
----
+**ALERTS/METRICS:** Alert Compliance on every segregation block. Target zero trades settled with an open discrepancy and 100% reconciled by T+1.
 
 ## IP-15 — Recordkeeping and Documentation Retention {#ip-15-recordkeeping-and-documentation-retention}
 
-**WHY (Reg cite):** [12 CFR §703.4](https://www.ecfr.gov/current/title-12/part-703/section-703.4) requires credit unions to maintain records of investment transactions. NCUA and federal record retention requirements establish minimum retention periods for investment records. The 2-business-day attachment requirement is an internal SLA consistent with safe and sound practices.
+**WHY (Reg cite):** [12 CFR §703.4](https://www.ecfr.gov/current/title-12/section-703.4) requires documentation of each investment transaction and of dealer and safekeeper selection. [12 CFR Part 749](https://www.ecfr.gov/current/title-12/part-749) sets the credit union record preservation program.
 
-**SYSTEM BEHAVIOR:** All trade tickets, confirmations, credit memos, approvals, safekeeping statements, and reports are stored and indexed in the document management system (`document`) with `document.subject_ref` linking each document to its trade or position record. Required documents must be attached to the relevant trade or position record within 2 business days of the triggering event (`document.attachment_due_at`). Retention schedules comply with applicable NCUA and federal requirements and are maintained in the Record Retention Policy; the `document.retention_schedule` field carries the applicable schedule code. Document records are write-restricted to the originating function; Compliance and Internal Audit have read access. Hold/destruction lifecycle mechanics are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics) embedded in this policy.
+**SYSTEM BEHAVIOR:** Trade tickets, confirmations, credit memos, approvals, safekeeping statements, and reports are stored and indexed to the trade or period they support. Each purchase or sale is checked against its required document set in [IP-11](#ip-11-pre-purchase-due-diligence-and-exceptions), and every document must be attached within 2 business days of the trade. A missed date raises an overdue alert. Attached documents cannot be altered; a correction is added as a new version.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Trade booked — documentation attachment required (`document.required_set`) | Trade ticket, dealer confirmation, credit memo (if applicable), AFS/HTM designation, approvals (`policy_evidence.record_type` `from document`, `policy_evidence.subject_ref` `from document`) | Documents attached and indexed to trade record (`document.required_set`) | Within 2 business days of trade booking (enforced by `document.attachment_due_at`) |
-| Sale transaction executed — sale documentation required | Sale documentation set (rationale, total return at sale price, trade/settlement dates, coupon, price, yield, par, dealer) | Sale documents attached and indexed (`document.required_set`) | Within 2 business days of trade |
-| Document attachment overdue (`document.attachment_due_at` passed) | Trade record, missing document list | Alert to CFO and Compliance; escalation if not resolved within 1 additional business day | Immediately on due-date passage |
+| Purchase is booked and its document set is checked (`document.required_set`) | Trade reference (`policy_evidence.subject_ref` `from document`), document types attached (`policy_evidence.record_type` `from document`) | Required-set result: complete, or missing items listed (`document.required_set`) | Within 2 business days of trade booking `document.attachment_due_at` |
+| Sale is booked and its document set is checked | The sale file items in IP-11 | Required-set result for the sale (`document.required_set`) | Within 2 business days of trade |
+| Attachment due date passes with items missing (`document.attachment_due_at`) | Trade reference and list of missing items | Attachment-overdue alert to the CFO and Compliance | Immediately on due-date passage |
 
-**ALERTS/METRICS:** Alert fires on any document attachment overdue event. Target: zero trade records with missing required documents more than 3 business days after booking; 100% of records with assigned retention schedules. Hold, destruction, and permanent-record alerts are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
-
----
+**ALERTS/METRICS:** Target 100% of trades with a complete document set within 2 business days. Report overdue attachments by age and responsible desk.
 
 ## SC-02 — Record-Retention Lifecycle Mechanics {#sc-02-record-retention-lifecycle-mechanics}
 
@@ -406,117 +378,122 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
----
+**ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
 ## IP-16 — Training, Competency, and Conflicts of Interest {#ip-16-training-competency-and-conflicts-of-interest}
 
-**WHY (Reg cite):** [12 CFR §703.15](https://www.ecfr.gov/current/title-12/part-703/section-703.15) and [§703.16](https://www.ecfr.gov/current/title-12/part-703/section-703.16) address conflicts of interest in investment activities. NCUA Examiner's Guide expectations require that covered staff and board members have appropriate competency and that conflicts of interest be identified and managed. The training-before-access and auto-suspension requirements are internal controls consistent with safe and sound practices.
+**WHY (Reg cite):** [12 CFR §703.17](https://www.ecfr.gov/current/title-12/section-703.17) prohibits officials, senior management, and their immediate family members from receiving anything of value in connection with the credit union's investment transactions. [12 CFR §701.4](https://www.ecfr.gov/current/title-12/section-701.4) sets the duties and financial-literacy expectations for directors.
 
-**SYSTEM BEHAVIOR:** All staff and board members with investment-related responsibilities are designated as covered persons (`covered_person`). Required training (`training`) must be completed before system access is granted to any investment function; the system blocks access provisioning until `training.completion_status` is confirmed (`training.completed`). Annual COI certifications (`coi`) are required for all covered persons; the system auto-suspends investment system access (`access.suspended`) for any covered person who does not complete the annual COI certification by the due date (`coi.questionnaire_due_at`). Any identified conflict is disclosed, reviewed, and resolved before the covered person participates in any affected investment decision (`coi.recusal.executed`). Training records and COI certifications are write-restricted to HR/Compliance; access suspension is automated by the system.
+**SYSTEM BEHAVIOR:** Covered staff and Board members complete role-based training and an annual conflict-of-interest certification. Trading-system access is granted only when both are current; completing one does not unlock access while the other is outstanding. Access is suspended automatically when either lapses. A person with a conflict discloses it and is recused before taking part in the affected decision. Certifications and recusal records are visible only to Compliance and the Supervisory Committee, and no one can clear their own record.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| New covered person hired or role changed (`employee.hired`, `employee.role.changed`) | Role assignment, required training curriculum (`policy_evidence.curriculum` `from training`, `policy_evidence.curriculum` `from training/role`), covered person designation (`policy_party.role` `from covered_person`) | Training assignment created; system access blocked until training complete (`training.assignment.created`) | Before system access granted |
-| Training completed by covered person (`training.completed`) | Training completion record (`training.completion_status`, `training.module_id`), assessment score | System access provisioned; completion logged (`training.completed`, `access.provisioned`) | Immediately on completion |
-| Annual COI certification cycle opens (`coi.annual_cycle.opened`) | Covered person roster (`policy_evidence.roster` `from covered_person`), COI questionnaire version (`policy_evidence.revision` `from coi`) | COI questionnaires issued to all covered persons (`coi.questionnaire.issued`) | Annual cycle open date (enforced by `coi.questionnaire_due_at`) |
-| COI certification not completed by due date | `policy_obligation.deadline_at` `from coi` passed, no `coi.certified` recorded | Investment system access auto-suspended; alert to CCO (`access.suspended`) | Immediately on due-date passage |
-| COI certification completed (`coi.certified`) | Completed questionnaire (`policy_evidence.questionnaire` `from coi`), attestation signature (`coi.attestation_signature`) | Certification recorded; access restored if suspended (`coi.certified`, `access.provisioned`) | Within 1 business day of completion |
-| Conflict of interest identified (`coi.conflict.identified`) | Conflict description (`policy_finding.observed_condition` `from coi`), related matter (`policy_evidence.matter_ref` `from coi`), covered person identity | Conflict disclosed; recusal executed before affected decision; register entry created (`coi.disclosure.filed`, `coi.recusal.executed`, `coi.register_entry.created`) | Before participation in affected decision |
+| Person joins a covered role (`employee.hired`) | Role (`policy_party.role` `from covered_person`), required curriculum (`policy_evidence.curriculum` `from training`), role curriculum (`policy_evidence.curriculum` `from training/role`) | Training assigned (`training.assignment.created`) | Before system access granted |
+| Required training is completed (`training.completed`) | Module (`training.module_id`), completion status (`training.completion_status`) | Completion logged (`training.completed`); access provisioned if the certification is also current (`access.provisioned`) | Immediately on completion |
+| Annual certification cycle opens (`coi.annual_cycle.opened`) | Covered-person roster (`policy_evidence.roster` `from covered_person`), questionnaire version (`policy_evidence.revision` `from coi`) | Questionnaire sent (`coi.questionnaire.issued`) | Annual cycle open date `coi.questionnaire_due_at` |
+| Covered person certifies (`coi.certified`) | Questionnaire responses (`policy_evidence.questionnaire` `from coi`), signature (`coi.attestation_signature`) | Certification logged (`coi.certified`); access provisioned or continued if training is also current (`access.provisioned`) | Within 1 business day of completion |
+| Certification due date passes without a certification | Certification state (`coi.certified`), due date (`policy_obligation.deadline_at` `from coi`) | Access suspended (`access.suspended`) | Immediately on due-date passage |
+| Conflict is identified (`coi.conflict.identified`) | Interest description (`policy_finding.observed_condition` `from coi`), matter (`policy_evidence.matter_ref` `from coi`) | Disclosure filed (`coi.disclosure.filed`), register entry created (`coi.register_entry.created`), recusal carried out (`coi.recusal.executed`) | Before participation in affected decision |
 
-**ALERTS/METRICS:** Alert fires on any access auto-suspension due to COI non-completion. Target: 100% COI certification rate by due date; zero covered persons with lapsed training accessing investment systems; zero undisclosed conflicts identified in audit.
-
----
+**ALERTS/METRICS:** Target 100% training and certification before access, and zero active users with a lapsed item. Send reminders 30 and 7 days before each due date.
 
 ## IP-17 — Contingency Planning and Liquidity Stress Events {#ip-17-contingency-planning-and-liquidity-stress-events}
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires credit unions above applicable asset thresholds to maintain a Contingency Funding Plan (CFP) that identifies contingent liquidity sources, including the investment portfolio. The investment portfolio must be structured so that a sufficient tranche of AFS securities can be liquidated under stress without fire-sale pricing. The CFP investment-liquidation hierarchy and annual test requirement are consistent with NCUA Examiner's Guide expectations.
+**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/section-741.12) requires liquidity policy and, at higher asset tiers, a written contingency funding plan that identifies contingent sources and how they will be used.
 
-**SYSTEM BEHAVIOR:** The system maintains a predefined investment liquidation hierarchy (`cfp.liquidation_hierarchy`) within the CFP framework (`cfp`), ranking AFS securities by liquidity tier, days-to-liquidate, and stress haircut (from [IP-06](#ip-06-liquidity-and-marketability-limits)). The hierarchy is tested at least annually (`cfp.investment.test.due_at`); test results are documented and any gaps remediated. On declaration of an actual liquidity stress event (`liquidity.stress.declared`), the system requires an initial execution plan to be documented within 1 business day (`cfp.execution.plan.due_at`). The CFP investment liquidation hierarchy is reviewed and updated whenever the portfolio composition changes materially or the CFP is revised. The CFP and liquidation hierarchy are write-restricted to Treasury/CFO with CCO approval; the enterprise CFP governance is out of scope (see Liquidity Policy).
+**SYSTEM BEHAVIOR:** The credit union keeps predefined liquidity stress scenarios and an investment-liquidation hierarchy tied to its Contingency Funding Plan (CFP). The hierarchy ranks what is sold first by liquidity bucket and haircut. Enough AFS securities are held that contingent funding needs can be met without fire-sale pricing. The hierarchy is tested at least annually and again after a material change. A failed test opens a finding with a remediation plan. When stress is declared, an initial execution plan is documented within 1 business day. Only the officers named in the CFP may declare stress or change its level; the hierarchy is write-restricted to Treasury with ALCO approval.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual CFP investment liquidation test due (`cfp.investment_test.completed`) | Investment liquidation hierarchy (`cfp.liquidation_hierarchy`), AFS position set with liquidity classifications and stress haircuts (`position.liquidity_bucket`, `policy_resource.haircut` `from position`), stress scenario set | Test results documented; gaps identified and remediated; results reported to ALCO and Board (`cfp.investment_test.completed`) | Annual minimum (enforced by `cfp.investment.test.due_at`) |
-| Actual liquidity stress event declared (`liquidity.stress.declared`) | CFP level declaration (`cfp.level`), current AFS position set, liquidation hierarchy (`cfp.liquidation_hierarchy`) | CFP investment liquidation hierarchy activated; initial execution plan documented (`cfp.execution_plan.documented`, `cfp.level.changed`) | Initial execution plan within 1 business day (enforced by `cfp.execution.plan.due_at`) |
-| Portfolio composition changes materially (new instrument type or significant size shift) | Updated position set, current liquidation hierarchy | Liquidation hierarchy reviewed and updated if needed (`cfp.liquidation_hierarchy` updated, `cfp.investment_test.completed` if material change) | Within 30 days of material change |
-| CFP investment test gap identified (`cfp.investment_test.completed` with findings) | Test findings, gap description, remediation owner | Remediation plan created; gap tracked to closure (`finding.opened`, `finding.remediation.reported`) | Remediation plan within 10 business days of test completion |
+| Annual contingency test is completed (`cfp.investment_test.completed`) | Liquidation hierarchy (`cfp.liquidation_hierarchy`), liquidity bucket (`position.liquidity_bucket`), stress haircut (`policy_resource.haircut` `from position`) | Test results (`cfp.investment_test.completed`) | Annual minimum `cfp.investment.test.due_at` |
+| Test shows a deficiency (`cfp.investment_test.completed`) | Test results, deficiency, and responsible owner | Finding opened (`finding.opened`); remediation plan reported (`finding.remediation.reported`) | Remediation plan within 10 business days of test completion |
+| Portfolio, market, or CFP changes materially | Description of the change and affected positions | Updated hierarchy (`cfp.liquidation_hierarchy`) and retest (`cfp.investment_test.completed`) | Within 30 days of material change |
+| Liquidity stress is declared (`liquidity.stress.declared`) | CFP level (`cfp.level`), liquidation hierarchy (`cfp.liquidation_hierarchy`) | Level changed (`cfp.level.changed`); initial execution plan documented (`cfp.execution_plan.documented`) | Initial execution plan within 1 business day `cfp.execution.plan.due_at` |
 
-**ALERTS/METRICS:** Alert fires if `cfp.investment.test.due_at` is overdue by more than 10 business days. Alert fires if execution plan is not documented within 1 business day of a stress declaration. Target: annual test completed and documented; zero stress declarations without a same-day or next-business-day execution plan.
-
----
+**ALERTS/METRICS:** Track tested proceeds against projected stress need, and time from declaration to documented plan (target ≤ 1 business day). Alert on any overdue test or remediation plan.
 
 ## IP-18 — Policy Review, Amendments, and Version Control {#ip-18-policy-review-amendments-and-version-control}
 
-**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/part-703/section-703.3) requires board approval of the investment policy at least annually (not to exceed 12 months between approvals) and requires the policy to be reviewed and updated when material regulatory changes occur. Full version history, redlines, and approval metadata are required for examiner review and internal governance.
+**WHY (Reg cite):** [12 CFR §703.3](https://www.ecfr.gov/current/title-12/section-703.3) requires board review of the investment policy at least annually. [12 CFR §741.3](https://www.ecfr.gov/current/title-12/section-741.3) ties sound investment policies and practices to insurability.
 
-**SYSTEM BEHAVIOR:** The system maintains full version history for the Investment Policy (`policy.document_version`, `policy.draft_redline`, `policy.change_summary`) with each version linked to its board approval event (`policy.board_approved_at`) and approver identity (`policy.approver_id`). Redlines between versions are stored and indexed. The annual review cycle is governed by [IP-01](#ip-01-policy-record-and-review-cycle); this control covers the amendment workflow and version control mechanics. Any proposed amendment is drafted as a redline (`policy.draft_redline`), reviewed by the CCO, and submitted for board approval (`policy.board_review.started`). Material regulatory changes to Part 703 or related guidance trigger an out-of-cycle review (`policy.amendment.proposed`) as soon as practicable. All prior versions are retained per the Record Retention Policy. Policy version records are write-restricted to Compliance; board approval events are recorded by the Board Secretary.
+**SYSTEM BEHAVIOR:** Every version is kept with its redline and approval metadata. The policy is reviewed at least annually, with no more than 12 months between Board approvals, and earlier when Part 703 or related guidance changes materially. An amendment takes effect only on Board approval; until then the current version governs. Published versions are read-only, and only Compliance may draft or publish.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review cycle initiated (`policy.board_review.started`) | Current policy version (`policy_evidence.revision` `from policy`), CCO review, proposed changes | Draft redline prepared; change summary documented (`policy.redline.recorded`, `policy.amendment.proposed`) | ≤ 12 months from prior approval (enforced by `policy.board.approval.due_at`) |
-| Material Part 703 regulatory change identified (`regulatory.change_analysis.logged`) | Regulatory change description, impact assessment, CCO determination of materiality | Out-of-cycle amendment initiated; board notified (`policy.amendment.proposed`, `policy.material_change.flagged`) | As soon as practicable; before next affected trade |
-| Board approves policy amendment (`policy.board.approved`) | Approved redline, board minutes reference, approver identity, effective date | New policy version published; prior version archived; `policy.next_review_at` reset (`policy.version.approved`, `policy.revision.published`) | At board meeting |
-| Policy version archived | Prior version document, approval metadata | Prior version retained with full metadata; accessible for examiner review (`record.retained`) | Immediately on new version publication |
+| Board review begins (`policy.board_review.started`) | Current version (`policy_evidence.revision` `from policy`) | Proposed amendment (`policy.amendment.proposed`) with redline (`policy.redline.recorded`) | ≤ 12 months from prior approval `policy.board.approval.due_at` |
+| Board approves the new version (`policy.board.approved`) | Final draft, redline, and minutes | Version approved (`policy.version.approved`) and published (`policy.revision.published`); next review date set (`policy.next_review_at`) | At board meeting |
+| New version is published | Superseded version, redline, and approval metadata | Superseded version kept in the history (`record.retained`) | Immediately on new version publication |
+| Analysis of a regulatory change is logged (`regulatory.change_analysis.logged`) | Change analysis and affected sections | Material change flagged (`policy.material_change.flagged`); amendment proposed (`policy.amendment.proposed`) | As soon as practicable; before next affected trade |
 
-**ALERTS/METRICS:** Alert fires if a proposed amendment is not submitted for board approval within 30 days of CCO initiation. Target: 100% of policy versions with complete approval metadata and redline history; zero versions without a linked board approval event.
-
----
+**ALERTS/METRICS:** Target zero versions published without Board approval and a redline. Track days from regulatory-change analysis to Board action.
 
 ## Governance & Sign-Off {#governance}
 
-| Role | Responsibility |
+- **Owner:** Patrick Wilson, Chief Compliance Officer, holds central responsibility for these controls.
+- **Approver:** Patrick Wilson, Chief Compliance Officer. The Board of Directors adopts the policy as set out in [IP-02](#ip-02-governance-board-oversight-and-delegations).
+- **Required participants:** Chief Financial Officer/Chief Investment Officer (or equivalent), ALCO/Investment Committee, Treasury, Risk, Finance, and the Internal Audit/Supervisory Committee.
+- **Review cadence:** set by [IP-01](#ip-01-policy-objectives-scope-and-covered-instruments) and [IP-18](#ip-18-policy-review-amendments-and-version-control).
+
+**Out of scope, and where it is covered:**
+
+| Topic | Governing policy |
 |---|---|
-| **Patrick Wilson, Chief Compliance Officer** | Policy owner; approves all amendments; oversees control compliance |
-| **Chief Financial Officer / Chief Investment Officer** | Day-to-day portfolio management; pre-purchase approvals; safekeeping oversight; CFO aggregate limit compliance |
-| **ALCO / Investment Committee** | Monthly strategy development and monitoring; IRR simulation review; operating limit setting |
-| **Board of Directors** | Annual policy approval; annual dealer and safekeeper list approval; quarterly investment report review |
-| **Internal Audit / Supervisory Committee** | Independent testing of investment controls; findings reported to Board |
+| Derivative authority under Part 703 Subpart B | Separate Derivatives Policy |
+| Retail nondeposit investment product sales | Separate NDIP/retail investment sales policy |
+| Enterprise liquidity program and Contingency Funding Plan governance | Liquidity Policy |
+| Asset-liability and capital adequacy frameworks | Capitalization Policy; Basel-II Standardized Approach Framework Policy |
+| Record retention schedules generally | Record Retention Policy |
+| Broker and custodian vendor risk beyond investment due diligence | Third-Party Risk Policy |
 
-**Review cadence:** Annual board approval required; not to exceed 12 months between approvals. Out-of-cycle review required on material change to [12 CFR Part 703](https://www.ecfr.gov/current/title-12/part-703) or related NCUA guidance.
-
-**Cross-references:**
-- Derivatives Policy (Part 703 Subpart B) — separate document
-- Retail Nondeposit Investment Products Policy — separate document
-- Liquidity Policy (CFP governance, §741.12 enterprise program)
-- Capitalization and Basel-II Standardized Approach Framework Policies
-- Record Retention Policy (retention schedules)
-- Third-Party Risk Policy (broker/custodian vendor risk beyond investment due diligence)
-
----
+| Sign-off | Name and title | Date |
+|---|---|---|
+| Owner and approver | Patrick Wilson, Chief Compliance Officer | ____________ |
+| Board of Directors | ____________ | ____________ |
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** The investment-domain resources, fields, and events referenced throughout this document (e.g., `position.*`, `repo.*`, `trade.*`, `instrument_list.*`, `intermediary.*`, `safekeeping.*`, `security.*`, `portfolio.*`, `cfp.*`, `alm.*`, `credit_file.*`, `performance.*`, `limit_set.*`, `concentration.*`, `exposure.*`) are registered in `core-vocabulary.json` and used per the registered spelling. A small number of codes composed under the grammar rules — including `position.policy_tagged`, `position.maturity_date` (provisional per DESIGN_NOTES), `cfp.liquidation_hierarchy`, `cfp.execution_plan.documented`, and `trade.sod.blocked` — are provisional and will be confirmed by engineering before the next review.
+**Decisions needed before the Board adopts this policy**
 
-- **Net Worth definition.** This policy uses "Net Worth" as the denominator for all percentage-of-Net-Worth limits, consistent with NCUA's definition for federal credit unions. Engineering must confirm the field mapping to the credit union's regulatory net worth calculation (undivided earnings + reserves) rather than GAAP equity. The `cu.unimpaired_capital_surplus` field in DESIGN_NOTES is the closest registered field; confirmation required.
+- **Municipal limits exceed Part 703.** The table allows state and local obligations up to 200% of Net Worth. §703.14(e) is understood to cap a federal credit union's total municipal holdings at 75% of net worth and any single issuer at 25%. IP-03 applies the lower limit; the table should be corrected.
+- **Some listed instruments may not be permitted at all.** The source gives limits for corporate bonds, commercial paper, privately issued asset-backed securities, and uninsured certificates of deposit. A federal credit union has no general authority to buy corporate debt or commercial paper, and its authority for the others is narrow. IP-03 blocks anything without a mapped Part 703 category. Counsel should confirm each one or remove it.
+- **Repo collateral marking may be too infrequent.** The approved cadence is weekly, and daily under stress. §703.13(c) is understood to require a daily market-value assessment for investment repurchase transactions. The deadline needs its own policy revision.
+- **Repo direction and maturity are unclear.** The source describes repos as borrowings (selling securities and buying them back) but also limits them as money market investments. It sets a 3-month maximum maturity while citing a 30-day mismatch baseline. Confirm which transactions are authorized and which mismatch limit applies to each.
+- **Impairment method is out of date.** The source requires an OTTI evaluation. Current GAAP for credit losses (ASC 326, CECL) replaced OTTI. Finance should confirm the accounting method and restate IP-10.
+- **Board approval.** The only named approver is the Chief Compliance Officer, who also owns the policy. Part 703 puts policy review with the Board, so a Board signature line was added.
+- **Charter type.** The policy assumes Part 703 applies directly, as it does to a federal credit union. If the charter is state-issued, state investment law and the nonconforming-investment reserve provisions in 12 CFR §741.3 also need to be addressed.
 
-- **CFO aggregate monthly limit amount.** PATRICK_NOTES specify that the CFO's aggregate purchase/sale authority within a calendar month is set in the authority matrix but do not specify the dollar amount. The policy references the authority matrix as the source of truth. The specific dollar amount must be set by the Board at the time of policy adoption and recorded in `authority_matrix.role_limits`.
+**Limits and definitions not supplied**
 
-- **Board reporting frequency — monthly vs. quarterly.** PATRICK_NOTES state the Board receives reports "at least quarterly (monthly preferred)." This policy implements quarterly as the regulatory minimum and monthly as the preferred cadence. The Timing Matrix reflects quarterly as the deadline; the system should be configured to generate monthly reports by default.
+- **Instrument parameters marked "Not set"** in IP-03 were not supplied. The reference policy, written for a different bank, has values for some; they were not adopted. ALCO should propose values and the Board approve them, as part of the permissible-instruments appendix the source requires.
+- **CFO monthly authority.** No dollar limit was supplied. The $10 million figure in the reference policy belongs to another institution and was not used.
+- **Undefined thresholds:** a "material" position for downgrade notice, the Board's exception threshold, the interest-rate-risk thresholds that force an off-cycle simulation, and all soft-limit warning levels.
+- **Net Worth** is assumed to mean net worth as defined in [12 CFR §702.2](https://www.ecfr.gov/current/title-12/section-702.2).
+- **Dates and version.** No version, effective date, or review date was supplied. The front-matter values are placeholders to be replaced on Board approval.
+- **Write-access restrictions and alert lead times** were inferred where the source was silent.
+- **Approved dealers and safekeeping agents.** No names were supplied. Those in the reference policy belong to another institution.
 
-- **NCUA §741.12 asset-tier applicability.** The CFP requirement under §741.12 applies to credit unions based on asset tier. This policy assumes Pynthia Credit Union meets the applicable asset threshold. If the credit union is below the threshold, IP-17 should be scoped accordingly at the next review.
+**Regulatory steps with no control yet**
 
-- **NCUA §741.3 state charter applicability.** AUTHORITY_HINTS reference §741.3 regarding nonconforming investments for state charters. Pynthia Credit Union is described as a credit union but charter type (federal vs. state) is not specified. If Pynthia is a state-chartered credit union, §741.3 special reserve treatment for nonconforming investments may apply and should be addressed in the permissible instruments appendix at the next review.
+- **Notice of non-compliant investments.** §703.7 is understood to require Board notice by the next regular meeting and written notice to NCUA within 5 days after that meeting when an investment fails a Part 703 requirement. The source has no NCUA notice step, and the exception row in IP-11 says "next quarterly board meeting", which could be later than the next regular one.
+- **Monthly rate-shock estimate.** §703.12 is understood to require a monthly 300 basis point estimate when certain complex or longer-term securities exceed net worth. IP-04 tests quarterly. Confirm whether the trigger applies.
+- **Annual safekeeper analysis.** §703.9 is understood to require a yearly analysis of the safekeeper's ability to perform. It is assumed to fall within the annual intermediary review in IP-08.
 
-- **OTTI accounting standard.** This policy references OTTI under legacy ASC 320-10-35 guidance. If Pynthia Credit Union has adopted ASU 2016-13 (CECL), the OTTI framework is replaced by the allowance for credit losses (ACL) model. The CCO and CFO should confirm the applicable accounting standard and update IP-10 accordingly.
+**Schedules and records**
 
-- **Permissible instruments appendix.** PATRICK_NOTES reference a "permissible instruments appendix" containing instrument-level parameters. This appendix is referenced in IP-03 and IP-05 but is maintained as a separate operational document linked to the `instrument_list` record. Engineering must confirm the document linkage mechanism.
+- **Shared timer for three duties.** `portfolio.stress.test.due_at` is attached to the quarterly depreciation test (IP-04), the annual stress test (IP-12), and the quarterly impairment evaluation (IP-10). One timer cannot track three different duties; engineering should confirm separate schedules.
+- **Retention clock.** SC-02 relies on a retention clock set by this policy's record-specific control, but IP-15 is limited to document attachment. The Record Retention Policy is assumed to set the clock and the retention periods for investment records.
+- **Authority cited in SC-02.** Its text is shared across policies and was copied unchanged. It cites 12 CFR Part 364, an FDIC rule that does not bind a federally insured credit union. It is adopted here as an internal standard; the equivalent NCUA guidance is in [12 CFR Part 748](https://www.ecfr.gov/current/title-12/part-748).
+- **Uncoded steps.** Some existing event rows have no trigger or input code. They were kept as published and described in words, so engineering has no code for those triggers yet.
+- **Guidance not linked.** NCUA IRPS 1985-2, LCU 2013-05, and the NCUA Examiner's Guide informed the source but have no eCFR or LII page, so they are not cited in the controls. Compliance should confirm that each is current.
+- **Regulatory paraphrases** should be checked against the current eCFR text before adoption.
 
-- **Quality ratings appendix.** PATRICK_NOTES reference a "quality ratings appendix" mapping NRSRO rating categories to investment-grade thresholds. This appendix is referenced in IP-05 and is maintained as a separate operational document. The four highest NRSRO rating categories (AAA/Aaa/AAA through BBB/Baa/BBB) constitute the investment-grade floor.
+**Vocabulary**
 
-- **Banker's acceptances.** The REFERENCE_POLICY includes banker's acceptances as a permissible money market instrument. PATRICK_NOTES do not include them in the permissible instruments table. This policy omits banker's acceptances from the allow-list pending CCO and CFO confirmation of Part 703 permissibility for Pynthia's charter type.
-
-- **Mutual funds and stock holdings.** The REFERENCE_POLICY includes mutual funds made up of U.S. obligations and permissible stock holdings. PATRICK_NOTES do not include these categories. This policy omits them pending CCO confirmation that Pynthia does not hold or intend to hold such instruments; if applicable, the allow-list and diversification table should be updated.
-
-- **Tax considerations for municipal securities.** The REFERENCE_POLICY addresses bank-qualified municipal bonds and tax deductibility of interest carry costs. As a credit union, Pynthia is generally tax-exempt; the tax-consideration analysis applicable to banks does not apply. The CCO should confirm that no tax-optimization objective applies to Pynthia's municipal investment strategy.
-
-- **HTM transfer reason — tax law change.** The REFERENCE_POLICY lists "change in tax laws (not tax rates)" as a permissible HTM transfer reason. PATRICK_NOTES omit this reason. This policy follows PATRICK_NOTES (five permissible reasons). If Pynthia's auditors or regulators require the tax-law-change reason, it should be added at the next review.
-
-- **Stress event execution plan — "1 business day" SLA.** The 1-business-day deadline for documenting an initial execution plan on actual stress declaration is an internal SLA inferred from PATRICK_NOTES. This should be confirmed by ALCO and the CCO as operationally achievable.
+- **Engineering vocabulary is provisional.** None — every code used in this policy is registered in `core-vocabulary.json`.

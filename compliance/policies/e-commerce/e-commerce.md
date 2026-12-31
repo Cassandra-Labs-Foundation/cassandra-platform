@@ -1,165 +1,168 @@
-```yaml
 ---
 title: E-Commerce Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, E-Commerce, Information Security, Authentication, Risk Management]
+tags: [Compliance, E-Commerce, Online Banking, Mobile Banking, Authentication, Member Information Security]
 ---
-```
 
-# E-Commerce Policy
+## General Policy Statement {#general-policy-statement}
 
-## General Policy Statement
-
-Pynthia Credit Union is committed to identifying, measuring, monitoring, and controlling the risks that arise from operating electronic-commerce channels — the online and mobile banking systems that run over public networks and allow members to access account information and conduct transactions. This policy establishes layered preventive, detective, and recovery controls across the consumer-facing channel layer, covering member enrollment and authentication, network and data access, encryption, virus protection, security monitoring, breach response, business continuity integration, and staff training. Accountability is centralized with the Chief Compliance Officer, with required participation from the CIO/IT Department, Deposit Operations, and Information Security. The Board of Directors approves this policy and reviews it at least annually. Backend payment rails, cybersecurity controls, CIP for online account opening, privacy notices, and third-party vendor oversight are governed by adjacent policies.
-
----
+Pynthia Credit Union identifies, measures, monitors, and controls the risks of offering online and mobile banking over public networks. This policy covers the member-facing channel: what is offered online, how members enroll and authenticate, and the preventive, detective, and recovery controls that surround those services. It applies to the hardware, software, and telecommunication systems that let members view information and conduct transactions, including those run by core and e-commerce vendors such as Fiserv. No member receives online access before identity is verified, no sensitive data travels unencrypted, and no suspected breach goes unreported to management.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Enrollment application received | Member submits e-commerce enrollment application (`ecommerce.enrollment.received`) | Before access granted | Identity verification + member-number match required | [EC-03](#ec-03-user-authentication-and-enrollment) |
-| Enrollment approved — confirmation sent | Enrollment verified and approved (`ecommerce.enrollment.approved`) | Immediate | Email confirmation to member | [EC-03](#ec-03-user-authentication-and-enrollment) |
-| Temporary password issued | No password requested at enrollment (`member_credential.temp_password.issued`) | At credential issuance | 8-character random temp password | [EC-04](#ec-04-member-password-standards) |
-| Password change required — first login | Member first accesses system with temp password (`ecommerce.credentials.issued`) | On first access | Member must set new password meeting complexity rules | [EC-04](#ec-04-member-password-standards) |
-| Annual password expiry | Password age reaches 12 months (`member_credential.expiry.due`) | Annually | Member prompted to change password | [EC-04](#ec-04-member-password-standards) |
-| Firewall periodic review | Scheduled review cycle opens | Periodically (internal cadence) | Firewall rule review and test | [EC-05](#ec-05-firewalls) |
-| Firewall independent annual review | Annual calendar trigger (`firewall.independent.review.due`) | Annually | Independent provider intrusion-risk review and test | [EC-05](#ec-05-firewalls) |
-| TLS/SSL annual test | Annual calendar trigger (`tls.assessment.due`) | Annually | Qualys SSL Labs test; results retained with IT | [EC-06](#ec-06-encryption) |
-| Security breach detected | Unauthorized act or user detected (`incident.detected`) | Immediately | Management notification; damage/liability assessment; response activation | [EC-13](#ec-13-breach-detection-liability-assessment-external-comms-gating) / [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
-| Annual e-commerce risk assessment | Annual calendar trigger (`ecommerce.risk.assessment.due`) | Annually | Risk assessment covering all e-commerce systems | [EC-02](#ec-02-network-and-data-access-controls) |
-| Annual training needs assessment | Annual calendar trigger (`training.annual_due`) | Annually | Staffing and training needs reassessment | [EC-12](#ec-12-expertise-and-training) |
-| Annual policy review | Board review cycle opens (`policy.review.due`) | Annually | Board review and approval of this policy | [EC-01](#ec-01-safeguarding-member-information) |
+| E-commerce risk assessment | Annual assessment falls due → `ecommerce.risk.assessment.due` | Annually minimum | Threats, control register, control changes | [EC-01](#ec-01-risk-assessment-and-annual-policy-approval) |
+| Board policy approval | Board review begins → `policy.board_review.started` | Annually, before the annual Board meeting | Policy version, findings, regulatory changes | [EC-01](#ec-01-risk-assessment-and-annual-policy-approval) |
+| Access removal | Employee separates or changes role → `access.deprovisioned` | Immediately on separation or role change | User, role, access removed | [EC-02](#ec-02-network-application-and-data-access-controls) |
+| Access grant | User approved for access → `access.granted` | Before system access is enabled (internal: same business day) | Identity, manager approval, entitlements | [EC-02](#ec-02-network-application-and-data-access-controls) |
+| Enrollment decision | Applicant identity and member number checked → `ecommerce.enrollment.verified` | Before credentials issued (internal: same business day in person; 2 BD by mail or electronic) | Identity evidence, member-number match | [EC-03](#ec-03-member-enrollment-and-authentication) |
+| Enrollment confirmation | Credentials issued → `ecommerce.credentials.issued` | Immediately upon approval | Email confirmation of access | [EC-03](#ec-03-member-enrollment-and-authentication) |
+| Temporary password change | Credentials issued → `ecommerce.credentials.issued` | On first access | Member-selected password | [EC-04](#ec-04-member-password-standards) |
+| Annual password change | Password reaches one year → `member_credential.expiry.due` | Annually from last password set date | New compliant password | [EC-04](#ec-04-member-password-standards) |
+| Independent firewall review | Annual review falls due → `firewall.independent.review.due` | Annually | Intrusion-risk review and test report | [EC-05](#ec-05-firewall-management-and-independent-review) |
+| TLS and certificate test | Annual test falls due → `tls.assessment.due` | Annually | Test rating, cipher suite, certificate status | [EC-06](#ec-06-encryption-and-tls-certificate-management) |
+| Certificate renewal | Certificate nears expiry → `tls.certificate.expiry.due` | Before expiry (internal: 30 days prior) | Renewed certificate | [EC-06](#ec-06-encryption-and-tls-certificate-management) |
+| Repudiation claim | Member denies a transaction → `ecommerce.repudiation_claim.received` | Internal: 5 BD | Audit trail, claimant match, decision | [EC-07](#ec-07-transaction-verification-and-audit-trails) |
+| Virus remediation | Virus detected and cleaned → `antivirus.remediated` | Real-time on detection; internal: 4 hours for critical | Detection, signature, remediation | [EC-08](#ec-08-virus-protection) |
+| Critical security alert | Alert awaits review → `siem.alert.review.due_at` | Internal: critical alerts within 1 hour | Alert detail and disposition | [EC-09](#ec-09-security-monitoring-penetration-testing-and-intrusion-detection) |
+| Penetration test | Engagement falls due → `pentest.engagement_due` | Annually or per engagement schedule | Scope, results, recommendations | [EC-09](#ec-09-security-monitoring-penetration-testing-and-intrusion-detection) |
+| Intrusion trend report | Quarterly review falls due → `incident_trend.review.due` | Quarterly | Trend analysis of the incident database | [EC-09](#ec-09-security-monitoring-penetration-testing-and-intrusion-detection) |
+| Business impact analysis | Annual update falls due → `bia.annual.update.due` | Annually | Criticality ranking and member impact | [EC-11](#ec-11-contingency-planning-and-business-continuity) |
+| Vendor recovery confirmation | Provider confirms arrangements → `vendor.dr.confirmed` | Annually | Recovery plan and test results | [EC-11](#ec-11-contingency-planning-and-business-continuity) |
+| New-hire training | Employee hired → `employee.hired` | Within onboarding window | Role curriculum | [EC-12](#ec-12-expertise-and-training) |
+| Annual training | Annual cycle falls due → `training.annual_due` | Annually | Refreshed assignments and needs | [EC-12](#ec-12-expertise-and-training) |
+| Incident escalation to management | Unauthorized act or user detected → `incident.detected` | Immediately on detection | Source, initial scope, severity | [EC-13](#ec-13-breach-detection-liability-assessment-external-comms-gating) |
+| Damage and liability assessment | Assessment completed → `incident.assessment.completed` | Internal: within 24 hours of detection | Data scope, member impact, legal review | [EC-13](#ec-13-breach-detection-liability-assessment-external-comms-gating) |
+| First-hour response | Incident declared → `incident.declared` | Immediately upon declaration | First-hour checklist and role assignments | [SC-03](#sc-03-enterprise-incident-declaration-first-hour-response) |
+| First situation report | First-hour checklist completed → `incident.first_hour.completed` | 30 minutes after declaration | Sitrep v1 | [SC-03](#sc-03-enterprise-incident-declaration-first-hour-response) |
+| Ongoing situation reports | Sitrep issued → `sitrep.issued` | Every 30–60 minutes until stabilized | Status, actions, next steps | [SC-03](#sc-03-enterprise-incident-declaration-first-hour-response) |
+| NCUA notification | Reportable incident determined → `incident.reportability_determination` | 72 hours of determination | NCUA notice | [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
+| Member notification | Member impact confirmed → `incident.member_impact.confirmed` | Without unreasonable delay per Appendix B | Member notice | [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
 
----
+## EC-01 — Risk Assessment and Annual Policy Approval {#ec-01-risk-assessment-and-annual-policy-approval}
 
-## EC-01 — Safeguarding Member Information {#ec-01-safeguarding-member-information}
+**WHY (Reg cite):** [12 CFR §748.0](https://www.ecfr.gov/current/title-12/section-748.0) requires a written security program, and [Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), sections III.A and III.B, calls for Board approval and an assessment of threats to member information. [15 U.S.C. §6801(b)](https://www.law.cornell.edu/uscode/text/15/6801) sets the underlying duty to protect the security, confidentiality, and integrity of member records; the [FFIEC E-Banking booklet](https://ithandbook.ffiec.gov/it-booklets/e-banking/) describes risk management for online channels.
 
-**WHY (Reg cite):** [NCUA 12 CFR Part 748 and Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires federally insured credit unions to maintain a board-approved information-security program with controls that protect the confidentiality, integrity, and availability of member information. [GLBA 15 USC §§6801–6809](https://www.law.cornell.edu/uscode/text/15/6801) establishes the overarching safeguards principle for nonpublic personal information handled through electronic channels.
-
-**SYSTEM BEHAVIOR:** E-commerce systems must maintain data integrity, ensure member privacy, and protect the credit union's computer and telecommunications systems from unauthorized intrusion, misuse, or fraud. End-to-end security controls are applied to all critical data traversing the e-commerce channel. The policy is reviewed by management at least annually and approved by the Board; the CCO owns the policy document and is the sole write-authorized party for policy-level changes. Periodic assessments identify internal and external threats and drive decisions to modify or add controls.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual policy review cycle opens (`policy.board_review.started`) | Current policy version (`policy_evidence.revision` `from policy`), prior year assessment findings (`policy_finding.description` `from finding`), any regulatory changes (`policy_decision.change_analysis` `from regulatory`) | Board-approved policy (`policy.board.approved`) logged with approval date and version (`policy.board_approved_at`, `policy.document_version`) | Annually (internal: prior to annual Board meeting; enforced by `policy.review.due_at`) |
-| Periodic e-commerce risk assessment due (`ecommerce.risk.assessment.due`) | Current threat landscape, control inventory (`policy_evidence.register` `from control`), prior assessment results (`policy_obligation.deadline_on` `from ecommerce`) | Completed risk assessment (`ecommerce.risk_assessment.completed`) with findings routed to CCO | Annually minimum (internal: per risk-assessment schedule; enforced by `ecommerce.risk.assessment.due`) |
-
-**ALERTS/METRICS:** Alert when `policy.review.due_at` is within 30 days and no `policy.board_review.started` event has been emitted. Alert when `ecommerce.risk.assessment.due` lapses without a corresponding `ecommerce.risk_assessment.completed` event. Target: zero overdue policy reviews.
-
----
-
-## EC-02 — Network and Data Access Controls {#ec-02-network-and-data-access-controls}
-
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A §III](https://www.ecfr.gov/current/title-12/part-748) requires access controls that limit system access to authorized individuals. The [FFIEC IT Examination Handbook (Information Security booklet)](https://ithandbook.ffiec.gov/it-booklets/information-security/) sets expectations for user authentication, access management, and least-privilege enforcement across electronic channels.
-
-**SYSTEM BEHAVIOR:** The credit union verifies and enforces each user's authorized right to access the network, applications, and data. Controls include: unique user IDs; passwords with regular updates; member-set security questions; physical controls (e.g., combination-locked computer room); and software/hardware security devices (anti-virus, firewall, monitoring software). Unauthorized individuals are prohibited from entering operations facilities, retrieving confidential information, or accessing credit union software and operating systems. Access rights are provisioned on a least-privilege basis and reviewed periodically; the CIO/IT Department administers access provisioning, and the CCO holds write authority over access-control policy parameters.
+**SYSTEM BEHAVIOR:** At least once a year, Compliance, IT, Information Security, and Deposit Operations assess the e-commerce channel for risks to data integrity, member privacy, and system security. The assessment covers malicious attacks, viruses, employee misuse of sensitive information, hardware or software failure, disasters, and account access by another person. It tests whether controls protect critical data end to end and records any control to be added or changed. The Board reviews and approves this written policy at least annually, using open findings and regulatory changes. A material change in technology, services, or vendor arrangements is considered at the next review or sooner if the Chief Compliance Officer calls for one. Risk-assessment conclusions and policy versions are write-restricted to Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| User access provisioned or changed (`access.granted`) | User identity (`policy_party.identity` `from access`), role entitlements (`access.role_entitlements`), manager approval (`policy_decision.approval` `from access`) | Access grant record (`access.role.granted`) logged with role, justification, and approver | Before system access is enabled (internal: same business day) |
-| Access review cycle due (`access.review.due_at`) | Current access roster (`access.user_roster`), role definitions (`access.role_entitlements`), last review date (`policy_event.observed_at` `from access`) | Completed access review (`access_review.completed`) with attestation (`access.review_attestation`) | Periodically per internal schedule (enforced by `access.review.due_at`) |
-| User separated or role changed (`access.deprovisioned`) | Separation notice (`employee.terminated`), user ID (`policy_party.party_id` `from user`), role (`policy_party.role` `from user`) | Deprovisioning record (`access.deprovisioned`) logged with timestamp | Immediately on separation or role change (enforced by `access.deprovision.due_at`) |
-| Physical access to computer room requested | Visitor identity (`policy_party.identity` `from facility`), visit purpose (`policy_decision.purpose` `from facility`), access approval (`policy_decision.approval` `from facility`) | Visitor log entry (`facility.visitor.logged`) | At time of access |
+| Annual e-commerce risk assessment falls due (`ecommerce.risk.assessment.due`) | Register of current controls (`policy_evidence.register` `from control`), assessment due date (`policy_obligation.deadline_on` `from ecommerce`) | Completed risk assessment with control changes (`ecommerce.risk_assessment.completed`) | Annually minimum (internal: per risk-assessment schedule; enforced by `ecommerce.risk.assessment.due`) |
+| Annual Board review of this policy begins (`policy.board_review.started`) | Open findings (`policy_finding.description` `from finding`), policy version under review (`policy_evidence.revision` `from policy`), analysis of regulatory changes (`policy_decision.change_analysis` `from regulatory`) | Board approval (`policy.board.approved`), approval date (`policy.board_approved_at`), approved version (`policy.document_version`) | Annually (internal: prior to annual Board meeting; enforced by `policy.review.due_at`) |
 
-**ALERTS/METRICS:** Alert when any user account has not been reviewed within the periodic review window. Alert when `access.deprovision.due_at` is breached without a corresponding `access.deprovisioned` event. Target: zero accounts with lapsed access reviews; zero separated-employee accounts remaining active beyond the deprovision deadline.
+**ALERTS/METRICS:** Alert fires if either annual deadline passes without its completion event. Target: zero overdue risk assessments and zero days operating under a policy version whose Board review has lapsed.
 
----
+## EC-02 — Network, Application, and Data Access Controls {#ec-02-network-application-and-data-access-controls}
 
-## EC-03 — User Authentication and Enrollment {#ec-03-user-authentication-and-enrollment}
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1, lists access controls on member information systems and physical access restrictions among the measures a credit union must consider and adopt where appropriate. The [FFIEC Information Security booklet](https://ithandbook.ffiec.gov/it-booklets/information-security/) describes user access administration and periodic access review.
 
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) and the [FFIEC Authentication Guidance (2021 update)](https://www.ffiec.gov/press/pdf/Authentication-and-Access-to-Financial-Institution-Services-and-Systems.pdf) require risk-based authentication and identity verification before granting access to electronic banking systems. [GLBA 15 USC §6801](https://www.law.cornell.edu/uscode/text/15/6801) underpins the obligation to protect member identity and account access.
-
-**SYSTEM BEHAVIOR:** The credit union identifies the member before issuing any authorization codes. Once identity is established, an access code and password are assigned. On every subsequent access attempt, the member's identity is authenticated before account information or transactions are available. Members may not complete an e-commerce enrollment application entirely online without supplying related account numbers; the application must be submitted electronically, in person, or by mail. Identity of the applicant and verification of the member number are confirmed before the access code is issued. An email confirmation is sent to the member upon approval. The system blocks issuance of credentials until both `enrollment.member_number_match` is confirmed true and identity evidence is validated; Deposit Operations staff are the only parties authorized to approve enrollment applications.
+**SYSTEM BEHAVIOR:** Each user's right to reach the network, applications, and data is verified before access and enforced on every use. Enforcement relies on unique user IDs, regularly updated passwords, a locked computer room, anti-virus software, firewalls, and monitoring software. Employees receive only the access their job requires, and access ends immediately when they leave or change roles. Entry to the computer room requires approval and a stated purpose, and each visit is logged. Member security questions are set by the member and handled under [EC-03](#ec-03-member-enrollment-and-authentication). Entitlements are write-restricted to IT and Information Security, and users cannot approve their own access.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Enrollment application received (`ecommerce.enrollment.received`) | Applicant identity (`policy_party.identity` `from enrollment`), related account numbers (`enrollment.identity_evidence`), submission channel (`policy_event.channel` `from enrollment`) | Enrollment application record created and queued for verification (`ecommerce.enrollment.submitted`) | Immediately on receipt |
-| Identity and member-number verification completed (`ecommerce.enrollment.verified`) | Member number match result (`policy_decision.eligibility_match` `from enrollment`), identity evidence (`enrollment.identity_evidence`), verifier ID | Verification result logged (`verification.completed`); enrollment approved or denied (`ecommerce.enrollment.approved` or `verification.denied`) | Before credentials issued (internal: same business day for in-person; within 2 BD for mail/electronic) |
-| Enrollment approved — credentials issued (`ecommerce.credentials.issued`) | Approved enrollment record, member email address (`entity.email`), temporary password (`member_credential.temp_password`) | Credentials issued (`member_credential.issued`); email confirmation sent (`ecommerce.enrollment_confirmation.sent`) | Immediately upon approval |
-| Member login attempt (`ecommerce.login.failed` or `ecommerce.session_authenticated`) | Member login ID (`policy_party.credential_id` `from member_credential`), password hash (`member_credential.password_hash`), security question responses (`member_credential.security_questions`) | Authentication result logged (`ecommerce.audit_trail.recorded`); on repeated failure, lockout recorded (`ecommerce.credential.locked`, `ecommerce.lockout.recorded`) | Real-time on each access attempt |
+| Person requests entry to the computer room or another restricted area | Access approval (`policy_decision.approval` `from facility`), visit purpose (`policy_decision.purpose` `from facility`), visitor identity (`policy_party.identity` `from facility`) | Visitor log entry (`facility.visitor.logged`) | At time of access |
+| User approved for system access (`access.granted`) | Verified user identity (`policy_party.identity` `from access`), manager approval (`policy_decision.approval` `from access`), role entitlements (`access.role_entitlements`) | Role-based access granted (`access.role.granted`) | Before system access is enabled (internal: same business day) |
+| Employee separates or changes role and access is withdrawn (`access.deprovisioned`) | Termination record (`employee.terminated`), user ID (`policy_party.party_id` `from user`), user role (`policy_party.role` `from user`) | Access removal record (`access.deprovisioned`) | Immediately on separation or role change (enforced by `access.deprovision.due_at`) |
+| Periodic access review falls due (`access.review.due_at`) | Last review date (`policy_event.observed_at` `from access`), role entitlements (`access.role_entitlements`), current user list (`access.user_roster`) | Reviewer attestation (`access.review_attestation`), completed review (`access_review.completed`) | Periodically per internal schedule (enforced by `access.review.due_at`) |
 
-**ALERTS/METRICS:** Alert on any enrollment approval event lacking a prior `ecommerce.enrollment.verified` event. Alert when failed login attempts (`ecommerce.login.failed`) exceed threshold within a session window, triggering lockout review. Target: zero credentials issued without completed identity verification; lockout events reviewed within 1 BD.
+**ALERTS/METRICS:** Alert fires when a separated employee still has active access or an access review is overdue. Target: zero active accounts for separated employees, zero access grants without manager approval, and 100% of access reviews completed on schedule.
 
----
+## EC-03 — Member Enrollment and Authentication {#ec-03-member-enrollment-and-authentication}
+
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1.a, addresses controls that authenticate and permit access only to authorized individuals. The [2021 FFIEC authentication guidance](https://www.ffiec.gov/guidance/Authentication-and-Access-to-Financial-Institution-Services-and-Systems.pdf) sets expectations for risk-based authentication and layered security.
+
+**SYSTEM BEHAVIOR:** The credit union identifies the member before issuing any access code or password. An applicant supplies the related account numbers and submits the application electronically, in person, or by mail. Electronic submission starts the process but never completes it: access is granted only after the credit union verifies both identity and member number. If either check fails, enrollment is denied and no credentials are issued. An approved member receives an email confirming access. Identity is authenticated on every access attempt, and repeated failures lock the credential. Enrollment decisions are write-restricted to Deposit Operations; no one outside the authentication system can read stored passwords.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Enrollment application received (`ecommerce.enrollment.received`) | Applicant's stated identity (`policy_party.identity` `from enrollment`), submission channel (`policy_event.channel` `from enrollment`), identity evidence with related account numbers (`enrollment.identity_evidence`) | Application logged for verification (`ecommerce.enrollment.submitted`) | Immediately on receipt |
+| Applicant identity and member number checked (`ecommerce.enrollment.verified`) | Identity evidence (`enrollment.identity_evidence`), member-number match (`policy_decision.eligibility_match` `from enrollment`) | Enrollment approval (`ecommerce.enrollment.approved`), verification result (`verification.completed`), or denial (`verification.denied`) | Before credentials issued (internal: same business day for in-person; within 2 BD for mail/electronic) |
+| Access code and password issued (`ecommerce.credentials.issued`) | Member email address (`entity.email`), temporary password (`member_credential.temp_password`) | Email confirmation (`ecommerce.enrollment_confirmation.sent`), credential record (`member_credential.issued`) | Immediately upon approval |
+| Member login attempt fails (`ecommerce.login.failed`) | Login ID (`policy_party.credential_id` `from member_credential`), stored password hash (`member_credential.password_hash`), security questions (`member_credential.security_questions`) | Audit-trail entry (`ecommerce.audit_trail.recorded`), credential lock when the failure limit is reached (`ecommerce.credential.locked`), lockout record (`ecommerce.lockout.recorded`) | Real-time on each access attempt |
+
+**ALERTS/METRICS:** Alert fires if credentials are issued without a prior enrollment approval, or if verification exceeds its internal deadline. Track lockouts per day and failed-login rate for unusual spikes. Target: zero credentials issued before verification and 100% of approvals followed by an email confirmation.
 
 ## EC-04 — Member Password Standards {#ec-04-member-password-standards}
 
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A §III.C](https://www.ecfr.gov/current/title-12/part-748) requires authentication controls sufficient to protect member account access. The [FFIEC Authentication Guidance (2021)](https://www.ffiec.gov/press/pdf/Authentication-and-Access-to-Financial-Institution-Services-and-Systems.pdf) calls for password complexity and lifecycle controls commensurate with the risk of the channel.
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1.a, addresses authentication and access controls on member information systems. The [2021 FFIEC authentication guidance](https://www.ffiec.gov/guidance/Authentication-and-Access-to-Financial-Institution-Services-and-Systems.pdf) treats passwords as one layer of a risk-based authentication program.
 
-**SYSTEM BEHAVIOR:** When no password is requested at enrollment, the system issues a randomly generated eight-character temporary password. The member is required to change the temporary password on first login and at least annually thereafter. All passwords must meet Fiserv complexity rules: minimum length 8, maximum length 32 (spaces allowed but not at start or end); at least one upper-case letter; at least one lower-case letter; at least one number or special character; must not contain the member's first or last name, the Login ID (or Login ID as a substring), the word "Fiserv" in any case combination, or the word "password" as a substring; and must not match any of the prior 5 passwords. Allowed special characters include `!`, `#`, `$`, `%`, `_`, and `-`. The system enforces these rules at the point of password creation and change; the core vendor (Fiserv) complexity configuration is subject to change and the credit union will update this policy accordingly. IT is write-restricted from bypassing complexity enforcement without CCO approval.
+**SYSTEM BEHAVIOR:** When a member does not request a password, the system assigns a randomly generated eight-character temporary password. The member must change it on first access and at least annually after that; account functions stay blocked until the first change is complete. The system rejects any new password that fails one of these core-vendor (Fiserv) rules:
 
-**EVENTS:**
+- 8 to 32 characters, with no space at the beginning or end.
+- At least one upper-case letter, one lower-case letter, and one number or special character. Allowed special characters are `!`, `#`, `$`, `%`, `_`, and `-`.
+- No first name, last name, or Login ID.
+- No use of "Fiserv" or "password".
+- No reuse of any of the prior 5 passwords.
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| No password requested at enrollment — temp password issued (`member_credential.temp_password.issued`) | Member login ID (`policy_party.credential_id` `from member_credential`), enrollment approval record | Temporary password issued and flagged as temporary (`member_credential.is_temporary` = true); credential record created (`member_credential.issued`) | At credential issuance |
-| Member first login with temporary password (`ecommerce.credentials.issued`) | Temporary password flag (`member_credential.is_temporary`), new password input (`member_credential.new_password`) | Password changed (`member_credential.password.changed`); `member_credential.is_temporary` set to false; `member_credential.password_set_at` recorded | On first access (system blocks account functions until change is complete) |
-| Annual password expiry reached (`member_credential.expiry.due`) | Password set date (`policy_event.activity_date` `from member_credential`), member login ID (`policy_party.credential_id` `from member_credential`) | Member prompted to change password; new password change event logged (`member_credential.password.changed`) upon completion | Annually from last password set date (enforced by `member_credential.expiry.due`) |
-| Password change attempted — complexity validation | New password input (`member_credential.new_password`), password history (`member_credential.password_hash`), login ID (`policy_party.credential_id` `from member_credential`) | Complexity check result logged (`ecommerce.audit_trail.recorded`); rejection or acceptance recorded | Real-time at point of change |
-
-**ALERTS/METRICS:** Alert when any member account has `member_credential.is_temporary` = true for more than 7 days without a `member_credential.password.changed` event. Alert when `member_credential.expiry.due` lapses without a completed password change. Target: zero accounts with expired or unchanged temporary passwords beyond the grace window.
-
----
-
-## EC-05 — Firewalls {#ec-05-firewalls}
-
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A §III.B](https://www.ecfr.gov/current/title-12/part-748) requires controls to protect the credit union's systems from unauthorized access, including perimeter security. The [FFIEC IT Examination Handbook (Information Security booklet)](https://ithandbook.ffiec.gov/it-booklets/information-security/) specifically identifies firewall deployment and periodic testing as baseline expectations for internet-connected financial institutions.
-
-**SYSTEM BEHAVIOR:** The credit union combines hardware and software firewalls to block unwanted inbound and outbound communications while permitting acceptable traffic. Firewalls protect all connection points between internal and external networks, including the Internet. The IT Department reviews and tests firewalls on a periodic basis per the internal security calendar. An independent provider conducts an annual intrusion-risk review and test; results are documented and retained. The CIO owns firewall configuration; changes to firewall rules require documented approval and are logged. The CCO reviews annual independent-review results.
+If Fiserv changes its rules, the stricter rule applies until this policy is updated. Password rules are write-restricted to IT, and staff can issue a temporary password but cannot view a member's chosen one.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Periodic internal firewall review due (`firewall.review.due`) | Current firewall rule set, prior review results, change log | Completed internal review (`firewall.review.completed`) with findings documented | Per internal security calendar (enforced by `firewall.review.due`) |
-| Annual independent intrusion-risk review due (`firewall.independent.review.due`) | Engagement scope (`policy_obligation.scope` `from pentest`), independent provider credentials (`pentest.independence`), prior year findings | Independent review completed (`firewall.independent_review.completed`); report issued (`pentest.report.issued`) and retained with IT | Annually (enforced by `firewall.independent.review.due`) |
-| Firewall rule change proposed | Change request (`policy_decision.request` `from change`), risk rating (`policy_finding.risk_rating` `from change`), approver ID (`policy_party.approver_id` `from change`), rollback plan (`change.rollback_plan`) | CAB decision recorded (`change.cab_decision.recorded`); change deployed and logged (`change.completed`) | Per change management process (CAB review enforced by `change.cab.review.due_at`) |
+| Temporary password issued (`member_credential.temp_password.issued`) | Login ID (`policy_party.credential_id` `from member_credential`) | Temporary flag set (`member_credential.is_temporary`), credential record (`member_credential.issued`) | At credential issuance |
+| Member first signs in with issued credentials (`ecommerce.credentials.issued`) | Temporary-password flag (`member_credential.is_temporary`), member's new password (`member_credential.new_password`) | Temporary flag cleared (`member_credential.is_temporary`), password changed (`member_credential.password.changed`), set date recorded (`member_credential.password_set_at`) | On first access (system blocks account functions until change is complete) |
+| Member submits a new password for the complexity and reuse check | Login ID (`policy_party.credential_id` `from member_credential`), proposed password (`member_credential.new_password`), stored password hash (`member_credential.password_hash`) | Pass or reject result in the audit trail (`ecommerce.audit_trail.recorded`) | Real-time at point of change |
+| Password reaches its annual change date (`member_credential.expiry.due`) | Login ID (`policy_party.credential_id` `from member_credential`), last password set date (`policy_event.activity_date` `from member_credential`) | Password changed (`member_credential.password.changed`) | Annually from last password set date (enforced by `member_credential.expiry.due`) |
 
-**ALERTS/METRICS:** Alert when `firewall.independent.review.due` lapses without a `firewall.independent_review.completed` event. Alert when `firewall.review.due` lapses without a `firewall.review.completed` event. Target: zero overdue firewall reviews; all independent review findings tracked to remediation closure.
+**ALERTS/METRICS:** Alert fires if an account function runs while the temporary flag is set, or if a password older than one year is still accepted. Target: zero of each, and zero accepted passwords that break a complexity rule.
 
----
+## EC-05 — Firewall Management and Independent Review {#ec-05-firewall-management-and-independent-review}
 
-## EC-06 — Encryption {#ec-06-encryption}
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1.d, addresses keeping system changes consistent with the security program, and section III.C.3 calls for regular testing of key controls by independent parties. The [FFIEC Information Security booklet](https://ithandbook.ffiec.gov/it-booklets/information-security/) describes network perimeter controls.
 
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A §III.D](https://www.ecfr.gov/current/title-12/part-748) requires encryption of member information transmitted over public networks. [GLBA 15 USC §6801](https://www.law.cornell.edu/uscode/text/15/6801) and the [FFIEC Information Security booklet](https://ithandbook.ffiec.gov/it-booklets/information-security/) reinforce the obligation to protect data in transit using current cryptographic standards.
-
-**SYSTEM BEHAVIOR:** All e-commerce system communications use TLS connections with current SSL certificates and underlying cipher suites. Encryption is applied to all transmissions of sensitive or critical member data. The SSL certificate and TLS protocol are tested at least annually using Qualys SSL Labs (https://www.ssllabs.com/ssltest/analyze); test results are retained on file with the IT Department. Certificates approaching expiry trigger a renewal workflow. The CIO/IT Department owns certificate management; the CCO reviews annual test results. Any cipher suite downgrade requires documented justification and CCO sign-off.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual TLS/SSL assessment due (`tls.assessment.due`) | Current certificate details (`tls.cipher_suite`, `policy_obligation.expires_at` `from tls`), Qualys test scope | Assessment completed (`tls.assessment.completed`) with test rating (`tls.test_rating`) recorded and retained with IT | Annually (enforced by `tls.assessment.due`) |
-| TLS certificate approaching expiry (`tls.certificate.expiry.due`) | Certificate expiry date (`policy_obligation.expires_at` `from tls`), renewal authority | Certificate renewed (`tls.certificate.renewed`) and new expiry date recorded | Before expiry (internal: 30 days prior; enforced by `tls.certificate.expiry.due`) |
-| Cipher suite or protocol change proposed | Change request (`policy_decision.request` `from change`), security justification (`policy_decision.exception_reason` `from change`), approver ID (`policy_party.approver_id` `from change`) | Change approved and deployed (`change.completed`); cipher suite update logged (`ecommerce.audit_trail.recorded`) | Per change management process |
-
-**ALERTS/METRICS:** Alert when `tls.assessment.due` lapses without a `tls.assessment.completed` event. Alert when `tls.certificate.expiry.due` is within 30 days without a `tls.certificate.renewed` event. Alert on any TLS test rating below the credit union's minimum acceptable grade. Target: zero expired certificates; annual test completed on schedule.
-
----
-
-## EC-07 — Transaction Verification {#ec-07-transaction-verification}
-
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires controls to ensure the integrity and authenticity of electronic transactions. The [E-SIGN Act (15 USC §7001 et seq.)](https://www.law.cornell.edu/uscode/text/15/7001) governs the legal enforceability of electronic records and signatures, supporting the credit union's ability to bind members to e-commerce agreement procedures and rebut repudiation claims.
-
-**SYSTEM BEHAVIOR:** The credit union's e-commerce member agreements define the procedures for valid and authentic electronic communications, and specify that parties intend to be bound by communications complying with those procedures. Audit trails are maintained for all transactions, identifying the parties that initiate them. These trails enable the credit union to verify specific transactions and provide proof to rebut repudiation claims. Audit trail records are write-protected and accessible only to authorized IT and Compliance staff; no modification of audit trail entries is permitted after creation.
+**SYSTEM BEHAVIOR:** Hardware and software firewalls protect every connection point between internal and external networks, blocking unwanted communication in both directions and passing acceptable traffic. IT reviews and tests the firewalls periodically. Once a year an independent provider reviews and tests them for intrusion risk; that provider must not have configured or operated the firewalls. A firewall change needs a documented request, risk rating, rollback plan, and approval before it is made. Firewall rules are write-restricted to authorized IT network staff.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Member initiates an e-commerce transaction (`ecommerce.transaction.initiated`) | Authenticated session token, member ID (`policy_party.party_id` `from member`), transaction details (`policy_event.amount` `from transaction`, `transaction.type`), initiating party (`policy_party.initiator` `from transaction`) | Audit trail entry created (`ecommerce.audit_trail.recorded`) with party identity, transaction details, and timestamp | Real-time at transaction initiation |
-| Repudiation claim received (`ecommerce.repudiation_claim.received`) | Claim details, member ID (`policy_party.party_id` `from member`), transaction audit trail (`ecommerce.audit_trail.recorded`), e-commerce agreement version | Repudiation review completed (`ecommerce.repudiation.reviewed`) with audit trail evidence package produced | Within internal SLA for dispute response (internal: 5 BD) |
+| Firewall rule or configuration change requested | Approver (`policy_party.approver_id` `from change`), change request (`policy_decision.request` `from change`), risk rating (`policy_finding.risk_rating` `from change`), rollback plan (`change.rollback_plan`) | Change-board decision (`change.cab_decision.recorded`), completed change (`change.completed`) | Per change management process (CAB review enforced by `change.cab.review.due_at`) |
+| Periodic internal firewall review falls due (`firewall.review.due`) | Current firewall rules, configuration, and prior review results | Completed review and test (`firewall.review.completed`) | Per internal security calendar (enforced by `firewall.review.due`) |
+| Annual independent review falls due (`firewall.independent.review.due`) | Evidence of provider independence (`pentest.independence`), test scope (`policy_obligation.scope` `from pentest`) | Completed independent review (`firewall.independent_review.completed`), intrusion-risk test report (`pentest.report.issued`) | Annually (enforced by `firewall.independent.review.due`) |
+
+**ALERTS/METRICS:** Alert fires when an internal or independent review is overdue, or when a firewall change completes without a recorded change-board decision. Target: zero unapproved firewall changes and zero overdue reviews.
+
+## EC-06 — Encryption and TLS Certificate Management {#ec-06-encryption-and-tls-certificate-management}
+
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1.c, addresses encryption of electronic member information in transit and in storage. [15 U.S.C. §6801(b)](https://www.law.cornell.edu/uscode/text/15/6801) requires safeguards against unauthorized access to member records.
+
+**SYSTEM BEHAVIOR:** All e-commerce communications, and every transmission of sensitive or critical data, use TLS with a current certificate and current ciphers. IT tests the certificate and TLS protocol at least yearly with a recognized tool such as Qualys SSL Labs and keeps the results on file. Certificates are renewed before they expire. Changes to encryption settings follow change management, and an emergency change still needs a named approver and a documented reason. Encryption settings and private keys are restricted to authorized IT staff.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Annual TLS and certificate test falls due (`tls.assessment.due`) | Certificate expiry date (`policy_obligation.expires_at` `from tls`), cipher suite in use (`tls.cipher_suite`) | Completed test (`tls.assessment.completed`), security rating (`tls.test_rating`) | Annually (enforced by `tls.assessment.due`) |
+| Certificate approaches expiry (`tls.certificate.expiry.due`) | Certificate expiry date (`policy_obligation.expires_at` `from tls`) | Renewed certificate (`tls.certificate.renewed`) | Before expiry (internal: 30 days prior; enforced by `tls.certificate.expiry.due`) |
+| Change to encryption settings, protocol, or ciphers requested | Approver (`policy_party.approver_id` `from change`), emergency reason where one applies (`policy_decision.exception_reason` `from change`), change request (`policy_decision.request` `from change`) | Completed change (`change.completed`), audit-trail entry (`ecommerce.audit_trail.recorded`) | Per change management process |
+
+**ALERTS/METRICS:** Alert fires 30 days before certificate expiry if no renewal is logged, and when the annual test is overdue. Target: zero expired certificates in production, zero unencrypted e-commerce sessions, and no drop in the annual test rating.
+
+## EC-07 — Transaction Verification and Audit Trails {#ec-07-transaction-verification-and-audit-trails}
+
+**WHY (Reg cite):** [15 U.S.C. §7001](https://www.law.cornell.edu/uscode/text/15/7001) gives electronic records and signatures legal effect and sets consent rules for electronic disclosures. [12 CFR §1005.11](https://www.ecfr.gov/current/title-12/section-1005.11) governs error resolution for electronic fund transfers, and [12 CFR §1005.6](https://www.ecfr.gov/current/title-12/section-1005.6) limits member liability for unauthorized transfers.
+
+**SYSTEM BEHAVIOR:** Member e-commerce agreements define what counts as a valid and authentic electronic communication and state that both parties intend to be bound by communications that follow those procedures. The member and the initiator are authenticated at initiation, before the transaction is written to the audit trail. When a member denies a transaction, the claim is logged at once, but it is not decided until the claimant is matched to the original transaction. A review marked complete is not enough on its own to decide the claim. A claim that alleges an unauthorized or incorrect electronic fund transfer is also an error notice under Regulation E; its investigation and credit deadlines run separately under the Electronic Payment Systems Policy and are not extended by this control. Audit-trail entries cannot be edited or deleted, and read access is limited to Compliance, Deposit Operations, and Information Security.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Member initiates an online transaction (`ecommerce.transaction.initiated`) | Member ID (`policy_party.party_id` `from member`), amount (`policy_event.amount` `from transaction`), initiating party (`policy_party.initiator` `from transaction`), transaction type (`transaction.type`) | Audit-trail entry identifying the parties (`ecommerce.audit_trail.recorded`) | Real-time at transaction initiation |
+| Member claims not to have authorized a transaction (`ecommerce.repudiation_claim.received`) | Original audit-trail entry (`ecommerce.audit_trail.recorded`), claimant's member ID (`policy_party.party_id` `from member`) | Reviewed claim with decision (`ecommerce.repudiation.reviewed`) | Within internal SLA for dispute response (internal: 5 BD) |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -170,81 +173,88 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert on any transaction event lacking a corresponding `ecommerce.audit_trail.recorded` entry. Alert when a repudiation claim (`ecommerce.repudiation_claim.received`) has no `ecommerce.repudiation.reviewed` event within the internal SLA. Target: 100% of transactions covered by audit trail; zero unreviewed repudiation claims beyond SLA.
-
----
+**ALERTS/METRICS:** Alert fires when a transaction has no matching audit-trail entry or a repudiation claim passes 5 business days without a decision. Target: 100% of online transactions with an audit-trail entry identifying the initiator, and zero overdue claims.
 
 ## EC-08 — Virus Protection {#ec-08-virus-protection}
 
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A §III.B](https://www.ecfr.gov/current/title-12/part-748) requires controls to protect systems from malicious code. The [FFIEC Information Security booklet](https://ithandbook.ffiec.gov/it-booklets/information-security/) identifies malware prevention as a baseline control for internet-connected financial institution systems.
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1.f, addresses monitoring to detect actual and attempted attacks on member information systems, and section III.C.2 calls for staff training. The [FFIEC Information Security booklet](https://ithandbook.ffiec.gov/it-booklets/information-security/) describes malware mitigation.
 
-**SYSTEM BEHAVIOR:** The credit union maintains a credit-union-wide detection and prevention program to reduce the likelihood of computer virus infection. The program includes end-user acceptable-use policies, training and awareness programs, anti-virus detection tools deployed on all endpoints and servers, and enforcement procedures for policy violations. Anti-virus definitions are kept current. The IT Department reviews anti-virus logs periodically to identify detections and confirm remediation. The CIO owns the anti-virus program; the CCO reviews periodic log-review summaries.
+**SYSTEM BEHAVIOR:** A credit-union-wide program prevents, detects, and removes viruses. It combines end-user policies, training and awareness under [EC-12](#ec-12-expertise-and-training), anti-virus tools with current definitions, and enforcement when staff do not follow the rules. Detections are isolated and cleaned, and Information Security reviews the logs on its calendar. A detection that shows unauthorized access to member information is also handled under [EC-13](#ec-13-breach-detection-liability-assessment-external-comms-gating). Only IT can disable or reconfigure anti-virus tools; end users cannot.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Anti-virus detection event occurs (`antivirus.remediated`) | Detection details (`policy_finding.alert` `from antivirus`), signature version (`antivirus.signature`), definitions version (`policy_evidence.revision` `from antivirus`), affected system | Detection logged and remediation action recorded (`antivirus.remediated`) | Real-time on detection; remediation within internal SLA (internal: 4 hours for critical) |
-| Periodic anti-virus log review due (`antivirus.log.review.due`) | Anti-virus log data (`policy_finding.alert` `from antivirus`), definitions currency (`policy_evidence.revision` `from antivirus`), prior review findings | Log review completed (`antivirus.log_review.completed`) with summary of detections and remediation status | Per internal security calendar (enforced by `antivirus.log.review.due`) |
+| Virus detected and cleaned (`antivirus.remediated`) | Definitions version (`policy_evidence.revision` `from antivirus`), detection record (`policy_finding.alert` `from antivirus`), virus signature (`antivirus.signature`) | Remediation record (`antivirus.remediated`) | Real-time on detection; remediation within internal SLA (internal: 4 hours for critical) |
+| Anti-virus log review falls due (`antivirus.log.review.due`) | Definitions version (`policy_evidence.revision` `from antivirus`), detection records (`policy_finding.alert` `from antivirus`) | Completed log review (`antivirus.log_review.completed`) | Per internal security calendar (enforced by `antivirus.log.review.due`) |
 
-**ALERTS/METRICS:** Alert on any anti-virus detection event that has not been remediated within the internal SLA. Alert when `antivirus.log.review.due` lapses without a `antivirus.log_review.completed` event. Alert when `antivirus.definitions_version` is more than 24 hours behind the vendor's current release. Target: zero unresolved detections beyond SLA; definitions current at all times.
-
----
+**ALERTS/METRICS:** Alert fires when a critical detection is open for more than 4 hours, a device runs outdated definitions, or a log review is overdue. Target: 100% of critical detections cleaned within 4 hours.
 
 ## EC-09 — Security Monitoring, Penetration Testing, and Intrusion Detection {#ec-09-security-monitoring-penetration-testing-and-intrusion-detection}
 
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A §III.C](https://www.ecfr.gov/current/title-12/part-748) requires ongoing monitoring to detect and respond to threats. The [FFIEC IT Examination Handbook (Information Security booklet)](https://ithandbook.ffiec.gov/it-booklets/information-security/) and [FFIEC Authentication Guidance (2021)](https://www.ffiec.gov/press/pdf/Authentication-and-Access-to-Financial-Institution-Services-and-Systems.pdf) set expectations for real-time monitoring, penetration testing, and intrusion detection as components of a layered security program.
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1.f, addresses monitoring systems that detect attacks and intrusions, and section III.C.3 calls for regular control testing by independent parties. The [FFIEC Information Security booklet](https://ithandbook.ffiec.gov/it-booklets/information-security/) describes threat monitoring and penetration testing.
 
-**SYSTEM BEHAVIOR:** The credit union uses monitoring tools to identify vulnerabilities and detect possible intrusions in real time from both external and internal parties. Transaction and audit logs are produced on a real-time basis indicating network traffic. Systems are in place to notify appropriate parties or terminate suspicious network connections automatically. Intrusion detection tools enable management to maintain an incident database for trend analysis of network intrusions and attack attempts. The intrusion detection system is monitored 24/7 by a security operations center (currently SecureWorks). The credit union has contracted with a bonded outside firm specializing in financial institution security to conduct penetration testing, provide results, and recommend remediation. Penetration testing findings are tracked to closure. The SIEM and intrusion detection systems are managed by IT/Information Security; the CCO receives summary reporting. Suspicious-connection termination is automated and does not require manual approval.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Intrusion or suspicious activity detected (`intrusion.detected`) | Detection source (`policy_finding.source` `from incident`), severity (`policy_finding.severity` `from intrusion`), affected systems, network traffic log | Intrusion event logged (`intrusion.response.recorded`); suspicious connection terminated if applicable; incident opened (`incident.created`) | Real-time (automated detection and logging) |
-| SIEM alert requires review (`siem.alert.review.due_at`) | Alert details (`siem.alert_detail`), alert criticality (`siem.alert_critical`), source inventory (`siem.source_inventory`) | Alert disposition recorded (`siem.alert.disposed`) — confirmed malicious or cleared | Within internal SLA (internal: critical alerts within 1 hour; enforced by `siem.alert.review.due_at`) |
-| Penetration test engagement due (`pentest.engagement_due`) | Engagement scope (`policy_obligation.scope` `from pentest`), provider independence confirmation (`pentest.independence`), prior findings | Penetration test completed; report issued (`pentest.report.issued`) and received (`pentest.report.received`); findings logged for remediation tracking | Annually or per engagement schedule (enforced by `pentest.engagement_due`) |
-| Penetration test finding requires remediation | Finding severity (`policy_finding.severity` `from vuln`), remediation plan (`vuln.remediation_plan`), owner | Vulnerability finding confirmed (`vuln.finding.confirmed`); remediation tracked (`vuln.remediated`) | Per finding severity SLA (enforced by `vuln.remediation.due_at`) |
-| Incident trend analysis due (`incident_trend.review_due`) | Incident database entries, trend data (`incident.timeline`), prior trend reports | Trend report issued (`incident_trend.report.issued`) for management review | Quarterly (internal cadence) |
-
-**ALERTS/METRICS:** Alert when a SIEM critical alert (`siem.alert_critical`) has no disposition within 1 hour. Alert when `pentest.engagement_due` lapses without a `pentest.report.received` event. Alert when any `vuln.finding.confirmed` item has no `vuln.remediated` event within the severity-based SLA. Alert when a SIEM source goes silent (`siem.source_silent`). Target: 100% of critical SIEM alerts dispositioned within SLA; zero overdue penetration test engagements; all pentest findings remediated within SLA.
-
----
-
-## SC-01 — NCUA Reportable Cyber-Incident & Member Notification {#sc-01-ncua-reportable-cyber-incident-member-notification}
-
-**WHY (Reg cite):** [NCUA 12 CFR Part 748 §748.1(c)](https://www.ecfr.gov/current/title-12/part-748) requires credit unions to notify NCUA within 72 hours of determining a reportable cyber incident. [NCUA 12 CFR Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748) requires a member notification program for unauthorized access to sensitive member information.
-
-**SYSTEM BEHAVIOR:** Once a reportable cyber incident is determined, NCUA notification must be sent within 72 hours of that determination. Member notice is sent without unreasonable delay per Appendix B criteria once misuse of member information is determined likely. The reportability determination and the NCUA-notification field are write-restricted to the CCO/Compliance-Legal. An incident determined non-reportable is documented with rationale and triggers no NCUA notice.
+**SYSTEM BEHAVIOR:** Monitoring tools identify vulnerabilities and detect intrusions by outsiders or staff in real time. A security operations center watches the channel 24 hours a day, 7 days a week. Transaction and audit logs are produced in real time, and suspicious connections are terminated or sent to the responsible staff. A bonded outside firm that specializes in financial institutions performs penetration tests, reports results, and recommends remediation; confirmed weaknesses are fixed on a schedule set by severity. Intrusions and attempts are kept in an incident database for trend analysis. A passed test does not prove the channel is secure, so monitoring continues regardless of results. Alert dispositions are write-restricted to Information Security and the security operations center.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`policy_decision.risk_reason` `from incident`), NCUA notice due (`policy_obligation.deadline_at` `from incident`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua.notice.due_at`) |
-| Member impact confirmed (`incident.member_impact.confirmed`) | Member impact summary (`policy_finding.description_of_impact` `from incident`), notice template (`policy_evidence.notice_template` `from incident`) | Member notices sent (`incident.member_notices.sent`) | Without unreasonable delay per Appendix B (enforced by `incident.notification_due_at`) |
+| Intrusion or attempt detected (`intrusion.detected`) | Detection source (`policy_finding.source` `from incident`), severity (`policy_finding.severity` `from intrusion`) | Incident-database entry (`incident.created`), response taken, including any terminated connection (`intrusion.response.recorded`) | Real-time (automated detection and logging) |
+| Security alert awaits review (`siem.alert.review.due_at`) | Critical-alert flag (`siem.alert_critical`), alert detail (`siem.alert_detail`), list of monitored sources (`siem.source_inventory`) | Alert disposition (`siem.alert.disposed`) | Within internal SLA (internal: critical alerts within 1 hour; enforced by `siem.alert.review.due_at`) |
+| Penetration test falls due (`pentest.engagement_due`) | Evidence of firm independence (`pentest.independence`), test scope (`policy_obligation.scope` `from pentest`) | Test report issued (`pentest.report.issued`), report received by the credit union (`pentest.report.received`) | Annually or per engagement schedule (enforced by `pentest.engagement_due`) |
+| Vulnerability found by monitoring or testing | Remediation plan (`vuln.remediation_plan`), severity (`policy_finding.severity` `from vuln`) | Confirmed finding (`vuln.finding.confirmed`), completed fix (`vuln.remediated`) | Per finding severity SLA (enforced by `vuln.remediation.due_at`) |
+| Quarterly intrusion trend review falls due (`incident_trend.review.due`) | Incident timelines (`incident.timeline`) | Trend report (`incident_trend.report.issued`) | Quarterly (internal cadence) |
 
-**ALERTS/METRICS:** Alert fires when `incident.ncua.notice.due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
+**ALERTS/METRICS:** Alert fires when a critical alert is undisposed after 1 hour, a monitored source stops reporting, or a vulnerability passes its remediation date. Target: 100% of critical alerts disposed within 1 hour, zero overdue critical vulnerabilities, and no gap in 24/7 monitoring coverage.
 
----
+## EC-11 — Contingency Planning and Business Continuity {#ec-11-contingency-planning-and-business-continuity}
+
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1.h, addresses protection of member information against environmental hazards and technological failures, and section III.D covers oversight of service providers. The [FFIEC Business Continuity Management booklet](https://ithandbook.ffiec.gov/it-booklets/business-continuity-management/) describes business impact analysis, recovery planning, and exercises.
+
+**SYSTEM BEHAVIOR:** Every e-commerce system is included in the credit union's overall contingency and business-continuity planning. The recovery plan rests on a business impact analysis that ranks functions and systems so the most critical are restored first. The credit union confirms each year that its core processor and e-commerce provider have workable disaster-recovery arrangements, using their plans and test results. Exercises test recovery, and any gap leads to a corrective plan. Detailed recovery procedures and recovery-time targets are kept in the Business Continuity Plan Policy. Criticality rankings are write-restricted to the business-continuity lead and IT.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Annual business impact analysis update falls due (`bia.annual.update.due`) | Criticality ranking (`policy_resource.criticality` `from bia`), member impact (`policy_finding.description_of_impact` `from bia`), review date (`bia.review.due`) | Certified analysis (`bia.certified`), updated analysis (`bia.updated`) | Annually (enforced by `bia.annual.update.due`) |
+| Vendor disaster-recovery arrangements confirmed (`vendor.dr.confirmed`) | Attestation due date (`policy_obligation.deadline_on` `from vendor`), vendor recovery plan (`vendor.dr_plan`), vendor test results (`vendor.dr_test_results`) | Confirmation record (`vendor.dr.confirmed`) | Annually (enforced by `vendor.dr.attestation.due`) |
+| Recovery exercise completed (`drill.completed`) | Exercise objectives (`drill.objectives`), participants (`policy_evidence.roster` `from drill`) | After-action report (`drill.aar.published`), exercise record (`drill.completed`), corrective plan (`drill.corrective_plan.opened`) | Per BCP exercise schedule (enforced by `dr.exercise.due_at`) |
+
+**ALERTS/METRICS:** Alert fires when the impact analysis, a vendor confirmation, or a scheduled exercise is overdue. Target: 100% of e-commerce systems ranked in the current analysis and 100% of core and e-commerce providers confirmed each year.
+
+## EC-12 — Expertise and Training {#ec-12-expertise-and-training}
+
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.2, calls for training staff to carry out the information security program. The [FFIEC Information Security booklet](https://ithandbook.ffiec.gov/it-booklets/information-security/) describes security training suited to each role.
+
+**SYSTEM BEHAVIOR:** Management assesses whether the staff who develop, operate, and support e-commerce systems have the skills and numbers the work requires. New hires receive training for their role, and needs are reassessed every year to keep pace with changes in technology and personnel. Additional training is assigned where a gap is found. Fiserv supplies software development and support, but reliance on a vendor does not remove the need for staff who can oversee the service. Training assignments are write-restricted to department managers and Compliance.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Employee hired into an e-commerce role (`employee.hired`) | Required curriculum (`policy_evidence.curriculum` `from training`), hire date (`policy_party.hired_on` `from training_detail`), role (`policy_party.role` `from user`) | Training assignment (`training.assignment.created`) | Within onboarding window (enforced by `training.newhire_due_at`) |
+| Annual training and needs reassessment falls due (`training.annual_due`) | New hires (`employee.hired`), separations (`employee.separated`), completion status (`training.completion_status`) | Updated training assignments (`training.assignment.created`) | Annually (enforced by `training.annual_due_at`) |
+| Employee completes assigned training (`training.completed`) | Assessment score (`policy_decision.score` `from training`), assigned employee (`policy_party.owner_id` `from training`), module (`training.module_id`) | Completion record (`training.completion.recorded`) | Per assignment due date (enforced by `training.completion.due_at`) |
+
+**ALERTS/METRICS:** Alert fires when an assignment passes its due date without a completion record. Target: 100% on-time completion for new-hire and annual training, and zero years without a needs reassessment.
 
 ## EC-13 — Breach Detection, Liability Assessment & External Comms Gating {#ec-13-breach-detection-liability-assessment-external-comms-gating}
 
-**WHY (Reg cite):** [GLBA 15 USC §6801](https://www.law.cornell.edu/uscode/text/15/6801) underpins the obligation to protect member information and respond to breaches. Feeds the reportability determination governed by [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification).
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.law.cornell.edu/cfr/text/12/appendix-A_to_part_748), section III.C.1.g, addresses response programs for suspected unauthorized access to member information systems. [Part 748, Appendix B](https://www.law.cornell.edu/cfr/text/12/appendix-B_to_part_748) describes assessing the nature and scope of an incident and identifying the member information involved.
 
-**SYSTEM BEHAVIOR:** Upon detection of an unauthorized act or user, the credit union immediately declares an incident and creates the incident record; management is notified of cause and scope. Enterprise incident declaration and first-hour mechanics then proceed per SC-03 (embedded below). The extent of damage or disclosure of information is determined, including potential legal liability, to support the SC-01 reportability determination. Only designated individuals are authorized to communicate externally; all other staff route external inquiries to the designated spokesperson. The CCO coordinates the response; the CIO/IT Department supports containment and forensics.
+**SYSTEM BEHAVIOR:** When an unauthorized act or user is detected in an e-commerce system, management is notified immediately of the known cause and scope, and the incident is recorded and declared. Within 24 hours of detection, the credit union determines the extent of damage or disclosure and its potential legal liability, with legal review. That assessment feeds the reportability determination in [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification); it does not itself make the determination or delay it. Enterprise incident declaration and first-hour mechanics proceed per [SC-03](#sc-03-enterprise-incident-declaration-first-hour-response), embedded below. Only designated individuals may communicate with members, law enforcement, regulators, or the media, and they work from a prepared holding statement and the incident communications plan. Every other employee refers inquiries to them. The liability assessment is restricted to Compliance and Legal, and external-communication records are write-restricted to the designated individuals.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Unauthorized act or user detected (`incident.detected`) | Detection source (`policy_finding.source` `from incident`), initial scope (`incident.scope_initial`), severity (`policy_finding.severity` `from incident`) | Incident declared (`incident.declared`); incident record created (`incident.created`) | Immediately on detection |
-| Incident scope and damage assessed (`incident.assessment.completed`) | Incident facts (`incident.facts`), data scope (`incident.data_scope`), member impact (`policy_finding.description_of_impact` `from incident`), legal review (`policy_decision.legal_review` `from incident`) | Assessment completed (`incident.assessment.completed`); reportability determination made (`incident.reportability_assessment`) | Within internal SLA (internal: within 24 hours of detection) |
-| External communications required (media, law enforcement) (`incident.external_comms.started`) | Designated spokesperson authorization, communications plan (`incident.comms_plan`), holding statement (`policy_event.statement` `from comms`) | External communications logged (`incident.external_comms.recorded`); only designated individuals authorized to communicate | Per response plan timeline |
+| Unauthorized act or user detected (`incident.detected`) | Detection source (`policy_finding.source` `from incident`), initial scope (`incident.scope_initial`), severity (`policy_finding.severity` `from incident`) | Incident record and management notice (`incident.created`), incident declaration (`incident.declared`) | Immediately on detection |
+| Damage and legal-liability assessment completed (`incident.assessment.completed`) | Data involved (`incident.data_scope`), known facts (`incident.facts`), legal review (`policy_decision.legal_review` `from incident`), member impact (`policy_finding.description_of_impact` `from incident`) | Completed assessment (`incident.assessment.completed`), input to the reportability decision (`incident.reportability_assessment`) | Within internal SLA (internal: within 24 hours of detection) |
+| Designated spokesperson begins external communications (`incident.external_comms.started`) | Holding statement (`policy_event.statement` `from comms`), communications plan (`incident.comms_plan`) | Record of each external communication (`incident.external_comms.recorded`) | Per response plan timeline |
 
-**ALERTS/METRICS:** Target: zero breaches where incident declaration is delayed beyond immediate on detection.
-
----
+**ALERTS/METRICS:** Alert fires if a detected incident has no declaration, or if the assessment is not complete 24 hours after detection. Target: 100% of assessments complete within 24 hours and zero external communications by anyone other than a designated individual.
 
 ## SC-03 — Enterprise Incident Declaration & First-Hour Response {#sc-03-enterprise-incident-declaration-first-hour-response}
 
@@ -263,87 +273,56 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 
 **ALERTS/METRICS:** Alert fires if `incident.ic.assigned` is not logged within 15 minutes of `incident.declared`. Alert fires if Sitrep v1 is not issued within 30 minutes of declaration (`sitrep.v1_timer` breached); alert fires if sitrep cadence lapses beyond 60 minutes during active incident. Target: IC assignment ≤ 15 minutes of declaration; 100% of declared incidents with Sitrep v1 ≤ 30 minutes; zero cadence lapses during active incidents.
 
----
+## SC-01 — NCUA Reportable Cyber-Incident & Member Notification {#sc-01-ncua-reportable-cyber-incident-member-notification}
 
-## EC-11 — Contingency Planning and Business Continuity {#ec-11-contingency-planning-and-business-continuity}
+**WHY (Reg cite):** [NCUA 12 CFR Part 748 §748.1(c)](https://www.ecfr.gov/current/title-12/part-748) requires credit unions to notify NCUA within 72 hours of determining a reportable cyber incident. [NCUA 12 CFR Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748) requires a member notification program for unauthorized access to sensitive member information.
 
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A §IV](https://www.ecfr.gov/current/title-12/part-748) requires credit unions to incorporate e-commerce systems into their overall business continuity and contingency planning. The [FFIEC Business Continuity Management booklet](https://ithandbook.ffiec.gov/it-booklets/business-continuity-management/) sets expectations for business impact analysis, recovery prioritization, and vendor disaster-recovery confirmation.
-
-**SYSTEM BEHAVIOR:** All e-commerce systems are incorporated into the credit union's overall contingency planning and business continuity efforts. The credit union confirms that its core processor (Fiserv) and e-commerce provider have each addressed disaster recovery and contingency planning. The recovery plan for e-commerce is based on a business impact analysis (BIA) that evaluates business applications and processes to determine importance and establishes a prioritized order of business resumption, recovering the most critical functions and systems first. The BIA is reviewed and updated at least annually. Detailed BCP and DR procedures, including RTO/RPO targets and vendor DR confirmation, are maintained in the Business Continuity Plan Policy; this policy establishes the governance requirement that e-commerce systems are included in scope. The CCO confirms annual BIA completion; the CIO/IT Department owns the technical recovery procedures.
+**SYSTEM BEHAVIOR:** Once a reportable cyber incident is determined, NCUA notification must be sent within 72 hours of that determination. Member notice is sent without unreasonable delay per Appendix B criteria once misuse of member information is determined likely. The reportability determination and the NCUA-notification field are write-restricted to the CCO/Compliance-Legal. An incident determined non-reportable is documented with rationale and triggers no NCUA notice.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual BIA update due (`bia.annual.update.due`) | Current e-commerce system inventory, criticality ratings (`policy_resource.criticality` `from bia`), prior BIA (`bia.review.due`), member impact assessment (`policy_finding.description_of_impact` `from bia`) | BIA updated (`bia.updated`) with e-commerce systems included and prioritized; BIA certified (`bia.certified`) | Annually (enforced by `bia.annual.update.due`) |
-| Vendor DR confirmation required (`vendor.dr.confirmed`) | Core processor DR plan (`vendor.dr_plan`), e-commerce provider DR attestation (`policy_obligation.deadline_on` `from vendor`), test results (`vendor.dr_test_results`) | Vendor DR confirmation logged (`vendor.dr.confirmed`) | Annually (enforced by `vendor.dr.attestation.due`) |
-| BCP exercise or drill completed (`drill.completed`) | Exercise objectives (`drill.objectives`), e-commerce system scope, participant roster (`policy_evidence.roster` `from drill`) | Drill completed (`drill.completed`); after-action report issued (`drill.aar.published`); remediation items tracked (`drill.corrective_plan.opened`) | Per BCP exercise schedule (enforced by `dr.exercise.due_at`) |
+| Reportable cyber incident determined (`incident.reportability_determination`) | Reportability rationale (`policy_decision.risk_reason` `from incident`), NCUA notice due (`policy_obligation.deadline_at` `from incident`) | NCUA notification sent (`incident.ncua.notified`) | 72 hours of determination (enforced by `incident.ncua.notice.due_at`) |
+| Member impact confirmed (`incident.member_impact.confirmed`) | Member impact summary (`policy_finding.description_of_impact` `from incident`), notice template (`policy_evidence.notice_template` `from incident`) | Member notices sent (`incident.member_notices.sent`) | Without unreasonable delay per Appendix B (enforced by `incident.notification_due_at`) |
 
-**ALERTS/METRICS:** Alert when `bia.annual.update.due` lapses without a `bia.certified` event. Alert when `vendor.dr.attestation.due` lapses without a `vendor.dr.confirmed` event. Alert when e-commerce systems are absent from the BIA scope. Target: zero e-commerce systems excluded from BIA; annual vendor DR confirmation on file.
-
----
-
-## EC-12 — Expertise and Training {#ec-12-expertise-and-training}
-
-**WHY (Reg cite):** [NCUA 12 CFR Part 748, Appendix A §II](https://www.ecfr.gov/current/title-12/part-748) requires credit unions to assess and address staffing and training needs for their information-security and e-commerce programs. The [FFIEC IT Examination Handbook](https://ithandbook.ffiec.gov/it-booklets/information-security/) reinforces the expectation that staff involved in e-commerce systems development, operation, and member support maintain current competencies.
-
-**SYSTEM BEHAVIOR:** The credit union relies on its e-commerce system provider (Fiserv) for software development and support. The credit union assesses all personnel to determine whether special staffing or training needs exist for those involved in systems development, operation, and member support. Additional training is provided as deemed appropriate. Training needs are reassessed at least annually to keep pace with technological and personnel changes. The CCO owns the annual training needs assessment; the CIO/IT Department identifies technical training requirements; Deposit Operations identifies member-support training needs. Training completion is tracked per individual.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual training needs assessment due (`training.annual_due`) | Current staff roster for e-commerce roles, prior year training records (`training.completion_status`), technology change log, personnel changes (`employee.hired`, `employee.separated`) | Training needs assessment completed; training assignments created (`training.assignment.created`) for identified gaps | Annually (enforced by `training.annual_due_at`) |
-| Training assignment completed (`training.completed`) | Assignee ID (`policy_party.owner_id` `from training`), module ID (`training.module_id`), completion date, assessment score (`policy_decision.score` `from training`) | Training completion recorded (`training.completion.recorded`) | Per assignment due date (enforced by `training.completion.due_at`) |
-| New hire in e-commerce role (`employee.hired`) | Hire date (`policy_party.hired_on` `from training_detail`), role (`policy_party.role` `from user`), required curriculum (`policy_evidence.curriculum` `from training`) | Onboarding training assigned (`training.assignment.created`); completion tracked | Within onboarding window (enforced by `training.newhire_due_at`) |
-
-**ALERTS/METRICS:** Alert when `training.annual_due_at` lapses without a completed needs assessment. Alert when any e-commerce staff member has an overdue training assignment (`training.completion.due_at` breached without `training.completed`). Alert when a new hire in an e-commerce role has no training assignment within the onboarding window. Target: 100% of e-commerce staff current on required training; zero lapsed annual assessments.
-
----
+**ALERTS/METRICS:** Alert fires when `incident.ncua.notice.due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
 
 ## Governance & Sign-Off {#governance}
 
-| Role | Party | Responsibility |
-|---|---|---|
-| Policy Owner | Patrick Wilson, Chief Compliance Officer | Maintains, updates, and enforces this policy; coordinates annual review |
-| Approver | Patrick Wilson, Chief Compliance Officer | Approves policy revisions before Board submission |
-| Board of Directors | Pynthia Credit Union Board | Approves written policy; reviews at least annually |
-| CIO / IT Department | Chief Information Officer | Implements and operates technical controls; owns firewall, encryption, anti-virus, and access provisioning |
-| Deposit Operations | Deposit Operations Manager | Administers enrollment application review and approval |
-| Information Security | Information Security Officer | Owns security monitoring, SIEM, intrusion detection, and penetration testing program |
+- **Owner:** Patrick Wilson, Chief Compliance Officer, who is accountable for all controls in this policy.
+- **Required participants:** the IT department (CIO), Deposit Operations, and Information Security.
+- **Approval:** Patrick Wilson, Chief Compliance Officer, approves for management. The Board of Directors approves the written policy.
+- **Review cadence:** the Board reviews the policy at least annually under [EC-01](#ec-01-risk-assessment-and-annual-policy-approval).
 
-**Review cadence:** This policy is reviewed by management and modified as necessary at least annually, or sooner upon material changes in technology, services, regulatory requirements, or business arrangements. The Board approves the policy at least annually.
+Related policies own the following subjects:
 
-**Cross-references:**
-- Electronic Payment Systems Policy (backend payment rails: ACH, wires, cards, bill pay, RDC)
-- Information Security Policy (cybersecurity controls for online channels)
-- BSA Policy (Customer Identification Program for online account opening)
-- Privacy Policy (online privacy notices, cookies, third-party app connections)
-- Third-Party Risk Policy (oversight of online-service vendors including Fiserv)
-- Business Continuity Plan Policy (detailed BCP/DR procedures and RTO/RPO targets)
-- Acceptable Use Policy (end-user policies referenced in EC-08)
-
----
+| Subject | Policy |
+|---|---|
+| ACH, wires, cards, bill pay, and remote deposit capture | Electronic Payment Systems Policy |
+| Enterprise cybersecurity and information-security controls | Information Security Policy |
+| Customer identification for online account opening | BSA Policy |
+| Online privacy notices, cookies, and third-party app connections | Privacy Policy |
+| Oversight of online-service vendors | Third-Party Risk Policy |
+| Detailed channel continuity and disaster recovery | Business Continuity Plan Policy |
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** Several event and field codes referenced in the control overlays above are composed from the registered vocabulary grammar but are not yet confirmed as registered in `core-vocabulary.json`. Specifically, the following codes are composed per the grammar and should be confirmed by engineering before the next review: `ecommerce.session_authenticated` (used in EC-03; `ecommerce.login_attempted` and `ecommerce.session_authenticated` are listed as `ecommerce` fields but not as registered events — the event form is composed as `ecommerce.session.authenticated` per grammar, but `ecommerce.audit_trail.recorded` is registered and used for the audit log); `enrollment.applicant_identity`, `enrollment.channel`, `enrollment.identity_evidence`, `enrollment.member_number_match` (the `enrollment` object and its fields are registered in DESIGN_NOTES and used as-is); `transaction.type` (listed as a provisional code — used as-is per provisional spelling). All other codes used in this document are either registered in the core vocabulary or listed in the Provisional codes section of DESIGN_NOTES and used with their agreed spelling.
-
-- **Firewall review frequency not specified.** PATRICK_NOTES state firewalls are reviewed "periodically" without defining a specific interval. This policy uses "per internal security calendar" as the operative standard. The CCO and CIO should agree on a documented minimum frequency (e.g., quarterly) and record it in the security procedures. Until confirmed, the `firewall.review.due` timer cadence is assumed to be set by IT.
-
-- **Penetration testing frequency.** PATRICK_NOTES and the REFERENCE_POLICY do not specify a minimum penetration testing frequency beyond the annual independent firewall review. This policy treats penetration testing as an annual engagement minimum, consistent with FFIEC expectations. If the credit union's risk assessment supports a different cadence, the `pentest.engagement_due` timer should be updated accordingly.
-
-- **NCUA 72-hour breach notification applicability.** The NCUA cybersecurity incident notification rule (12 CFR Part 748, Appendix B, as amended) imposes a 72-hour notification requirement for certain reportable incidents, governed by [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification). The specific threshold for "reportable" incidents (material impact on members or operations) should be confirmed with legal counsel and documented in the Breach Response procedures referenced by this policy.
-- **NCUA reportable-incident/member-notice mechanic is a single shared control.** [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) is sourced verbatim — same control ID, title, and body — from [`shared-controls/ncua-incident-notification.md`](../shared-controls/ncua-incident-notification.md) and appears identically in Business Continuity Plan, E-Commerce, Electronic Payment Systems, Collections, Information Security, Privacy, and Third-Party Risk. Edit the shared source first, then propagate to all seven; do not edit SC-01 in this policy in isolation. EC-13 carries the detection/liability-assessment/external-comms material that used to be bundled into the old EC-10 control.
-
-- **SecureWorks as SOC provider.** The REFERENCE_POLICY names SecureWorks as the 24/7 security operations center. This policy preserves that reference. If the provider changes, EC-09 should be updated and the vendor change processed through the Third-Party Risk Policy.
-
-- **Fiserv password complexity rules subject to change.** EC-04 notes that password complexity rules are "subject to change as provided by core vendor." The credit union should establish a process to receive and implement Fiserv complexity updates promptly and update this policy within 30 days of any change. No assumption is made about the current Fiserv rule set beyond what is stated in PATRICK_NOTES.
-
-- **Mobile banking channel.** The SCOPE statement includes mobile banking. The controls in this policy apply equally to mobile and online channels. If mobile introduces distinct authentication or enrollment flows (e.g., biometric authentication, device registration), those should be documented as addenda to EC-03 and EC-04 in the next review cycle. The `verification_biometric` object and related events are available in the registered vocabulary if needed.
-
-- **E-SIGN Act consent.** The E-SIGN Act (15 USC §7001) is cited in EC-07 as authority for the enforceability of e-commerce agreements. The credit union's e-commerce member agreement should include an explicit E-SIGN consent capture. The `entity.esign_consent` field and `privacy.esign_consent.recorded` event are registered in the vocabulary and should be used if the system captures consent electronically. This is noted as a gap to confirm with Deposit Operations and Legal.
-
-- **Reg E applicability.** Regulation E (12 CFR Part 1005) governs electronic fund transfers and error resolution for consumer accounts accessed through the e-commerce channel. Error resolution and dispute procedures for EFT transactions are out of scope for this policy (governed by the Electronic Payment Systems Policy), but the credit union should confirm that the EPS Policy cross-reference is current and that Reg E disclosures are delivered through the e-commerce channel as required. The `entity.reg_e_opt_in` field is registered in the vocabulary.
-
-- **Board-only approval.** PATRICK_NOTES list Patrick Wilson as both Owner and sole Approver. For segregation-of-duties purposes, the credit union should consider whether a second approver (e.g., Board Chair or Audit Committee Chair) is appropriate for the next review cycle. This is flagged as a governance gap.
+- **Engineering vocabulary is provisional.** The following codes used in this policy are not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `transaction.type`, `incident_trend.review.due`. No new object prefixes or actions were coined.
+- **Some steps have no event code.** Restricted-area entry, the password complexity check, firewall changes, encryption changes, and vulnerability discovery have no coded trigger, and the internal firewall review has no coded inputs. They are described in words until engineering and Compliance agree on codes.
+- **Security controls overlap with the Information Security Policy.** Channel cybersecurity is listed as out of scope, yet firewalls, encryption, virus protection, and monitoring are required here. This policy assumes it sets the minimum for the e-commerce channel and the Information Security Policy governs the enterprise program. Confirm which one controls if they differ.
+- **NCUA notice clock.** The shared notification control starts the 72 hours at the credit union's determination. The regulation measures it from when the credit union reasonably believes a reportable cyber incident has occurred, which may be earlier. Compliance and Legal should review the shared wording across all policies that use it.
+- **Electronic enrollment.** The source says members may not enroll fully online but may submit electronically. This policy reads that as permitting electronic submission while requiring the credit union to verify identity and member number before access.
+- **Multi-factor authentication is not addressed.** The source relies on passwords and security questions. Current FFIEC guidance expects stronger or layered authentication where risk warrants it. Management needs to decide when additional factors are required.
+- **Successful logins have no separate event.** Authentication is required on every access, but the recorded row begins with a failed login. Confirm how successful authentication is evidenced.
+- **Lockout limit is not set.** The number of failed logins that locks a credential, and how a member regains access, need to be decided.
+- **Agreement and electronic-consent evidence.** No event here records a member's acceptance of the e-commerce agreement or consent to electronic disclosures. Confirm that the Privacy Policy or member onboarding captures both for online enrollment.
+- **Regulation E claims.** The 5-business-day repudiation review is an internal target. Confirm that claims alleging electronic fund transfer errors are routed to the Electronic Payment Systems Policy on the day received.
+- **Internal schedules are not specified.** The source gives no interval for access reviews, internal firewall reviews, or anti-virus log reviews, no remediation period by vulnerability severity, and no length for the onboarding window.
+- **Record retention.** The source sets no retention period for audit trails, test results, or enrollment records. The records retention schedule is assumed to apply.
+- **Role restrictions.** The source names the participating departments but not who may change each record. The write restrictions in each control are assumptions for the owner to confirm.
+- **Designated communicators.** The individuals authorized to speak externally during a breach have not been named.
+- **Vendor assumptions.** Fiserv is assumed to be both core and e-commerce provider, and its password rules are assumed current. The security operations center and penetration-testing firm have not been named.
+- **Approval and dates.** The version number and effective date are placeholders until the Board approves. The same person is listed as owner and sole approver, so management should decide whether a second approver is needed.
+- **FFIEC references.** Confirm that the E-Banking booklet is still in force and that the FFIEC links open before publication. FFIEC material is supervisory guidance, not regulation.
+- **Control numbering.** EC-10 is not used. Existing control numbers were kept unchanged.

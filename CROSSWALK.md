@@ -346,7 +346,7 @@ not the reachable one, when estimating what is buildable.
 | `AU-06` | audit | Audit Reporting and Work Papers | `audit.fieldwork.completed`, `audit.report.issued` | **no** | `audit.management_responses.received` |
 | `AU-07` | audit | Finding Tracking and Escalation | `finding.aging_threshold.breached`, `finding.monthly_review.recorded`, `finding.opened`, `finding.quarterly_report.delivered` | yes | — |
 | `BA-01` | basel-ii-standardized-approach-framework | Minimum Capital Requirements | `capital.contingency.activated`, `capital.pca_threshold.breached`, `capital.ratios.verified`, `capital.target.breached` | yes | — |
-| `BA-03` | basel-ii-standardized-approach-framework | Risk-Weighted Assets Computation | `rwa.mapping_run.started`, `rwa.trading_threshold_crossed` | yes | — |
+| `BA-03` | basel-ii-standardized-approach-framework | Risk-Weighted Assets | `rwa.mapping_run.started`, `rwa.trading_threshold_crossed` | yes | — |
 | `BA-06` | basel-ii-standardized-approach-framework | Buffer Ratios | `capital.buffer.breached`, `capital.buffer_status.recorded`, `capital.credit_growth_threshold_crossed`, `capital.distribution_restriction.applied` | yes | — |
 | `BSA-06` | bsa | Transaction Monitoring & Case Management | `bsa_alert.created`, `case.investigation_complete` | yes | — |
 | `BSA-07` | bsa | SAR Filing & Confidentiality | `case.investigation_complete`, `sar.continuing_timer`, `sar.disclosure_request.received` | **no** | `retention.purge.executed` |
@@ -367,24 +367,24 @@ not the reachable one, when estimating what is buildable.
 | `CP-07` | capitalization | Quarterly Monitoring and Reporting | `capital.quarterly_report.issued`, `capital.quarterly_report.reviewed` | yes | — |
 | `CP-08` | capitalization | Contingency Actions and Escalation | `capital.board_escalation.issued`, `capital.contingency_action.executed`, `capital.contingency_memo.issued` | yes | — |
 | `CP-09` | capitalization | Capital Actions Governance | `capital.action.executed`, `capital.action.proposed`, `capital.action_board.decided` | yes | — |
-| `CP-10` | capitalization | Internal Capital Adequacy Assessment (ICAAP) | `capital.icaap.presented`, `capital.icaap.reviewed`, `capital.icaap_cycle.opened`, `capital.icaap_report.issued` | yes | — |
+| `CP-10` | capitalization | Internal Capital Adequacy Assessment | `capital.icaap.presented`, `capital.icaap.reviewed`, `capital.icaap_cycle.opened`, `capital.icaap_report.issued` | yes | — |
 | `CA-03` | cash | Enterprise Cash Limit | `cash.enterprise_limit.breached`, `cash.enterprise_limit.warning`, `cash.enterprise_position.posted`, `cash.limits_schedule.updated` | yes | — |
 | `CDA-03` | charitable-donation-accounts | Structure & Segregation | `cda.evidence_packet.filed` | yes | — |
 | `CDA-14` | charitable-donation-accounts | Communications & Accessibility | `cda.communication.drafted`, `cda.communication.published` | yes | — |
 | `CO-06` | collections | Consumer Complaint Intake & Resolution | `complaint.direct.received`, `complaint.investigation.completed`, `complaint.regulator.received`, `complaint.trend.reported` | yes | — |
 | `SC-03` | e-commerce | Enterprise Incident Declaration & First-Hour Response | `incident.contained`, `incident.declared`, `incident.first_hour.completed`, `sitrep.issued` | **no** | `sitrep.v1_timer` |
-| `EPS-01` | electronic-payment-systems | Planning and Feasibility Analysis | `eps.erm_review.decided`, `eps.product_risk_analysis.drafted`, `eps.proposal.submitted`, `eps.service.activated` | yes | — |
-| `EPS-03` | electronic-payment-systems | Internal Routines and Controls | `eps.control_review.completed`, `eps.control_review.opened`, `eps.deficiency_remediation.opened` | yes | — |
-| `EPS-05` | electronic-payment-systems | Authentication Controls | `eps.auth.challenged`, `eps.auth.decided`, `eps.auth_lockout.applied`, `eps.card_control.applied` | yes | — |
-| `EPS-06` | electronic-payment-systems | Dual Control for High-Risk Processes | `ach_transfer.created`, `eps.client_limit_change.requested`, `eps.pospay_exception.presented`, `eps.wire_release.requested`, `wire_transfer.submitted` | yes | — |
-| `EPS-07` | electronic-payment-systems | Electronic Fraud Protection Systems | `eps.card_control.applied`, `eps.fraud_trend_review.completed`, `eps.pospay_exception.decided`, `eps.pospay_exception.presented` | yes | — |
+| `EPS-01` | electronic-payment-systems | New Service Planning and Product Risk Analysis | `eps.erm_review.decided`, `eps.product_risk_analysis.drafted`, `eps.proposal.submitted`, `eps.service.activated` | yes | — |
+| `EPS-03` | electronic-payment-systems | Internal Routines and Control Reviews | `eps.control_review.completed`, `eps.control_review.opened`, `eps.deficiency_remediation.opened` | yes | — |
+| `EPS-05` | electronic-payment-systems | Client Authentication Controls | `eps.auth.challenged`, `eps.auth.decided`, `eps.auth_lockout.applied`, `eps.card_control.applied` | yes | — |
+| `EPS-06` | electronic-payment-systems | Dual Control and Payment Limits | `ach_transfer.created`, `eps.client_limit_change.requested`, `eps.pospay_exception.presented`, `eps.wire_release.requested`, `wire_transfer.submitted` | yes | — |
+| `EPS-07` | electronic-payment-systems | Electronic Fraud Protection | `eps.card_control.applied`, `eps.fraud_trend_review.completed`, `eps.pospay_exception.decided`, `eps.pospay_exception.presented` | yes | — |
 | `EPS-10` | electronic-payment-systems | Pre-Deployment Testing | `eps.deployment.emergency_exception`, `eps.deployment.scheduled`, `eps.test_results.recorded`, `eps.test_retro.completed` | yes | — |
-| `ERM-06` | enterprise-risk-management | Risk Appetite Breach Escalation & Incident Management | `risk_breach.committee_due_at`, `risk_breach.detected`, `risk_breach.review.due_at`, `risk_breach.triage.due_at` | **no** | `risk_breach.closed` |
-| `ERM-07` | enterprise-risk-management | Risk Acceptance & Exceptions | `risk_acceptance.decision.due_at`, `risk_acceptance.expired`, `risk_acceptance.expiry.warning`, `risk_acceptance.expiry_alert_at`, `risk_acceptance.requested` | yes | — |
-| `IS-05` | information-security | Vulnerability and Penetration Testing | `vuln.finding.confirmed`, `vuln.triage.completed` | yes | — |
-| `IS-19` | information-security | Incident Response Plan, Post-Mortem & Law Enforcement Coordination | `incident.closed` | yes | — |
-| `IS-13` | information-security | AI Governance and Usage Disclosure | `ai.member_feature.launched`, `ai.tool.approved`, `ai.tool.proposed`, `ai.violation.disposed` | yes | — |
-| `IS-14` | information-security | Logging, Monitoring, and Alerting | `record.retention.expired`, `siem.alert_critical`, `siem.source_silent` | yes | — |
+| `ERM-06` | enterprise-risk-management | Risk Appetite Breach Escalation and Incident Management | `risk_breach.committee_due_at`, `risk_breach.detected`, `risk_breach.review.due_at`, `risk_breach.triage.due_at` | **no** | `risk_breach.closed` |
+| `ERM-07` | enterprise-risk-management | Risk Acceptance and Exceptions | `risk_acceptance.decision.due_at`, `risk_acceptance.expired`, `risk_acceptance.expiry.warning`, `risk_acceptance.expiry_alert_at`, `risk_acceptance.requested` | yes | — |
+| `IS-05` | information-security | Vulnerability & Penetration Testing | `vuln.finding.confirmed`, `vuln.triage.completed` | yes | — |
+| `IS-13` | information-security | AI Governance & Usage Disclosure | `ai.member_feature.launched`, `ai.tool.approved`, `ai.tool.proposed`, `ai.violation.disposed` | yes | — |
+| `IS-14` | information-security | Logging, Monitoring & Alerting | `record.retention.expired`, `siem.alert_critical`, `siem.source_silent` | yes | — |
+| `IS-19` | information-security | Incident Response Program & Post-Mortem | `incident.closed` | yes | — |
 | `IC-08` | internal-controls | Audit Trail and Recordkeeping | `record.integrity.test.due` | **no** | `record.audit_entry_written`, `record.retained` |
 | `IP-02` | investment | Governance, Board Oversight, and Delegations | `intermediary.review.completed`, `portfolio.board_report.issued`, `portfolio.management_report.issued`, `trade.exception.logged`, `trade.limit.blocked` | yes | — |
 | `IP-03` | investment | Permissible Investments and Prohibited Activities | `instrument_list.review.completed`, `regulatory.change_analysis.logged`, `trade.limit.blocked`, `trade.limit_warning.issued`, `trade.permissibility.checked` | yes | — |
@@ -408,10 +408,10 @@ not the reachable one, when estimating what is buildable.
 | `PR-15` | privacy | Third-Party App and Account Connections | `connection.consent.granted`, `connection.revoke.requested`, `connection.scope_violation.detected` | yes | — |
 | `PR-16` | privacy | Biometric Data for KYC | `verification.biometric.completed`, `verification.biometric.purge.due_at`, `verification.biometric.started` | yes | — |
 | `PR-17` | privacy | Children's Data | `privacy.age_gate.blocked`, `privacy.minor_data.detected`, `privacy.minor_data_deleted` | yes | — |
-| `RR-01` | record-retention | Retention Schedule and Clock Setting | `record.created`, `record_class.unmatched`, `schedule_a.entry.amended` | yes | — |
+| `RR-01` | record-retention | Retention Schedule and Record Classification | `record.created`, `record_class.unmatched`, `schedule_a.entry.amended` | yes | — |
 | `RR-05` | record-retention | Legal Holds | `legal_hold.clear.confirmed`, `legal_hold.created`, `record.hold.applied` | yes | — |
-| `RR-06` | record-retention | Core Processor and Email Archive Retention | `core_archive.confirmation_due`, `email_archive.test.completed`, `email_archive.test.due` | yes | — |
-| `RR-07` | record-retention | BSA/AML Anonymization and Extended Analytical Retention | `record.retention.expired` | **no** | `record.retained` |
+| `RR-06` | record-retention | Core Processor and Email Archives | `core_archive.confirmation_due`, `email_archive.test.completed`, `email_archive.test.due` | yes | — |
+| `RR-07` | record-retention | BSA-AML Anonymization and Extended Analytical Retention | `record.retention.expired` | **no** | `record.retained` |
 | `RR-08` | record-retention | CDD Refresh Cycle and Stale-Record Disposition | `cdd.profile.refreshed`, `cdd.refresh.due` | yes | — |
 | `RR-12` | record-retention | Responsibility and Administration | `records.board_report.filed`, `records.contact_vacated`, `records.contacts.assigned` | yes | — |
 | `RS-02` | resolution | Early-Warning Indicators | `ewi.ceo_summary.sent`, `ewi.sweep.completed`, `ewi.threshold.breached` | yes | — |
@@ -460,8 +460,8 @@ These are the nearest to buildable: some triggers already fire.
 | `CM-08` | compliance | `complaint.received`, `regulatory.change_required` | `complaint.trend.review.due`, `regulatory.correspondence.received` |
 | `CM-09` | compliance | `policy.board.approved`, `regulatory.change_implemented` | `policy.review.due_at` |
 | `EC-02` | e-commerce | `access.deprovisioned`, `access.granted` | `access.review.due_at` |
-| `EC-13` | e-commerce | `incident.assessment.completed`, `incident.detected` | `incident.external_comms.started` |
 | `EC-12` | e-commerce | `employee.hired`, `training.completed` | `training.annual_due` |
+| `EC-13` | e-commerce | `incident.assessment.completed`, `incident.detected` | `incident.external_comms.started` |
 | `IS-07` | information-security | `dlp.violation.detected`, `record.retention.expired` | `tls.certificate_expires_at` |
 | `IS-08` | information-security | `backup.cycle.completed`, `backup.job.failed` | `incident.sev1.detected` |
 | `IS-10` | information-security | `redflag.case.disposed`, `redflag.detected` | `security.quarter.closed` |

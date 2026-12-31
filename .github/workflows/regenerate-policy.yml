@@ -207,6 +207,19 @@ jobs:
             --model claude-opus-5-5 --effort high
           python3 scripts/regenerate_policy.py "${{ matrix.slug }}" --check
 
+      - name: Keep a rejected draft
+        # A draft that changes a published event row is never installed and no
+        # pull request opens. The job log lists every changed row; this keeps
+        # the text the model wrote, which would otherwise be lost with the runner.
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rejected-draft-${{ matrix.slug }}
+          path: .cache/regen/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Recompile what the regenerated policy requires of a gate
         shell: bash
         env:

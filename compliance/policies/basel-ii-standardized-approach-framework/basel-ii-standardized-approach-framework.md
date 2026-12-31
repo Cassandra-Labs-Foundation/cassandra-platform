@@ -1,171 +1,162 @@
-```yaml
 ---
 title: Basel II Standardized Approach Framework Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Capital Adequacy, Liquidity, Basel II, Risk-Weighted Assets, NCUA, ICAAP]
+tags: [Compliance, Basel II, Capital Adequacy, Risk-Weighted Assets, Liquidity, Capital Buffers, ICAAP, Pillar 3]
 ---
-```
 
-## General Policy Statement
+## General Policy Statement {#general-policy-statement}
 
-Pynthia Credit Union adopts the principles of the Basel II Standardized Approach as a voluntary risk-management framework to strengthen capital adequacy, liquidity resilience, and risk governance beyond the minimum requirements of [12 CFR Part 702](https://www.ecfr.gov/current/title-12/part-702). As a federally chartered credit union regulated by the NCUA, Pynthia is not directly subject to Basel II; however, this policy formalizes Basel II's three-pillar structure—minimum capital requirements (Pillar 1), supervisory review and internal capital adequacy assessment (Pillar 2), and market discipline through public disclosure (Pillar 3)—to future-proof risk management and align with evolving NCUA expectations. The policy applies to all assets, liabilities, and off-balance-sheet exposures of the credit union. Actual regulatory compliance is governed by NCUA rules; where this policy sets targets above NCUA minima, the higher internal target governs. Secondary capital for low-income designated credit unions, advanced IRB approaches, capital planning and PCA category management, detailed contingency funding operations, enterprise risk taxonomy, and investment-level security risk weighting are out of scope and addressed in separate policies.
-
----
+Pynthia Credit Union holds enough loss-absorbing capital and stable funding to operate through normal and stressed conditions. This policy covers all assets, liabilities and off-balance-sheet exposures. It adopts Basel II's three pillars, with selected Basel III liquidity and buffer standards, as internal risk-management standards. Basel standards do not bind Pynthia. NCUA rules do, and wherever an NCUA requirement is stricter than a target in this policy, the NCUA requirement controls. The policy does not cover secondary capital for low-income designated credit unions, advanced approaches such as IRB, or the detailed work owned by the Capitalization, Liquidity, Enterprise Risk Management and Investment Policies.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Quarterly capital ratio calculation | Quarter-end close → `capital.ratios.verified` | 15 calendar days after quarter-end | NCUA RBC calculator output; all four ratios | [BA-01](#ba-01-minimum-capital-requirements) |
-| Capital target breach — Board notification | Ratio falls below internal target → `capital.target.breached` | 10 calendar days | Board memo with ratios and recovery plan reference | [BA-01](#ba-01-minimum-capital-requirements) |
-| Capital components classification | Any change to Tier 1 or Tier 2 instruments → `capital.components.classified` | Same quarter as change | Component schedule with deductions | [BA-02](#ba-02-components-of-capital) |
-| RWA mapping run | Quarter-end close → `rwa.mapping_run.started` | 15 calendar days after quarter-end | Credit, operational, and market RWA sub-totals | [BA-03](#ba-03-risk-weighted-assets-computation) |
-| Risk-weight schedule change | Proposed change to weight table → `rwa.schedule_change.proposed` | Before next mapping run | Updated weight map with change authority | [BA-04](#ba-04-risk-weight-schedule) |
-| Weekly liquidity position report | Each Monday → `liquidity.report.published` | Monday by close of business | HQLA, net outflows, LCR, NSFR, loan-to-share ratio | [BA-05](#ba-05-liquidity-requirements) |
-| CFP activation | Liquidity-to-shares falls below 20% → `liquidity.cfp.activated` | Immediate | CFP level, funding sources, CLF draw plan | [BA-05](#ba-05-liquidity-requirements) |
-| Capital Conservation Buffer breach | CET1 buffer falls below 2.5% → `capital.buffer.breached` | Next business day | Payout restriction schedule; restriction percentage | [BA-06](#ba-06-buffer-ratios) |
-| Countercyclical Buffer activation | Credit growth exceeds 10% YoY → `capital.ccyb.activated` | Within 30 calendar days of threshold crossing | Proposed CCyB level; ALCO recommendation | [BA-06](#ba-06-buffer-ratios) |
-| Annual ICAAP completion | Annual cycle opens → `icaap.cycle.started` | Within 90 calendar days of fiscal year-end | ICAAP report covering concentration, IRR, and Pillar 2 add-ons | [BA-07](#ba-07-pillar-2-icaap-and-stress-testing) |
-| Annual stress test completion | Annual cycle opens → `capital.stress_report.issued` | Within 90 calendar days of fiscal year-end | Stress report with scenario results and remediation | [BA-07](#ba-07-pillar-2-icaap-and-stress-testing) |
-| Quarterly ALCO ratio review | Quarter-end close → `alco.ratio_review.logged` | Within 30 calendar days of quarter-end | ALCO minutes with ratio review and action items | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
-| Annual Pillar 3 disclosure publication | Fiscal year-end → `disclosure.pillar3.published` | Within 120 calendar days of fiscal year-end | Capital ratios, RWA breakdown, risk exposures | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
-| NCUA 5300 Call Report filing | Quarter-end close → `ncua.notification.sent` | Per NCUA filing calendar | Capital and liquidity fields per NCUA instructions | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
-| Annual staff training completion | Annual training cycle opens → `training.capital_cycle.started` | Within 90 calendar days of cycle open | Training completion records for all covered staff | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
-
----
+| Quarterly capital ratios | Ratios verified → `capital.ratios.verified` | 15 calendar days after quarter-end | Quarterly capital report | [BA-01](#ba-01-minimum-capital-requirements) |
+| Capital target missed | Ratio falls below target → `capital.target.breached` | 10 calendar days | Board escalation | [BA-01](#ba-01-minimum-capital-requirements) |
+| PCA threshold crossed | PCA threshold breached → `capital.pca_threshold.breached` | Immediate upon detection | PCA classification and mandatory actions | [BA-01](#ba-01-minimum-capital-requirements) |
+| Capital contingency action | Contingency activated → `capital.contingency.activated` | Per Capitalization Policy SLA | Contingency action record | [BA-01](#ba-01-minimum-capital-requirements) |
+| Capital components classified | Components classified → `capital.components.classified` | Same quarter as quarter-end close | Tier 1 and Tier 2 totals | [BA-02](#ba-02-components-of-capital) |
+| Capital instrument changed | Instrument terms change → `capital.instrument.changed` | Before next quarterly computation run | Updated tier classification | [BA-02](#ba-02-components-of-capital) |
+| RWA computed | Mapping run starts → `rwa.mapping_run.started` | 15 calendar days after quarter-end | RWA total and components | [BA-03](#ba-03-risk-weighted-assets) |
+| Trading assets cross 10% | Threshold crossed → `rwa.trading_threshold_crossed` | Immediate upon threshold crossing | Market risk inclusion record | [BA-03](#ba-03-risk-weighted-assets) |
+| Delinquent loan re-weighted | Loan reaches day 90 → `loan.delinquency_day_90` | Within the same quarterly mapping run | 150% risk weight | [BA-04](#ba-04-risk-weight-schedule) |
+| Risk weight change proposed | Change proposed → `rwa.schedule_change.proposed` | Before next quarterly mapping run | Schedule change review | [BA-04](#ba-04-risk-weight-schedule) |
+| Risk weight change takes effect | Schedule approved → `rwa.schedule.approved` | Effective for next mapping run after approval | New schedule version | [BA-04](#ba-04-risk-weight-schedule) |
+| Weekly liquidity position | Report published → `liquidity.report.published` | Monday by close of business | Liquidity position report | [BA-05](#ba-05-liquidity-requirements) |
+| Liquidity below 20% of shares | CFP trigger breached → `liquidity.cfp_trigger.breached` | Immediate upon threshold breach | CFP activation | [BA-05](#ba-05-liquidity-requirements) |
+| CFP level changes | Level changed → `cfp.level.changed` | Within 1 business day of level change | CFP transition | [BA-05](#ba-05-liquidity-requirements) |
+| Funding source too concentrated | Concentration breached → `liquidity.concentration.breached` | Same business day as detection | Diversification plan | [BA-05](#ba-05-liquidity-requirements) |
+| CFP investment test | Test completed → `cfp.investment_test.completed` | Annually | CFP test record | [BA-05](#ba-05-liquidity-requirements) |
+| Buffer breached | Buffer breached → `capital.buffer.breached` | Next business day after quarter-end computation | Distribution restriction | [BA-06](#ba-06-buffer-ratios) |
+| Payout under restriction | Restriction applied → `capital.distribution_restriction.applied` | Before any dividend or discretionary payout is processed | Payout decision | [BA-06](#ba-06-buffer-ratios) |
+| Credit growth above 10% | Growth threshold crossed → `capital.credit_growth_threshold_crossed` | Within 30 calendar days of threshold crossing | Countercyclical buffer level | [BA-06](#ba-06-buffer-ratios) |
+| ICAAP opened | Cycle started → `icaap.cycle.started` | Within 30 days of fiscal year-end | ICAAP cycle record | [BA-07](#ba-07-pillar-2-icaap-and-stress-testing) |
+| ICAAP completed | ICAAP completed → `icaap.completed` | Within 90 calendar days of fiscal year-end | Signed ICAAP report | [BA-07](#ba-07-pillar-2-icaap-and-stress-testing) |
+| Annual stress test | Stress report issued → `capital.stress_report.issued` | Within 90 calendar days of fiscal year-end | Stress test report | [BA-07](#ba-07-pillar-2-icaap-and-stress-testing) |
+| Stress result below minimum | Minimum breached → `stress_test.minimum.breached` | Within 30 calendar days of stress test completion | Contingency activation | [BA-07](#ba-07-pillar-2-icaap-and-stress-testing) |
+| ALCO ratio review | Review logged → `alco.ratio_review.logged` | Within 30 calendar days of quarter-end | ALCO review and minutes | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
+| Board told of shortfall | Target breach notified → `capital.target_breach.notified` | 10 calendar days after breach detection | Shortfall notice and recovery plan | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
+| Annual Pillar 3 disclosure | Disclosure published → `disclosure.pillar3.published` | Within 120 calendar days of fiscal year-end | Ratios, RWA and exposures | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
+| NCUA reporting | Filing sent → `ncua.notification.sent` | Per NCUA filing calendar | 5300 Call Report | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
+| Annual capital training | Training cycle starts → `training.capital_cycle.started` | Within 90 calendar days of cycle open | Training assignments | [BA-08](#ba-08-monitoring-reporting-and-pillar-3-disclosures) |
 
 ## BA-01 — Minimum Capital Requirements {#ba-01-minimum-capital-requirements}
 
-**WHY (Reg cite):** [12 CFR § 702.104](https://www.ecfr.gov/current/title-12/part-702/section-702.104) establishes the risk-based capital ratio (Adjusted Net Worth / Risk-Weighted Assets ≥ 8%) as the NCUA well-capitalized threshold; [12 CFR § 702.204](https://www.ecfr.gov/current/title-12/part-702/section-702.204) defines the PCA matrix and mandatory actions when ratios fall below thresholds. This policy adopts Basel II's Pillar 1 minimum capital framework (BIS, *International Convergence*, June 2006, paras. 6–49) as an internal standard, setting targets at or above NCUA minima: Total RBC ≥ 8% of RWA, Tier 1 RWA ≥ 6%, CET1 ≥ 4.5%, and Leverage ≥ 4% (Tier 1 / total assets).
+- **WHY (Reg cite):** NCUA sets the binding capital categories in [12 CFR §702.102](https://www.ecfr.gov/current/title-12/section-702.102) and the risk-based capital ratio in [12 CFR §702.104](https://www.ecfr.gov/current/title-12/section-702.104), under the prompt corrective action statute, [12 USC §1790d](https://www.law.cornell.edu/uscode/text/12/1790d). The 8% total capital target follows [Basel II, Pillar 1](https://www.bis.org/publ/bcbs128.htm).
+- **SYSTEM BEHAVIOR:** Each quarter, Finance calculates four ratios using NCUA's RBC calculator and compares them with the internal targets: Total Risk-Based Capital at least 8% of RWA, Tier 1 at least 6% of RWA, CET1 at least 4.5% of RWA, and Leverage (Tier 1 / total assets) at least 4%. NCUA classification is tested separately on NCUA's own measures, so meeting these targets does not establish a "well capitalized" category. A ratio below target is escalated to the Board and triggers contingency plans, such as dividend restrictions or asset sales, which are carried out under the Capitalization Policy. Changes to ratio records and targets are restricted to the Chief Financial Officer and Chief Compliance Officer.
+- **EVENTS:**
 
-**SYSTEM BEHAVIOR:** Each quarter, the system ingests the NCUA RBC calculator output and records all four ratios against their internal targets. If any ratio falls below its internal target, the system emits a breach event and opens a Board notification task due within 10 calendar days; if a ratio falls below the NCUA well-capitalized threshold, the system additionally records the applicable PCA category and mandatory actions per § 702.204. Contingency actions (dividend restrictions, asset sales) are referenced by ID from the Capitalization Policy and are not executed within this system. The `capital` object is write-restricted to the Chief Financial Officer and Chief Compliance Officer; read access is available to ALCO members and the Board.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Capital contingency plan is activated (`capital.contingency.activated`) | Contingency action (`capital.contingency_action_id`), capital plan (`policy_evidence.plan_id` `from capital`) | Contingency action carried out (`capital.contingency_action.executed`) | Per Capitalization Policy SLA |
+  | A PCA threshold is breached (`capital.pca_threshold.breached`) | PCA category (`policy_event.category` `from capital`), PCA threshold (`policy_obligation.threshold` `from capital`), regulatory minima (`policy_obligation.minimum` `from capital`) | PCA classification (`capital.pca_classification.recorded`) and list of mandatory actions (`capital.pca_mandatory_actions`) | Immediate upon detection |
+  | Quarterly ratios are verified (`capital.ratios.verified`) | CET1 ratio (`policy_resource.ratio` `from capital/cet1`), leverage ratio (`capital.ratio_tier1_leverage`), Tier 1 ratio (`capital.ratio_tier1_rwa`), total risk-based ratio (`capital.ratio_total_rbc`), RWA total (`policy_resource.total` `from capital/rwa`), targets (`policy_obligation.targets` `from capital`), Tier 1 total (`policy_resource.total` `from capital/tier1`), Tier 2 total (`policy_resource.total` `from capital/tier2`) | Quarterly capital report (`capital.quarterly_report.issued`) and its identifier (`capital.quarterly_report_id`) | 15 calendar days after quarter-end `capital.ratio_computation_due_at` |
+  | A ratio falls below its target (`capital.target.breached`) | Prior ratios (`capital.prior_ratios`), ratio below target (`capital.ratio_below_target`), leverage target (`capital.target_tier1_leverage`), Tier 1 target (`capital.target_tier1_rwa`), total risk-based target (`capital.target_total_rbc`) | Board escalation record (`capital.board_escalation`) and issued escalation (`capital.board_escalation.issued`) | 10 calendar days `capital.contingency_memo_due_at` |
 
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Quarter-end close triggers ratio computation (`capital.ratios.verified`) | NCUA RBC calculator output; `policy_resource.total` `from capital/rwa`, `policy_resource.total` `from capital/tier1`, `policy_resource.total` `from capital/tier2`, `capital.ratio_total_rbc`, `capital.ratio_tier1_rwa`, `policy_resource.ratio` `from capital/cet1`, `capital.ratio_tier1_leverage`; `policy_obligation.targets` `from capital` | Quarterly ratio record (`capital.quarterly_report.issued`); ratio record ID stored in `capital.quarterly_report_id` | 15 calendar days after quarter-end (enforced by `capital.ratio_computation_due_at`) |
-| Any ratio falls below internal target (`capital.target.breached`) | `capital.ratio_below_target`, `capital.target_total_rbc`, `capital.target_tier1_rwa`, `capital.target_tier1_leverage`; prior quarter ratios in `capital.prior_ratios` | Board notification task opened; escalation memo (`capital.board_escalation.issued`); `capital.board_escalation` recorded | 10 calendar days (enforced by `capital.contingency_memo_due_at`) |
-| Ratio falls below NCUA well-capitalized threshold (`capital.pca_threshold.breached`) | `policy_event.category` `from capital`, `policy_obligation.threshold` `from capital`, `policy_obligation.minimum` `from capital` | PCA classification recorded (`capital.pca_classification.recorded`); mandatory actions logged in `capital.pca_mandatory_actions` | Immediate upon detection |
-| Contingency plan referenced for execution (`capital.contingency.activated`) | `capital.contingency_action_id`; reference to Capitalization Policy plan ID in `policy_evidence.plan_id` `from capital` | Contingency activation logged (`capital.contingency_action.executed`) | Per Capitalization Policy SLA |
-
-**ALERTS/METRICS:** Alert fires when any ratio is within 50 bps of its internal target (early-warning band); a separate alert fires immediately on any breach. Target: zero quarters with a ratio below the NCUA well-capitalized threshold. ALCO dashboard displays all four ratios with red/amber/green status updated within one business day of quarter-end computation.
-
----
+- **ALERTS/METRICS:** Track headroom between each ratio and its target every quarter. Target zero late ratio computations, zero late Board escalations and zero unclassified PCA breaches.
 
 ## BA-02 — Components of Capital {#ba-02-components-of-capital}
 
-**WHY (Reg cite):** [12 CFR § 702.2](https://www.ecfr.gov/current/title-12/part-702/section-702.2) defines "adjusted net worth" for NCUA purposes; Basel II Pillar 1 (BIS, paras. 49–89) specifies Tier 1 and Tier 2 capital components and deductions. This control operationalizes those definitions: Tier 1 = retained/undivided earnings + qualifying perpetual preferred, less goodwill and DTAs exceeding 10% of Tier 1; Tier 2 = subordinated debt + general loan loss reserves (capped at 1.25% of RWA) + revaluation reserves; Total Capital = Tier 1 + Tier 2.
+- **WHY (Reg cite):** NCUA defines the risk-based capital numerator, including its deductions, in [12 CFR §702.104(b)](https://www.ecfr.gov/current/title-12/section-702.104#p-702.104(b)). The Tier 1 and Tier 2 split follows [Basel II, Part 1](https://www.bis.org/publ/bcbs128.htm) and is an internal standard.
+- **SYSTEM BEHAVIOR:** Total Capital equals Tier 1 plus Tier 2. Tier 1 is retained and undivided earnings plus qualifying perpetual preferred, less goodwill and the part of deferred tax assets above 10% of Tier 1. Tier 2 is subordinated debt, general loan loss reserves up to 1.25% of RWA, and revaluation reserves. Reserves above the 1.25% cap do not count. A new or amended instrument is classified before it enters a ratio, and secondary capital for low-income designated credit unions is excluded. Tier classifications are write-restricted to Finance and approved by the Chief Financial Officer.
+- **EVENTS:**
 
-**SYSTEM BEHAVIOR:** The system maintains a capital components schedule on the `capital` object, updated each quarter and whenever a qualifying instrument is issued, modified, or retired. Deductions are computed automatically: goodwill is sourced from `capital.goodwill`; DTA balance from `capital.dta_balance`; the 10%-of-Tier-1 threshold is enforced by the computation engine. General reserves are capped at 1.25% of `capital.rwa_total` before inclusion in Tier 2. Any proposed change to a capital instrument triggers a classification approval workflow before the instrument is reflected in the schedule. The `capital.components` field is write-restricted to the Chief Financial Officer; the Chief Compliance Officer has read and approval rights.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Deferred tax assets are found to exceed 10% of Tier 1 (uncoded) | Deferred tax asset balance (`capital.dta_balance`), Tier 1 total (`policy_resource.total` `from capital/tier1`) | Capital components with the excess deducted (`capital.components`) | Immediate upon detection during computation |
+  | Capital components are classified (`capital.components.classified`) | Deferred tax assets (`capital.dta_balance`), general reserves (`capital.general_reserves`), goodwill (`capital.goodwill`), intangibles (`capital.intangibles_balance`), perpetual preferred (`capital.perpetual_preferred`), retained earnings (`capital.retained_earnings`), revaluation reserves (`capital.revaluation_reserves`), RWA total (`policy_resource.total` `from capital/rwa`), subordinated debt (`capital.subordinated_debt`), undivided earnings (`capital.undivided_earnings`) | Approved classification (`capital.classification.approved`), Tier 1 total (`capital.tier1_total`), Tier 2 total (`capital.tier2_total`) | Same quarter as quarter-end close `capital.ratio_computation_due_at` |
+  | A capital instrument is added or its terms change (`capital.instrument.changed`) | Instrument terms (`capital.instrument_terms`), proposed tier (`capital.proposed_tier`) | Updated component classification (`capital.components.classified`) | Before next quarterly computation run |
 
-**EVENTS:**
+- **ALERTS/METRICS:** Alert when deferred tax assets or general reserves approach their caps. Target zero unclassified instruments at the start of a computation run.
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Quarter-end computation run (`capital.components.classified`) | `capital.retained_earnings`, `capital.undivided_earnings`, `capital.perpetual_preferred`, `capital.goodwill`, `capital.dta_balance`, `capital.intangibles_balance`, `capital.subordinated_debt`, `capital.general_reserves`, `capital.revaluation_reserves`, `policy_resource.total` `from capital/rwa` | Capital components schedule recorded; `capital.tier1_total` and `capital.tier2_total` updated; classification event logged (`capital.classification.approved`) | Same quarter as quarter-end close (enforced by `capital.ratio_computation_due_at`) |
-| New or modified capital instrument proposed (`capital.instrument.changed`) | `capital.instrument_terms`; proposed tier classification in `capital.proposed_tier` | Classification approval workflow opened; instrument recorded after approval (`capital.components.classified`) | Before next quarterly computation run |
-| DTA balance exceeds 10% of Tier 1 (computed inline during classification) | `capital.dta_balance`, `policy_resource.total` `from capital/tier1` | Excess DTA deduction applied and logged in `capital.components`; alert emitted | Immediate upon detection during computation |
+## BA-03 — Risk-Weighted Assets {#ba-03-risk-weighted-assets}
 
-**ALERTS/METRICS:** Alert fires if general reserves included in Tier 2 exceed 1.25% of RWA (cap enforcement check). Alert fires if any Tier 1 deduction item changes by more than 5% quarter-over-quarter without a corresponding instrument-change event. Target: zero quarters where the components schedule is not reconciled to the general ledger within 15 days of quarter-end.
+- **WHY (Reg cite):** NCUA defines risk-weighted assets, including off-balance-sheet conversion, in [12 CFR §702.104(c)](https://www.ecfr.gov/current/title-12/section-702.104#p-702.104(c)). The operational and market risk components come from [Basel II, Pillar 1](https://www.bis.org/publ/bcbs128.htm) and are internal additions.
+- **SYSTEM BEHAVIOR:** Total RWA is the sum of credit, operational and market risk components. Credit RWA is each exposure multiplied by its weight in [BA-04](#ba-04-risk-weight-schedule), after conversion of off-balance-sheet items. The operational component uses the Basic Indicator Approach at 15% of average annual gross income over three years. The market component uses the standardized method, applies only when trading assets exceed 10% of total assets, and carries a capital charge of 8% of Market RWA. RWA prepared for NCUA filings uses NCUA's definition without the internal additions. Mapping runs are restricted to Finance, and results cannot be overwritten without a new run.
+- **EVENTS:**
 
----
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Quarterly operational risk component is computed (uncoded) | Balance sheet snapshot (`gl.balance_sheet_snapshot`) | Operational risk component (`rwa.operational_calculated`) | Each quarter, before mapping run completes |
+  | Quarterly RWA mapping run starts (`rwa.mapping_run.started`) | Total assets (`policy_resource.asset_total` `from gl`), total loans (`gl.total_loans`), credit conversion factors (`rwa.ccf_map`), exposure category (`policy_resource.category` `from rwa`), risk weight map (`rwa.risk_weight_map`) | RWA total (`capital.rwa_total`), credit RWA (`rwa.credit_calculated`), market RWA (`rwa.market_calculated`), operational RWA (`rwa.operational_calculated`), applied weights (`rwa.weights.applied`) | 15 calendar days after quarter-end `capital.ratio_computation_due_at` |
+  | Trading assets cross 10% of total assets (`rwa.trading_threshold_crossed`) | Total assets (`policy_resource.asset_total` `from gl`) | Threshold crossing record that brings market risk into RWA (`rwa.trading_threshold_crossed`) | Immediate upon threshold crossing |
 
-## BA-03 — Risk-Weighted Assets Computation {#ba-03-risk-weighted-assets-computation}
+- **ALERTS/METRICS:** Target 100% of exposures mapped to a category and zero unexplained differences between mapped exposures and the general ledger. Alert on large quarter-over-quarter moves in any RWA component.
 
-**WHY (Reg cite):** [12 CFR § 702.104](https://www.ecfr.gov/current/title-12/part-702/section-702.104) requires RWA computation for the NCUA RBC ratio; Basel II Pillar 1 standardized approach (BIS, paras. 50–210) specifies credit risk RWA, the Basic Indicator Approach for operational risk RWA (15% of average annual gross income over three years), and the standardized method for market risk RWA (applicable when trading assets exceed 10% of total assets, capital charge = 8% × Market RWA).
+## BA-04 — Risk Weight Schedule {#ba-04-risk-weight-schedule}
 
-**SYSTEM BEHAVIOR:** Each quarter, the RWA engine runs three sub-computations and sums them: (1) credit RWA = Σ(exposure × risk weight) per the schedule in BA-04; (2) operational RWA = 15% × three-year average annual gross income, sourced from the general ledger; (3) market RWA = standardized method output, activated only when `rwa.trading_threshold_crossed` is true (trading assets > 10% of total assets). The engine records each sub-total and the aggregate in the `rwa` and `capital` objects. Changes to the risk-weight schedule require a separate approval workflow (see BA-04) before they affect the computation. The RWA computation is write-restricted to the Chief Financial Officer; the Chief Compliance Officer and ALCO have read access.
+- **WHY (Reg cite):** NCUA's binding weights for on-balance-sheet assets are in [12 CFR §702.104(c)(2)](https://www.ecfr.gov/current/title-12/section-702.104#p-702.104(c)(2)), and its treatment of CUSOs is in [12 CFR §702.105](https://www.ecfr.gov/current/title-12/section-702.105). The internal schedule follows the [Basel II standardized approach](https://www.bis.org/publ/bcbs128.htm).
+- **SYSTEM BEHAVIOR:** The internal schedule applies these weights:
+  - **0%:** cash and government claims.
+  - **20%:** claims on banks and short-term off-balance-sheet items (20% credit conversion factor).
+  - **50%:** qualifying 1–4 family residential mortgages with LTV of 80% or less.
+  - **100%:** commercial and member business loans.
+  - **150%:** loans more than 90 days past due.
+  - **300%:** high-risk equities and speculative real estate.
+  - **1,250%:** low-rated securitization tranches.
 
-**EVENTS:**
+  Collateral and sovereign adjustments may change a weight, and CUSOs and derivatives use NCUA-specific weights. Where NCUA assigns a different weight, the NCUA weight is used for regulatory filings. IRB and other advanced approaches are not used unless NCUA approves them, and security-level weighting sits in the Investment Policy. A proposed schedule change has no effect until it is approved and versioned. Schedule edits are restricted to the designated change authority.
+- **EVENTS:**
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Quarter-end triggers RWA mapping run (`rwa.mapping_run.started`) | `rwa.risk_weight_map`, `rwa.ccf_map`, `policy_resource.category` `from rwa` for each asset class; `policy_resource.asset_total` `from gl`, `gl.total_loans`; three-year gross income series from GL | Credit RWA sub-total (`rwa.credit_calculated`), operational RWA sub-total (`rwa.operational_calculated`), market RWA sub-total (`rwa.market_calculated`) recorded; aggregate `capital.rwa_total` updated; mapping run completed (`rwa.weights.applied`) | 15 calendar days after quarter-end (enforced by `capital.ratio_computation_due_at`) |
-| Trading assets exceed 10% of total assets (`rwa.trading_threshold_crossed`) | `policy_resource.asset_total` `from gl`; trading asset balance from portfolio system | Market RWA computation activated; `rwa.trading_threshold_crossed` set to true; alert emitted | Immediate upon threshold crossing |
-| Gross income data refreshed for operational RWA | Three-year annual gross income figures from `gl.balance_sheet_snapshot` | Operational RWA recomputed and logged in `rwa.operational_calculated` | Each quarter, before mapping run completes |
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | A loan reaches the 90-day delinquency mark (`loan.delinquency_day_90`) | Days past due (`loan.days_past_due`), aging measure (`policy_resource.measure_period` `from loan`), risk weight map (`rwa.risk_weight_map`) | Past-due weight applied (`rwa.weights.applied`) | Within the same quarterly mapping run |
+  | Mapping run applies the schedule (`rwa.mapping_run.started`) | Exposure category (`policy_resource.category` `from rwa`), weights (`rwa.weights`) | Credit RWA (`rwa.credit_calculated`) | Within the same quarterly mapping run |
+  | A schedule change is approved (`rwa.schedule.approved`) | Regulatory pre-approval (`policy_decision.decision_id` `from capital`), proposed change (`policy_event.change` `from rwa`) | New schedule version (`rwa.schedule_version`) and applied weights (`rwa.weights.applied`) | Effective for next mapping run after approval |
+  | A schedule change is proposed (`rwa.schedule_change.proposed`) | Change authority (`policy_party.deciding_authority` `from rwa`), proposed change (`policy_event.change` `from rwa`), current schedule version (`policy_evidence.revision` `from rwa`) | Schedule change held for decision (uncoded) | Before next quarterly mapping run |
 
-**ALERTS/METRICS:** Alert fires if total RWA changes by more than 10% quarter-over-quarter without a corresponding portfolio or weight-schedule change event. Alert fires if the mapping run does not complete within 15 calendar days of quarter-end. Target: zero quarters where RWA sub-totals do not reconcile to the general ledger trial balance.
-
----
-
-## BA-04 — Risk-Weight Schedule {#ba-04-risk-weight-schedule}
-
-**WHY (Reg cite):** Basel II standardized approach (BIS, paras. 52–53, Table 1; CRE Chapter 20) specifies risk weights by exposure class; [12 CFR § 702.104](https://www.ecfr.gov/current/title-12/part-702/section-702.104) and NCUA guidance apply credit union-specific weights for CUSOs and derivatives. This control maintains the authoritative weight schedule and governs changes to it.
-
-**SYSTEM BEHAVIOR:** The risk-weight schedule is stored in `rwa.risk_weight_map` and `rwa.ccf_map` and is versioned; the current schedule version is recorded in `rwa.schedule_version`. Standard weights are: 0% — cash and direct obligations of the US government; 20% — claims on banks and short-term off-balance-sheet items (20% credit conversion factor); 50% — qualifying 1–4 family residential mortgages with LTV ≤ 80%; 100% — commercial and member business loans; 150% — loans more than 90 days past due; 300% — high-risk equities and speculative real estate; 1,250% — low-rated securitization tranches. Collateral and sovereign adjustments, and NCUA-specific weights for CUSOs and derivatives, are applied as overlays documented in `rwa.weights`. Any proposed change to the schedule requires a change-authority approval (`rwa.change_authority`) before the new version is activated. The schedule is write-restricted to the Chief Financial Officer with Chief Compliance Officer co-approval; read access is available to all ALCO members.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Proposed change to risk-weight schedule submitted (`rwa.schedule_change.proposed`) | `policy_event.change` `from rwa`; rationale in `policy_party.deciding_authority` `from rwa`; current `policy_evidence.revision` `from rwa` | Change-authority approval workflow opened; proposed schedule held pending approval | Before next quarterly mapping run |
-| Schedule change approved (`rwa.schedule.approved`) | Approved `policy_event.change` `from rwa`; approver identity from `policy_decision.decision_id` `from capital` if NCUA pre-approval required | New schedule version activated; `rwa.schedule_version` incremented; `rwa.weights.applied` emitted | Effective for next mapping run after approval |
-| Loan flagged as >90 days past due (sourced from `loan.delinquency_day_90`) | `loan.days_past_due`, `policy_resource.measure_period` `from loan`; current weight in `rwa.risk_weight_map` | Weight reclassified to 150%; `rwa.weights.applied` logged for affected exposure | Within the same quarterly mapping run |
-| NCUA-specific CUSO or derivative exposure identified (`rwa.mapping_run.started`) | Exposure category flag in `policy_resource.category` `from rwa`; NCUA overlay weight from `rwa.weights` | NCUA-specific weight applied and logged; `rwa.credit_calculated` updated | Within the same quarterly mapping run |
-
-**ALERTS/METRICS:** Alert fires when a schedule change is proposed but not approved before the next mapping run deadline. Alert fires when any exposure is mapped to the 1,250% weight bucket (securitization tranche), requiring CCO review. Target: zero mapping runs using a schedule version that has not been formally approved.
-
----
+- **ALERTS/METRICS:** Target zero exposures weighted under a superseded schedule and zero loans more than 90 days past due carried below 150%. Report the count of pending schedule changes before each run.
 
 ## BA-05 — Liquidity Requirements {#ba-05-liquidity-requirements}
 
-**WHY (Reg cite):** [12 CFR § 741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires a board-approved written liquidity policy covering sources and uses of funds; [12 CFR Part 725](https://www.ecfr.gov/current/title-12/part-725) governs CLF access (up to 25% of shares); NCUA Letter to Credit Unions 13-CU-10 provides contingency funding guidance. Basel III liquidity standards (BIS, 2010) — LCR ≥ 100% and NSFR ≥ 100% — are adopted here as internal targets for future-proofing. This control does not govern detailed CFP execution operations, which are addressed in the Liquidity Policy.
+- **WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/section-741.12) requires a written, board-approved liquidity policy and, by asset size, a contingency funding plan and access to a federal liquidity source. [12 CFR Part 725](https://www.ecfr.gov/current/title-12/part-725) governs the Central Liquidity Facility. LCR and NSFR are internal targets drawn from the Basel III [LCR](https://www.bis.org/publ/bcbs238.htm) and [NSFR](https://www.bis.org/bcbs/publ/d295.htm) standards.
+- **SYSTEM BEHAVIOR:** The Board-approved Liquidity Policy sets out sources and uses of funds. This control sets the measures it must meet: LCR (high-quality liquid assets / 30-day net outflows) at least 100%, NSFR (available / required stable funding) at least 100%, loan-to-share ratio no more than 85%, and less than 50% of funding from any single source. A liquidity position report is produced weekly. The Contingency Funding Plan (CFP) covers moderate and severe stress, including CLF access, and is activated if liquidity falls below 20% of shares. Detailed CFP operations remain in the Liquidity Policy. CFP level changes are restricted to the Chief Financial Officer and ALCO.
+- **EVENTS:**
 
-**SYSTEM BEHAVIOR:** The system produces a weekly liquidity position report every Monday, computing LCR (HQLA / net 30-day outflows), NSFR (ASF / RSF), loan-to-share ratio (`liquidity.ratio_to_shares`), and largest single funding source concentration. If LCR or NSFR falls below 100%, or if the loan-to-share ratio exceeds 85%, or if any single funding source exceeds 50% of total funding, an alert is emitted and ALCO is notified. If liquidity falls below 20% of total shares (`liquidity.cfp_trigger`), the CFP is activated immediately and the system transitions the `cfp` object to the appropriate stress level. CLF capacity is tracked in `liquidity.clf_capacity` and may not exceed 25% of shares. The board-approved liquidity policy document is referenced by ID in `policy.document_id`; the liquidity policy is write-restricted to the Chief Financial Officer with Board approval; the CFP activation is write-restricted to the Chief Financial Officer and Chief Compliance Officer.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | CFP investment test is completed (`cfp.investment_test.completed`) | Scheduled test date (`policy_obligation.deadline_at` `from cfp`) | CFP test record (uncoded) | Annually `cfp.investment.test.due_at` |
+  | CFP level changes (`cfp.level.changed`) | Documented execution plan (`cfp.execution_plan.documented`), CFP level (`cfp.level`), stress condition (`liquidity.stress`) | CFP transition begins (`cfp.transition.started`) | Within 1 business day of level change `cfp.transition.due_at` |
+  | Liquidity falls below 20% of shares (`liquidity.cfp_trigger.breached`) | CFP level (`cfp.level`), total shares (`gl.total_shares`), liquidity-to-shares ratio (`liquidity.ratio_to_shares`) | CFP level set (`cfp.level`), liquidation order (`cfp.liquidation_hierarchy`), CFP activated (`liquidity.cfp.activated`) | Immediate upon threshold breach `liquidity.cfp.activation.due_at` |
+  | A funding source breaches its concentration limit (`liquidity.concentration.breached`) | Diversification plan (`policy_evidence.plan` `from liquidity`) | Diversification plan logged (`liquidity.diversification_plan.logged`) | Same business day as detection |
+  | Weekly liquidity report is published (`liquidity.report.published`) | Total shares (`gl.total_shares`), available stable funding (`policy_resource.total` `from liquidity/asf`), CLF capacity (`liquidity.clf_capacity`), funding concentration (`policy_resource.allocation` `from liquidity`), high-quality liquid assets (`policy_resource.source_balance` `from liquidity`), 30-day net outflows (`liquidity.net_outflows_30d`), liquidity-to-shares ratio (`liquidity.ratio_to_shares`), required stable funding (`policy_resource.total` `from liquidity/rsf`) | Liquidity position report (`liquidity.report`) | Monday by close of business `liquidity.report.due_at` |
 
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Each Monday triggers weekly liquidity report (`liquidity.report.published`) | `policy_resource.source_balance` `from liquidity`, `liquidity.net_outflows_30d`, `policy_resource.total` `from liquidity/asf`, `policy_resource.total` `from liquidity/rsf`, `liquidity.ratio_to_shares`, `policy_resource.allocation` `from liquidity`, `liquidity.clf_capacity`, `gl.total_shares` | Weekly liquidity position report published; LCR and NSFR ratios recorded; `liquidity.report` updated | Monday by close of business (enforced by `liquidity.report.due_at`) |
-| LCR or NSFR falls below 100%, or loan-to-share exceeds 85%, or single-source concentration exceeds 50% (`liquidity.concentration.breached`) | Ratio values from weekly report; `policy_evidence.plan` `from liquidity` | Concentration breach alert emitted; ALCO notified; diversification plan review opened (`liquidity.diversification_plan.logged`) | Same business day as detection |
-| Liquidity falls below 20% of shares (`liquidity.cfp_trigger.breached`) | `liquidity.ratio_to_shares`, `gl.total_shares`; `cfp.level` | CFP activated (`liquidity.cfp.activated`); CFP level set in `cfp.level`; CLF draw plan referenced in `cfp.liquidation_hierarchy` | Immediate upon threshold breach (enforced by `liquidity.cfp.activation.due_at`) |
-| CFP stress level changes (`cfp.level.changed`) | `cfp.level`; stress scenario description in `liquidity.stress`; `cfp.execution_plan.documented` | CFP transition logged (`cfp.transition.started`); execution plan confirmed | Within 1 business day of level change (enforced by `cfp.transition.due_at`) |
-| Annual CFP investment test due (`cfp.investment_test.completed`) | `policy_obligation.deadline_at` `from cfp`; test scenario parameters | CFP investment test results recorded; deficiencies logged | Annually (enforced by `cfp.investment.test.due_at`) |
-
-**ALERTS/METRICS:** Alert fires when LCR or NSFR drops below 110% (early-warning band at 10% above the 100% floor). Alert fires immediately when liquidity-to-shares falls below 25% (pre-CFP warning) and again at 20% (CFP trigger). Target: zero weeks where the liquidity report is published more than one business day late. Loan-to-share ratio tracked on the ALCO dashboard with a red threshold at 85%.
-
----
+- **ALERTS/METRICS:** Alert as LCR or NSFR nears 100%, loan-to-share nears 85%, a single source nears 50%, or liquidity nears 20% of shares. Target zero late weekly reports and zero CFP triggers without activation.
 
 ## BA-06 — Buffer Ratios {#ba-06-buffer-ratios}
 
-**WHY (Reg cite):** Basel III capital buffer standards (BIS, 2010) — Capital Conservation Buffer (CCB) of 2.5% of RWA in CET1, bringing combined CET1 target to ≥ 7%, and Countercyclical Capital Buffer (CCyB) of 0–2.5% — are adopted as internal targets. No direct NCUA regulation mandates these buffers for credit unions; they are implemented here as voluntary internal standards. The systemic risk buffer (G-SIB surcharge) is not applicable to credit unions and is excluded. Buffer breaches restrict dividends and other capital distributions per the Basel III payout restriction framework.
+- **WHY (Reg cite):** The conservation and countercyclical buffers come from [Basel III](https://www.bis.org/publ/bcbs189.htm) and are internal standards. NCUA's own limits on dividends are in [12 CFR §702.114](https://www.ecfr.gov/current/title-12/section-702.114) and apply regardless of buffer status.
+- **SYSTEM BEHAVIOR:** Pynthia holds a Capital Conservation Buffer of 2.5% of RWA in CET1, for a combined CET1 of at least 7%. A Countercyclical Buffer of 0–2.5% is set when credit growth exceeds 10%, and it raises the combined requirement by the level set. A breach restricts dividends and discretionary payouts on a sliding scale, including a 60% restriction when the buffer is below 1.25%. The restriction stays in force until a later computation confirms the buffer is restored. The systemic buffer does not apply to credit unions. No payout is processed while a restriction decision is outstanding, and only the Board may decide a restricted distribution.
+- **EVENTS:**
 
-**SYSTEM BEHAVIOR:** The system tracks the CCB and CCyB separately within the `capital` object. The CCB is assessed each quarter as part of the ratio computation; if CET1 falls below 7% (i.e., the 4.5% minimum plus the 2.5% CCB), a buffer breach is recorded and payout restrictions are applied automatically according to the restriction schedule: if the buffer shortfall is less than 1.25% of RWA, dividends and discretionary payouts are restricted by 60%; the restriction percentage scales down as the buffer is restored. The CCyB is activated by ALCO resolution when credit growth (year-over-year loan growth from `gl.loan_growth_yoy`) exceeds 10%; the proposed CCyB level (0–2.5%) is set by ALCO and recorded in `capital.proposed_ccyb_level`. The systemic buffer is not tracked. Payout restriction decisions are write-restricted to the Chief Financial Officer and Chief Compliance Officer; CCyB activation requires Board approval.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | The capital buffer is breached (`capital.buffer.breached`) | Buffer requirement (`capital.buffer_requirement`), shortfall (`policy_finding.shortfall` `from capital`), buffer status (`capital.buffer_status`), CET1 ratio (`policy_resource.ratio` `from capital/cet1`) | Buffer status (`capital.buffer_status.recorded`), restriction applied (`capital.distribution_restriction.applied`), maximum payout ratio (`capital.max_payout_ratio`), payout restriction flag (`capital.payout_restricted`) | Next business day after quarter-end computation |
+  | Buffer restoration is recorded (`capital.buffer_status.recorded`) | Buffer status (`capital.buffer_status`), CET1 ratio (`policy_resource.ratio` `from capital/cet1`) | Payout restriction flag updated (`capital.payout_restricted`) | Same quarter as restoration confirmed |
+  | Credit growth exceeds 10% (`capital.credit_growth_threshold_crossed`) | Proposed buffer level (`capital.proposed_ccyb_level`), year-over-year loan growth (`gl.loan_growth_yoy`) | Countercyclical buffer activated (`capital.ccyb.activated`) at a set level (`capital.ccyb_level`) | Within 30 calendar days of threshold crossing |
+  | A distribution restriction is applied (`capital.distribution_restriction.applied`) | Shortfall (`policy_finding.shortfall` `from capital`), dividend schedule (`policy_evidence.schedule` `from capital`), maximum payout ratio (`policy_resource.ratio` `from capital/max_payout`), proposed distribution (`policy_event.amount` `from capital/proposed_distribution`) | Restriction schedule (`capital.payout_restriction_schedule`) and distribution decision (`capital.restricted_distribution.decided`) | Before any dividend or discretionary payout is processed `capital.payout_restriction_due_at` |
 
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Quarterly computation shows CET1 below 7% (`capital.buffer.breached`) | `policy_resource.ratio` `from capital/cet1`, `capital.buffer_requirement`, `policy_finding.shortfall` `from capital`, `capital.buffer_status` | Buffer breach recorded (`capital.buffer_status.recorded`); payout restriction schedule applied (`capital.distribution_restriction.applied`); `capital.max_payout_ratio` set; `capital.payout_restricted` flagged | Next business day after quarter-end computation |
-| Payout restriction applied (`capital.distribution_restriction.applied`) | `policy_finding.shortfall` `from capital`, `policy_resource.ratio` `from capital/max_payout`, `policy_evidence.schedule` `from capital`, `policy_event.amount` `from capital/proposed_distribution` | Restricted distribution decision logged (`capital.restricted_distribution.decided`); `capital.payout_restriction_schedule` recorded | Before any dividend or discretionary payout is processed (enforced by `capital.payout_restriction_due_at`) |
-| Credit growth exceeds 10% YoY (`capital.credit_growth_threshold_crossed`) | `gl.loan_growth_yoy`; ALCO recommendation in `capital.proposed_ccyb_level` | CCyB activation proposed to Board (`capital.ccyb.activated`); `capital.ccyb_level` updated after Board approval | Within 30 calendar days of threshold crossing |
-| Buffer restored above 7% CET1 (`capital.buffer_status.recorded`) | `policy_resource.ratio` `from capital/cet1`, `capital.buffer_status` | Buffer restoration recorded; payout restrictions lifted; `capital.payout_restricted` cleared | Same quarter as restoration confirmed |
-
-**ALERTS/METRICS:** Alert fires when CET1 falls within 50 bps of the 7% combined target (early-warning). Alert fires immediately on any buffer breach. Alert fires when credit growth exceeds 8% YoY (pre-CCyB warning at 80% of the 10% threshold). Target: zero quarters where a payout is processed in violation of the applicable restriction schedule.
-
----
+- **ALERTS/METRICS:** Target zero payouts above the maximum payout ratio. Alert when combined CET1 nears 7% plus any countercyclical buffer, or when year-over-year credit growth nears 10%.
 
 ## BA-07 — Pillar 2 ICAAP and Stress Testing {#ba-07-pillar-2-icaap-and-stress-testing}
 
-**WHY (Reg cite):** Basel II Pillar 2 (BIS, paras. 660–709) requires an Internal Capital Adequacy Assessment Process (ICAAP) covering risks not fully captured by Pillar 1, including concentration risk and interest rate risk in the banking book. [12 CFR § 702.304](https://www.ecfr.gov/current/title-12/part-702/section-702.304) references stress testing expectations for complex credit unions; NCUA examination guidance expects documented stress testing for capital adequacy. This control mandates an annual ICAAP and annual stress tests of defined scenarios.
+- **WHY (Reg cite):** The Internal Capital Adequacy Assessment Process (ICAAP) follows [Basel II, Pillar 2](https://www.bis.org/publ/bcbs128.htm). NCUA's capital planning and stress testing rules, [12 CFR §702.304](https://www.ecfr.gov/current/title-12/section-702.304) and [12 CFR §702.306](https://www.ecfr.gov/current/title-12/section-702.306), bind only covered credit unions and are otherwise used here as benchmarks.
+- **SYSTEM BEHAVIOR:** Once a year, Pynthia assesses risks beyond Pillar 1, including concentration and interest rate risk, and projects the capital needed to cover them. It also stress tests defined scenarios, including a 20% member share outflow and a 10% GDP drop. The ICAAP is complete only when the Chief Compliance Officer's sign-off is verified against the exact report edition being issued. A review status alone does not complete it or release it to the Board. A stress result below a minimum activates the contingency plan and goes to the Board. Assumptions and signed reports are write-restricted to Finance and Compliance.
+- **EVENTS:**
 
-**SYSTEM BEHAVIOR:** Each year, the ICAAP cycle is opened within 30 days of fiscal year-end. The ICAAP report documents: (a) all material risks beyond Pillar 1 (concentration risk per `capital.concentration_exposures`, interest rate risk per `capital.irr_measures` and `icaap.irr_measures`); (b) capital projections under base and stress scenarios (`icaap.capital_projections`); (c) any new risk identified (`icaap.new_risk_assessment`). Stress tests must cover at minimum: a 20% member share outflow scenario and a 10% GDP decline scenario; additional scenarios may be added by ALCO. Stress test results are recorded in `capital.stress_report_id`; if any scenario causes a ratio to fall below the internal target, a remediation plan is required. The ICAAP report requires CCO sign-off (`capital.icaap_cco_signoff`) and is presented to the Board. The ICAAP and stress test objects are write-restricted to the Chief Financial Officer and Chief Compliance Officer; Board presentation is required before the report is finalized.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Annual stress test report is issued (`capital.stress_report.issued`) | Capital stress assumptions (`policy_evidence.assumptions` `from capital/stress`), stress test assumptions (`policy_evidence.assumptions` `from stress_test`), test cycle (`policy_obligation.cycle` `from stress_test`) | Stress test report (`capital.stress_report.issued`), its identifier (`capital.stress_report_id`), completed test (`stress_test.completed`) | Within 90 calendar days of fiscal year-end `capital.stress.report.due_at` |
+  | ICAAP is completed (`icaap.completed`) | Chief Compliance Officer sign-off (`policy_decision.approval` `from capital`), ICAAP report edition (`policy_evidence.report_id` `from capital/icaap`) | ICAAP presented to the Board (`capital.icaap.presented`) and report issued (`capital.icaap_report.issued`) | Within 90 calendar days of fiscal year-end `capital.icaap_due_at` |
+  | Annual ICAAP cycle starts (`icaap.cycle.started`) | Concentration exposures (`policy_resource.allocation` `from capital`), ICAAP cycle (`policy_obligation.cycle` `from capital`), prior capital plan (`policy_evidence.plan_id` `from capital/prior`), capital projections (`icaap.capital_projections`), interest rate risk measures (`policy_evidence.measurement` `from icaap`), material risks (`policy_finding.identified` `from icaap`), new risk assessment (`policy_decision.assessment` `from icaap`) | ICAAP cycle opened (`capital.icaap_cycle.opened`) | Within 30 days of fiscal year-end |
+  | A stress result falls below a minimum (`stress_test.minimum.breached`) | Failing scenario (`policy_evidence.scenario` `from capital`), pro forma ratios (`capital.proforma_ratios`), projected shortfall (`policy_finding.shortfall` `from capital/projected`) | Contingency plan activated (`capital.contingency.activated`) and stress report presented (`capital.stress_report.presented`) | Within 30 calendar days of stress test completion `capital.remediation.plan.due_at` |
 
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual ICAAP cycle opens (`icaap.cycle.started`) | `policy_obligation.cycle` `from capital`; prior year ICAAP report ID in `policy_evidence.plan_id` `from capital/prior`; `policy_evidence.measurement` `from icaap`, `icaap.capital_projections`, `policy_finding.identified` `from icaap`, `policy_decision.assessment` `from icaap`, `policy_resource.allocation` `from capital` | ICAAP cycle opened (`capital.icaap_cycle.opened`); ICAAP report drafted | Within 30 days of fiscal year-end |
-| ICAAP report completed and signed off (`icaap.completed`) | `policy_decision.approval` `from capital`; completed `policy_evidence.report_id` `from capital/icaap` | ICAAP report issued (`capital.icaap_report.issued`); presented to Board (`capital.icaap.presented`) | Within 90 calendar days of fiscal year-end (enforced by `capital.icaap_due_at`) |
-| Annual stress test cycle opens (`capital.stress_report.issued`) | `policy_evidence.assumptions` `from capital/stress`; scenario parameters: 20% share outflow, 10% GDP decline; `policy_evidence.assumptions` `from stress_test`, `policy_obligation.cycle` `from stress_test` | Stress test run completed (`stress_test.completed`); results recorded in `capital.stress_report_id`; report issued (`capital.stress_report.issued`) | Within 90 calendar days of fiscal year-end (enforced by `capital.stress.report.due_at`) |
-| Stress scenario causes ratio to fall below internal target (`stress_test.minimum.breached`) | `policy_evidence.scenario` `from capital`, `policy_finding.shortfall` `from capital/projected`, `capital.proforma_ratios` | Remediation plan required; plan opened (`capital.contingency.activated`); escalation to Board (`capital.stress_report.presented`) | Within 30 calendar days of stress test completion (enforced by `capital.remediation.plan.due_at`) |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -174,68 +165,59 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 - **Before icaap.completed** Keep the opening prerequisite in place. Verify signed report edition at completion.
 <!-- policy-api:end -->
 
-
-**ALERTS/METRICS:** Alert fires if the ICAAP report is not completed within 90 days of fiscal year-end. Alert fires if any stress scenario produces a CET1 ratio below 5.5% (100 bps above the regulatory minimum), triggering immediate ALCO review. Target: zero years where the ICAAP is not presented to the Board before the annual Pillar 3 disclosure is published.
-
----
+- **ALERTS/METRICS:** Alert at 30 days before the ICAAP and stress report deadlines if either is open. Target 100% of defined scenarios run each year and zero ICAAP reports issued without a matching sign-off.
 
 ## BA-08 — Monitoring, Reporting, and Pillar 3 Disclosures {#ba-08-monitoring-reporting-and-pillar-3-disclosures}
 
-**WHY (Reg cite):** Basel II Pillar 3 (BIS, paras. 800–881) requires public disclosure of capital ratios, RWA breakdown, and risk exposures to promote market discipline. [12 CFR § 702.204](https://www.ecfr.gov/current/title-12/part-702/section-702.204) requires Board notification and a recovery plan when capital falls below PCA thresholds. NCUA 5300 Call Report filing obligations apply quarterly. NCUA Letter to Credit Unions 13-CU-10 requires documented liquidity monitoring and reporting. Annual staff training on capital and liquidity risk management is required by this policy.
+- **WHY (Reg cite):** [12 CFR §741.6](https://www.ecfr.gov/current/title-12/section-741.6) requires Call Report filing. NCUA's corrective action steps begin at [12 CFR §702.106](https://www.ecfr.gov/current/title-12/section-702.106) for existing credit unions, with the restoration plan rule at [12 CFR §702.111](https://www.ecfr.gov/current/title-12/section-702.111) and the matching steps for certain new credit unions at [12 CFR §702.204](https://www.ecfr.gov/current/title-12/section-702.204). Annual public disclosure follows [Basel II, Pillar 3](https://www.bis.org/publ/bcbs128.htm).
+- **SYSTEM BEHAVIOR:** ALCO reviews capital and liquidity ratios quarterly, and the review is minuted for the Board. When a ratio falls below target, the Board receives a shortfall notice with a draft recovery plan that follows the PCA steps for Pynthia's NCUA category. Pynthia reports to NCUA through the 5300 Call Report. It publishes annual Pillar 3 disclosures covering capital ratios, RWA breakdown and risk exposures. Staff with capital or liquidity duties complete annual training. Publication and NCUA filing are restricted to the Chief Financial Officer and Chief Compliance Officer.
+- **EVENTS:**
 
-**SYSTEM BEHAVIOR:** ALCO reviews all capital and liquidity ratios quarterly; the review is logged in `alco.ratio_review`. The annual Pillar 3 disclosure is published on the credit union's website and includes: all four capital ratios, RWA breakdown by credit/operational/market, and a summary of risk exposures. The NCUA 5300 Call Report is filed quarterly per the NCUA filing calendar; the system maps capital and liquidity fields to the appropriate 5300 line items using `bookkeeping.account_code_5300`. If any ratio falls below its internal target, the Board is notified within 10 calendar days and a recovery plan is referenced from the Capitalization Policy. Annual staff training covers capital adequacy, liquidity risk, and this policy's requirements; completion is tracked in `training.capital`. The Pillar 3 disclosure is write-restricted to the Chief Compliance Officer with Board approval; the 5300 filing is write-restricted to the Chief Financial Officer; training records are maintained by the Chief Compliance Officer.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | ALCO's quarterly ratio review is logged (`alco.ratio_review.logged`) | Meeting record (`alco.meeting_convened`), quarterly capital report (`policy_evidence.report_id` `from capital/quarterly`), liquidity report (`policy_evidence.report` `from liquidity`) | ALCO review (`alco.ratio_review.logged`) and minutes (`board.minutes.recorded`) | Within 30 calendar days of quarter-end |
+  | A target breach is notified (`capital.target_breach.notified`) | Ratio below target (`capital.ratio_below_target`), draft recovery plan (`policy_evidence.draft` `from capital`) | Board shortfall notice (`board.shortfall.notified`) and escalation (`capital.board_escalation.issued`) | 10 calendar days after breach detection `capital.contingency_memo_due_at` |
+  | Annual Pillar 3 disclosure is published (`disclosure.pillar3.published`) | CET1 ratio (`policy_resource.ratio` `from capital/cet1`), concentration exposures (`policy_resource.allocation` `from capital`), leverage ratio (`capital.ratio_tier1_leverage`), Tier 1 ratio (`capital.ratio_tier1_rwa`), total risk-based ratio (`capital.ratio_total_rbc`), credit RWA (`rwa.credit_calculated`), market RWA (`rwa.market_calculated`), operational RWA (`rwa.operational_calculated`) | Pillar 3 disclosure (`disclosure.pillar3.published`) and disclosure due date (`disclosure.pillar3_due_at`) | Within 120 calendar days of fiscal year-end `disclosure.pillar3_due_at` |
+  | NCUA filing is sent (`ncua.notification.sent`) | Call Report account codes (`bookkeeping_entry.account_code_5300` `from bookkeeping/account_code_5300`), quarterly capital report (`policy_evidence.report_id` `from capital/quarterly`), liquidity report (`policy_evidence.report` `from liquidity`) | NCUA acknowledgment (`ncua.ack.logged`) and filing record (`ncua.notification.sent`) | Per NCUA filing calendar |
+  | Annual capital training cycle starts (`training.capital_cycle.started`) | Annual training deadline (`policy_obligation.deadline_at` `from training/annual`), capital training module (`training.capital`), required curriculum (`policy_evidence.curriculum` `from training`) | Training assignments (`training.assignment.created`) and capital training record (`training.capital`) | Within 90 calendar days of cycle open `training.annual_due_at` |
 
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Quarter-end triggers ALCO ratio review (`alco.ratio_review.logged`) | All four capital ratios from `policy_evidence.report_id` `from capital/quarterly`; liquidity ratios from `policy_evidence.report` `from liquidity`; `alco.meeting_convened` | ALCO ratio review logged (`alco.ratio_review.logged`); ALCO minutes recorded (`board.minutes.recorded`) | Within 30 calendar days of quarter-end |
-| Annual Pillar 3 disclosure due (`disclosure.pillar3.published`) | `capital.ratio_total_rbc`, `capital.ratio_tier1_rwa`, `policy_resource.ratio` `from capital/cet1`, `capital.ratio_tier1_leverage`; `rwa.credit_calculated`, `rwa.operational_calculated`, `rwa.market_calculated`; risk exposure summary from `policy_resource.allocation` `from capital` | Pillar 3 disclosure published (`disclosure.pillar3.published`); `disclosure.pillar3_due_at` cleared | Within 120 calendar days of fiscal year-end (enforced by `disclosure.pillar3_due_at`) |
-| Quarterly NCUA 5300 Call Report filing due (`ncua.notification.sent`) | Capital and liquidity fields mapped via `bookkeeping_entry.account_code_5300` `from bookkeeping/account_code_5300`; `policy_evidence.report_id` `from capital/quarterly`; `policy_evidence.report` `from liquidity` | 5300 filed; NCUA notification sent (`ncua.notification.sent`); acknowledgement logged (`ncua.ack.logged`) | Per NCUA filing calendar |
-| Ratio falls below internal target — Board notification required (`capital.target_breach.notified`) | `capital.ratio_below_target`; recovery plan reference from Capitalization Policy in `policy_evidence.draft` `from capital` | Board notification sent (`board.shortfall.notified`); recovery plan reference logged (`capital.board_escalation.issued`) | 10 calendar days after breach detection (enforced by `capital.contingency_memo_due_at`) |
-| Annual training cycle opens (`training.capital_cycle.started`) | `training.capital`; `policy_evidence.curriculum` `from training`; `policy_obligation.deadline_at` `from training/annual` | Training assignments created (`training.assignment.created`); completion tracked in `training.capital` | Within 90 calendar days of cycle open (enforced by `training.annual_due_at`) |
-
-**ALERTS/METRICS:** Alert fires if the Pillar 3 disclosure is not published within 120 days of fiscal year-end. Alert fires if the 5300 filing is not submitted by the NCUA deadline. Alert fires if ALCO ratio review minutes are not recorded within 30 days of quarter-end. Training completion rate tracked monthly; alert fires if completion falls below 90% of covered staff at the 60-day mark of the training cycle.
-
----
+- **ALERTS/METRICS:** Target zero late Board notices, Call Reports and Pillar 3 disclosures, and 100% annual training completion. Report overdue items to ALCO each quarter.
 
 ## Governance & Sign-Off {#governance}
 
 | Role | Responsibility |
 |---|---|
-| **Patrick Wilson, Chief Compliance Officer** | Policy owner; approves all controls; signs off on ICAAP; approves Pillar 3 disclosure; oversees training |
-| **Chief Financial Officer** | Executes RWA computation, capital component classification, liquidity reporting, and 5300 filing |
-| **Asset-Liability Committee (ALCO)** | Quarterly ratio review; CCyB activation recommendation; stress scenario approval |
-| **Board of Directors** | Approves liquidity policy; approves CCyB activation; receives Board notifications on ratio breaches; approves Pillar 3 disclosure |
+| Chief Compliance Officer (Patrick Wilson) | Owns and approves this policy, and coordinates its controls |
+| Chief Financial Officer | Ratio, RWA, liquidity and Call Report production |
+| Asset-Liability Committee (ALCO) | Quarterly ratio review and liquidity oversight |
+| Board of Directors | Liquidity Policy approval, shortfall oversight and restricted distribution decisions |
 
-**Review cadence:** This policy is reviewed annually, no later than 12 months from the effective date, or immediately upon any material change to NCUA capital or liquidity regulations, or upon NCUA examination findings related to capital adequacy or liquidity.
+- **Review cadence:** At least every 12 months, and sooner if NCUA capital or liquidity rules change.
+- **Related policies:** Capitalization Policy (capital planning, capital actions, PCA category management), Liquidity Policy (contingency funding operations), Enterprise Risk Management Policy (risk taxonomy and aggregation), Investment Policy (security-level risk weighting).
 
-**Cross-references:**
-- Capitalization Policy — capital planning, capital actions, PCA category management
-- Liquidity Policy — detailed CFP execution operations
-- Enterprise Risk Management Policy — enterprise risk taxonomy and aggregation
-- Investment Policy — investment portfolio risk weighting at the security level
-
----
+| Approver | Title | Signature | Date |
+|---|---|---|---|
+| Patrick Wilson | Chief Compliance Officer | ____________________ | ____________________ |
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** Several field and event codes referenced in the control overlays above are drawn from the registered `core-vocabulary.json` vocabulary (`capital`, `rwa`, `liquidity`, `cfp`, `icaap`, `alco`, `disclosure`, `training`, `ncua`, `gl`, `stress_test`, `loan`). All codes used are registered or composed per the Composition grammar. No new objects or actions were minted. The following fields used in this policy are composed as new properties on registered objects and are flagged as provisional pending engineering confirmation: `capital.icaap_cco_signoff` (new property on `capital`), `capital.concentration_exposures` (new property on `capital`), `capital.irr_measures` (new property on `capital`), `capital.ratio_below_target` (new property on `capital`), `capital.recovery_plan_draft` (new property on `capital`), `rwa.trading_threshold_crossed` (new property on `rwa`), `liquidity.ratio_to_shares` (new property on `liquidity`), `liquidity.clf_capacity` (new property on `liquidity`), `training.capital` (new property on `training`). These will be confirmed by engineering before the next policy review.
-
-- **Basel II is not directly applicable to credit unions.** Pynthia is regulated by the NCUA under 12 CFR Part 702, not by Basel II. This policy adopts Basel II principles voluntarily. All regulatory compliance obligations are governed by NCUA rules; Basel II targets are internal management standards only. If NCUA harmonizes with Basel III/IV standards in the future, this policy will require revision.
-
-- **CET1 ratio definition.** NCUA Part 702 does not define CET1 separately from the RBC ratio. The CET1 ratio (≥ 4.5%) and the Capital Conservation Buffer (2.5% of RWA) are adopted here as internal Basel III-aligned targets. The system must implement a CET1 computation that maps to the credit union's capital structure; the exact mapping (e.g., treatment of perpetual preferred shares as CET1 vs. Additional Tier 1) requires CFO and CCO confirmation before the first quarterly computation.
-
-- **Operational risk gross income definition.** The Basic Indicator Approach uses "average annual gross income over three years." The specific definition of gross income for credit union purposes (e.g., net interest income plus non-interest income, consistent with NCUA 5300 line items) must be confirmed by the CFO and documented in the RWA computation procedure before the first mapping run.
-
-- **Market risk RWA applicability.** The standardized method for market risk is activated only when trading assets exceed 10% of total assets. Pynthia does not currently maintain a trading book; this threshold is expected to remain unbreached. If trading activity is initiated, the Investment Policy and this policy must be updated concurrently.
-
-- **NCUA-specific weights for CUSOs and derivatives.** NCUA applies specific risk weights to Credit Union Service Organization (CUSO) investments and derivative exposures that differ from Basel II standard weights. The exact NCUA weights must be confirmed against current NCUA guidance and loaded into `rwa.weights` before the first mapping run. This is flagged as a gap requiring CFO and CCO sign-off.
-
-- **Pillar 3 disclosure format.** Basel II Pillar 3 specifies qualitative and quantitative disclosure requirements (BIS, paras. 800–881). The specific format and content of Pynthia's annual Pillar 3 disclosure (e.g., whether it is a standalone document or incorporated into the annual report) has not been specified in PATRICK_NOTES. This policy assumes a standalone web-published document; the format must be approved by the Board before the first publication.
-
-- **Single approver.** Patrick Wilson is listed as both owner and sole approver. For segregation-of-duties purposes, it is assumed that Board approval serves as the independent approval for this policy. If a second management-level approver is required, the approver list should be updated before the next review cycle.
-
-- **Secondary capital exclusion.** Secondary capital available to low-income designated credit unions (LICU) under NCUA rules is explicitly out of scope. If Pynthia obtains LICU designation in the future, this policy must be revised to address secondary capital treatment.
-
-- **`icaap.due_at` provisional code.** The field `icaap.due_at` is listed in the DESIGN_NOTES provisional codes section. This policy uses `capital.icaap_due_at` (a registered field on the `capital` object) as the timer for ICAAP completion, consistent with the registered vocabulary. The provisional `icaap.due_at` is noted but not used, as the registered `capital.icaap_due_at` covers the same obligation.
+- **Engineering vocabulary is provisional.** None — every code used in this policy is registered in `core-vocabulary.json`.
+- **Four published event cells have no code.** The deferred tax asset check, the quarterly operational risk trigger, the outcome of a proposed schedule change and the CFP investment test outcome are uncoded. They are kept as published. Engineering should confirm how each is evidenced.
+- **Some targets do not exceed NCUA minima.** The source notes say targets exceed NCUA minima. NCUA's "well capitalized" category requires a 7% net worth ratio and, for complex credit unions that use the risk-based measure, a 10% risk-based capital ratio. The 8% total and 4% leverage targets sit below those levels. The authority hints also describe 8% as the well-capitalized level, which matches the adequately capitalized level instead. Management should decide whether to raise the targets.
+- **NCUA applicability is unconfirmed.** Asset size, complex credit union status, use of the Complex Credit Union Leverage Ratio, new credit union status and covered credit union status need confirmation. They decide which Part 702 and §741.12 requirements bind Pynthia.
+- **PCA citation.** The source notes cite §702.204 as the PCA matrix. That section covers certain new credit unions, so this policy also cites the rules for existing credit unions. Counsel should confirm which set applies.
+- **Basel III content under a Basel II title.** CET1, LCR, NSFR and the capital buffers come from Basel III. NCUA does not define CET1 or Tier 1 for credit unions, so Finance must confirm how each is derived, including which Tier 1 items are excluded from CET1.
+- **NCUA's calculator may not produce every ratio.** The notes require NCUA's RBC calculator for all ratios. A supplementary calculation is likely needed for CET1, Tier 1, and operational and market risk RWA.
+- **Operational and market risk scaling.** The notes call 15% of gross income "operational risk RWA". Under Basel II that figure is a capital charge, converted to RWA by multiplying by 12.5. Finance must confirm which is intended. The published operational risk row also takes only a balance sheet snapshot, with no three-year gross income input.
+- **Trading asset input.** The published threshold row takes total assets but no trading asset balance, so the evidence for the 10% test needs confirmation.
+- **Internal weights differ from NCUA weights.** NCUA varies mortgage and commercial loan weights by concentration and treats some past-due loans differently. Finance must keep the internal and regulatory results separate. The collateral and sovereign adjustments, and the rating that makes a tranche "low-rated", are not defined in the notes.
+- **Day 90 versus more than 90 days.** The event fires at day 90, while the notes apply the 150% weight to loans more than 90 days past due. This policy follows the notes for the weight.
+- **Schedule change approval evidence.** The published approval row cites a regulatory pre-approval. Whether every internal schedule change needs one should be confirmed.
+- **Payout restriction scale.** Only one step is given: 60% when the buffer is below 1.25%. Basel III's comparable band retains 80% of earnings. The full scale, and whether 60% is the share withheld or the share payable, need confirmation.
+- **Liquidity breaches without events.** No published row covers LCR or NSFR below 100% or loan-to-share above 85%. They are monitored through the weekly report until a response is defined. The scale for liquidity below 20% of shares also needs a precise definition of "liquidity".
+- **CLF capacity and guidance.** The hint that CLF access runs up to 25% of shares was not verified and is not used as a limit. NCUA Letter to Credit Unions 13-CU-10 informed the liquidity control but is guidance, so it is not cited as authority.
+- **Capital exclusions.** The notes refer to "specified exclusions" without listing them. Only the exclusions named in the notes are applied.
+- **Two Board notice rows share one deadline.** BA-01 and BA-08 both record the 10-day Board escalation. They are treated as one duty with two pieces of evidence.
+- **Access restrictions and named roles.** The notes do not assign write access or approval of tier classifications. The assignments in each control are minimum assumptions and need management confirmation.
+- **Sole approver.** The policy owner is also its only listed approver. Management should confirm whether Board approval is also required.
+- **Version and dates.** No version, effective date or fiscal year-end was supplied. The front-matter values are placeholders until sign-off.

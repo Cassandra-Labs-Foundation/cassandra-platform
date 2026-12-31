@@ -19586,10 +19586,9 @@ components:
           - MP-05
           - MP-06
           - MP-07
-          - TIS-05
           - TIS-06
           - TIS-08
-          description: Evidences controls MP-04, MP-05, MP-06, MP-07, TIS-05, TIS-06, TIS-08.
+          description: Evidences controls MP-04, MP-05, MP-06, MP-07, TIS-06, TIS-08.
         blnk_ledger_id:
           type: string
         created_at:
@@ -22032,9 +22031,6 @@ components:
           format: date
         retention_schedule:
           type: string
-          x-bound-controls:
-          - IP-15
-          description: Evidences control IP-15.
         risk:
           $ref: '#/components/schemas/RiskCatalogEntry'
         subject_ref:
@@ -22159,9 +22155,8 @@ components:
         matter_ref:
           type: object
           x-bound-controls:
-          - RR-05
           - SC-02
-          description: Evidences controls RR-05, SC-02.
+          description: Evidences control SC-02.
         placed_at:
           type: string
           format: date-time
@@ -22321,9 +22316,8 @@ components:
           type: string
           x-bound-controls:
           - BC-06
-          - PR-18
           - SC-03
-          description: Evidences controls BC-06, PR-18, SC-03.
+          description: Evidences controls BC-06, SC-03.
         containment_timer:
           type: string
           x-bound-controls:
@@ -22719,9 +22713,6 @@ components:
           description: Evidences control CO-03.
         classified_substandard:
           type: string
-          x-bound-controls:
-          - CO-03
-          description: Evidences control CO-03.
         collateral_value:
           type: string
           x-bound-controls:
@@ -22745,9 +22736,6 @@ components:
           description: Evidences control CO-02.
         delinquency_day_20:
           type: string
-          x-bound-controls:
-          - CO-02
-          description: Evidences control CO-02.
         delinquency_day_30:
           type: string
           x-bound-controls:
@@ -22875,9 +22863,8 @@ components:
         repayment_evidence:
           type: object
           x-bound-controls:
-          - CO-03
           - CO-09
-          description: Evidences controls CO-03, CO-09.
+          description: Evidences control CO-09.
         risk_rating:
           type: string
           x-bound-controls:
@@ -22888,9 +22875,8 @@ components:
         well_secured_documented:
           type: string
           x-bound-controls:
-          - CO-02
           - CO-03
-          description: Evidences controls CO-02, CO-03.
+          description: Evidences control CO-03.
         workout_alternatives:
           type: string
           x-bound-controls:
@@ -22980,8 +22966,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event loan.io_capitalization.proposed; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - CO-04
         modified_payment_3:
           type: string
           x-provisional: true
@@ -23784,9 +23768,6 @@ components:
           description: Evidences controls EC-02, IS-06, PR-04.
         authenticated:
           type: string
-          x-bound-controls:
-          - PR-04
-          description: Evidences control PR-04.
         breakglass_id:
           type: string
           x-bound-controls:
@@ -23837,9 +23818,6 @@ components:
           description: Evidences control PR-04.
         poa_validated:
           type: string
-          x-bound-controls:
-          - PR-04
-          description: Evidences control PR-04.
         refused:
           type: string
           x-bound-controls:
@@ -23856,9 +23834,7 @@ components:
           type: string
           x-bound-controls:
           - EC-02
-          - IC-05
-          - PR-06
-          description: Evidences controls EC-02, IC-05, PR-06.
+          description: Evidences control EC-02.
         review_timer:
           type: string
         reviewer_roster:
@@ -24262,8 +24238,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event alco.ratio_review.logged; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - BA-08
       x-actions:
       - action: logged
         properties:
@@ -24907,9 +24881,6 @@ components:
       properties:
         access_denial_detail:
           type: object
-          x-bound-controls:
-          - AU-03
-          description: Evidences control AU-03.
         access_denied:
           type: string
           x-bound-controls:
@@ -25289,9 +25260,6 @@ components:
           type: string
         buffer_eroded:
           type: string
-          x-bound-controls:
-          - CP-04
-          description: Evidences control CP-04.
         buffer_requirement:
           type: string
           x-bound-controls:
@@ -25403,16 +25371,14 @@ components:
         irr_measures:
           type: string
           x-bound-controls:
-          - BA-07
           - CP-10
-          description: Evidences controls BA-07, CP-10.
+          description: Evidences control CP-10.
         max_payout_ratio:
           type: number
           x-bound-controls:
           - BA-06
           - CP-04
-          - CP-09
-          description: Evidences controls BA-06, CP-04, CP-09.
+          description: Evidences controls BA-06, CP-04.
         payout_restricted:
           type: string
           x-bound-controls:
@@ -25753,7 +25719,6 @@ components:
           description: Provisional field implied by event capital.distribution_restriction.applied; registered to reconcile
             the field/event namespace.
           x-bound-controls:
-          - CP-04
           - CP-09
         icaap_cycle:
           type: string
@@ -25763,7 +25728,6 @@ components:
             namespace.
           x-bound-controls:
           - BA-07
-          - CP-10
         internal_trigger:
           type: string
           x-provisional: true
@@ -25800,7 +25764,6 @@ components:
           x-bound-controls:
           - BA-01
           - CP-01
-          - CP-03
           - CP-05
           - CP-06
           - CP-07
@@ -27242,9 +27205,8 @@ components:
           type: string
           x-bound-controls:
           - EC-06
-          - IC-05
           - IS-04
-          description: Evidences controls EC-06, IC-05, IS-04.
+          description: Evidences controls EC-06, IS-04.
         requested:
           type: string
         rollback_plan:
@@ -27637,9 +27599,6 @@ components:
           description: Evidences control CO-02.
         policy_bound:
           type: string
-          x-bound-controls:
-          - CO-01
-          description: Evidences control CO-01.
         policy_breach_identified:
           type: string
         annual_review_due_at:
@@ -27978,16 +27937,12 @@ components:
           x-derived-from: event
           description: Provisional field implied by event complaint.direct.received; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - CO-06
         privacy:
           type: string
           x-provisional: true
           x-derived-from: event
           description: Provisional field implied by event complaint.privacy.received; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - PR-10
         regulator:
           type: string
           x-provisional: true
@@ -28222,8 +28177,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event connection.consent.granted; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - PR-15
         revoke:
           type: string
           x-provisional: true
@@ -28260,9 +28213,6 @@ components:
           description: Evidences control IC-01.
         owner_vacated:
           type: string
-          x-bound-controls:
-          - IC-01
-          description: Evidences control IC-01.
         register:
           type: string
           x-bound-controls:
@@ -28703,20 +28653,16 @@ components:
         entry_id:
           type: string
           x-bound-controls:
-          - PR-08
           - RR-03
           - RR-04
           - SC-02
-          description: Evidences controls PR-08, RR-03, RR-04, SC-02.
+          description: Evidences controls RR-03, RR-04, SC-02.
         mismatch:
           type: string
           x-provisional: true
           x-derived-from: event
           description: Provisional field implied by event destruction_log.mismatch.detected; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - PR-08
-          - RR-04
       x-actions:
       - action: created
         properties:
@@ -28747,9 +28693,6 @@ components:
           description: Evidences control TIS-03.
         change_in_terms.classified_nonadverse:
           type: string
-          x-bound-controls:
-          - TIS-03
-          description: Evidences control TIS-03.
         classification_basis:
           type: string
           x-bound-controls:
@@ -28896,7 +28839,6 @@ components:
           description: Provisional field implied by event disposal.certificate.recorded; registered to reconcile the field/event
             namespace.
           x-bound-controls:
-          - PR-08
           - RR-03
           - SC-02
       x-actions:
@@ -28962,8 +28904,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event dispute.rege_clock.started; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - MP-04
         regulator_response:
           type: string
           x-provisional: true
@@ -29171,9 +29111,6 @@ components:
           type: string
         session_authenticated:
           type: string
-          x-bound-controls:
-          - EC-03
-          description: Evidences control EC-03.
         risk_assessment_due:
           type: string
           format: date
@@ -29447,14 +29384,8 @@ components:
           description: Evidences controls EPS-01, EPS-04.
         staffing.backup_map:
           type: string
-          x-bound-controls:
-          - EPS-09
-          description: Evidences control EPS-09.
         staffing.critical_roles:
           type: string
-          x-bound-controls:
-          - EPS-09
-          description: Evidences control EPS-09.
         summary.ebanking:
           type: string
           x-bound-controls:
@@ -29488,9 +29419,6 @@ components:
           description: Evidences control EPS-10.
         test.signed_off:
           type: string
-          x-bound-controls:
-          - EPS-10
-          description: Evidences control EPS-10.
         training.employee_plan:
           type: object
           x-bound-controls:
@@ -29498,9 +29426,6 @@ components:
           description: Evidences control EPS-09.
         training.guide_version:
           type: string
-          x-bound-controls:
-          - EPS-09
-          description: Evidences control EPS-09.
         training.self_cert_form:
           type: string
           x-bound-controls:
@@ -29767,8 +29692,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event eps.training_fraud_comm.sent; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - EPS-09
         training_self_cert:
           type: string
           x-provisional: true
@@ -30219,8 +30142,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event expulsion.board_report.filed; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - MP-06
       x-actions:
       - action: filed
         properties:
@@ -30409,7 +30330,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event fee.overdraft.posted; registered to reconcile the field/event namespace.
           x-bound-controls:
-          - TIS-02
           - TIS-08
       x-actions:
       - action: posted
@@ -30739,8 +30659,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event furnishing.idtheft_dispute.received; registered to reconcile the
             field/event namespace.
-          x-bound-controls:
-          - CO-07
       x-actions:
       - action: applied
         properties:
@@ -31249,8 +31167,7 @@ components:
           type: string
           x-bound-controls:
           - DF-05
-          - LP-14
-          description: Evidences controls DF-05, LP-14.
+          description: Evidences control DF-05.
         funded_terms:
           type: object
           x-bound-controls:
@@ -31345,7 +31262,6 @@ components:
             namespace.
           x-bound-controls:
           - DF-05
-          - LP-14
         status:
           type: string
           description: Lifecycle state.
@@ -31464,9 +31380,6 @@ components:
           description: Evidences control RII-02.
         fidelity_bond.deficient:
           type: string
-          x-bound-controls:
-          - RII-02
-          description: Evidences control RII-02.
         fidelity_bond_terms:
           type: object
           x-bound-controls:
@@ -31583,9 +31496,6 @@ components:
           description: Evidences control ERM-05.
         data_stale:
           type: string
-          x-bound-controls:
-          - ERM-05
-          description: Evidences control ERM-05.
         defined:
           type: string
         observed_at:
@@ -31606,9 +31516,8 @@ components:
         status_evaluated:
           type: string
           x-bound-controls:
-          - ERM-05
           - ERM-08
-          description: Evidences controls ERM-05, ERM-08.
+          description: Evidences control ERM-08.
         thresholds:
           type: string
           x-bound-controls:
@@ -31878,16 +31787,13 @@ components:
           x-bound-controls:
           - BA-05
           - BA-08
-          - IP-06
-          description: Evidences controls BA-05, BA-08, IP-06.
+          description: Evidences controls BA-05, BA-08.
         cfp_trigger:
           type: string
           x-provisional: true
           x-derived-from: event
           description: Provisional field implied by event liquidity.cfp_trigger.breached; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - BA-05
         concentration:
           type: string
           x-provisional: true
@@ -31973,8 +31879,7 @@ components:
           type: object
           x-bound-controls:
           - FL-08
-          - LP-10
-          description: Evidences controls FL-08, LP-10.
+          description: Evidences control FL-08.
       x-actions:
       - action: decided
         properties:
@@ -32055,8 +31960,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event loan_pricing.hpml.tested; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - LP-10
       x-actions:
       - action: locked
       - action: tested
@@ -32107,8 +32010,7 @@ components:
           type: string
           x-bound-controls:
           - CO-02
-          - MP-03
-          description: Evidences controls CO-02, MP-03.
+          description: Evidences control CO-02.
         delivery_channel:
           type: string
           x-bound-controls:
@@ -32169,8 +32071,7 @@ components:
           type: string
           x-bound-controls:
           - MP-02
-          - PR-04
-          description: Evidences controls MP-02, PR-04.
+          description: Evidences control MP-02.
         preferences_effective:
           type: string
         repayment_capacity:
@@ -32238,8 +32139,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event member.closure_payout.sent; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - MP-05
         death:
           type: string
           x-provisional: true
@@ -32479,8 +32378,7 @@ components:
           type: string
           x-bound-controls:
           - CM-06
-          - IC-07
-          description: Evidences controls CM-06, IC-07.
+          description: Evidences control CM-06.
         sample_spec:
           type: string
           x-bound-controls:
@@ -32520,7 +32418,6 @@ components:
           - CM-06
           - CM-07
           - CM-09
-          - IC-07
       x-actions:
       - action: completed
         properties:
@@ -32662,9 +32559,6 @@ components:
       properties:
         daily_report_generated:
           type: string
-          x-bound-controls:
-          - CO-10
-          description: Evidences control CO-10.
         days_outstanding:
           type: string
           x-bound-controls:
@@ -32672,9 +32566,6 @@ components:
           description: Evidences control CO-10.
         fee_assessed:
           type: string
-          x-bound-controls:
-          - CO-10
-          description: Evidences control CO-10.
         fee_schedule:
           type: string
           x-bound-controls:
@@ -32720,8 +32611,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event overdraft.referral.issued; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - CO-10
       x-actions:
       - action: approved
         properties:
@@ -32934,8 +32823,7 @@ components:
           - AU-01
           - EC-01
           - IP-01
-          - IP-18
-          description: Evidences controls AU-01, EC-01, IP-01, IP-18.
+          description: Evidences controls AU-01, EC-01, IP-01.
         change_description:
           type: string
           x-bound-controls:
@@ -32954,9 +32842,8 @@ components:
           type: string
           x-bound-controls:
           - AU-01
-          - BA-05
           - CM-09
-          description: Evidences controls AU-01, BA-05, CM-09.
+          description: Evidences controls AU-01, CM-09.
         document_version:
           type: string
           x-bound-controls:
@@ -32983,9 +32870,8 @@ components:
           x-bound-controls:
           - CM-09
           - IP-01
-          - IP-18
           - TR-01
-          description: Evidences controls CM-09, IP-01, IP-18, TR-01.
+          description: Evidences controls CM-09, IP-01, TR-01.
         effective_date:
           type: string
           x-bound-controls:
@@ -33021,17 +32907,10 @@ components:
           description: Evidences control LQ-01.
         review_due_soon:
           type: string
-          x-bound-controls:
-          - IP-01
-          description: Evidences control IP-01.
         review_lapsed:
           type: string
         review_warning_at:
           type: string
-          x-bound-controls:
-          - CM-09
-          - IP-01
-          description: Evidences controls CM-09, IP-01.
         training_completion_record:
           type: object
         violation_description:
@@ -33044,8 +32923,7 @@ components:
           x-bound-controls:
           - CM-09
           - IP-01
-          - IP-18
-          description: Evidences controls CM-09, IP-01, IP-18.
+          description: Evidences controls CM-09, IP-01.
         next_review_at:
           type: string
           format: date-time
@@ -33073,11 +32951,10 @@ components:
           x-bound-controls:
           - AU-01
           - CM-01
-          - CM-09
           - IP-01
           - IP-18
           - IS-01
-          description: Evidences controls AU-01, CM-01, CM-09, IP-01, IP-18, IS-01.
+          description: Evidences controls AU-01, CM-01, IP-01, IP-18, IS-01.
         review_due_at:
           type: string
           format: date-time
@@ -33093,8 +32970,7 @@ components:
           type: string
           x-bound-controls:
           - CO-01
-          - IP-18
-          description: Evidences controls CO-01, IP-18.
+          description: Evidences control CO-01.
         amendment:
           type: string
           x-provisional: true
@@ -33125,8 +33001,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event policy.noncompliance.flagged; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - IP-01
         sanction:
           type: string
           x-provisional: true
@@ -33290,9 +33164,6 @@ components:
           description: Evidences controls IP-04, IP-10.
         days_to_liquidate:
           type: string
-          x-bound-controls:
-          - IP-06
-          description: Evidences control IP-06.
         effective_duration:
           type: string
           x-bound-controls:
@@ -33312,15 +33183,11 @@ components:
           description: Evidences controls IP-06, IP-17.
         policy_tagged:
           type: string
-          x-bound-controls:
-          - IP-01
-          description: Evidences control IP-01.
         stress_haircut:
           type: string
           x-bound-controls:
-          - IP-06
           - IP-17
-          description: Evidences controls IP-06, IP-17.
+          description: Evidences control IP-17.
         instrument_type:
           type: string
           x-bound-controls:
@@ -33459,14 +33326,8 @@ components:
           description: Evidences control PR-17.
         data_classification:
           type: string
-          x-bound-controls:
-          - PR-12
-          description: Evidences control PR-12.
         esign_access_confirmation:
           type: string
-          x-bound-controls:
-          - PR-11
-          description: Evidences control PR-11.
         metrics_package_id:
           type: string
           x-bound-controls:
@@ -33490,9 +33351,6 @@ components:
           description: Evidences control PR-02.
         optout_enforced:
           type: string
-          x-bound-controls:
-          - PR-02
-          description: Evidences control PR-02.
         optout_propagated:
           type: string
           x-bound-controls:
@@ -33501,9 +33359,6 @@ components:
           description: Evidences controls MP-03, PR-02.
         optout_revoked:
           type: string
-          x-bound-controls:
-          - PR-02
-          description: Evidences control PR-02.
         optout_scope:
           type: string
           x-bound-controls:
@@ -33712,9 +33567,6 @@ components:
           description: Evidences control LP-12.
         steering_review:
           type: string
-          x-bound-controls:
-          - LP-12
-          description: Evidences control LP-12.
         change:
           type: string
           x-provisional: true
@@ -33844,11 +33696,10 @@ components:
           type: boolean
           x-bound-controls:
           - IS-18
-          - RII-09
           - RR-03
           - RR-11
           - SC-02
-          description: Evidences controls IS-18, RII-09, RR-03, RR-11, SC-02.
+          description: Evidences controls IS-18, RR-03, RR-11, SC-02.
         disposal_method:
           type: string
           x-bound-controls:
@@ -33858,9 +33709,6 @@ components:
           description: Evidences controls IS-07, IS-18, RR-07.
         dispositioned:
           type: string
-          x-bound-controls:
-          - RR-07
-          description: Evidences control RR-07.
         export_approved_by:
           type: string
           x-bound-controls:
@@ -33901,8 +33749,7 @@ components:
           type: string
           x-bound-controls:
           - RR-03
-          - RR-05
-          description: Evidences controls RR-03, RR-05.
+          description: Evidences control RR-03.
         indexed:
           type: string
           x-bound-controls:
@@ -33968,9 +33815,8 @@ components:
         storage_medium:
           type: string
           x-bound-controls:
-          - RR-02
           - RR-11
-          description: Evidences controls RR-02, RR-11.
+          description: Evidences control RR-11.
         hold_scope:
           type: string
           x-bound-controls:
@@ -33986,11 +33832,9 @@ components:
           - IS-18
           - MP-08
           - PR-08
-          - RII-09
-          - RR-05
           - SC-02
           - TIS-09
-          description: Evidences controls CA-12, FL-12, IS-07, IS-14, IS-18, MP-08, PR-08, RII-09, RR-05, SC-02, TIS-09.
+          description: Evidences controls CA-12, FL-12, IS-07, IS-14, IS-18, MP-08, PR-08, SC-02, TIS-09.
         matter_id:
           type: string
           x-bound-controls:
@@ -34003,8 +33847,7 @@ components:
           - IC-08
           - IS-18
           - RR-01
-          - RR-07
-          description: Evidences controls BSA-21, IC-08, IS-18, RR-01, RR-07.
+          description: Evidences controls BSA-21, IC-08, IS-18, RR-01.
         destruction_cycle_due_at:
           type: string
           format: date-time
@@ -34426,10 +34269,9 @@ components:
           type: string
           x-bound-controls:
           - BSA-19
-          - CM-04
           - CM-08
           - CM-09
-          description: Evidences controls BSA-19, CM-04, CM-08, CM-09.
+          description: Evidences controls BSA-19, CM-08, CM-09.
         change_required:
           type: boolean
           x-bound-controls:
@@ -34530,8 +34372,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event repo.margin_call.issued; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - IP-09
       x-actions:
       - action: booked
       - action: detected
@@ -34773,21 +34613,12 @@ components:
           type: string
         impact_score:
           type: number
-          x-bound-controls:
-          - ERM-04
-          description: Evidences control ERM-04.
         inherent_rating:
           type: string
         last_assessed_at:
           type: string
-          x-bound-controls:
-          - ERM-04
-          description: Evidences control ERM-04.
         likelihood_score:
           type: number
-          x-bound-controls:
-          - ERM-04
-          description: Evidences control ERM-04.
         poam_cycle:
           type: string
         poam_status:
@@ -34797,9 +34628,6 @@ components:
           description: Evidences control IS-02.
         reassessed:
           type: string
-          x-bound-controls:
-          - ERM-04
-          description: Evidences control ERM-04.
         register_snapshot:
           type: object
           x-bound-controls:
@@ -34807,16 +34635,12 @@ components:
           description: Evidences control ERM-08.
         registered:
           type: string
-          x-bound-controls:
-          - ERM-04
-          description: Evidences control ERM-04.
         remediation_evidence:
           type: string
           x-bound-controls:
-          - ERM-04
           - ERM-07
           - IS-02
-          description: Evidences controls ERM-04, ERM-07, IS-02.
+          description: Evidences controls ERM-07, IS-02.
         residual_rating:
           type: string
           x-bound-controls:
@@ -34860,8 +34684,7 @@ components:
           x-bound-controls:
           - BSA-02
           - EPS-01
-          - ERM-04
-          description: Evidences controls BSA-02, EPS-01, ERM-04.
+          description: Evidences controls BSA-02, EPS-01.
         partner_dependency:
           type: string
         assessment_due_at:
@@ -35014,9 +34837,6 @@ components:
           description: Evidences control ERM-06.
         excursion_size:
           type: string
-          x-bound-controls:
-          - ERM-06
-          description: Evidences control ERM-06.
         remediation_plan:
           type: object
           x-bound-controls:
@@ -35098,9 +34918,6 @@ components:
           description: Evidences control ERM-03.
         exemption_id:
           type: string
-          x-bound-controls:
-          - ERM-03
-          description: Evidences control ERM-03.
         exemption_rationale:
           type: string
           x-bound-controls:
@@ -35130,8 +34947,7 @@ components:
           type: string
           x-bound-controls:
           - BA-03
-          - BA-04
-          description: Evidences controls BA-03, BA-04.
+          description: Evidences control BA-03.
         change_authority:
           type: string
           x-bound-controls:
@@ -35298,8 +35114,7 @@ components:
           type: string
           x-bound-controls:
           - RR-01
-          - RR-11
-          description: Evidences controls RR-01, RR-11.
+          description: Evidences control RR-01.
         version:
           type: string
           x-bound-controls:
@@ -35480,9 +35295,8 @@ components:
         reclassified_as_dispute:
           type: string
           x-bound-controls:
-          - MP-04
           - MP-09
-          description: Evidences controls MP-04, MP-09.
+          description: Evidences control MP-09.
         first_response_due_at:
           type: string
           format: date-time
@@ -35549,7 +35363,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event siem.source_silent; registered to reconcile the field/event namespace.
           x-bound-controls:
-          - EC-09
           - IS-14
       x-actions:
       - action: disposed
@@ -36085,10 +35898,6 @@ components:
           type: string
         exception_raised:
           type: string
-          x-bound-controls:
-          - IP-02
-          - IP-11
-          description: Evidences controls IP-02, IP-11.
         intermediary_blocked:
           type: string
           x-bound-controls:
@@ -36111,9 +35920,6 @@ components:
           description: Evidences controls IP-02, IP-03, IP-05, IP-07.
         pretrade_checklist:
           type: string
-          x-bound-controls:
-          - IP-11
-          description: Evidences control IP-11.
         settlement_amount:
           type: integer
           x-bound-controls:
@@ -36160,8 +35966,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event trade.approval.requested; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - IP-02
         confirmation_discrepancy:
           type: string
           x-provisional: true
@@ -36180,8 +35984,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event trade.permissibility.checked; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - IP-03
         status:
           type: string
           description: Lifecycle state.
@@ -36267,8 +36069,7 @@ components:
           - EC-12
           - FL-11
           - IP-16
-          - RR-10
-          description: Evidences controls BSA-15, CA-11, CM-01, DF-01, EC-12, FL-11, IP-16, RR-10.
+          description: Evidences controls BSA-15, CA-11, CM-01, DF-01, EC-12, FL-11, IP-16.
         content_version:
           type: string
           x-bound-controls:
@@ -36534,9 +36335,6 @@ components:
       properties:
         approval_required:
           type: boolean
-          x-bound-controls:
-          - IC-03
-          description: Evidences control IC-03.
         approval_timer:
           type: string
         dual_control_required:
@@ -36657,9 +36455,6 @@ components:
           type: string
         clause_library_version:
           type: string
-          x-bound-controls:
-          - TR-05
-          description: Evidences control TR-05.
         compensation_flag:
           type: boolean
           x-bound-controls:
@@ -36673,9 +36468,8 @@ components:
         contract_blocked_raci:
           type: string
           x-bound-controls:
-          - TR-05
           - TR-10
-          description: Evidences controls TR-05, TR-10.
+          description: Evidences control TR-10.
         contract_draft:
           type: string
           x-bound-controls:
@@ -36703,9 +36497,8 @@ components:
           type: string
           x-bound-controls:
           - TR-01
-          - TR-02
           - TR-10
-          description: Evidences controls TR-01, TR-02, TR-10.
+          description: Evidences controls TR-01, TR-10.
         data_deletion_attestation:
           type: string
           x-bound-controls:
@@ -36724,9 +36517,6 @@ components:
           description: Evidences control BC-14.
         destruction_certificate:
           type: string
-          x-bound-controls:
-          - TR-09
-          description: Evidences control TR-09.
         dr_plan:
           type: object
           x-bound-controls:
@@ -36738,14 +36528,12 @@ components:
           x-bound-controls:
           - BC-14
           - EC-11
-          - TR-06
-          description: Evidences controls BC-14, EC-11, TR-06.
+          description: Evidences controls BC-14, EC-11.
         due_diligence_artifact_id:
           type: string
           x-bound-controls:
           - PR-07
-          - TR-04
-          description: Evidences controls PR-07, TR-04.
+          description: Evidences control PR-07.
         edd_refreshed:
           type: string
         evidence_refreshed:
@@ -36794,9 +36582,6 @@ components:
           description: Evidences controls PR-03, PR-07.
         governance_map:
           type: string
-          x-bound-controls:
-          - TR-01
-          description: Evidences control TR-01.
         identified:
           type: string
         incident_containment_status:
@@ -36807,9 +36592,6 @@ components:
           description: Evidences controls BC-15, TR-11.
         incident_history:
           type: string
-          x-bound-controls:
-          - TR-11
-          description: Evidences control TR-11.
         incident_member_count:
           type: integer
           x-bound-controls:
@@ -36832,9 +36614,6 @@ components:
           type: string
         inherent_risk:
           type: string
-          x-bound-controls:
-          - TR-02
-          description: Evidences control TR-02.
         inventory_id:
           type: string
           x-bound-controls:
@@ -36903,9 +36682,6 @@ components:
           type: string
         privacy_blocked:
           type: string
-          x-bound-controls:
-          - PR-07
-          description: Evidences control PR-07.
         provisional_justification:
           type: string
           x-bound-controls:
@@ -36913,9 +36689,6 @@ components:
           description: Evidences control TR-03.
         remediation_plan_accepted:
           type: string
-          x-bound-controls:
-          - TR-07
-          description: Evidences control TR-07.
         rto_rpo:
           type: string
           x-bound-controls:
@@ -36974,10 +36747,11 @@ components:
           type: string
           format: date-time
           x-bound-controls:
+          - EPS-08
           - FL-09
           - IS-11
           - PR-07
-          description: Evidences controls FL-09, IS-11, PR-07.
+          description: Evidences controls EPS-08, FL-09, IS-11, PR-07.
         bcp_evidence_due:
           type: string
           format: date
@@ -37112,8 +36886,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event vendor.clause_exception.requested; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - TR-05
         contract_clauses:
           type: string
           x-provisional: true
@@ -37130,8 +36902,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event vendor.core_tag.applied; registered to reconcile the field/event
             namespace.
-          x-bound-controls:
-          - TR-06
         data_sharing:
           type: string
           x-provisional: true
@@ -37154,7 +36924,6 @@ components:
             namespace.
           x-bound-controls:
           - IS-11
-          - PR-03
           - TR-05
         golive:
           type: string
@@ -37190,8 +36959,6 @@ components:
           x-derived-from: event
           description: Provisional field implied by event vendor.provisional_engagement.created; registered to reconcile the
             field/event namespace.
-          x-bound-controls:
-          - TR-03
         risk_assessment:
           type: string
           x-provisional: true
@@ -37200,7 +36967,6 @@ components:
             namespace.
           x-bound-controls:
           - TR-01
-          - TR-03
         termination:
           type: string
           x-provisional: true
@@ -37916,9 +37682,8 @@ components:
           type: string
           x-bound-controls:
           - BSA-01
-          - CM-03
           - IC-01
-          description: Evidences controls BSA-01, CM-03, IC-01.
+          description: Evidences controls BSA-01, IC-01.
         policy_review_due:
           type: string
           format: date
@@ -55288,7 +55053,7 @@ x-control-rules:
     marker: due
     canonical: access.review.due
     conforms: true
-  deadline_text: Annual minimum ; on role change, within 5 business days
+  deadline_text: Annual minimum; on role change, within 5 business days
 - control_id: IC-05
   policy: internal-controls
   trigger_event: change.completed
@@ -56261,7 +56026,7 @@ x-control-rules:
     marker: due_at
     canonical: alm.irr.simulation.due_at
     conforms: true
-  deadline_text: Quarterly minimum ; more frequent on threshold breach
+  deadline_text: Quarterly minimum; more frequent on threshold breach
 - control_id: IP-04
   policy: investment
   trigger_event: position.booked
@@ -56506,7 +56271,7 @@ x-control-rules:
     marker: due_at
     canonical: liquidity.report.due_at
     conforms: true
-  deadline_text: Monthly ; daily under stress
+  deadline_text: Monthly; daily under stress
 - control_id: IP-06
   policy: investment
   trigger_event: liquidity.stress.declared
@@ -56898,7 +56663,7 @@ x-control-rules:
     marker: due_at
     canonical: repo.collateral_revaluation.due_at
     conforms: false
-  deadline_text: Weekly ; daily under stress
+  deadline_text: Weekly; daily under stress
 - control_id: IP-09
   policy: investment
   trigger_event: repo.margin_shortfall.detected
@@ -57250,7 +57015,7 @@ x-control-rules:
     marker: due_at
     canonical: portfolio.stress.test.due_at
     conforms: true
-  deadline_text: Annual minimum ; more frequent as metrics approach limits
+  deadline_text: Annual minimum; more frequent as metrics approach limits
 - control_id: IP-13
   policy: investment
   trigger_event: null
@@ -58415,7 +58180,7 @@ x-control-rules:
     marker: due_at
     canonical: record.disposal.due_at
     conforms: true
-  deadline_text: 30 days ; suspended if legal hold active
+  deadline_text: 30 days; suspended if legal hold active
 - control_id: IS-07
   policy: information-security
   trigger_event: tls.certificate_expires_at

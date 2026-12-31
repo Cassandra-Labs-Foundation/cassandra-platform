@@ -14,6 +14,11 @@ report in [control_oracle.py](core-api-loop/prepare/control_oracle.py) and
 check and writer layout in `x-policy-api` is tied to a policy row. Role and
 field names inside `writes` are not checked against anything. Open items are
 in section 16 of [TODO.md](../TODO.md).
+The [redrafting proposal](policy-regeneration-proposal.md) of 2026-12-31 says what a model sees of the
+policy API when it drafts a policy, what the redraft produced and what is still
+undecided. The redrafts and the new wording in `meta-prompt.md` are uncommitted.
+The redrafts stopped citing some codes the old documents cited; they are listed, accepted for now and
+owed a review, in [policy-regeneration-dropped-codes.md](policy-regeneration-dropped-codes.md).
 
 [Cedar Health](verifier/scenarios/README.md) includes the document API in
 [supabase/functions/api/documents.ts](supabase/functions/api/documents.ts),

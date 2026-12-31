@@ -1,111 +1,103 @@
-```yaml
 ---
 title: Privacy Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2026-07-01
-next_review: 2027-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Privacy, GLBA, Regulation P, NCUA 748, FCRA, FACTA, RFPA, E-SIGN, COPPA, State Privacy]
+tags: [Compliance, Privacy, NPPI, GLBA, Regulation P, FCRA, E-SIGN, COPPA, CPRA, Incident Response]
 ---
-```
 
-# Privacy Policy
+## General Policy Statement {#general-policy-statement}
 
-## General Policy Statement
-
-Pynthia Credit Union operates a risk-based privacy program that governs how nonpublic personal information (NPPI) of members and consumers is collected, used, disclosed, safeguarded, corrected, and disposed of across all deposit, lending, payment, and online products and all channels. Where two or more applicable laws govern the same data or processing activity, the Credit Union applies the stricter requirement to all members regardless of state of residence; for non-GLBA data, CPRA-equivalent standards (data minimization, purpose limitation, retention disclosure, sensitive-PI limits, and access/deletion/correction rights) serve as the universal floor. All directors, officers, employees, temporary staff, and vendors with access to NPPI are bound by this policy. Detailed information-security safeguards, vendor lifecycle management beyond privacy-specific clauses, record retention schedules beyond NPPI disposal timing, SAR filing mechanics, member account servicing, and electronic-delivery channel mechanics are addressed in their respective policies and are out of scope here.
-
----
+Pynthia Credit Union collects, uses, shares, corrects, safeguards and disposes of nonpublic personal information (NPPI) only as law permits and members have been told. This policy covers all deposit, lending, payment and online products; all directors, officers, employees, temporary staff and vendors with access to NPPI; and information in any form. The posture is risk-based and closed by default: NPPI does not move until notice, member choice, legal basis and contract terms are in place. Where two or more laws govern the same data or activity, Pynthia applies the stricter requirement to every member, regardless of state of residence.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Initial privacy notice — new member/consumer relationship | Relationship established (`privacy.notice.delivered`) | At or before relationship starts | Reg P §1016.4 notice | [PR-01](#pr-01-privacy-notice-lifecycle) |
-| Annual privacy notice — non-exempt | 12-month anniversary of last notice (`privacy.annual.notice.due_at`) | Every 12 months | Reg P §1016.5 notice | [PR-01](#pr-01-privacy-notice-lifecycle) |
-| Revised notice — material change in sharing | Material change identified (`privacy.notice.revised`) | Prior to change taking effect | Reg P §1016.8 notice | [PR-01](#pr-01-privacy-notice-lifecycle) |
-| Notice copy on request | Member requests copy (`privacy.notice_copy.requested`) | 10 calendar days | Reg P §1016.9 | [PR-01](#pr-01-privacy-notice-lifecycle) |
-| Opt-out suppression — immediate | Opt-out received (`privacy.optout.received`) | Immediate (same business day) | Reg P §1016.7 | [PR-02](#pr-02-opt-out-capture-and-honoring) |
-| Opt-out propagation to martech vendors | Opt-out enforced (`privacy.optout.propagation.due_at`) | 30 days | Program standard | [PR-02](#pr-02-opt-out-capture-and-honoring) |
-| Permissible disclosure — legal basis tagging | Disclosure initiated (`disclosure.legal_basis.recorded`) | Before data transfer | Reg P §§1016.13–1016.15 | [PR-03](#pr-03-permissible-disclosures-and-exceptions) |
-| Member identity verification before disclosure | Access request received (`access.request.received`) | Before disclosure | RFPA; NCUA §748 | [PR-04](#pr-04-member-access-and-authentication) |
-| Data accuracy correction — bureau-reported | Correction identified (`correction.propagation.due_at`) | 30 days | Reg V; NCUA Part 717 | [PR-05](#pr-05-data-accuracy-and-corrections) |
-| Employee access revocation on termination | Employee separated (`employee.separated`) | 24 hours | NCUA §748 App. A | [PR-06](#pr-06-employee-access-minimization-and-training) |
-| Quarterly access review | Review cycle opens (`access.review.due_at`) | Quarterly | NCUA §748 App. A | [PR-06](#pr-06-employee-access-minimization-and-training) |
-| Privacy training — onboarding | Employee hired (`employee.hired`) | Within 30 days of hire | NCUA §748 App. A | [PR-06](#pr-06-employee-access-minimization-and-training) |
-| Privacy training — annual | Annual cycle opens (`training.annual_due_at`) | Annually | NCUA §748 App. A | [PR-06](#pr-06-employee-access-minimization-and-training) |
-| Vendor GLBA addendum — before first data transfer | Vendor onboarding started (`vendor.onboarding.started`) | Before first transfer | Reg P §1016.13; NCUA §748 | [PR-07](#pr-07-third-party-oversight-and-contracts) |
-| Vendor annual privacy review | Annual review due (`vendor.annual.review.due_at`) | Annually | Reg P §1016.13; NCUA §748 | [PR-07](#pr-07-third-party-oversight-and-contracts) |
-| NPPI disposal — retention expiry | Retention expires (`record.retention.expires_at`) | Within 90 days of expiry | 16 CFR Part 682; NCUA §748 | [PR-08](#pr-08-secure-disposal-of-nppi) |
-| Incident detection and triage | Incident detected (`incident.detected`) | Immediate triage | NCUA §748 App. B | [PR-18](#pr-18-incident-detection-classification-sar-referral) |
-| Member breach notification | Notification determination made (`incident.notification_due_at`) | Without unreasonable delay / per state clock | State breach laws; NCUA §748 App. B | [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
-| Board privacy report — annual | Annual cycle (`privacy.board.report.due_at`) | Annually | NCUA §748 | [PR-10](#pr-10-recordkeeping-complaints-and-board-reporting) |
-| Board privacy report — material incident | Material incident flagged (`privacy.board_adhoc.delivered`) | Ad hoc | NCUA §748 | [PR-10](#pr-10-recordkeeping-complaints-and-board-reporting) |
-| Website notice update | Material change in sharing (`privacy.website_notice.updated`) | Before change takes effect | Reg P §1016.9 | [PR-11](#pr-11-website-posting-and-e-sign-delivery) |
-| State rights request fulfillment | State request received (`privacy.state_request.received`) | Per applicable state clock (`privacy.state_request_due_at`) | CPRA; Vermont; Nevada | [PR-12](#pr-12-state-privacy-rights-universal-floor) |
-| Do Not Sell/Share / GPC signal | GPC signal detected (`web.gpc_signal`) | Immediate | CPRA; Nevada | [PR-12](#pr-12-state-privacy-rights-universal-floor) |
-| Analytics/R&D — de-identification review | Annual method review due (`analytics.method.review.due_at`) | Annually | CPRA floor; program standard | [PR-13](#pr-13-anonymization-and-aggregation) |
-| Cookie consent — non-essential tag blocking | Session started (`web.session.started`) | Before tag fires | CPRA; program standard | [PR-14](#pr-14-cookies-and-online-tracking) |
-| Third-party API connection — consent capture | Connection consent granted (`connection.consent.granted`) | Before token issued | Program standard; CPRA | [PR-15](#pr-15-third-party-app-and-account-connections) |
-| Third-party API connection — revocation | Revoke requested (`connection.revoke.requested`) | Immediate | Program standard | [PR-15](#pr-15-third-party-app-and-account-connections) |
-| Biometric data — purge on expiry | Biometric purge due (`verification.biometric.purge.due_at`) | Per state biometric law | State biometric laws; program standard | [PR-16](#pr-16-biometric-data-for-kyc) |
-| Minor data — deletion on discovery | Minor data detected (`privacy.minor_data.detected`) | Promptly (internal: 5 BD) | COPPA 16 CFR Part 312 | [PR-17](#pr-17-childrens-data) |
-
----
+| Initial privacy notice | Relationship record created → `entity.created` | At or before relationship starts | [§1016.4](https://www.ecfr.gov/current/title-12/section-1016.4) | [PR-01](#pr-01-privacy-notice-lifecycle) |
+| Annual privacy notice | Annual clock reached → `privacy.annual.notice.due_at` | Every 12 months, unless exempt | [§1016.5](https://www.ecfr.gov/current/title-12/section-1016.5) | [PR-01](#pr-01-privacy-notice-lifecycle) |
+| Revised privacy notice | Sharing practice changes → `privacy.notice.revised` | Prior to change taking effect | [§1016.8](https://www.ecfr.gov/current/title-12/section-1016.8) | [PR-01](#pr-01-privacy-notice-lifecycle) |
+| Notice copy request | Member asks for a copy → `privacy.notice_copy.requested` | 10 calendar days | Program standard | [PR-01](#pr-01-privacy-notice-lifecycle), [PR-11](#pr-11-website-posting-and-e-sign-delivery) |
+| Opt-out suppression | Opt-out received → `privacy.optout.received` | Immediate (same BD) | [§1016.7](https://www.ecfr.gov/current/title-12/section-1016.7) | [PR-02](#pr-02-opt-out-capture-and-honoring) |
+| Opt-out propagation to vendors | Propagation clock reached → `privacy.optout.propagation.due_at` | 30 days from opt-out receipt | Program standard | [PR-02](#pr-02-opt-out-capture-and-honoring) |
+| Disclosure to a third party | Disclosure requested → `disclosure.initiated` | Before data transfer | [§1016.13](https://www.ecfr.gov/current/title-12/section-1016.13), [§1016.14](https://www.ecfr.gov/current/title-12/section-1016.14), [§1016.15](https://www.ecfr.gov/current/title-12/section-1016.15) | [PR-03](#pr-03-permissible-disclosures-and-exceptions) |
+| Government request for records | Legal process received → `legal.process.received` | Per RFPA, before production | [12 USC §3403](https://www.law.cornell.edu/uscode/text/12/3403) | [PR-04](#pr-04-member-access-and-authentication) |
+| Correction propagation | Correction applied → `furnishing.correction.applied` | 30 days | [15 USC §1681s-2](https://www.law.cornell.edu/uscode/text/15/1681s-2) | [PR-05](#pr-05-data-accuracy-and-corrections) |
+| Furnishing dispute | Dispute received → `furnishing.dispute.received` | Investigation within 30 days | [§1022.43](https://www.ecfr.gov/current/title-12/section-1022.43) | [PR-05](#pr-05-data-accuracy-and-corrections) |
+| Access revocation | Employee separated → `employee.separated` | 24 hours | Program standard | [PR-06](#pr-06-employee-access-minimization-and-training) |
+| Access review | Review clock reached → `access.review.due_at` | Quarterly | Program standard | [PR-06](#pr-06-employee-access-minimization-and-training) |
+| New-hire privacy training | Employee hired → `employee.hired` | 30 days of hire | [Part 748, App. A](https://www.ecfr.gov/current/title-12/part-748) | [PR-06](#pr-06-employee-access-minimization-and-training) |
+| Annual privacy training | Training clock reached → `training.annual_due_at` | Annually | [Part 748, App. A](https://www.ecfr.gov/current/title-12/part-748) | [PR-06](#pr-06-employee-access-minimization-and-training) |
+| Vendor privacy clearance | Onboarding started → `vendor.onboarding.started` | Before first data transfer | [Part 748, App. A](https://www.ecfr.gov/current/title-12/part-748) | [PR-07](#pr-07-third-party-oversight-and-contracts) |
+| Vendor annual review | Review clock reached → `vendor.annual.review.due_at` | Annually | [Part 748, App. A](https://www.ecfr.gov/current/title-12/part-748) | [PR-07](#pr-07-third-party-oversight-and-contracts) |
+| NPPI destruction | Disposal carried out → `disposal.executed` | 90 days of retention expiry or hold release | [§717.83](https://www.ecfr.gov/current/title-12/section-717.83) | [PR-08](#pr-08-secure-disposal-of-nppi) |
+| Privacy complaint | Complaint received → `complaint.privacy.received` | Log 1 BD; initial response 5 BD | Program standard | [PR-10](#pr-10-complaints-recordkeeping-and-board-reporting) |
+| Board privacy report | Report clock reached → `privacy.board.report.due_at` | Annually | [Part 748, App. A](https://www.ecfr.gov/current/title-12/part-748) | [PR-10](#pr-10-complaints-recordkeeping-and-board-reporting) |
+| Ad hoc Board report | Incident found material → `incident.material` | 5 BD of materiality determination | Program standard | [PR-10](#pr-10-complaints-recordkeeping-and-board-reporting) |
+| E-SIGN consent | Consent flow started → `privacy.esign_consent.started` | Before first electronic delivery | [15 USC §7001](https://www.law.cornell.edu/uscode/text/15/7001) | [PR-11](#pr-11-website-posting-and-e-sign-delivery) |
+| Access, delete, correct or limit request | Request received → `privacy.state_request.received` | 45 days (CPRA) | [Cal. Civ. Code §1798.130](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.130) | [PR-12](#pr-12-state-privacy-rights-as-universal-floor) |
+| Universal opt-out signal | GPC signal read → `web.gpc_signal` | Immediate | [Cal. Civ. Code §1798.135](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.135) | [PR-12](#pr-12-state-privacy-rights-as-universal-floor) |
+| De-identification method review | Review clock reached → `analytics.method.review.due_at` | Annually | Program standard | [PR-13](#pr-13-anonymization-and-aggregation) |
+| Tag gating | Web session starts → `web.session.started` | Before any non-essential tag fires | Program standard | [PR-14](#pr-14-cookies-and-online-tracking) |
+| Connection revoked by member | Revocation requested → `connection.revoke.requested` | Immediate | Program standard | [PR-15](#pr-15-third-party-app-and-account-connections) |
+| Biometric purge | Purge clock reached → `verification.biometric.purge.due_at` | Applicable state biometric law | [Tex. Bus. & Com. Code §503.001](https://statutes.capitol.texas.gov/Docs/BC/htm/BC.503.htm) (example) | [PR-16](#pr-16-biometric-data-for-kyc) |
+| Minor's data found | Under-13 data detected → `privacy.minor_data.detected` | Deletion within 5 BD | [16 CFR Part 312](https://www.ecfr.gov/current/title-16/part-312) | [PR-17](#pr-17-childrens-data) |
+| Incident triage | Incident detected → `incident.detected` | 24 hours | Program standard | [PR-18](#pr-18-incident-detection-classification-and-sar-referral) |
+| Incident classification | Incident classified → `incident.classified` | 72 hours of detection | Program standard | [PR-18](#pr-18-incident-detection-classification-and-sar-referral) |
+| SAR referral | Criminal activity suspected → `incident.criminal_suspected` | 1 BD of classification | [§748.1](https://www.ecfr.gov/current/title-12/section-748.1) | [PR-18](#pr-18-incident-detection-classification-and-sar-referral) |
+| NCUA notification | Reportable incident determined → `incident.reportability_determination` | 72 hours of determination | [§748.1](https://www.ecfr.gov/current/title-12/section-748.1) | [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
+| Member breach notice | Member impact confirmed → `incident.member_impact.confirmed` | Without unreasonable delay | [Part 748, App. B](https://www.ecfr.gov/current/title-12/part-748) | [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
 
 ## PR-01 — Privacy Notice Lifecycle {#pr-01-privacy-notice-lifecycle}
 
-**WHY (Reg cite):** [Regulation P §§1016.4, 1016.5, 1016.8, 1016.9](https://www.ecfr.gov/current/title-12/part-1016) require credit unions to deliver an initial privacy notice at or before establishing a customer relationship, an annual notice every 12 months (unless the §1016.5(e) exemption applies), and a revised notice before any material change in sharing practices. Notices must be delivered in a manner the member can retain and must include all required content elements.
+**WHY (Reg cite):** Regulation P requires an initial notice ([§1016.4](https://www.ecfr.gov/current/title-12/section-1016.4)), an annual notice unless exempt ([§1016.5](https://www.ecfr.gov/current/title-12/section-1016.5)), and a revised notice before new nonaffiliate sharing ([§1016.8](https://www.ecfr.gov/current/title-12/section-1016.8)). Content follows [§1016.6](https://www.ecfr.gov/current/title-12/section-1016.6) and delivery follows [§1016.9](https://www.ecfr.gov/current/title-12/section-1016.9).
 
-**SYSTEM BEHAVIOR:** The system maintains a notice lifecycle state machine keyed to each member relationship. On relationship creation, it blocks non-exception sharing until the initial notice delivery event is recorded. The annual notice scheduler evaluates the §1016.5(e) exemption flag (`privacy.annual_exemption_status`) each cycle; if exempt, it records the exemption and suppresses delivery. Revised notices are triggered by any change to `privacy.sharing_change_basis` and must be delivered before the change takes effect; the system blocks the new sharing activity until `privacy.notice.delivered` is recorded for the revised template. Notice copy requests are fulfilled within 10 calendar days. Each delivery event records the channel, timestamp, and template ID. The `privacy.notice_template_id` and `privacy.esign_consent` fields are write-restricted to Compliance and Privacy Operations.
+**SYSTEM BEHAVIOR:** Each notice is delivered through a channel the member can reasonably be expected to receive, and the delivery record keeps the channel, timestamp and template identifier. Sharing outside the Regulation P exceptions stays blocked until the required notice is delivered and the member has had a reasonable opportunity to opt out. No annual notice is sent while the §1016.5(e) exemption is recorded as applying; the exemption is re-tested when sharing practices change. Without E-SIGN consent, the notice goes on paper. Notice templates and exemption status are write-restricted to Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Member relationship established (`entity.created`) | Member identity (`policy_party.party_id` `from entity`), delivery channel (`policy_event.channel` `from member`), e-consent artifact if electronic (`policy_decision.consent` `from privacy`), notice template (`policy_evidence.template_id` `from privacy`) | Initial privacy notice delivered + `privacy.notice.delivered` | At or before relationship starts (internal: same day; enforced by `privacy.annual.notice.due_at` set at T+0) |
-| 12-month anniversary of last notice delivery (`privacy.annual.notice.due_at`) | Exemption status (`policy_decision.authority_status` `from privacy`), delivery channel (`policy_event.channel` `from member`), template ID (`policy_evidence.template_id` `from privacy`) | Annual notice delivered or exemption recorded + `privacy.notice.delivered` | Every 12 months (internal: 10 BD before due date; enforced by `privacy.annual.notice.due_at`) |
-| Material change in sharing identified (`privacy.notice.revised`) | Change description (`policy_decision.grounds` `from privacy`), new template (`policy_evidence.template_id` `from privacy`), delivery channel (`policy_event.channel` `from member`) | Revised notice delivered; sharing blocked until delivery confirmed + `privacy.notice.delivered` | Prior to change taking effect (internal: 30 days advance; enforced by `privacy.annual.notice.due_at` reset) |
-| Member requests notice copy (`privacy.notice_copy.requested`) | Member identity (`policy_party.party_id` `from entity`), preferred channel (`policy_event.channel` `from member`) | Notice copy delivered + `privacy.notice_copy.delivered` | 10 calendar days (internal: 5 BD; enforced by `privacy.notice_copy_due_at`) |
+| Member or consumer relationship record created (`entity.created`) | Person or organization (`policy_party.party_id` `from entity`), delivery channel (`policy_event.channel` `from member`), e-consent status (`policy_decision.consent` `from privacy`), notice template (`policy_evidence.template_id` `from privacy`) | Initial privacy notice delivered (`privacy.notice.delivered`) | At or before relationship starts (internal: same day; enforced by `privacy.annual.notice.due_at` set at T+0) |
+| Annual notice falls due (`privacy.annual.notice.due_at`) | Delivery channel (`policy_event.channel` `from member`), annual-notice exemption status (`policy_decision.authority_status` `from privacy`), notice template (`policy_evidence.template_id` `from privacy`) | Annual privacy notice delivered (`privacy.notice.delivered`) | Every 12 months (internal: 10 BD before due date; enforced by `privacy.annual.notice.due_at`) |
+| Notice revised for a material change in sharing (`privacy.notice.revised`) | Delivery channel (`policy_event.channel` `from member`), revised template (`policy_evidence.template_id` `from privacy`), basis for the sharing change (`policy_decision.grounds` `from privacy`) | Revised privacy notice delivered (`privacy.notice.delivered`) | Prior to change taking effect (internal: 30 days advance; enforced by `privacy.annual.notice.due_at` reset) |
+| Member asks for a copy of the notice (`privacy.notice_copy.requested`) | Requesting person (`policy_party.party_id` `from entity`), delivery channel (`policy_event.channel` `from member`) | Notice copy delivered (`privacy.notice_copy.delivered`) | 10 calendar days (internal: 5 BD; enforced by `privacy.notice_copy_due_at`) |
 
-**ALERTS/METRICS:** Alert when any member relationship has no `privacy.notice.delivered` event recorded within 1 BD of relationship creation (target: zero). Alert when annual notice queue ages past 10 BD before `privacy.annual.notice.due_at` (target: zero overdue). Monitor notice copy fulfillment rate against 10-day deadline; alert on any breach.
-
----
+**ALERTS/METRICS:** Alert when an annual notice is within 10 BD of its due date and undelivered, or a copy request passes 5 BD. Target: zero relationships opened without an initial notice and zero sharing changes effective before the revised notice.
 
 ## PR-02 — Opt-Out Capture and Honoring {#pr-02-opt-out-capture-and-honoring}
 
-**WHY (Reg cite):** [Regulation P §1016.7](https://www.ecfr.gov/current/title-12/part-1016) requires that members be given a reasonable opportunity and means to opt out of non-exception sharing, that opt-outs be honored before sharing occurs, and that the opt-out remain in effect until revoked. The Credit Union provides at least two opt-out channels (online preference center and written/phone) and applies a 30-day program standard for propagation to martech vendors.
+**WHY (Reg cite):** [§1016.7](https://www.ecfr.gov/current/title-12/section-1016.7) requires a clear opt-out notice, reasonable means to opt out, and compliance as soon as reasonably practicable; [§1016.10](https://www.ecfr.gov/current/title-12/section-1016.10) bars nonaffiliate sharing without it. Affiliate marketing choices follow [§1022.21](https://www.ecfr.gov/current/title-12/section-1022.21), and Nevada sale opt-outs follow [NRS Chapter 603A](https://www.leg.state.nv.us/nrs/nrs-603a.html).
 
-**SYSTEM BEHAVIOR:** On receipt of an opt-out, the system immediately sets `privacy.optout_enforced` and blocks all non-exception sharing for the member. The opt-out scope (`privacy.optout_scope`) and channel (`privacy.optout_channel`) are recorded. A propagation task is created with a 30-day deadline (`privacy.optout.propagation.due_at`) to push the suppression to all martech vendors in the data map. If a member revokes an opt-out, `privacy.optout.revoked` is recorded and the revocation artifact ID (`privacy.revocation_artifact_id`) is stored. Nevada-specific "Do Not Sell" opt-outs are tracked separately via `privacy.nv_optout_enforced`. The opt-out record is write-restricted to Privacy Operations; downstream martech vendor suppression lists are updated by the integration layer on the propagation task completion event.
+**SYSTEM BEHAVIOR:** At least two opt-out channels are always available. An opt-out suppresses the covered sharing and marketing as soon as it is received, then flows to each marketing vendor in the data map. It stays in force until the member revokes it in writing or electronically; ending the relationship does not clear it. An opt-out by one joint accountholder is honored under the terms stated in the notice. Sharing under the servicing and legal exceptions is not subject to opt-out. Suppression flags are write-restricted to Privacy Operations, and marketing staff have read-only access.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Member submits opt-out via any channel (`privacy.optout.received`) | Member identity (`policy_party.party_id` `from entity`), opt-out channel (`policy_event.channel` `from privacy`), opt-out scope (`policy_resource.data_scope` `from privacy`) | Sharing blocked; opt-out recorded + `privacy.optout.received`; propagation task created | Immediate suppression (same BD); propagation task due within 30 days (enforced by `privacy.optout.propagation.due_at`) |
-| Propagation task due (`privacy.optout.propagation.due_at`) | Vendor data map (`vendor.data_map_id`), opt-out scope (`policy_resource.data_scope` `from privacy`), member ID (`policy_party.party_id` `from entity`) | Martech vendor suppression confirmed + `privacy.optout_propagated` | 30 days from opt-out receipt (enforced by `privacy.optout.propagation.due_at`) |
-| Member revokes opt-out (`privacy.optout.cleared`) | Member identity (`policy_party.party_id` `from entity`), revocation artifact (`policy_evidence.artifact_id` `from privacy`) | Opt-out cleared; sharing re-enabled + `privacy.optout.cleared` | Immediate (same BD) |
-| Nevada "Do Not Sell" opt-out received (`privacy.nv_optout.received`) | Member identity (`policy_party.party_id` `from entity`), Nevada residency indicator (`policy_party.jurisdiction` `from entity`) | Nevada opt-out enforced + `privacy.nv_optout_enforced` recorded | Immediate (same BD) |
+| Opt-out received (`privacy.optout.received`) | Person opting out (`policy_party.party_id` `from entity`), opt-out channel (`policy_event.channel` `from privacy`), scope of the opt-out (`policy_resource.data_scope` `from privacy`) | Opt-out recorded and suppression applied (`privacy.optout.received`) | Immediate suppression (same BD); propagation task due within 30 days `privacy.optout.propagation.due_at` |
+| Vendor propagation falls due (`privacy.optout.propagation.due_at`) | Person opting out (`policy_party.party_id` `from entity`), scope of the opt-out (`policy_resource.data_scope` `from privacy`), vendor data map (`vendor.data_map_id`) | Opt-out propagated to marketing vendors (`privacy.optout_propagated`) | 30 days from opt-out receipt `privacy.optout.propagation.due_at` |
+| Member revokes an earlier opt-out (`privacy.optout.cleared`) | Member (`policy_party.party_id` `from entity`), written or electronic revocation (`policy_evidence.artifact_id` `from privacy`) | Opt-out cleared (`privacy.optout.cleared`) | Immediate (same BD) |
+| Nevada sale opt-out received (`privacy.nv_optout.received`) | Person opting out (`policy_party.party_id` `from entity`), jurisdiction (`policy_party.jurisdiction` `from entity`) | Nevada opt-out enforced (`privacy.nv_optout_enforced`) | Immediate (same BD) |
 
-**ALERTS/METRICS:** Alert on any non-exception sharing event for a member with `privacy.optout_enforced` set (target: zero). Alert when propagation tasks age past 25 days without completion (5-day early warning before 30-day deadline). Monitor opt-out channel availability; alert if either channel is unavailable for more than 4 hours.
-
----
+**ALERTS/METRICS:** Alert when a propagation task is open at day 20 and page Privacy Operations at day 30. Target: zero marketing sends to suppressed members and zero opt-outs without a same-day suppression record.
 
 ## PR-03 — Permissible Disclosures and Exceptions {#pr-03-permissible-disclosures-and-exceptions}
 
-**WHY (Reg cite):** [Regulation P §§1016.13 (service-provider/joint-marketing), 1016.14 (servicing/processing), and 1016.15 (legal/protective exceptions)](https://www.ecfr.gov/current/title-12/part-1016) enumerate the circumstances under which NPPI may be shared without member opt-out. Each disclosure must be tagged with a legal basis, and the service-provider/joint-marketing exception requires a GLBA confidentiality clause in the vendor contract before sharing.
+**WHY (Reg cite):** Sharing without an opt-out is allowed only under the exceptions for service providers and joint marketing ([§1016.13](https://www.ecfr.gov/current/title-12/section-1016.13)), processing and servicing ([§1016.14](https://www.ecfr.gov/current/title-12/section-1016.14)), and legal or protective purposes ([§1016.15](https://www.ecfr.gov/current/title-12/section-1016.15)). [§1016.11](https://www.ecfr.gov/current/title-12/section-1016.11) limits reuse and redisclosure, and [§1016.12](https://www.ecfr.gov/current/title-12/section-1016.12) bars sharing account numbers for marketing.
 
-**SYSTEM BEHAVIOR:** Every outbound NPPI disclosure is routed through a disclosure gate that requires a recorded `disclosure.legal_basis` before the transfer is permitted. The gate checks `disclosure.legal_basis` against the registered exception taxonomy (§1016.13, §1016.14, §1016.15) and blocks the transfer if no valid basis is recorded (`privacy.sharing.blocked`). For §1016.13 disclosures, the gate additionally verifies that `vendor.glba_addendum_id` is populated and `vendor.glba_clause` is verified before allowing the transfer. Joint-marketing disclosures require a formal agreement reference. All disclosure events are logged with the legal basis, vendor ID, data scope, and timestamp. Compliance is write-authorized for legal basis codes; business owners may initiate disclosure requests but cannot self-approve the legal basis.
+**SYSTEM BEHAVIOR:** Every disclosure request is received and the transfer withheld until the authority for that disclosure is verified: the legal basis, the data scope, the recipient, and the GLBA confidentiality clause in that recipient's contract. A record marked "reviewed" or "approved" is not enough by itself to release data. If any element is missing, does not match, or exceeds the contract scope, sharing is blocked and the block is logged. Account numbers and access codes are never disclosed to a nonaffiliate for marketing. Disclosures compelled by legal process follow [PR-04](#pr-04-member-access-and-authentication). Legal-basis tags are write-restricted to Compliance and Legal.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Outbound NPPI disclosure initiated (`disclosure.initiated`) | Legal basis code (`policy_decision.grounds` `from disclosure/legal`), vendor ID (`policy_party.party_id` `from vendor`), data scope (`policy_resource.data_scope` `from vendor`), GLBA addendum ID if §1016.13 (`policy_evidence.document_id` `from vendor/addendum`) | Legal basis recorded; transfer permitted or blocked + `disclosure.legal_basis.recorded` or `privacy.sharing.blocked` | Before data transfer (real-time gate) |
-| §1016.13 disclosure — GLBA clause verification (`vendor.glba_clause.verified`) | Vendor contract ID (`policy_evidence.document_id` `from vendor`), GLBA addendum ID (`policy_evidence.document_id` `from vendor/addendum`), data scope (`policy_resource.data_scope` `from vendor`) | GLBA clause verified; transfer unblocked + `vendor.glba_clause.verified` | Before first data transfer |
-| Disclosure basis rejected — no valid exception (`privacy.sharing.blocked`) | Attempted disclosure record (`policy_decision.grounds` `from disclosure/legal`), requestor ID, data scope (`policy_resource.data_scope` `from vendor`) | Sharing blocked; escalation created + `privacy.sharing.blocked` | Immediate (real-time) |
+| Disclosure to a third party requested (`disclosure.initiated`) | Legal basis (`policy_decision.grounds` `from disclosure/legal`), data covered (`policy_resource.data_scope` `from vendor`), GLBA addendum (`policy_evidence.document_id` `from vendor/addendum`), recipient (`policy_party.party_id` `from vendor`) | Legal basis recorded once authority is verified (`disclosure.legal_basis.recorded`), or sharing blocked (`privacy.sharing.blocked`) | Before data transfer (real-time gate) |
+| Sharing blocked for missing or mismatched authority (`privacy.sharing.blocked`) | Legal basis presented (`policy_decision.grounds` `from disclosure/legal`), data covered (`policy_resource.data_scope` `from vendor`) | Block record (`privacy.sharing.blocked`) | Immediate (real-time) |
+| GLBA confidentiality clause verified (`vendor.glba_clause.verified`) | Vendor contract (`policy_evidence.document_id` `from vendor`), data covered (`policy_resource.data_scope` `from vendor`), GLBA addendum (`policy_evidence.document_id` `from vendor/addendum`) | Clause verification record (`vendor.glba_clause.verified`) | Before first data transfer |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -115,98 +107,88 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert on any `privacy.sharing.blocked` event (target: zero unresolved within 1 BD). Monitor the ratio of disclosures with a recorded legal basis to total outbound transfers; target 100%. Alert if any §1016.13 transfer occurs without a verified `vendor.glba_addendum_id`.
-
----
+**ALERTS/METRICS:** Alert on any outbound transfer with no matching legal-basis record. Target: zero untagged disclosures; report blocked disclosures monthly by reason and vendor.
 
 ## PR-04 — Member Access and Authentication {#pr-04-member-access-and-authentication}
 
-**WHY (Reg cite):** [Regulation P §1016.9](https://www.ecfr.gov/current/title-12/part-1016) and the [Right to Financial Privacy Act (12 USC §3401 et seq.)](https://www.law.cornell.edu/uscode/text/12/3401) require that member financial information be disclosed only to authorized parties. [NCUA Part 748](https://www.ecfr.gov/current/title-12/part-748) requires information-security controls that include identity verification before disclosure. The Credit Union verifies identity across in-person, phone, and online channels before disclosing any NPPI, and verifies power-of-attorney documentation for agents.
+**WHY (Reg cite):** [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) calls for controls that prevent giving member information to unauthorized people, including by pretext. The Right to Financial Privacy Act limits federal government access to financial records ([12 USC §3402](https://www.law.cornell.edu/uscode/text/12/3402), [12 USC §3403](https://www.law.cornell.edu/uscode/text/12/3403)).
 
-**SYSTEM BEHAVIOR:** Every member information access request triggers an authentication check. The system records the authentication method (`member.identity_check_method`), the channel, and the outcome. On failed authentication, the system records `access.refused` and blocks disclosure; no NPPI is returned. For agent access, the system additionally requires a validated POA artifact (`access.poa_artifact_id`, `access.poa.validated`) before permitting disclosure. RFPA government-access requests are routed to Legal for review (`legal.rfpa_applicable`) before any records are produced. Notice copy requests are fulfilled within 10 calendar days (see [PR-01](#pr-01-privacy-notice-lifecycle)). The `access.authenticated` and `access.poa.validated` fields are write-restricted to the authentication service; human override requires Compliance sign-off.
+**SYSTEM BEHAVIOR:** Identity is verified before any member information is disclosed in person, by phone or online. If authentication fails, nothing is disclosed, including whether an account exists. An agent acting under a power of attorney must be identified, and the instrument validated, before disclosure; an invalid, expired or out-of-scope instrument is rejected. Legal process goes to Legal, which determines whether RFPA applies and holds production until the required notice, certification or exception is satisfied. Requests from state agencies and private litigants fall outside RFPA and follow the law governing that process. Requests for copies of the privacy notice are handled in [PR-01](#pr-01-privacy-notice-lifecycle). Legal-process files are restricted to Legal and Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Member or agent requests account information (`access.request.received`) | Member identity (`policy_party.party_id` `from entity`), channel, authentication credentials, agent POA artifact if applicable (`policy_evidence.artifact_id` `from access`) | Authentication outcome recorded; disclosure permitted or refused + `access.granted` or `access.refused` | Before any NPPI disclosed (real-time) |
-| Agent presents POA (`access.poa.presented`) | POA document (`policy_evidence.artifact_id` `from access`), member ID (`policy_party.party_id` `from entity`), agent identity (`policy_party.identity` `from access`) | POA validated or rejected + `access.poa.presented` or `access.poa.rejected` | Before agent disclosure (real-time) |
-| Government/legal process request received (`legal.process.received`) | Legal process document (`policy_evidence.artifact_id` `from legal`), RFPA applicability flag (`legal.rfpa_applicable`), scope of records requested | Legal review initiated; RFPA notice issued if required + `legal.process.received` | Per RFPA notice requirements before production |
-| Authentication failure (`access.refused`) | Member ID (`policy_party.party_id` `from entity`), channel, failure reason | Disclosure blocked; failure logged + `access.refused` | Immediate (real-time) |
+| Request for member information received (`access.request.received`) | Power-of-attorney document where an agent asks (`policy_evidence.artifact_id` `from access`), member (`policy_party.party_id` `from entity`) | Access granted after successful authentication (`access.granted`), or refused (`access.refused`) | Before any NPPI disclosed (real-time) |
+| Agent presents a power of attorney (`access.poa.presented`) | Agent identity (`policy_party.identity` `from access`), power-of-attorney document (`policy_evidence.artifact_id` `from access`), member represented (`policy_party.party_id` `from entity`) | Presentation logged (`access.poa.presented`); rejection logged if invalid (`access.poa.rejected`) | Before agent disclosure (real-time) |
+| Authentication fails and disclosure is refused (`access.refused`) | Member whose information was sought (`policy_party.party_id` `from entity`) | Refusal record (`access.refused`) | Immediate (real-time) |
+| Subpoena, warrant or other government request received (`legal.process.received`) | Legal-process document (`policy_evidence.artifact_id` `from legal`), RFPA applicability (`legal.rfpa_applicable`) | Legal process logged and production held (`legal.process.received`) | Per RFPA notice requirements before production |
 
-**ALERTS/METRICS:** Alert on any NPPI disclosure event that lacks a preceding `access.granted` event in the same session (target: zero). Monitor authentication failure rates by channel; alert if failure rate exceeds 10% in any 1-hour window (potential credential-stuffing signal). Alert on any government-access request that does not have a `legal.rfpa_applicable` determination within 1 BD.
-
----
+**ALERTS/METRICS:** Alert on repeated refusals against one member and on any legal process with no RFPA determination. Target: zero disclosures without a preceding grant and zero productions ahead of required RFPA steps.
 
 ## PR-05 — Data Accuracy and Corrections {#pr-05-data-accuracy-and-corrections}
 
-**WHY (Reg cite):** [FCRA/Regulation V (12 CFR Part 1022)](https://www.ecfr.gov/current/title-12/part-1022) and [NCUA Part 717](https://www.ecfr.gov/current/title-12/part-717) require furnishers to investigate disputes and correct inaccurate information reported to consumer reporting agencies. [NCUA Part 748](https://www.ecfr.gov/current/title-12/part-748) requires data integrity controls. USPS/NCOA address mismatches must be routed through the Red Flags program per [12 CFR Part 717](https://www.ecfr.gov/current/title-12/part-717).
+**WHY (Reg cite):** Furnishers must keep accuracy policies ([§1022.42](https://www.ecfr.gov/current/title-12/section-1022.42)), investigate direct disputes ([§1022.43](https://www.ecfr.gov/current/title-12/section-1022.43)) and promptly correct what they furnished ([15 USC §1681s-2](https://www.law.cornell.edu/uscode/text/15/1681s-2)). Address discrepancies and identity-theft red flags fall under [§1022.82](https://www.ecfr.gov/current/title-12/section-1022.82) and [§717.90](https://www.ecfr.gov/current/title-12/section-717.90).
 
-**SYSTEM BEHAVIOR:** When a data correction is identified (whether from a member dispute, internal audit, or bureau feedback), the system creates a correction record and sets a 30-day propagation deadline (`correction.propagation.due_at`) for bureau-reported items. The correction is propagated to all internal systems holding the affected data and to prior recipients where applicable; `correction.propagated` is recorded on completion. USPS/NCOA address mismatches detected via `address.ncoa_mismatch` are automatically routed to the Red Flags workflow (`redflag.detected`) before any address update is applied. Member-initiated disputes are tracked through the furnishing dispute workflow (`furnishing.dispute.received`). The CPRA-equivalent correction right extends to all members for non-GLBA data; state rights requests are handled under [PR-12](#pr-12-state-privacy-rights-universal-floor). Correction records are write-restricted to Privacy Operations and the relevant business system owner.
+**SYSTEM BEHAVIOR:** A verified correction to master data is pushed to every internal system and, where applicable, to prior recipients, including each consumer reporting agency that received the item. A USPS/NCOA mismatch never updates an address automatically: it raises a red flag and the existing address stays in force until the flag is resolved. Disputes are investigated against source records, and the result is reported to the member. The dispute clock may run longer only where the FCRA itself extends it. Master-data edits are restricted to authorized Operations staff and require supporting evidence.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Data inaccuracy identified — bureau-reported (`furnishing.correction.applied`) | Affected member ID (`policy_party.party_id` `from entity`), inaccurate field, corrected value, evidence artifact (`policy_evidence.artifact_id` `from correction`) | Correction record created; propagation task set + `furnishing.correction.applied`; propagation due (`correction.propagation.due_at`) | Correction propagated within 30 days (enforced by `correction.propagation.due_at`) |
-| USPS/NCOA address mismatch detected (`address.ncoa_mismatch.detected`) | Member ID (`policy_party.party_id` `from entity`), NCOA candidate address (`address.ncoa_candidate`), mismatch flag (`address.ncoa_mismatch`) | Red Flags case opened; address update held pending review + `redflag.detected` | Before address update applied (real-time gate) |
-| Member dispute received — furnishing (`furnishing.dispute.received`) | Member ID (`policy_party.party_id` `from entity`), disputed account (`furnishing.disputed_account`), dispute basis (`policy_decision.grounds` `from dispute`), supporting documentation | Dispute investigation opened; provisional correction if warranted + `furnishing.dispute.received`; investigation due (`furnishing.dispute_due_at`) | Investigation within 30 days (enforced by `furnishing.dispute_due_at`) |
-| Correction propagation complete (`correction.propagated`) | Correction record ID (`policy_evidence.artifact_id` `from correction`), list of systems updated, prior recipients notified | Propagation confirmed + `correction.propagated` | Within 30 days of correction identification (enforced by `correction.propagation.due_at`) |
+| USPS/NCOA address mismatch detected (`address.ncoa_mismatch.detected`) | Candidate address (`address.ncoa_candidate`), mismatch indicator (`address.ncoa_mismatch`), member (`policy_party.party_id` `from entity`) | Red flag raised (`redflag.detected`) | Before address update applied (real-time gate) |
+| Correction applied to a furnished item (`furnishing.correction.applied`) | Correction evidence (`policy_evidence.artifact_id` `from correction`), member (`policy_party.party_id` `from entity`) | Furnishing correction logged (`furnishing.correction.applied`) and propagation clock set (`correction.propagation.due_at`) | Correction propagated within 30 days `correction.propagation.due_at` |
+| Correction reaches all systems and applicable recipients (`correction.propagated`) | Correction evidence (`policy_evidence.artifact_id` `from correction`) | Propagation record (`correction.propagated`) | Within 30 days of correction identification `correction.propagation.due_at` |
+| Direct dispute about furnished information received (`furnishing.dispute.received`) | Dispute basis (`policy_decision.grounds` `from dispute`), member (`policy_party.party_id` `from entity`), disputed account (`furnishing.disputed_account`) | Dispute logged (`furnishing.dispute.received`) and investigation clock set (`furnishing.dispute_due_at`) | Investigation within 30 days `furnishing.dispute_due_at` |
 
-**ALERTS/METRICS:** Alert when any correction propagation task ages past 25 days without `correction.propagated` (5-day early warning). Alert on any NCOA mismatch that does not have a `redflag.detected` event within 1 BD. Monitor open furnishing disputes against 30-day investigation deadline; target zero overdue.
-
----
+**ALERTS/METRICS:** Alert when a correction or dispute is open at day 20. Target: zero past 30 days and zero address updates applied over an open red flag; track repeat disputes on the same account.
 
 ## PR-06 — Employee Access Minimization and Training {#pr-06-employee-access-minimization-and-training}
 
-**WHY (Reg cite):** [NCUA Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires credit unions to implement an information-security program that includes access controls limiting employee access to member information on a need-to-know basis, periodic access reviews, prompt revocation on termination, and privacy training for all personnel with access to NPPI.
+**WHY (Reg cite):** [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) calls for access controls limited to authorized individuals and for staff training to carry out the information security program. [§748.0](https://www.ecfr.gov/current/title-12/section-748.0) requires the program itself.
 
-**SYSTEM BEHAVIOR:** Access to NPPI systems is governed by role-based access control (RBAC). Each role's entitlements (`access.role_entitlements`) are defined by Information Security and approved by the relevant business owner. On employee termination (`employee.separated`), the system creates a 24-hour revocation task (`access.deprovision.due_at`) and blocks the user account; `access.deprovisioned` must be recorded within 24 hours. Quarterly access reviews (`access.review.due_at`) require each manager to attest to the continued appropriateness of their team's entitlements (`access.review_attestation`); any entitlement not attested is automatically suspended. Privacy training is assigned at onboarding (`training.onboarding.due_at`) and annually (`training.annual_due_at`); completion is recorded in the training system (`training.completed`). Employees who fail to complete training within the deadline have NPPI system access suspended until completion. Access entitlement changes are write-restricted to Information Security with business-owner approval; training completion records are write-restricted to the LMS.
+**SYSTEM BEHAVIOR:** Access to NPPI is role-based and limited to what the job requires. New hires receive only the entitlements of their role and an onboarding privacy course. A role change removes entitlements the new role does not need. Entitlements are recertified each quarter by the assigned reviewers, who do not certify their own access; unconfirmed access is removed. Separation removes all access, including remote and vendor-hosted systems. Temporary staff follow the same rules. Entitlement changes are restricted to Information Security/IT.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Employee hired (`employee.hired`) | Employee ID (`policy_party.party_id` `from employee`), role (`policy_party.role` `from user`), hire date (`policy_party.hired_on` `from training_detail`) | RBAC role provisioned; onboarding privacy training assigned + `access.provisioned`; training due (`training.onboarding.due_at`) | Access provisioned same day; training completed within 30 days of hire (enforced by `training.onboarding.due_at`) |
-| Employee separated (`employee.separated`) | Employee ID (`policy_party.party_id` `from employee`), separation date, role (`policy_party.role` `from user`) | All NPPI access revoked; revocation recorded + `access.deprovisioned` | Within 24 hours (enforced by `access.deprovision.due_at`) |
-| Quarterly access review cycle opens (`access.review.due_at`) | Manager roster (`access.reviewer_roster`), entitlement list (`access.role_entitlements`), last review date (`policy_event.observed_at` `from access`) | Review attestation recorded; unattested entitlements suspended + `access_review.completed` | Quarterly (enforced by `access.review.due_at`) |
-| Annual privacy training cycle opens (`training.annual_due_at`) | Employee roster, role-based curriculum (`policy_evidence.curriculum` `from training/role`), prior completion records | Training assigned; completion recorded + `training.completed` | Annually (enforced by `training.annual_due_at`) |
+| Employee hired (`employee.hired`) | Employee (`policy_party.party_id` `from employee`), hire date (`policy_party.hired_on` `from training_detail`), role (`policy_party.role` `from user`) | Role-based access provisioned (`access.provisioned`) and onboarding training clock set (`training.onboarding.due_at`) | Access provisioned same day; training completed within 30 days of hire `training.onboarding.due_at` |
+| Quarterly access review falls due (`access.review.due_at`) | Last review time (`policy_event.observed_at` `from access`), reviewers (`access.reviewer_roster`), entitlements by role (`access.role_entitlements`) | Access review completed (`access_review.completed`) | Quarterly `access.review.due_at` |
+| Employee separated (`employee.separated`) | Employee (`policy_party.party_id` `from employee`), role held (`policy_party.role` `from user`) | All access removed (`access.deprovisioned`) | Within 24 hours `access.deprovision.due_at` |
+| Annual privacy training falls due (`training.annual_due_at`) | Role curriculum (`policy_evidence.curriculum` `from training/role`) | Training completed (`training.completed`) | Annually `training.annual_due_at` |
 
-**ALERTS/METRICS:** Alert on any `access.deprovisioned` event that occurs more than 24 hours after `employee.separated` (target: zero). Alert on any quarterly review cycle where attestation rate falls below 100% at the 5-BD mark. Monitor annual training completion rate; alert if below 95% at the 30-day mark before cycle close.
-
----
+**ALERTS/METRICS:** Alert at 20 hours after separation if access remains, and 5 BD before a training or review deadline. Target: zero active accounts for separated staff, 100% training completion and 100% of reviews closed each quarter.
 
 ## PR-07 — Third-Party Oversight and Contracts {#pr-07-third-party-oversight-and-contracts}
 
-**WHY (Reg cite):** [Regulation P §1016.13](https://www.ecfr.gov/current/title-12/part-1016) conditions the service-provider/joint-marketing exception on a contractual confidentiality obligation. [NCUA Part 748](https://www.ecfr.gov/current/title-12/part-748) requires the credit union to oversee service providers that have access to member information, including due diligence before engagement and ongoing monitoring. Subprocessor flow-downs ensure that GLBA obligations extend through the vendor's supply chain.
+**WHY (Reg cite):** [§1016.13](https://www.ecfr.gov/current/title-12/section-1016.13) requires a contract limiting a service provider's use of shared information. [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) calls for due diligence in selecting service providers, contractual safeguards and ongoing monitoring.
 
-**SYSTEM BEHAVIOR:** No NPPI may be transferred to a vendor until (1) due diligence is complete (`vendor.due_diligence.approved`), (2) a GLBA addendum is executed and verified (`vendor.glba_addendum_id`, `vendor.glba_clause.verified`), (3) a data map is on file (`vendor.data_map_id`), and (4) subprocessor flow-down attestation is recorded (`vendor.subprocessor_attestation`). The system enforces this gate via `vendor.privacy.blocked` until all four conditions are met. Annual reviews (`vendor.annual.review.due_at`) reassess the data map, GLBA clause currency, and subprocessor list. Continuous monitoring alerts (`vendor.monitoring.alert`) are routed to Privacy Operations within 1 BD. Vendor privacy review records are write-restricted to Privacy Operations and the Third-Party Risk function.
+**SYSTEM BEHAVIOR:** No NPPI reaches a vendor until due diligence, the GLBA addendum, the data map and the subprocessor flow-down attestation are each verified for that vendor and data scope. The addendum limits use to the contracted purpose, binds subprocessors to the same terms, and requires prompt incident notice and return or destruction of data at exit. Each vendor is monitored continuously and reviewed yearly; a new data element or subprocessor is treated as new scope and checked before that data moves. A vendor alert touching NPPI also enters [PR-18](#pr-18-incident-detection-classification-and-sar-referral). Privacy clearance is write-restricted to Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Vendor onboarding initiated for NPPI-touching vendor (`vendor.onboarding.started`) | Vendor ID (`policy_party.party_id` `from vendor`), data scope (`policy_resource.data_scope` `from vendor`), due diligence package (`policy_evidence.artifact_id` `from vendor`), GLBA addendum (`policy_evidence.document_id` `from vendor/addendum`), data map (`vendor.data_map_id`), subprocessor attestation (`policy_evidence.attestation` `from vendor`) | Due diligence approved; GLBA clause verified; data transfer unblocked + `vendor.due_diligence.approved`, `vendor.glba_clause.verified`, `vendor.privacy.approved` | Before first data transfer |
-| Annual vendor privacy review due (`vendor.annual.review.due_at`) | Vendor ID (`policy_party.party_id` `from vendor`), current data map (`vendor.data_map_id`), GLBA addendum currency, subprocessor list (`policy_evidence.attestation` `from vendor`), monitoring findings (`policy_finding.alert` `from vendor`) | Annual review completed; data map updated if needed + `vendor.review.completed` | Annually (enforced by `vendor.annual.review.due_at`) |
-| Vendor monitoring alert received (`vendor.monitoring.alert`) | Vendor ID (`policy_party.party_id` `from vendor`), alert details (`vendor_alert.alert_details` `from vendor/alert_details`), impact scope (`policy_finding.impact_scope` `from vendor/impact_scope`) | Alert routed to Privacy Operations; escalation created if material + `vendor.incident.logged` | Within 1 BD of alert receipt |
+| Vendor onboarding started (`vendor.onboarding.started`) | Data map (`vendor.data_map_id`), data covered (`policy_resource.data_scope` `from vendor`), due-diligence file (`policy_evidence.artifact_id` `from vendor`), GLBA addendum (`policy_evidence.document_id` `from vendor/addendum`), vendor (`policy_party.party_id` `from vendor`), subprocessor attestation (`policy_evidence.attestation` `from vendor`) | Due diligence approved (`vendor.due_diligence.approved`), GLBA clause verified (`vendor.glba_clause.verified`), privacy clearance recorded (`vendor.privacy.approved`) | Before first data transfer |
+| Annual vendor review falls due (`vendor.annual.review.due_at`) | Data map (`vendor.data_map_id`), vendor (`policy_party.party_id` `from vendor`), monitoring alerts since last review (`policy_finding.alert` `from vendor`), subprocessor attestation (`policy_evidence.attestation` `from vendor`) | Vendor review completed (`vendor.review.completed`) | Annually `vendor.annual.review.due_at` |
+| Monitoring alert received about a vendor (`vendor.monitoring.alert`) | Alert details (`vendor_alert.alert_details` `from vendor/alert_details`), vendor (`policy_party.party_id` `from vendor`), affected scope (`policy_finding.impact_scope` `from vendor/impact_scope`) | Vendor incident logged (`vendor.incident.logged`) | Within 1 BD of alert receipt |
 
-**ALERTS/METRICS:** Alert on any NPPI transfer to a vendor without a verified `vendor.glba_addendum_id` (target: zero). Alert when annual vendor review tasks age past 11 months without completion. Monitor open vendor monitoring alerts; target resolution within 5 BD for non-critical, 1 BD for critical.
-
----
+**ALERTS/METRICS:** Alert 30 days before an annual review is due and when a monitoring alert has no logged incident after 1 BD. Target: zero vendors holding NPPI without a verified addendum and current data map.
 
 ## PR-08 — Secure Disposal of NPPI {#pr-08-secure-disposal-of-nppi}
 
-**WHY (Reg cite):** The [FACTA Disposal Rule (16 CFR Part 682)](https://www.ecfr.gov/current/title-16/part-682) requires reasonable measures for the disposal of consumer report information and records derived from it. [NCUA Part 748](https://www.ecfr.gov/current/title-12/part-748) requires the credit union to properly dispose of member information. Legal holds pause the retention clock; disposal resumes only after the hold is released.
+**WHY (Reg cite):** [§717.83](https://www.ecfr.gov/current/title-12/section-717.83) requires proper disposal of consumer information by federal credit unions, and [16 CFR Part 682](https://www.ecfr.gov/current/title-16/part-682) sets the parallel FTC disposal standard. [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) extends disposal safeguards to member information.
 
-**SYSTEM BEHAVIOR:** When a record's retention period expires (`record.retention.expires_at`), the system checks for an active legal hold (`record.legal_hold_flag`). If a hold is active, disposal is deferred and `disposal.held` is recorded; the clock resumes when the hold is released (`legal_hold.clear.confirmed`). If no hold is active, a disposal task is created with a 90-day deadline (`record.destruction_due_at`). Disposal must use a certified method appropriate to the media type (`disposal.method`): cross-cut shredding for paper, degaussing or physical destruction for magnetic media, and cryptographic erasure or certified wipe for digital records. A certificate of destruction (`disposal.certificate`) is recorded in the destruction log (`destruction_log.entry_id`) upon completion. Disposal records are write-restricted to Records Management; certificates are countersigned by Information Security for digital media.
+**SYSTEM BEHAVIOR:** When retention expires, disposal stays suspended while holds are checked. It is scheduled only after the record's class, retention expiry and freedom from any legal hold are verified for that same record; a review status alone never releases a record to disposal. A record under a current hold is held, and its clock stays paused until release is confirmed. If eligibility cannot be verified, the record is kept. Destruction must leave NPPI unreadable and unrecoverable: shredding or equivalent for paper, and sanitization or physical destruction for media and data. Vendor destruction requires the same certificate. Hold release is restricted to Legal, and disposal execution to Records staff.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Record retention period expires (`record.retention.expires_at`) | Record ID (`policy_evidence.record_id` `from record`), retention class (`policy_evidence.record_type` `from record/retention_class`), legal hold flag (`record.legal_hold_flag`), media type (`policy_evidence.medium` `from record`) | Disposal task created or hold deferral recorded + `disposal.scheduled` or `disposal.held` | Disposal task created within 1 BD of expiry |
-| Legal hold released on previously deferred record (`legal_hold.clear.confirmed`) | Record ID (`policy_evidence.record_id` `from record`), hold release authorization (`policy_party.approved_by` `from legal_hold`), matter ID (`policy_evidence.matter_ref` `from legal_hold`) | Disposal clock resumed; disposal task created + `disposal.clock.resumed`; destruction due (`record.destruction_due_at`) | Disposal task created within 1 BD of hold release |
-| Disposal executed (`disposal.executed`) | Record ID (`policy_evidence.record_id` `from record`), disposal method (`policy_resource.disposal_method` `from disposal`), batch manifest (`policy_evidence.manifest_id` `from disposal`), vendor certificate if applicable | Certificate of destruction recorded in destruction log + `disposal.certificate.recorded`, `record.destroyed` | Within 90 days of retention expiry or hold release (enforced by `record.destruction_due_at`) |
+| Record retention expires (`record.retention.expires_at`) | Record (`policy_evidence.record_id` `from record`), legal-hold flag (`record.legal_hold_flag`), medium (`policy_evidence.medium` `from record`), record class (`policy_evidence.record_type` `from record/retention_class`) | Disposal held where a hold applies (`disposal.held`), or scheduled once eligibility is verified (`disposal.scheduled`) | Disposal task created within 1 BD of expiry |
+| Legal hold confirmed clear (`legal_hold.clear.confirmed`) | Legal matter (`policy_evidence.matter_ref` `from legal_hold`), person who approved release (`policy_party.approved_by` `from legal_hold`), record (`policy_evidence.record_id` `from record`) | Disposal clock resumed (`disposal.clock.resumed`) and destruction deadline set (`record.destruction_due_at`) | Disposal task created within 1 BD of hold release |
+| Disposal carried out (`disposal.executed`) | Batch manifest (`policy_evidence.manifest_id` `from disposal`), destruction method (`policy_resource.disposal_method` `from disposal`), record (`policy_evidence.record_id` `from record`) | Certificate of destruction retained (`disposal.certificate.recorded`) and record destruction logged (`record.destroyed`) | Within 90 days of retention expiry or hold release `record.destruction_due_at` |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -216,9 +198,154 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert on any disposal task that ages past 75 days without `disposal.executed` (15-day early warning before 90-day deadline). Alert on any `record.destroyed` event without a corresponding `disposal.certificate.recorded` (target: zero). Monitor destruction log for mismatches (`destruction_log.mismatch`); alert immediately on any detected.
+**ALERTS/METRICS:** Alert at day 60 and day 80 for eligible records not yet destroyed. Target: zero destructions under an active hold, zero without a certificate and zero past 90 days.
 
----
+## PR-10 — Complaints, Recordkeeping and Board Reporting {#pr-10-complaints-recordkeeping-and-board-reporting}
+
+**WHY (Reg cite):** [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) calls for a report to the Board at least annually on the information security program, covering service providers, incidents and recommended changes. [§748.0](https://www.ecfr.gov/current/title-12/section-748.0) places the program under Board oversight.
+
+**SYSTEM BEHAVIOR:** Privacy complaints from any channel go into one log, tied to the member and a root cause. Complaints, notices, opt-outs and privacy metrics are kept centrally so an examiner can trace any one of them. A complaint that describes possible unauthorized access is also handled as an incident under [PR-18](#pr-18-incident-detection-classification-and-sar-referral). The Board receives a yearly privacy report and a separate report for any material incident. No complaint response or general Board material reveals that a SAR was filed or considered. The log is write-restricted to Privacy Operations and Compliance.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Privacy complaint received (`complaint.privacy.received`) | Category (`policy_event.category` `from complaint`), channel (`policy_event.channel` `from complaint`), member (`policy_party.party_id` `from complaint`), complaint narrative (`policy_finding.narrative` `from complaint`) | Complaint logged (`complaint.logged`) and tagged as a privacy complaint (`complaint.privacy.received`) | Logged within 1 BD; initial response within 5 BD `complaint.initial.response.due_at` |
+| Quarterly complaint trend review falls due (`complaint.trend.review.due`) | Root causes (`policy_finding.root_cause` `from complaint`), trend summary (`complaint.trend_summary`) | Trend report (`complaint.trend.reported`) | Quarterly |
+| Incident determined to be material (`incident.material`) | Incident facts, member impact, containment status and planned remediation | Ad hoc Board report delivered (`privacy.board_adhoc.delivered`) | Within 5 BD of materiality determination |
+| Annual Board privacy report falls due (`privacy.board.report.due_at`) | Complaint trend summary (`complaint.trend_summary`), privacy metrics package (`privacy.metrics_package_id`) | Board privacy report delivered (`privacy.board_report.delivered`) | Annually `privacy.board.report.due_at` |
+
+**ALERTS/METRICS:** Alert on complaints unlogged after 1 BD or unanswered at day 4, and 30 days before the Board report is due. Target: 100% of initial responses within 5 BD and zero late Board reports.
+
+## PR-11 — Website Posting and E-SIGN Delivery {#pr-11-website-posting-and-e-sign-delivery}
+
+**WHY (Reg cite):** [§1016.9](https://www.ecfr.gov/current/title-12/section-1016.9) allows electronic delivery when the consumer agrees, and [15 USC §7001(c)](https://www.law.cornell.edu/uscode/text/15/7001) sets the disclosures, consent and access demonstration needed first. [28 CFR §36.303](https://www.ecfr.gov/current/title-28/section-36.303) requires effective communication with people with disabilities.
+
+**SYSTEM BEHAVIOR:** The current notice is posted on the website in an accessible format, and the posted version matches the version being delivered. Electronic delivery starts only after the member has seen the E-SIGN disclosures, consented, and shown they can open the format used; the evidence is retained. If consent is incomplete, declined or withdrawn, notices go on paper at no penalty. Posting on the website alone does not count as delivery of an initial notice. Website notice content is write-restricted to Compliance.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Member starts the e-consent flow (`privacy.esign_consent.started`) | Member (`policy_party.party_id` `from entity`), consent evidence including proof of access (`member.esign_consent_evidence`), consent decision (`policy_decision.consent` `from privacy`) | Consent captured (`member.esign_consent.captured`) and retained in the privacy record (`privacy.esign_consent.recorded`) | Before first electronic delivery |
+| New notice template published (`privacy.notice_template.published`) | Accessibility validation (`privacy.ada_validation_id`), notice template (`policy_evidence.template_id` `from privacy`) | Website notice updated (`privacy.website_notice.updated`) | Before revised notice takes effect |
+| Notice copy requested online (`privacy.notice_copy.requested`) | Requesting person (`policy_party.party_id` `from entity`), e-consent status (`policy_decision.consent` `from privacy`) | Notice copy delivered (`privacy.notice_copy.delivered`) | 10 calendar days `privacy.notice_copy_due_at` |
+
+**ALERTS/METRICS:** Alert when the posted version differs from the current template or the page is unavailable. Target: zero electronic deliveries without recorded consent and zero posted notices without accessibility validation.
+
+## PR-12 — State Privacy Rights as Universal Floor {#pr-12-state-privacy-rights-as-universal-floor}
+
+**WHY (Reg cite):** California grants rights to know, delete, correct and limit ([Cal. Civ. Code §1798.100](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.100), [§1798.130](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.130), [§1798.135](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.135)) and carves out GLBA data ([§1798.145](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.145)). Nevada and Vermont add limits ([NRS Chapter 603A](https://www.leg.state.nv.us/nrs/nrs-603a.html), [8 V.S.A. §10203](https://legislature.vermont.gov/statutes/section/08/200/10203)), and [§1016.17](https://www.ecfr.gov/current/title-12/section-1016.17) preserves more protective state law.
+
+**SYSTEM BEHAVIOR:** GLBA NPPI and non-GLBA data, such as marketing telemetry, are classified and kept separate. For non-GLBA data, every member in every state may access, delete, correct, opt out of sale or sharing, and limit use of sensitive personal information. Pynthia collects only what the stated purpose needs, uses it only for that purpose, discloses how long it is kept, and deletes it afterwards. The requester's identity is verified before a request is fulfilled, and nobody is treated worse for making one. Opt-out signals need no identity check. Records that must be kept by law, or that are GLBA NPPI, are not deleted on request, and the response says why. Where Vermont law requires opt-in, the absence of opt-in is an absence of legal basis under [PR-03](#pr-03-permissible-disclosures-and-exceptions). Jurisdiction is recorded for evidence and deadline purposes, never to deny a right. Data-classification tags are write-restricted to Compliance.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Access, delete, correct or limit request received (`privacy.state_request.received`) | Requester (`policy_party.party_id` `from entity`), jurisdiction (`policy_party.jurisdiction` `from entity`), request type (`privacy.state_request_type`) | Request logged (`privacy.state_request.received`) and response clock set (`privacy.state_request_due_at`) | Fulfillment within applicable state deadline (45 days CPRA; enforced by `privacy.state_request_due_at`) |
+| Request fulfilled (`privacy.state_request_fulfilled`) | The logged request, the verified requester, and the response or stated ground for refusal | Fulfillment record (`privacy.state_request_fulfilled`) | Within applicable state deadline `privacy.state_request_due_at` |
+| Browser sends a Global Privacy Control signal (`web.gpc_signal`) | Signal value (`web.gpc_signal`), web session (`policy_event.session` `from web`), visitor jurisdiction (`policy_party.jurisdiction` `from web`) | Consent state changed to opted out (`web.consent.updated`) | Immediate (real-time) |
+| Nevada sale opt-out received (`privacy.nv_optout.received`) | Person opting out (`policy_party.party_id` `from entity`), jurisdiction (`policy_party.jurisdiction` `from entity`) | Nevada opt-out enforced (`privacy.nv_optout_enforced`) | Immediate |
+
+**ALERTS/METRICS:** Alert when a request is open at day 30 and escalate at day 40. Target: zero requests past deadline, zero requests refused on residence alone and zero GPC signals without a consent update.
+
+## PR-13 — Anonymization and Aggregation {#pr-13-anonymization-and-aggregation}
+
+**WHY (Reg cite):** [§1016.3](https://www.ecfr.gov/current/title-12/section-1016.3) excludes information that does not identify a consumer, such as aggregate or blind data, from personally identifiable financial information. [Cal. Civ. Code §1798.140](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.140) defines deidentified data and the commitments against re-identification.
+
+**SYSTEM BEHAVIOR:** Analytics and R&D run only on data processed by a documented de-identification method. Cohorts below the set threshold are suppressed or combined. Re-identifying anyone, or joining the data to a source that would do so, is prohibited for staff and recipients alike. If the risk assessment shows re-identification is plausible or a cohort falls below threshold, a breach is recorded, use of the dataset stops, and it is treated as NPPI. De-identification methods and thresholds are write-restricted to Privacy Operations.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Dataset requested for analytics or R&D (`analytics.dataset.requested`) | Small-cohort threshold (`policy_obligation.threshold` `from analytics`), de-identification method (`analytics.deid_method_id`), source data covered (`policy_resource.data_scope` `from analytics`) | Request logged (`analytics.dataset.requested`) and dataset approved if it meets the standard (`analytics.dataset.approved`) | Before data access granted |
+| Re-identification risk assessment shows a threshold failure (`analytics.reid_risk_assessment`) | Risk assessment (`policy_decision.assessment` `from analytics`) | Threshold breach recorded (`analytics.threshold.breached`) | Immediate |
+| Annual method review falls due (`analytics.method.review.due_at`) | De-identification method (`analytics.deid_method_id`), risk assessment (`policy_decision.assessment` `from analytics`) | Method review completed (`analytics.method_review.completed`) | Annually `analytics.method.review.due_at` |
+
+**ALERTS/METRICS:** Alert on any threshold breach and 30 days before a method review is due. Target: zero datasets in use without an approved method and zero re-identification events.
+
+## PR-14 — Cookies and Online Tracking {#pr-14-cookies-and-online-tracking}
+
+**WHY (Reg cite):** [Cal. Civ. Code §1798.135](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.135) governs opt-out links and preference signals for sale and sharing. [§1016.10](https://www.ecfr.gov/current/title-12/section-1016.10) also applies if a tag would send NPPI to a nonaffiliate.
+
+**SYSTEM BEHAVIOR:** A cookie banner and preference center let visitors choose, and change, which non-essential tags run. Non-essential tags are held at session start until the consent state and any universal opt-out signal are read, and stay off where consent is required and absent. A universal opt-out signal is honored for every visitor and overrides an earlier acceptance; its handling is set in [PR-12](#pr-12-state-privacy-rights-as-universal-floor). Every tag is reviewed for its vendor and the data it collects before deployment and each quarter, and a rejected tag is removed. Tags that could capture NPPI are not allowed on authenticated pages. Tag deployment is restricted to approved tags.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Web session starts (`web.session.started`) | Consent state (`web.consent_state`), GPC signal (`web.gpc_signal`), visitor jurisdiction (`policy_party.jurisdiction` `from web`) | Consent state recorded (`web.consent.recorded`) and non-essential tags gated (`web.tags_gated`) | Before any non-essential tag fires (real-time) |
+| Visitor changes a preference (`web.consent.updated`) | Visitor (`web.visitor_id`), visitor jurisdiction (`policy_party.jurisdiction` `from web`) | Updated consent applied and logged (`web.consent.updated`) | Immediate |
+| New tag proposed (`web.tag_review.requested`) | Data collected by the tag (`policy_resource.data_scope` `from web`), tag vendor (`policy_party.party_id` `from web`) | Tag approved (`web.tag.approved`) or rejected (`web.tag.rejected`) | Before tag deployment |
+| Quarterly review of deployed tags (`web.tag_review`) | Data collected by the tag (`policy_resource.data_scope` `from web`), tag vendor (`policy_party.party_id` `from web`) | Tag re-approved (`web.tag.approved`) or rejected (`web.tag.rejected`) | Quarterly |
+
+**ALERTS/METRICS:** Alert when a tag fires without an approval record or before consent is read. Target: zero unapproved tags in production and zero non-essential tags firing after an opt-out.
+
+## PR-15 — Third-Party App and Account Connections {#pr-15-third-party-app-and-account-connections}
+
+**WHY (Reg cite):** [§1016.15](https://www.ecfr.gov/current/title-12/section-1016.15) permits disclosure with the consumer's consent, for as long as it is not revoked. [§1016.11](https://www.ecfr.gov/current/title-12/section-1016.11) limits reuse and redisclosure, and [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) governs access controls.
+
+**SYSTEM BEHAVIOR:** A member connects an outside app by consenting to a named recipient, stated data and a stated purpose. The token issued reaches only that scope. The member can revoke at any time, which suspends the connection and kills the token at once. Use beyond the consented scope suspends the connection automatically; it does not resume on the old consent. Recipients may not reuse data outside the consented purpose. Pynthia never asks members to share login credentials with an outside app. Token issuance is system-controlled and cannot be widened by staff.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Member consents to a connection (`connection.consent.granted`) | Outside app or recipient (`policy_party.party_id` `from connection`), member (`policy_party.party_id` `from entity`) | Consent logged (`connection.consent.granted`) and purpose-limited token issued (`connection.token.issued`) | Before any data access |
+| Member asks to revoke (`connection.revoke.requested`) | Connection (`policy_resource.resource_id` `from connection`), member (`policy_party.party_id` `from entity`) | Connection suspended (`connection.suspended`) and token revoked (`connection.token.revoked`) | Immediate |
+| Access beyond consented scope detected (`connection.scope_violation.detected`) | Access log entry (`policy_evidence.record_id` `from connection`), connection (`policy_resource.resource_id` `from connection`) | Violation logged (`connection.scope_violation.detected`) and connection suspended (`connection.suspended`) | Immediate (real-time) |
+
+**ALERTS/METRICS:** Page on any scope violation, and alert on any data call made with a revoked token. Target: zero successful calls after revocation; track revocation latency and violations by app.
+
+## PR-16 — Biometric Data for KYC {#pr-16-biometric-data-for-kyc}
+
+**WHY (Reg cite):** Identity verification serves the customer identification rule ([31 CFR §1020.220](https://www.ecfr.gov/current/title-31/section-1020.220)), which does not require biometrics. State laws such as [Tex. Bus. & Com. Code §503.001](https://statutes.capitol.texas.gov/Docs/BC/htm/BC.503.htm) require notice, consent and timely destruction, and [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748) governs the vendor.
+
+**SYSTEM BEHAVIOR:** A vendor may run face-match or liveness checks only under contract terms that limit use to verifying this member, prohibit sale and model training or reuse, and require purge. Vendor-side storage is preferred; Pynthia keeps the result, not the biometric template. Notice and consent come before collection. A person who declines is offered a non-biometric path where feasible, and declining is not a negative factor. The purge clock is set when the check completes, and purge is confirmed on the record. Biometric fields are restricted to the identity-verification team.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Biometric check offered (`verification.biometric.started`) | Applicant or member (`policy_party.party_id` `from entity`), availability of a non-biometric path (`verification.alt_path_available`) | Start logged (`verification.biometric.started`), then consent recorded (`verification.biometric_consent_id`) or refusal recorded (`verification.biometric.declined`) | Before biometric data collected |
+| Biometric check completed (`verification.biometric.completed`) | Purge deadline (`policy_obligation.deadline_at` `from verification`), consent record (`verification.biometric_consent_id`), match result (`verification.match_status`) | Completion logged (`verification.biometric.completed`) and purge clock set (`verification.biometric.purge.due_at`) | Immediately on completion |
+| Purge falls due (`verification.biometric.purge.due_at`) | Verification to purge (`policy_decision.verification_id` `from verification`) | Purge confirmed (`verification.biometric_purged`) | Per applicable state biometric law deadline `verification.biometric.purge.due_at` |
+
+**ALERTS/METRICS:** Alert 5 BD before a purge deadline without confirmation. Target: zero biometric checks without consent and zero overdue purges; track decline rate and completion by the non-biometric path.
+
+## PR-17 — Children's Data {#pr-17-childrens-data}
+
+**WHY (Reg cite):** COPPA requires verifiable parental consent before knowingly collecting personal information online from a child under 13 ([16 CFR §312.3](https://www.ecfr.gov/current/title-16/section-312.3), [§312.5](https://www.ecfr.gov/current/title-16/section-312.5)) and limits retention ([§312.10](https://www.ecfr.gov/current/title-16/section-312.10)).
+
+**SYSTEM BEHAVIOR:** Online services are not directed to children under 13. An age gate asks neutrally and stops a user under 13 before any personal information is collected. If a child's data is found anyway, Privacy Operations is notified at once, the data is deleted, and the way it entered is recorded so the gap can be closed. Data under legal hold is isolated rather than deleted until the hold clears. The age-gate ruleset is write-restricted to Compliance.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| User fails the age gate (`privacy.age_gate.blocked`) | Age-gate ruleset in force (`privacy.age_gate_ruleset_id`) | Block logged without personal data (`privacy.age_gate.blocked`) | Real-time (before any data collected) |
+| Under-13 data discovered (`privacy.minor_data.detected`) | How the data was collected (`privacy.collection_vector`) | Detection logged and Privacy Operations notified (`privacy.minor_data.detected`) | Immediate notification; deletion within 5 BD (internal SLA) |
+| Under-13 data deleted (`privacy.minor_data_deleted`) | The detection record and the list of systems holding the data | Deletion record (`privacy.minor_data_deleted`) | Within 5 BD of detection (internal SLA) |
+
+**ALERTS/METRICS:** Alert at 3 BD if a detection has no deletion. Target: zero deletions past 5 BD; any repeat of the same collection path is escalated.
+
+## PR-18 — Incident Detection, Classification and SAR Referral {#pr-18-incident-detection-classification-and-sar-referral}
+
+**WHY (Reg cite):** [Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748) calls for a response program that assesses, contains and controls incidents involving member information. [§748.1](https://www.ecfr.gov/current/title-12/section-748.1) requires suspicious activity reporting, and state law adds its own breach clocks (e.g., [Cal. Civ. Code §1798.82](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.82)).
+
+**SYSTEM BEHAVIOR:** Any suspected unauthorized access to member information is logged at once, contained and classified by data scope, member impact, materiality and suspected crime. Privacy and Legal join the response from the start. Classification feeds the reportability determination in [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification), which sets NCUA and member notice; work on that determination does not wait for the classification deadline. State breach law is overlaid by the residence of affected people, and the shortest applicable clock governs. Notice may be delayed at law enforcement's written request where the law allows. Suspected crime is referred to the BSA/AML Officer, who decides on filing under the BSA Policy. The existence of a SAR or referral is never disclosed in any notice. Classification and notification decisions are write-restricted to Compliance and Legal.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Possible privacy incident detected (`incident.detected`) | Description (`policy_finding.description` `from incident`), detection source (`policy_finding.source` `from incident`), initial scope (`incident.scope_initial`) | Detection logged (`incident.detected`) and incident record created (`incident.created`) | Immediate (triage due within 24 hours; enforced by `incident.triage.due_at`) |
+| Incident classified (`incident.classified`) | Suspected-crime indicator (`incident.criminal_suspected`), data affected (`incident.data_scope`), materiality (`incident.material`), member impact (`policy_finding.description_of_impact` `from incident`) | Classification logged (`incident.classified`) and notification decision recorded (`notification.decision.recorded`) | Within 72 hours of detection (internal SLA) |
+| Criminal activity suspected (`incident.criminal_suspected`) | Incident (`policy_finding.finding_id` `from incident`) | Referral to the BSA/AML Officer (`incident.sar_referred`) | Within 1 BD of classification |
+
+**ALERTS/METRICS:** Alert at 20 hours without triage, 48 hours without classification, and when a state clock is within 5 BD. Target: 100% classified within 72 hours and 100% of suspected crimes referred within 1 BD; track time from detection to containment.
 
 ## SC-01 — NCUA Reportable Cyber-Incident & Member Notification {#sc-01-ncua-reportable-cyber-incident-member-notification}
 
@@ -235,222 +362,50 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 
 **ALERTS/METRICS:** Alert fires when `incident.ncua.notice.due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
 
----
-
-## PR-18 — Incident Detection, Classification & SAR Referral {#pr-18-incident-detection-classification-sar-referral}
-
-**WHY (Reg cite):** [NCUA Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748) requires credit unions to develop and implement an incident-response program that includes detecting and containing unauthorized access to member information. Where criminal activity is suspected, a SAR referral is required under BSA program obligations (mechanics governed by the BSA Policy). Detection and classification feed the reportability determination governed by [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification).
-
-**SYSTEM BEHAVIOR:** On detection of a potential privacy incident, the system creates an incident record and starts the triage clock (`incident.triage.due_at`). Privacy Operations and Legal are notified immediately. The incident is classified (`incident.classified`) for scope (`incident.data_scope`), member impact (`incident.member_impact`), and materiality (`incident.material`), feeding the SC-01 reportability determination. If criminal activity is suspected (`incident.criminal_suspected`), the incident is flagged for SAR referral (`incident.sar_referred`) per the BSA Policy. The IR runbook integrates Privacy and Legal as required participants. Incident records are write-restricted to the Incident Commander and Privacy Operations.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Privacy incident detected (`incident.detected`) | Detection source (`policy_finding.source` `from incident`), initial scope (`incident.scope_initial`), description (`policy_finding.description` `from incident`) | Incident record created; triage clock started; Privacy Operations and Legal notified + `incident.created`, `incident.detected` | Immediate (triage due within 24 hours; enforced by `incident.triage.due_at`) |
-| Incident classified (`incident.classified`) | Data scope (`incident.data_scope`), member impact (`policy_finding.description_of_impact` `from incident`), materiality flag (`incident.material`), criminal suspicion flag (`incident.criminal_suspected`) | Classification recorded; SAR referral flagged if applicable + `incident.classified`, `notification.decision.recorded` | Within 72 hours of detection (internal SLA) |
-| Criminal activity suspected (`incident.criminal_suspected` = true) | Incident ID (`policy_finding.finding_id` `from incident`), BSA referral basis | SAR referral flagged; BSA Officer notified + `incident.sar_referred` | Within 1 BD of classification |
-
-**ALERTS/METRICS:** Alert on any incident triage task that ages past 20 hours without `incident.classified` (4-hour early warning before 24-hour SLA). Monitor mean time from `incident.detected` to `incident.contained`; target under 4 hours for Severity 1.
-
----
-
-## PR-10 — Recordkeeping, Complaints, and Board Reporting {#pr-10-recordkeeping-complaints-and-board-reporting}
-
-**WHY (Reg cite):** [NCUA Part 748](https://www.ecfr.gov/current/title-12/part-748) requires credit unions to maintain records sufficient to demonstrate compliance with their information-security and privacy programs and to report material privacy matters to the Board. Centralized complaint logging supports examination readiness and trend analysis.
-
-**SYSTEM BEHAVIOR:** The Privacy Operations function maintains a centralized log of all privacy complaints (`complaint.privacy`), notices delivered, opt-outs, and program metrics. Privacy complaints received through any channel are logged within 1 BD (`complaint.logged`) and routed for investigation. The annual Board privacy report (`privacy.board.report.due_at`) consolidates complaint trends, incident summaries, opt-out volumes, training completion rates, and vendor oversight findings. Material incidents trigger an ad hoc Board report (`privacy.board_adhoc.delivered`) within 5 BD of the materiality determination. All log entries and Board reports are write-restricted to Privacy Operations; the CCO approves Board report content before delivery.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Privacy complaint received (`complaint.privacy.received`) | Complaint narrative (`policy_finding.narrative` `from complaint`), channel (`policy_event.channel` `from complaint`), member ID (`policy_party.party_id` `from complaint`), category (`policy_event.category` `from complaint`) | Complaint logged; investigation opened + `complaint.logged`, `complaint.privacy.received` | Logged within 1 BD; initial response within 5 BD (enforced by `complaint.initial.response.due_at`) |
-| Annual Board privacy report due (`privacy.board.report.due_at`) | Metrics package (`privacy.metrics_package_id`), complaint trend summary (`complaint.trend_summary`), incident log, opt-out volumes, training completion rates, vendor oversight findings | Board report delivered + `privacy.board_report.delivered` | Annually (enforced by `privacy.board.report.due_at`) |
-| Material privacy incident determined (`incident.material` = true) | Incident summary, scope, member impact, remediation status | Ad hoc Board report delivered + `privacy.board_adhoc.delivered` | Within 5 BD of materiality determination |
-| Privacy complaint trend review due (`complaint.trend.review.due`) | Complaint log (`complaint.trend_summary`), root cause tags (`policy_finding.root_cause` `from complaint`), prior period comparison | Trend report issued; systemic issues escalated if identified + `complaint.trend.reported` | Quarterly |
-
-**ALERTS/METRICS:** Alert on any privacy complaint that ages past 4 BD without an initial response (1-day early warning before 5-BD SLA). Alert if the annual Board report is not delivered within 5 BD of `privacy.board.report.due_at`. Monitor complaint volume trend; alert if month-over-month increase exceeds 20%.
-
----
-
-## PR-11 — Website Posting and E-SIGN Delivery {#pr-11-website-posting-and-e-sign-delivery}
-
-**WHY (Reg cite):** [Regulation P §1016.9](https://www.ecfr.gov/current/title-12/part-1016) permits electronic delivery of privacy notices if the member has affirmatively consented. [E-SIGN (15 USC §7001)](https://www.law.cornell.edu/uscode/text/15/7001) governs the validity of electronic consent and requires that the consent artifact be retained. The current notice must be continuously accessible on the Credit Union's website in an ADA-accessible format.
-
-**SYSTEM BEHAVIOR:** The website hosts the current privacy notice at a stable URL. On any notice revision, the website notice is updated before the revised notice takes effect (`privacy.website_notice.updated`), and the ADA accessibility validation ID (`privacy.ada_validation_id`) is recorded. For electronic delivery, the system captures the member's e-consent artifact (`privacy.esign_consent`, `member.esign_consent.captured`, `member.esign_consent_evidence`) before delivering any notice electronically; the consent artifact is retained for the life of the relationship plus the applicable record retention period. E-consent confirmation is sent to the member (`privacy.esign_access_confirmation`). If a member withdraws e-consent, delivery reverts to paper. The website notice and e-consent artifacts are write-restricted to Privacy Operations and the Web team; ADA validation is performed by an independent accessibility reviewer.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Privacy notice revised or initially published (`privacy.notice_template.published`) | Notice template (`policy_evidence.template_id` `from privacy`), ADA validation ID (`privacy.ada_validation_id`), effective date | Website notice updated; ADA validation recorded + `privacy.website_notice.updated` | Before revised notice takes effect |
-| Member provides e-consent for electronic delivery (`privacy.esign_consent.started`) | Member ID (`policy_party.party_id` `from entity`), e-consent artifact (`policy_decision.consent` `from privacy`), consent evidence (`member.esign_consent_evidence`), delivery channel | E-consent recorded; confirmation sent to member + `privacy.esign_consent.recorded`, `member.esign_consent.captured` | Before first electronic delivery |
-| Member requests notice copy electronically (`privacy.notice_copy.requested`) | Member ID (`policy_party.party_id` `from entity`), e-consent status (`policy_decision.consent` `from privacy`), preferred channel | Notice copy delivered electronically + `privacy.notice_copy.delivered` | 10 calendar days (enforced by `privacy.notice_copy_due_at`) |
-
-**ALERTS/METRICS:** Alert if the website notice URL returns a non-200 status for more than 15 minutes (availability SLA). Alert if ADA validation is not recorded within 1 BD of a notice template publication. Monitor e-consent artifact retention; alert on any electronic delivery without a recorded `member.esign_consent_evidence`.
-
----
-
-## PR-12 — State Privacy Rights: Universal Floor {#pr-12-state-privacy-rights-universal-floor}
-
-**WHY (Reg cite):** California CPRA ([Cal. Civ. Code §§1798.100 et seq.](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=1798.100.&lawCode=CIV)), Vermont's data broker law, and Nevada's privacy statute impose rights and restrictions on non-GLBA data (e.g., marketing telemetry, website analytics). Pynthia applies CPRA-equivalent standards as a universal floor to all members regardless of state of residence: data minimization, purpose limitation, access, deletion, correction, and the right to limit use of sensitive personal information. "Do Not Sell/Share" and Global Privacy Control (GPC) signals are honored for non-GLBA data.
-
-**SYSTEM BEHAVIOR:** Non-GLBA data (marketing telemetry, web analytics, behavioral data) is classified separately from NPPI (`privacy.data_classification`). The system maintains a state rights request queue (`privacy.state_request_type`, `privacy.state_request_due_at`) and routes requests to Privacy Operations for fulfillment. Access, deletion, and correction requests are fulfilled within the applicable state deadline (45 days for CPRA, extendable once). GPC signals detected in web sessions (`web.gpc_signal`) are treated as "Do Not Sell/Share" opt-outs for California members and are processed immediately. Vermont and Nevada marketing limits are enforced via the opt-out workflow in [PR-02](#pr-02-opt-out-capture-and-honoring). Sensitive personal information (as defined by CPRA) is subject to use-limitation controls; members may request limitation via the preference center. State rights request records are write-restricted to Privacy Operations.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Member submits state rights request (access/delete/correct/limit) (`privacy.state_request.received`) | Member ID (`policy_party.party_id` `from entity`), request type (`privacy.state_request_type`), jurisdiction (`policy_party.jurisdiction` `from entity`), identity verification | Request logged; fulfillment task created + `privacy.state_request.received`; due (`privacy.state_request_due_at`) | Fulfillment within applicable state deadline (45 days CPRA; enforced by `privacy.state_request_due_at`) |
-| GPC signal detected in web session (`web.gpc_signal`) | Visitor jurisdiction (`policy_party.jurisdiction` `from web`), GPC signal value (`web.gpc_signal`), session ID (`policy_event.session` `from web`) | Do Not Sell/Share opt-out applied for CA members; consent state updated + `web.consent.updated` | Immediate (real-time) |
-| State rights request fulfilled (`privacy.state_request_fulfilled`) | Request ID, fulfillment evidence, data provided or deleted | Fulfillment recorded + `privacy.state_request_fulfilled` | Within applicable state deadline (enforced by `privacy.state_request_due_at`) |
-| Vermont/Nevada marketing opt-out received (`privacy.nv_optout.received` or equivalent) | Member ID (`policy_party.party_id` `from entity`), jurisdiction (`policy_party.jurisdiction` `from entity`), opt-out scope | Marketing suppression applied; opt-out recorded + `privacy.nv_optout_enforced` | Immediate |
-
-**ALERTS/METRICS:** Alert when any state rights request ages past 35 days without fulfillment (10-day early warning before 45-day CPRA deadline). Alert on any GPC signal that does not produce a `web.consent.updated` event within 1 minute. Monitor state rights request volume by type and jurisdiction quarterly.
-
----
-
-## PR-13 — Anonymization and Aggregation {#pr-13-anonymization-and-aggregation}
-
-**WHY (Reg cite):** CPRA-equivalent standards (applied as the universal floor per the Strictest-Standard Default) require that analytics and R&D use of personal data be limited to documented, non-identifiable data. Re-identification is prohibited. The Credit Union applies small-cohort thresholds and annual method reviews to ensure de-identification remains effective.
-
-**SYSTEM BEHAVIOR:** Analytics and R&D use of member data is permitted only on data that has been de-identified using a documented method (`analytics.deid_method_id`). The de-identification method is reviewed annually (`analytics.method.review.due_at`). Small-cohort thresholds (`analytics.cohort_threshold`) are enforced at query time to prevent re-identification through aggregation. Re-identification attempts are prohibited by policy and technically blocked; any re-identification risk assessment (`analytics.reid_risk_assessment`) that identifies a material risk triggers an immediate review. The de-identification method registry and cohort threshold configuration are write-restricted to Privacy Operations and the Data Governance function.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Analytics dataset requested for R&D use (`analytics.dataset.requested`) | Dataset scope (`policy_resource.data_scope` `from analytics`), de-identification method ID (`analytics.deid_method_id`), cohort threshold (`policy_obligation.threshold` `from analytics`), purpose documentation | Dataset approved or rejected; de-identification confirmed + `analytics.dataset.approved` or `analytics.dataset.requested` (rejected) | Before data access granted |
-| Annual de-identification method review due (`analytics.method.review.due_at`) | Method ID (`analytics.deid_method_id`), prior review results, re-identification risk assessment (`policy_decision.assessment` `from analytics`) | Method review completed; method updated if needed + `analytics.method_review.completed` | Annually (enforced by `analytics.method.review.due_at`) |
-| Re-identification risk identified (`analytics.reid_risk_assessment` flags material risk) | Dataset ID, risk assessment findings (`policy_decision.assessment` `from analytics`), affected cohort | Immediate review triggered; dataset access suspended pending remediation + `analytics.threshold.breached` | Immediate |
-
-**ALERTS/METRICS:** Alert on any analytics dataset access without a recorded `analytics.deid_method_id` (target: zero). Alert when annual method review ages past 11 months without completion. Alert immediately on any `analytics.threshold.breached` event.
-
----
-
-## PR-14 — Cookies and Online Tracking {#pr-14-cookies-and-online-tracking}
-
-**WHY (Reg cite):** CPRA-equivalent standards (applied as the universal floor) require that non-essential tracking technologies not be activated without member consent for California members. GPC signals must be honored. Vermont and Nevada impose additional marketing limits addressed in [PR-12](#pr-12-state-privacy-rights-universal-floor). This control covers non-GLBA data only; GLBA-covered online banking session data is governed by the Information Security Policy.
-
-**SYSTEM BEHAVIOR:** The website operates a cookie banner and preference center. On session start, the system detects the visitor's jurisdiction (`web.visitor_jurisdiction`) and consent state (`web.consent_state`). Non-essential tags (analytics, advertising, behavioral) are blocked (`web.tags_gated`) until affirmative consent is recorded (`web.consent.recorded`) for jurisdictions requiring it. GPC signals (`web.gpc_signal`) are detected and treated as opt-outs for California visitors, immediately updating the consent state. Tag vendor IDs (`web.tag_vendor_id`) and data scope (`web.tag_data_scope`) are recorded for each approved tag. The tag allowlist is reviewed quarterly (`web.tag_review`). Tag configuration is write-restricted to the Web team with Privacy Operations approval; GPC signal processing is automated and cannot be overridden without Privacy Operations sign-off.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Web session started (`web.session.started`) | Visitor jurisdiction (`policy_party.jurisdiction` `from web`), GPC signal (`web.gpc_signal`), prior consent state (`web.consent_state`) | Consent state evaluated; non-essential tags blocked or permitted + `web.consent.recorded` or tags gated (`web.tags_gated`) | Before any non-essential tag fires (real-time) |
-| Member updates cookie preferences (`web.consent.updated`) | Member/visitor ID (`web.visitor_id`), updated consent choices, jurisdiction (`policy_party.jurisdiction` `from web`) | Consent state updated; tag firing adjusted + `web.consent.updated` | Immediate |
-| Tag review cycle due (`web.tag_review`) | Tag inventory (`policy_party.party_id` `from web`, `policy_resource.data_scope` `from web`), prior review results | Tag review completed; unauthorized tags removed + `web.tag.approved` or `web.tag.rejected` | Quarterly |
-| New tag proposed for deployment (`web.tag_review.requested`) | Tag vendor ID (`policy_party.party_id` `from web`), data scope (`policy_resource.data_scope` `from web`), purpose documentation | Tag approved or rejected by Privacy Operations + `web.tag.approved` or `web.tag.rejected` | Before tag deployment |
-
-**ALERTS/METRICS:** Alert on any non-essential tag firing event without a preceding `web.consent.recorded` for a jurisdiction-requiring session (target: zero). Alert on any GPC signal that does not produce a `web.consent.updated` within 1 minute. Monitor quarterly tag review completion; alert if overdue by more than 5 BD.
-
----
-
-## PR-15 — Third-Party App and Account Connections {#pr-15-third-party-app-and-account-connections}
-
-**WHY (Reg cite):** CPRA-equivalent standards (applied as the universal floor) require purpose limitation and member control over data shared with third-party applications. The Credit Union's open-banking API connections must be scoped to the member's consented purpose, use purpose-limited tokens, and provide an immediate revocation path. Reuse of data beyond the consented scope is prohibited.
-
-**SYSTEM BEHAVIOR:** Third-party API connections are established only after the member grants explicit consent (`connection.consent.granted`) specifying the scope and purpose. The system issues a purpose-limited token (`connection.token.issued`) scoped to the consented data elements. The connection record captures the party ID (`connection.party_id`), consent artifact (`connection.consent`), and access log ID (`connection.access_log_id`). Scope violations are detected in real time (`connection.scope_violation.detected`) and result in immediate token suspension (`connection.suspended`). Members may revoke any connection at any time (`connection.revoke.requested`); revocation is immediate and the token is invalidated (`connection.token.revoked`). Connections are write-restricted to the API gateway; revocation can be initiated by the member through the online banking portal or by Privacy Operations.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Member authorizes third-party connection (`connection.consent.granted`) | Member ID (`policy_party.party_id` `from entity`), third-party party ID (`policy_party.party_id` `from connection`), consented scope, purpose documentation | Connection created; purpose-limited token issued + `connection.consent.granted`, `connection.token.issued` | Before any data access |
-| Scope violation detected (`connection.scope_violation.detected`) | Connection ID (`policy_resource.resource_id` `from connection`), violated scope, access log ID (`policy_evidence.record_id` `from connection`) | Token suspended; Privacy Operations notified; incident created if material + `connection.scope_violation.detected`, `connection.suspended` | Immediate (real-time) |
-| Member revokes connection (`connection.revoke.requested`) | Member ID (`policy_party.party_id` `from entity`), connection ID (`policy_resource.resource_id` `from connection`) | Token invalidated; connection suspended + `connection.token.revoked`, `connection.suspended` | Immediate |
-
-**ALERTS/METRICS:** Alert on any `connection.scope_violation.detected` event (target: zero unresolved within 1 BD). Alert on any data access event from a connection with `connection.suspended` status (target: zero). Monitor active connection count and revocation rate quarterly.
-
----
-
-## PR-16 — Biometric Data for KYC {#pr-16-biometric-data-for-kyc}
-
-**WHY (Reg cite):** State biometric privacy laws (including Illinois BIPA, Texas, and Washington) impose strict requirements on the collection, use, retention, and destruction of biometric identifiers. CPRA-equivalent standards (applied as the universal floor) require explicit consent and purpose limitation. The Credit Union uses vendor-side face-match/liveness detection for KYC only under explicit contractual limits, prefers vendor-side storage, prohibits model reuse, and purges biometric data per applicable state law.
-
-**SYSTEM BEHAVIOR:** Biometric data collection for KYC is permitted only with explicit member consent (`verification.biometric_consent_id`) and only through vendors operating under contractual limits that prohibit model reuse and require vendor-side storage. The system records the biometric consent ID, the verification outcome (`verification.match_status`), and the purge deadline (`verification.biometric.purge.due_at`) at the time of collection. A non-biometric alternative path is offered where feasible (`verification.alt_path_available`); members who decline biometric verification are routed to the alternative (`verification.biometric.declined`). Biometric data is purged on schedule (`verification.biometric_purged`); the purge event is recorded. Biometric consent and purge records are write-restricted to Privacy Operations and the KYC vendor integration layer.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Member presented with biometric KYC option (`verification.biometric.started`) | Member ID (`policy_party.party_id` `from entity`), alternative path availability (`verification.alt_path_available`), consent form | Consent captured or biometric declined; alternative path started if declined + `verification.biometric.started`, `verification.biometric_consent_id` recorded or `verification.biometric.declined` | Before biometric data collected |
-| Biometric verification completed (`verification.biometric.completed`) | Consent ID (`verification.biometric_consent_id`), match status (`verification.match_status`), purge deadline (`policy_obligation.deadline_at` `from verification`) | Verification result recorded; purge timer set + `verification.biometric.completed`; purge due (`verification.biometric.purge.due_at`) | Immediately on completion |
-| Biometric purge due (`verification.biometric.purge.due_at`) | Verification ID (`policy_decision.verification_id` `from verification`), biometric data reference, vendor purge confirmation | Biometric data purged; purge recorded + `verification.biometric_purged` | Per applicable state biometric law deadline (enforced by `verification.biometric.purge.due_at`) |
-
-**ALERTS/METRICS:** Alert on any biometric data collection event without a recorded `verification.biometric_consent_id` (target: zero). Alert when biometric purge tasks age past the state-law deadline without `verification.biometric_purged` (target: zero). Monitor alternative path offer rate; alert if below 100% of biometric-capable sessions.
-
----
-
-## PR-17 — Children's Data {#pr-17-childrens-data}
-
-**WHY (Reg cite):** [COPPA (16 CFR Part 312)](https://www.ecfr.gov/current/title-16/part-312) prohibits the collection of personal information from children under 13 without verifiable parental consent. The Credit Union's services are not directed to children under 13. Any minor data collected without valid parental consent must be deleted promptly on discovery.
-
-**SYSTEM BEHAVIOR:** The Credit Union operates age gates (`privacy.age_gate_ruleset_id`) on all digital onboarding flows to prevent under-13 users from creating accounts or providing personal information. If minor data is detected post-collection (e.g., through date-of-birth review or parental complaint), the system flags the record (`privacy.minor_data.detected`) and creates a deletion task with a 5-BD internal deadline. The deletion is recorded (`privacy.minor_data_deleted`). Privacy Operations is notified immediately on detection. The age gate ruleset and minor data deletion records are write-restricted to Privacy Operations. If the detection suggests a systemic failure of the age gate, an incident is created per [PR-18](#pr-18-incident-detection-classification-sar-referral).
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Under-13 user attempts onboarding (`privacy.age_gate.blocked`) | Age gate ruleset ID (`privacy.age_gate_ruleset_id`), date of birth or age indicator, session ID | Access blocked; no data collected + `privacy.age_gate.blocked` | Real-time (before any data collected) |
-| Minor data detected post-collection (`privacy.minor_data.detected`) | Member/record ID, date of birth or age indicator, collection vector (`privacy.collection_vector`) | Privacy Operations notified; deletion task created + `privacy.minor_data.detected` | Immediate notification; deletion within 5 BD (internal SLA) |
-| Minor data deleted (`privacy.minor_data_deleted`) | Record ID, deletion confirmation, deletion method | Deletion recorded + `privacy.minor_data_deleted` | Within 5 BD of detection (internal SLA) |
-
-**ALERTS/METRICS:** Alert on any `privacy.minor_data.detected` event (target: zero; each instance is a potential COPPA violation). Alert if minor data deletion is not completed within 3 BD of detection (2-day early warning before 5-BD SLA). Monitor age gate block rate; a sudden drop may indicate a gate failure.
-
----
-
 ## Governance & Sign-Off {#governance}
 
-**Policy Owner:** Patrick Wilson, Chief Compliance Officer — responsible for maintaining this policy, ensuring controls are implemented, and reporting to the Board.
+- **Owner:** Patrick Wilson, Chief Compliance Officer, who centralizes governance of these controls with the BSA/AML Officer.
+- **Required participants:** Privacy Operations, Legal, Information Security/IT, and business owners.
+- **Approver:** Patrick Wilson, Chief Compliance Officer.
+- **Review cadence:** At least every 12 months, and sooner after a material change in law, sharing practices, products or vendors, or after a material incident.
 
-**Required Participants:** Privacy Operations, Legal, Information Security/IT, BSA/AML Officer, and relevant business owners are required participants in the governance of these controls.
+| Related policy | What it governs instead of this one |
+|---|---|
+| Information Security Policy | Detailed security program controls and safeguards |
+| Third-Party Risk Policy | Vendor onboarding, due diligence and lifecycle risk beyond privacy clauses |
+| Record Retention Policy | Retention schedules, and destruction beyond NPPI disposal timing |
+| BSA Policy | SAR filing mechanics and the BSA/AML program |
+| Member Policy | Account servicing and disclosures beyond privacy notices |
+| E-Commerce Policy | Electronic delivery channels and online product mechanics |
 
-**Approval:** This policy requires approval by the Chief Compliance Officer. Board-level awareness is required for material privacy incidents and the annual privacy report.
-
-**Review Cadence:** This policy is reviewed annually and upon any material change in applicable law, the Credit Union's products or services, or a material privacy incident. The next scheduled review is 2027-07-01.
-
-**Cross-References:**
-- Information Security Policy (detailed safeguards and technical controls)
-- Third-Party Risk Policy (vendor onboarding, lifecycle risk management beyond privacy clauses)
-- Record Retention Policy (retention schedules beyond NPPI disposal timing)
-- BSA Policy (SAR filing mechanics)
-- Member Policy (account servicing and non-privacy disclosures)
-- E-Commerce Policy (electronic delivery channel mechanics)
-
-**Sign-Off:**
-
-| Role | Name | Date |
-|---|---|---|
-| Chief Compliance Officer | Patrick Wilson | __________ |
-
----
+| Sign-off | Name and title | Signature | Date |
+|---|---|---|---|
+| Owner and approver | Patrick Wilson, Chief Compliance Officer | | |
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional for several privacy-domain codes.** The following codes used in this document are registered in `core-vocabulary.json` and confirmed: `privacy.*` fields and events (e.g., `privacy.annual.notice.due_at`, `privacy.optout.propagation.due_at`, `privacy.notice_copy_due_at`, `privacy.state_request_due_at`, `privacy.board.report.due_at`, `privacy.notice.delivered`, `privacy.optout.received`, `privacy.optout_propagated`, `privacy.state_request.received`, `privacy.board_report.delivered`, `privacy.board_adhoc.delivered`, `privacy.website_notice.updated`, `privacy.minor_data.detected`, `privacy.esign_consent.recorded`, `privacy.notice_copy.delivered`), `web.*` fields and events, `connection.*` fields and events, `verification.biometric_*` fields and events, `analytics.*` fields and events, `address.ncoa_mismatch.*`, `correction.*`, `disposal.*`, `record.*`, `vendor.*`, `training.*`, `access.*`, `employee.*`, `incident.*`, `complaint.*`, `furnishing.*`, `redflag.*`, `destruction_log.*`. The following codes are composed per the grammar and are provisional pending engineering registration: `privacy.collection_vector` (new property on `privacy`), `privacy.minor_data_deleted` (new property on `privacy`), `privacy.nv_optout_enforced` (registered as `privacy.nv_optout_enforced` in vocabulary — confirm spelling), `privacy.sharing.blocked` (registered — confirm), `privacy.esign_access_confirmation` (registered — confirm). Engineering should confirm all `privacy.*` field spellings against the registered schema before implementation.
-
-- **Annual notice exemption logic.** The §1016.5(e) exemption applies when the Credit Union (a) shares only under exceptions that do not require opt-out and (b) has not changed its privacy policies since the last notice. The system flag `privacy.annual_exemption_status` is assumed to be set by a Compliance-owned workflow that evaluates both conditions. The specific business logic for this evaluation is not defined in this policy and must be specified in the implementing procedure.
-
-- **State biometric law deadlines.** The `verification.biometric.purge.due_at` timer is set at the time of biometric data collection. The specific retention period varies by state (e.g., Illinois BIPA: 3 years or within 1 year of purpose fulfillment, whichever is earlier). The system must be configured with the applicable state-law deadline for each member's jurisdiction. This configuration is assumed to be maintained by Privacy Operations and has not been validated against all states where Pynthia has members.
-
-- **CPRA "sensitive personal information" definition.** PR-12 references the right to limit use of sensitive personal information. The specific categories of data Pynthia collects that qualify as "sensitive personal information" under CPRA (e.g., precise geolocation, biometric data, financial account credentials) must be enumerated in the implementing data inventory. This policy assumes that enumeration exists; if it does not, it must be created before PR-12 controls can be fully implemented.
-
-- **GPC signal detection scope.** PR-14 and PR-12 require honoring GPC signals for California members. The `web.gpc_signal` field is registered in vocabulary. The technical implementation of GPC signal detection (browser header parsing, CDN-level vs. application-level) is assumed to be specified in the E-Commerce Policy and the Web team's implementation runbook. This policy assumes that detection is real-time and covers all digital channels.
-
-- **Vermont and Nevada marketing limits — specific scope.** Patrick's notes reference Vermont and Nevada marketing limits for non-GLBA data. The specific categories of data and marketing activities subject to Vermont's data broker law and Nevada's SB 220 opt-out right have not been enumerated in this policy. Privacy Operations must confirm the specific data flows subject to these requirements and update the data map accordingly.
-
-- **Non-biometric KYC alternative path feasibility.** PR-16 requires offering a non-biometric alternative path "where feasible." The determination of feasibility for each product and channel is a business judgment that must be documented by the relevant business owner and approved by Privacy Operations. This policy assumes that feasibility determinations are maintained in the product risk register.
-
-- **RFPA government-access process.** PR-04 references RFPA notice and process requirements. The specific RFPA notice templates, challenge procedures, and Legal review workflow are assumed to be documented in the Legal department's playbook. This policy does not reproduce those mechanics.
-
-- **SAR referral mechanics.** PR-18 flags criminal-activity incidents for SAR referral. The mechanics of SAR preparation, review, and filing are governed by the BSA Policy. This policy assumes that the `incident.sar_referred` flag triggers the BSA workflow automatically; the integration between the incident management system and the BSA case management system must be confirmed by engineering.
-- **NCUA reportable-incident/member-notice mechanic is a single shared control.** [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) is sourced verbatim — same control ID, title, and body — from [`shared-controls/ncua-incident-notification.md`](../shared-controls/ncua-incident-notification.md) and appears identically in Business Continuity Plan, E-Commerce, Electronic Payment Systems, Collections, Information Security, Privacy, and Third-Party Risk. Edit the shared source first, then propagate to all seven; do not edit SC-01 in this policy in isolation. PR-18 carries the detection/classification/SAR-referral material that used to be bundled into the old PR-09 control.
-
-- **Strictest-standard default — conflict resolution.** The policy applies the strictest applicable standard across all members regardless of state. Where two standards conflict in a way not addressed by this policy (e.g., a state law that is stricter than CPRA in a specific dimension), Privacy Operations and Legal must resolve the conflict and document the resolution. No such conflicts have been identified at the time of drafting.
-
-- **COPPA — parental consent workflow.** PR-17 treats the service as not directed to under-13 users and relies on age gates rather than a parental consent workflow. If Pynthia ever introduces a product directed to minors (e.g., youth savings accounts with parental co-ownership), a separate COPPA parental consent control will be required. This policy does not address that scenario.
-
-- **Board approval of this policy.** The approver list currently includes only the Chief Compliance Officer. Confirm with governance whether Board approval or ratification is required for the Privacy Policy under Pynthia's bylaws or NCUA examination expectations. If Board approval is required, the YAML front-matter and Governance section should be updated accordingly.
+- **Engineering vocabulary is provisional.** None — every code used in this policy is registered in `core-vocabulary.json`.
+- **NCUA clock may start too late.** The shared control counts 72 hours from the reportability determination, and this policy allows up to 72 hours to classify. NCUA's rule counts from when the credit union reasonably believes a reportable cyber incident occurred. Used in full, the two periods could breach the rule. The shared text could not be changed here; Legal should confirm the clock start across all seven policies.
+- **Opt-out propagation may be too slow for non-GLBA data.** The 30-day vendor standard is a program choice. California's rules set a shorter outer limit (15 business days) for sale and sharing opt-outs, and this policy adopts California as its floor. Confirm whether the deadline should be shortened in a separate policy revision.
+- **Vermont scope.** The source notes treat Vermont as a limit on non-GLBA marketing data, but Vermont's financial privacy law reaches financial information itself and generally requires opt-in for nonaffiliate sharing. Applying the stricter rule to everyone would replace opt-out with opt-in for non-exception sharing. Legal must decide. The disclosure gate's existing row does not carry an opt-in check, so evidence of one is missing.
+- **California and Nevada law are adopted as internal standards.** A not-for-profit credit union may not be a covered "business" in California, and Nevada exempts GLBA institutions. Confirm whether these laws apply directly or only by policy choice.
+- **Universal opt-out signals.** The source notes say both "all members" and "CA users." This policy applies the stricter reading and honors the signal for every visitor.
+- **Charter type.** The inputs do not say whether Pynthia is federally or state chartered. This decides whether NCUA Part 717 or the FTC disposal rule applies directly; the policy meets both.
+- **Ten-day notice copies are a program standard.** Regulation P sets no 10-day period for copies. The same request appears in PR-01 and PR-11, with a 5-BD internal target only in PR-01; one request should produce one delivery.
+- **Nevada opt-out is listed twice.** PR-02 and PR-12 both carry it with the same outcome. One enforcement record should satisfy both.
+- **Contract clause for every disclosure.** Regulation P requires the use-limiting contract for service-provider and joint-marketing sharing. Requiring it for vendor sharing under the other exceptions is an internal standard.
+- **Affiliates and joint marketing.** The inputs do not say whether Pynthia has affiliates or joint-marketing partners. Confirm this before the notice template is finalized.
+- **Annual-notice exemption.** Whether Pynthia qualifies today has not been confirmed.
+- **State breach and biometric deadlines are not supplied.** No table of state clocks was provided, so the policy says "applicable state deadline." Legal must maintain the values. The Texas and California citations are examples, not a full list.
+- **Containment deadline.** The source notes require containment but give no time limit, so none is stated.
+- **Three triggers name a data field, not an event.** These are the material-incident finding, the suspected-crime finding and the vendor monitoring alert. Engineering should confirm what starts each row.
+- **Evidence missing from three rows.** The ad hoc Board report, state-request fulfillment and minor-data deletion have no coded inputs. They are described in plain language and need evidence fields.
+- **Authentication result.** The member-access row records the outcome but has no input holding the authentication result itself.
+- **Small-cohort threshold.** No number was provided. Privacy Operations must set one before datasets are approved.
+- **Accessibility standard.** The source notes require an ADA-accessible notice but name no technical benchmark.
+- **Open-banking rule.** Whether and when the CFPB's personal financial data rights rule (12 CFR Part 1033) applies to Pynthia needs Legal confirmation.
+- **Alert thresholds.** Early-warning points in ALERTS/METRICS, other than those in the shared control, are proposed operating values.
+- **PR-09 is unused.** The number is left vacant so existing control IDs stay stable.
+- **Approval.** The only approver named is also the owner. Confirm whether the Board or a committee must approve this policy, given Part 748's Board oversight role.
+- **Version and dates.** Version, effective date and next review date were not provided and must be confirmed at adoption.
+- **State-law links.** eCFR and LII do not carry these state codes, so links go to the official state legislature sites.

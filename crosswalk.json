@@ -2,7 +2,7 @@
   "meta": {
     "generator": "scripts/build_crosswalk.py",
     "controls_source": "controls.json",
-    "controls_generated_at": "2026-12-28T22:10:04+00:00",
+    "controls_generated_at": "2026-12-31T09:32:13+00:00",
     "mappings_source": "crosswalk-mappings.json",
     "emitted_source": "crosswalk-emitted-events.json",
     "under_claim_policy": "'discharges' asserts no further work is needed and is enforced to carry zero gaps. Claims are proposals until reviewed_by is set."
@@ -975,7 +975,7 @@
     {
       "control_id": "BA-03",
       "policy": "basel-ii-standardized-approach-framework",
-      "title": "Risk-Weighted Assets Computation",
+      "title": "Risk-Weighted Assets",
       "reachability": "reachable",
       "triggers_total": 2,
       "triggers_firable": [
@@ -999,7 +999,7 @@
     {
       "control_id": "BA-04",
       "policy": "basel-ii-standardized-approach-framework",
-      "title": "Risk-Weight Schedule",
+      "title": "Risk Weight Schedule",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -2217,7 +2217,7 @@
     {
       "control_id": "CP-10",
       "policy": "capitalization",
-      "title": "Internal Capital Adequacy Assessment (ICAAP)",
+      "title": "Internal Capital Adequacy Assessment",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -3047,28 +3047,6 @@
       "note": null
     },
     {
-      "control_id": "CO-11",
-      "policy": "collections",
-      "title": "Collections-Data Incident Logging & Triage",
-      "reachability": "partially_reachable",
-      "triggers_total": 2,
-      "triggers_firable": [
-        "incident.classified"
-      ],
-      "triggers_missing": [
-        "incident.collections.logged"
-      ],
-      "produced_total": 3,
-      "produced_firable": [
-        "incident.classified",
-        "incident.created",
-        "incident.reportability_determination"
-      ],
-      "produced_missing": [],
-      "completable": false,
-      "note": null
-    },
-    {
       "control_id": "CO-09",
       "policy": "collections",
       "title": "Problem Loans, Nonaccrual & Foreclosure Governance",
@@ -3121,9 +3099,31 @@
       "note": null
     },
     {
+      "control_id": "CO-11",
+      "policy": "collections",
+      "title": "Collections-Data Incident Logging & Triage",
+      "reachability": "partially_reachable",
+      "triggers_total": 2,
+      "triggers_firable": [
+        "incident.classified"
+      ],
+      "triggers_missing": [
+        "incident.collections.logged"
+      ],
+      "produced_total": 3,
+      "produced_firable": [
+        "incident.classified",
+        "incident.created",
+        "incident.reportability_determination"
+      ],
+      "produced_missing": [],
+      "completable": false,
+      "note": null
+    },
+    {
       "control_id": "CM-01",
       "policy": "compliance",
-      "title": "Governance and Board Reporting Line",
+      "title": "Governance and Reporting Line",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -3188,7 +3188,7 @@
     {
       "control_id": "CM-04",
       "policy": "compliance",
-      "title": "Compliance Risk Assessment",
+      "title": "Compliance Risk Assessments",
       "reachability": "unreachable",
       "triggers_total": 1,
       "triggers_firable": [],
@@ -3323,7 +3323,7 @@
     {
       "control_id": "CM-09",
       "policy": "compliance",
-      "title": "Policy and CMS Review Cadence",
+      "title": "Review Cadence",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -3352,7 +3352,7 @@
     {
       "control_id": "DF-01",
       "policy": "director-fiduciary-duties",
-      "title": "Fiduciary Duties Defined",
+      "title": "Fiduciary Duties and Financial Literacy",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -3428,7 +3428,7 @@
     {
       "control_id": "DF-04",
       "policy": "director-fiduciary-duties",
-      "title": "Conflict Management, Recusal, and Board Determination",
+      "title": "Management of Conflicts",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -3455,7 +3455,7 @@
     {
       "control_id": "DF-05",
       "policy": "director-fiduciary-duties",
-      "title": "Insider Transactions (Reg O / 12 CFR \u00a7701.21(d))",
+      "title": "Insider Transactions",
       "reachability": "unreachable",
       "triggers_total": 5,
       "triggers_firable": [],
@@ -3482,7 +3482,7 @@
     {
       "control_id": "DF-06",
       "policy": "director-fiduciary-duties",
-      "title": "Transactions with Affiliates (Reg W)",
+      "title": "Transactions With Affiliates",
       "reachability": "partially_reachable",
       "triggers_total": 5,
       "triggers_firable": [
@@ -3608,7 +3608,7 @@
     {
       "control_id": "EC-01",
       "policy": "e-commerce",
-      "title": "Safeguarding Member Information",
+      "title": "Risk Assessment and Annual Policy Approval",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -3630,7 +3630,7 @@
     {
       "control_id": "EC-02",
       "policy": "e-commerce",
-      "title": "Network and Data Access Controls",
+      "title": "Network, Application, and Data Access Controls",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -3656,7 +3656,7 @@
     {
       "control_id": "EC-03",
       "policy": "e-commerce",
-      "title": "User Authentication and Enrollment",
+      "title": "Member Enrollment and Authentication",
       "reachability": "unreachable",
       "triggers_total": 4,
       "triggers_firable": [],
@@ -3709,7 +3709,7 @@
     {
       "control_id": "EC-05",
       "policy": "e-commerce",
-      "title": "Firewalls",
+      "title": "Firewall Management and Independent Review",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -3733,7 +3733,7 @@
     {
       "control_id": "EC-06",
       "policy": "e-commerce",
-      "title": "Encryption",
+      "title": "Encryption and TLS Certificate Management",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -3757,7 +3757,7 @@
     {
       "control_id": "EC-07",
       "policy": "e-commerce",
-      "title": "Transaction Verification",
+      "title": "Transaction Verification and Audit Trails",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -3824,6 +3824,54 @@
       "note": null
     },
     {
+      "control_id": "EC-11",
+      "policy": "e-commerce",
+      "title": "Contingency Planning and Business Continuity",
+      "reachability": "unreachable",
+      "triggers_total": 3,
+      "triggers_firable": [],
+      "triggers_missing": [
+        "bia.annual.update.due",
+        "drill.completed",
+        "vendor.dr.confirmed"
+      ],
+      "produced_total": 6,
+      "produced_firable": [],
+      "produced_missing": [
+        "bia.certified",
+        "bia.updated",
+        "drill.aar.published",
+        "drill.completed",
+        "drill.corrective_plan.opened",
+        "vendor.dr.confirmed"
+      ],
+      "completable": false,
+      "note": null
+    },
+    {
+      "control_id": "EC-12",
+      "policy": "e-commerce",
+      "title": "Expertise and Training",
+      "reachability": "partially_reachable",
+      "triggers_total": 3,
+      "triggers_firable": [
+        "employee.hired",
+        "training.completed"
+      ],
+      "triggers_missing": [
+        "training.annual_due"
+      ],
+      "produced_total": 2,
+      "produced_firable": [
+        "training.assignment.created"
+      ],
+      "produced_missing": [
+        "training.completion.recorded"
+      ],
+      "completable": false,
+      "note": null
+    },
+    {
       "control_id": "EC-13",
       "policy": "e-commerce",
       "title": "Breach Detection, Liability Assessment & External Comms Gating",
@@ -3876,57 +3924,9 @@
       "note": null
     },
     {
-      "control_id": "EC-11",
-      "policy": "e-commerce",
-      "title": "Contingency Planning and Business Continuity",
-      "reachability": "unreachable",
-      "triggers_total": 3,
-      "triggers_firable": [],
-      "triggers_missing": [
-        "bia.annual.update.due",
-        "drill.completed",
-        "vendor.dr.confirmed"
-      ],
-      "produced_total": 6,
-      "produced_firable": [],
-      "produced_missing": [
-        "bia.certified",
-        "bia.updated",
-        "drill.aar.published",
-        "drill.completed",
-        "drill.corrective_plan.opened",
-        "vendor.dr.confirmed"
-      ],
-      "completable": false,
-      "note": null
-    },
-    {
-      "control_id": "EC-12",
-      "policy": "e-commerce",
-      "title": "Expertise and Training",
-      "reachability": "partially_reachable",
-      "triggers_total": 3,
-      "triggers_firable": [
-        "employee.hired",
-        "training.completed"
-      ],
-      "triggers_missing": [
-        "training.annual_due"
-      ],
-      "produced_total": 2,
-      "produced_firable": [
-        "training.assignment.created"
-      ],
-      "produced_missing": [
-        "training.completion.recorded"
-      ],
-      "completable": false,
-      "note": null
-    },
-    {
       "control_id": "EPS-01",
       "policy": "electronic-payment-systems",
-      "title": "Planning and Feasibility Analysis",
+      "title": "New Service Planning and Product Risk Analysis",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -3949,35 +3949,9 @@
       "note": null
     },
     {
-      "control_id": "EPS-11",
-      "policy": "electronic-payment-systems",
-      "title": "Payment-Incident Detection & BCP Testing",
-      "reachability": "unreachable",
-      "triggers_total": 3,
-      "triggers_firable": [],
-      "triggers_missing": [
-        "eps.bcp_test.completed",
-        "eps.bcp_test.scheduled",
-        "eps.incident.detected"
-      ],
-      "produced_total": 6,
-      "produced_firable": [
-        "incident.created"
-      ],
-      "produced_missing": [
-        "eps.bcp.test.due_at",
-        "eps.bcp_test.completed",
-        "eps.bcp_test.scheduled",
-        "eps.control_review.deficiency_found",
-        "eps.incident.opened"
-      ],
-      "completable": false,
-      "note": null
-    },
-    {
       "control_id": "EPS-03",
       "policy": "electronic-payment-systems",
-      "title": "Internal Routines and Controls",
+      "title": "Internal Routines and Control Reviews",
       "reachability": "reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -4004,7 +3978,7 @@
     {
       "control_id": "EPS-04",
       "policy": "electronic-payment-systems",
-      "title": "Management Supervision and Oversight",
+      "title": "Management and Board Oversight",
       "reachability": "unreachable",
       "triggers_total": 4,
       "triggers_firable": [],
@@ -4029,7 +4003,7 @@
     {
       "control_id": "EPS-05",
       "policy": "electronic-payment-systems",
-      "title": "Authentication Controls",
+      "title": "Client Authentication Controls",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -4055,7 +4029,7 @@
     {
       "control_id": "EPS-06",
       "policy": "electronic-payment-systems",
-      "title": "Dual Control for High-Risk Processes",
+      "title": "Dual Control and Payment Limits",
       "reachability": "reachable",
       "triggers_total": 5,
       "triggers_firable": [
@@ -4086,7 +4060,7 @@
     {
       "control_id": "EPS-07",
       "policy": "electronic-payment-systems",
-      "title": "Electronic Fraud Protection Systems",
+      "title": "Electronic Fraud Protection",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -4138,7 +4112,7 @@
     {
       "control_id": "EPS-09",
       "policy": "electronic-payment-systems",
-      "title": "Expertise and Training",
+      "title": "Training and Client Education",
       "reachability": "partially_reachable",
       "triggers_total": 7,
       "triggers_firable": [
@@ -4198,6 +4172,32 @@
       "note": null
     },
     {
+      "control_id": "EPS-11",
+      "policy": "electronic-payment-systems",
+      "title": "Payment-Incident Detection & BCP Testing",
+      "reachability": "unreachable",
+      "triggers_total": 3,
+      "triggers_firable": [],
+      "triggers_missing": [
+        "eps.bcp_test.completed",
+        "eps.bcp_test.scheduled",
+        "eps.incident.detected"
+      ],
+      "produced_total": 6,
+      "produced_firable": [
+        "incident.created"
+      ],
+      "produced_missing": [
+        "eps.bcp.test.due_at",
+        "eps.bcp_test.completed",
+        "eps.bcp_test.scheduled",
+        "eps.control_review.deficiency_found",
+        "eps.incident.opened"
+      ],
+      "completable": false,
+      "note": null
+    },
+    {
       "control_id": "ERM-01",
       "policy": "enterprise-risk-management",
       "title": "Enterprise Risk Appetite Statement",
@@ -4223,7 +4223,7 @@
     {
       "control_id": "ERM-02",
       "policy": "enterprise-risk-management",
-      "title": "Risk Taxonomy & Categories",
+      "title": "Risk Taxonomy and Categories",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -4243,7 +4243,7 @@
     {
       "control_id": "ERM-03",
       "policy": "enterprise-risk-management",
-      "title": "Risk Scoring Matrix & Rating Scale",
+      "title": "Risk Scoring Matrix and Rating Scale",
       "reachability": "unreachable",
       "triggers_total": 1,
       "triggers_firable": [],
@@ -4263,7 +4263,7 @@
     {
       "control_id": "ERM-04",
       "policy": "enterprise-risk-management",
-      "title": "Risk Assessment & Register Maintenance",
+      "title": "Risk Assessment and Register Maintenance",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -4286,7 +4286,7 @@
     {
       "control_id": "ERM-05",
       "policy": "enterprise-risk-management",
-      "title": "Key Risk Indicators & Thresholds",
+      "title": "Key Risk Indicators and Thresholds",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -4310,7 +4310,7 @@
     {
       "control_id": "ERM-06",
       "policy": "enterprise-risk-management",
-      "title": "Risk Appetite Breach Escalation & Incident Management",
+      "title": "Risk Appetite Breach Escalation and Incident Management",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -4337,7 +4337,7 @@
     {
       "control_id": "ERM-07",
       "policy": "enterprise-risk-management",
-      "title": "Risk Acceptance & Exceptions",
+      "title": "Risk Acceptance and Exceptions",
       "reachability": "reachable",
       "triggers_total": 5,
       "triggers_firable": [
@@ -4362,7 +4362,7 @@
     {
       "control_id": "ERM-08",
       "policy": "enterprise-risk-management",
-      "title": "Risk Reporting & Governance Oversight",
+      "title": "Risk Reporting and Governance Oversight",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -4714,7 +4714,7 @@
     {
       "control_id": "IS-01",
       "policy": "information-security",
-      "title": "Governance and Oversight",
+      "title": "Governance & Oversight",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -4756,7 +4756,7 @@
     {
       "control_id": "IS-03",
       "policy": "information-security",
-      "title": "Asset Inventory and Classification",
+      "title": "Asset Inventory & Classification",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -4776,7 +4776,7 @@
     {
       "control_id": "IS-04",
       "policy": "information-security",
-      "title": "Change Management and Configuration Control",
+      "title": "Change Management & Configuration Control",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -4798,7 +4798,7 @@
     {
       "control_id": "IS-05",
       "policy": "information-security",
-      "title": "Vulnerability and Penetration Testing",
+      "title": "Vulnerability & Penetration Testing",
       "reachability": "reachable",
       "triggers_total": 2,
       "triggers_firable": [
@@ -4819,7 +4819,7 @@
     {
       "control_id": "IS-06",
       "policy": "information-security",
-      "title": "Access Control and Authentication",
+      "title": "Access Control & Authentication",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -4844,7 +4844,7 @@
     {
       "control_id": "IS-07",
       "policy": "information-security",
-      "title": "Data Protection, Encryption, and Disposal",
+      "title": "Data Protection, Encryption & Disposal",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -4867,7 +4867,7 @@
     {
       "control_id": "IS-08",
       "policy": "information-security",
-      "title": "Backup and Disaster Recovery",
+      "title": "Backup & Disaster Recovery",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -4887,24 +4887,6 @@
         "drill.aar.published"
       ],
       "completable": false,
-      "note": null
-    },
-    {
-      "control_id": "IS-19",
-      "policy": "information-security",
-      "title": "Incident Response Plan, Post-Mortem & Law Enforcement Coordination",
-      "reachability": "reachable",
-      "triggers_total": 1,
-      "triggers_firable": [
-        "incident.closed"
-      ],
-      "triggers_missing": [],
-      "produced_total": 1,
-      "produced_firable": [
-        "incident.postmortem.completed"
-      ],
-      "produced_missing": [],
-      "completable": true,
       "note": null
     },
     {
@@ -4934,7 +4916,7 @@
     {
       "control_id": "IS-11",
       "policy": "information-security",
-      "title": "Vendor Information Security Diligence",
+      "title": "Vendor Information-Security Risk",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -4956,7 +4938,7 @@
     {
       "control_id": "IS-12",
       "policy": "information-security",
-      "title": "Physical Security and Facilities",
+      "title": "Physical Security & Facilities",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -4982,7 +4964,7 @@
     {
       "control_id": "IS-13",
       "policy": "information-security",
-      "title": "AI Governance and Usage Disclosure",
+      "title": "AI Governance & Usage Disclosure",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -5007,7 +4989,7 @@
     {
       "control_id": "IS-14",
       "policy": "information-security",
-      "title": "Logging, Monitoring, and Alerting",
+      "title": "Logging, Monitoring & Alerting",
       "reachability": "reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -5029,7 +5011,7 @@
     {
       "control_id": "IS-15",
       "policy": "information-security",
-      "title": "Acceptable Use and Communications Systems",
+      "title": "Acceptable Use & Communications Systems",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -5075,7 +5057,7 @@
     {
       "control_id": "IS-17",
       "policy": "information-security",
-      "title": "Training, Awareness, and Testing",
+      "title": "Training, Awareness & Testing",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -5101,7 +5083,7 @@
     {
       "control_id": "IS-18",
       "policy": "information-security",
-      "title": "Records Management and Retention",
+      "title": "Security Records Retention",
       "reachability": "unreachable",
       "triggers_total": 0,
       "triggers_firable": [],
@@ -5114,6 +5096,24 @@
       "produced_missing": [],
       "completable": false,
       "note": "catalogue entry declares no trigger event"
+    },
+    {
+      "control_id": "IS-19",
+      "policy": "information-security",
+      "title": "Incident Response Program & Post-Mortem",
+      "reachability": "reachable",
+      "triggers_total": 1,
+      "triggers_firable": [
+        "incident.closed"
+      ],
+      "triggers_missing": [],
+      "produced_total": 1,
+      "produced_firable": [
+        "incident.postmortem.completed"
+      ],
+      "produced_missing": [],
+      "completable": true,
+      "note": null
     },
     {
       "control_id": "IC-01",
@@ -5322,7 +5322,7 @@
     {
       "control_id": "IP-01",
       "policy": "investment",
-      "title": "Policy Record and Review Cycle",
+      "title": "Policy Objectives, Scope, and Covered Instruments",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -5781,7 +5781,7 @@
     {
       "control_id": "LP-01",
       "policy": "lending",
-      "title": "Governance, Roles & Program Scope",
+      "title": "Governance, Roles and Program Scope",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -5808,7 +5808,7 @@
     {
       "control_id": "LP-02",
       "policy": "lending",
-      "title": "Product Eligibility & Prohibited Practices",
+      "title": "Product Eligibility and Prohibited Practices",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -5829,7 +5829,7 @@
     {
       "control_id": "LP-03",
       "policy": "lending",
-      "title": "Applications, Acceptance & Denial Standards",
+      "title": "Applications, Acceptance and Denial Standards",
       "reachability": "unreachable",
       "triggers_total": 4,
       "triggers_firable": [],
@@ -5855,7 +5855,7 @@
     {
       "control_id": "LP-04",
       "policy": "lending",
-      "title": "Credit Scoring & Adverse Credit History",
+      "title": "Credit Scoring and Adverse Credit History",
       "reachability": "unreachable",
       "triggers_total": 4,
       "triggers_firable": [],
@@ -5880,7 +5880,7 @@
     {
       "control_id": "LP-05",
       "policy": "lending",
-      "title": "ATR/QM & Mortgage Underwriting",
+      "title": "ATR/QM and Mortgage Underwriting",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -5901,7 +5901,7 @@
     {
       "control_id": "LP-06",
       "policy": "lending",
-      "title": "Appraisals, Valuations & Collateral",
+      "title": "Appraisals, Valuations and Collateral",
       "reachability": "unreachable",
       "triggers_total": 5,
       "triggers_firable": [],
@@ -5954,7 +5954,7 @@
     {
       "control_id": "LP-08",
       "policy": "lending",
-      "title": "Exceptions, Mitigating Factors & Overrides",
+      "title": "Exceptions, Mitigating Factors and Overrides",
       "reachability": "unreachable",
       "triggers_total": 4,
       "triggers_firable": [],
@@ -5979,7 +5979,7 @@
     {
       "control_id": "LP-09",
       "policy": "lending",
-      "title": "Documentation, Recordkeeping & Retention",
+      "title": "Documentation, Recordkeeping and Retention",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -6000,7 +6000,7 @@
     {
       "control_id": "LP-10",
       "policy": "lending",
-      "title": "Pricing, Rate Sheets & HPML Controls",
+      "title": "Pricing, Rate Sheets and HPML Controls",
       "reachability": "unreachable",
       "triggers_total": 5,
       "triggers_firable": [],
@@ -6027,7 +6027,7 @@
     {
       "control_id": "LP-11",
       "policy": "lending",
-      "title": "OFAC & Sanctions Gate",
+      "title": "OFAC and Sanctions Gate",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -6050,7 +6050,7 @@
     {
       "control_id": "LP-12",
       "policy": "lending",
-      "title": "Prequalification, Marketing & Steering Controls",
+      "title": "Prequalification, Marketing and Steering Controls",
       "reachability": "unreachable",
       "triggers_total": 5,
       "triggers_firable": [],
@@ -6077,7 +6077,7 @@
     {
       "control_id": "LP-13",
       "policy": "lending",
-      "title": "Fair Lending Risk Assessment & Monitoring",
+      "title": "Fair Lending Risk Assessment and Monitoring",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -6106,7 +6106,7 @@
     {
       "control_id": "LP-14",
       "policy": "lending",
-      "title": "Insider Lending & Employee Conflicts",
+      "title": "Insider Lending and Employee Conflicts",
       "reachability": "unreachable",
       "triggers_total": 4,
       "triggers_firable": [],
@@ -6956,34 +6956,9 @@
       "note": null
     },
     {
-      "control_id": "PR-18",
-      "policy": "privacy",
-      "title": "Incident Detection, Classification & SAR Referral",
-      "reachability": "partially_reachable",
-      "triggers_total": 3,
-      "triggers_firable": [
-        "incident.classified",
-        "incident.detected"
-      ],
-      "triggers_missing": [
-        "incident.criminal_suspected"
-      ],
-      "produced_total": 5,
-      "produced_firable": [
-        "incident.classified",
-        "incident.created",
-        "incident.detected",
-        "incident.sar_referred",
-        "notification.decision.recorded"
-      ],
-      "produced_missing": [],
-      "completable": false,
-      "note": null
-    },
-    {
       "control_id": "PR-10",
       "policy": "privacy",
-      "title": "Recordkeeping, Complaints, and Board Reporting",
+      "title": "Complaints, Recordkeeping and Board Reporting",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -7033,7 +7008,7 @@
     {
       "control_id": "PR-12",
       "policy": "privacy",
-      "title": "State Privacy Rights: Universal Floor",
+      "title": "State Privacy Rights as Universal Floor",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -7178,9 +7153,34 @@
       "note": null
     },
     {
+      "control_id": "PR-18",
+      "policy": "privacy",
+      "title": "Incident Detection, Classification and SAR Referral",
+      "reachability": "partially_reachable",
+      "triggers_total": 3,
+      "triggers_firable": [
+        "incident.classified",
+        "incident.detected"
+      ],
+      "triggers_missing": [
+        "incident.criminal_suspected"
+      ],
+      "produced_total": 5,
+      "produced_firable": [
+        "incident.classified",
+        "incident.created",
+        "incident.detected",
+        "incident.sar_referred",
+        "notification.decision.recorded"
+      ],
+      "produced_missing": [],
+      "completable": false,
+      "note": null
+    },
+    {
       "control_id": "RR-01",
       "policy": "record-retention",
-      "title": "Retention Schedule and Clock Setting",
+      "title": "Retention Schedule and Record Classification",
       "reachability": "reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -7252,7 +7252,7 @@
     {
       "control_id": "RR-04",
       "policy": "record-retention",
-      "title": "Destruction Logging and Storage Labeling",
+      "title": "Destruction Logging and Storage Convention",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -7304,7 +7304,7 @@
     {
       "control_id": "RR-06",
       "policy": "record-retention",
-      "title": "Core Processor and Email Archive Retention",
+      "title": "Core Processor and Email Archives",
       "reachability": "reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -7326,7 +7326,7 @@
     {
       "control_id": "RR-07",
       "policy": "record-retention",
-      "title": "BSA/AML Anonymization and Extended Analytical Retention",
+      "title": "BSA-AML Anonymization and Extended Analytical Retention",
       "reachability": "reachable",
       "triggers_total": 1,
       "triggers_firable": [
@@ -7390,7 +7390,7 @@
     {
       "control_id": "RR-10",
       "policy": "record-retention",
-      "title": "Training",
+      "title": "Record Retention Training",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -7416,7 +7416,7 @@
     {
       "control_id": "RR-11",
       "policy": "record-retention",
-      "title": "Permanent Record Governance",
+      "title": "Institutional and Permanent Records",
       "reachability": "partially_reachable",
       "triggers_total": 2,
       "triggers_firable": [
@@ -8071,30 +8071,6 @@
       "note": null
     },
     {
-      "control_id": "TR-11",
-      "policy": "third-party-risk",
-      "title": "Vendor Incident Notification, Internal Triage & SAR Referral",
-      "reachability": "unreachable",
-      "triggers_total": 2,
-      "triggers_firable": [],
-      "triggers_missing": [
-        "vendor.incident.reported",
-        "vendor.incident.triage.due"
-      ],
-      "produced_total": 5,
-      "produced_firable": [
-        "incident.created",
-        "sar.decision_no_file",
-        "sar.filed",
-        "vendor.incident_tracks_dispatched"
-      ],
-      "produced_missing": [
-        "vendor.incident.logged"
-      ],
-      "completable": false,
-      "note": null
-    },
-    {
       "control_id": "TR-09",
       "policy": "third-party-risk",
       "title": "Termination & Exit Strategy",
@@ -8132,6 +8108,30 @@
       "produced_missing": [
         "vendor.raci.assigned",
         "vendor.raci_review.completed"
+      ],
+      "completable": false,
+      "note": null
+    },
+    {
+      "control_id": "TR-11",
+      "policy": "third-party-risk",
+      "title": "Vendor Incident Notification, Internal Triage & SAR Referral",
+      "reachability": "unreachable",
+      "triggers_total": 2,
+      "triggers_firable": [],
+      "triggers_missing": [
+        "vendor.incident.reported",
+        "vendor.incident.triage.due"
+      ],
+      "produced_total": 5,
+      "produced_firable": [
+        "incident.created",
+        "sar.decision_no_file",
+        "sar.filed",
+        "vendor.incident_tracks_dispatched"
+      ],
+      "produced_missing": [
+        "vendor.incident.logged"
       ],
       "completable": false,
       "note": null
@@ -8183,7 +8183,7 @@
     {
       "control_id": "TIS-03",
       "policy": "truth-in-savings",
-      "title": "Change-in-Terms Notices",
+      "title": "Change-in-Terms Disclosures",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -8340,7 +8340,7 @@
     {
       "control_id": "TIS-10",
       "policy": "truth-in-savings",
-      "title": "Training and Monitoring",
+      "title": "Training, Monitoring, and Error Escalation",
       "reachability": "partially_reachable",
       "triggers_total": 5,
       "triggers_firable": [

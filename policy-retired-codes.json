@@ -1,0 +1,4 @@
+{
+ "note": "Codes a policy may stop citing. A redraft that drops a code its published control cites is refused by scripts/policy_inventory.py unless the code is listed here for that control. A person decides each entry and gives the reason; an agent proposes, it does not add. Entries stay as the record of the decision.",
+ "retired": []
+}

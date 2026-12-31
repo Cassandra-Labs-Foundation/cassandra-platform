@@ -11,16 +11,29 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[4]
 POLICIES = Path("compliance/policies")
 MEMBER = POLICIES / "member/member.md"
-# Ordered catalogue in this checkout before migration. Includes status predicates,
-# precise clock text, timers, original caller fields, outputs and file ownership.
-BASELINE = "1fe6b05073f9b3b6ff642144db8f2a29c9874da4b060b4593fcbd5d8b63a6002"
-# Sorted unique api_references from the pre-migration catalogue at 9e428bb.
-DEMAND = "9d995f51af3fd158e559138ae9f19c6531fbd7c18064ae7f10381b788dfa804b"
+# Ordered catalogue. Includes status predicates, precise clock text, timers,
+# original caller fields, outputs and file ownership. First pinned in this checkout
+# before migration (1fe6b05073f9...). Re-pinned on 2026-12-31 after the redraft of
+# 19 policies: the same 1,232 rows in a new order, compared as an unordered
+# collection against the committed catalogue. No trigger, status, input, outcome,
+# timer, control or file changed. Six deadline texts lost one space before a
+# semicolon ("30 days ; suspended..." became "30 days; suspended..."): IS-07,
+# IC-05, IP-04, IP-06, IP-09 and IP-12.
+BASELINE = "8eb65a13e5f30045658cf2ea45db8d308ba7c13702bd83d1e33e9702e3fb9451"
+# Sorted unique api_references. First pinned from the pre-migration catalogue at
+# 9e428bb (2,933 codes, 9d995f51...). Re-pinned on 2026-12-31 to 2,863 codes after
+# 70 codes cited only outside event rows were accepted as gone pending review.
+# No code was added. See core/policy-regeneration-dropped-codes.md.
+DEMAND = "2c88ae7b09c9623ab0be6a67954be8b7b9237822dfdea9665d13fea08e83a84a"
+# Sorted unregistered codes from the same catalogue. Not re-pinned on 2026-12-31.
 GAPS = "f0773255000352fbbe0ea4e3355f453a1180048f95a6836ea4ecffd71fd783b6"
 # Independent of the checked-in generated files. These pin the 2026-12-28
 # contract and the per-event bindings checked against the local review host.
 WRITE_CONTRACT = "8f96338c5a7169cefae1564bc98778a35970d8e17da8d7be549148dfac43ae2b"
-REVIEW_BINDINGS = "dc5e8d9847bc2c61a753ee34bb86954490984c63de66853142925693dc407ade"
+# Re-pinned on 2026-12-31 (was dc5e8d9847bc...): the same 1,232 bindings as the
+# 2026-12-28 catalogue, each still on the same row, in the redraft's new row order.
+# The six spacing-only deadline changes above are not part of a binding.
+REVIEW_BINDINGS = "42a1db4b4c82eb6b0c18bc930ae0c3f7267e8300066387685073bc1b7b717513"
 WRITES = set("""
     amortize assess assess_charge cash_count checkpoint close_period cohort_close consent
     coverage index_population issue_entry limits liquidity_close lock_estate maturity
@@ -76,25 +89,40 @@ def compile_policy(work, *options):
     run("scripts/regenerate_policy.py", *options, "--project-root", work, cwd=work)
 
 
+def events_row(text, trigger, produced=None):
+    """One EVENTS row, found by its codes. A redraft may reword the row or indent the table."""
+    rows = [s for s in text.splitlines()
+            if s.lstrip().startswith("|") and s.count("|") == 5 and f"`{trigger}`" in s.split("|")[1]
+            and (produced is None or f"`{produced}`" in s.split("|")[3])]
+    require(len(rows) == 1, f"expected one {trigger} row, found {len(rows)}")
+    return rows[0]
+
+
+def without_input(row, mention):
+    """The row with one input taken out of its What's-needed cell, wherever it sits in the cell."""
+    cells = row.split("|")
+    require(mention in cells[2], f"missing input example {mention}")
+    cells[2] = cells[2].replace(mention, "")
+    return "|".join(cells)
+
+
 def rejected_drafts(work):
     member = work / MEMBER
     original = member.read_text()
-    row = next(s for s in original.splitlines() if s.startswith("| CIP passes ("))
+    row = events_row(original, "verification.completed", "member.activated")
     provider = "`policy_decision.check_result` `from verification`"
     require(provider in row and "`approved`" in row, "missing activation example")
     drafts = {
         "no controls": "Unable to prepare the member policy.\n",
         "lost controls": original[:original.index("## MP-02 ")],
-        "lost denial row": original.replace(next(
-            s for s in original.splitlines(keepends=True) if s.startswith("| CIP fails or is denied (")
-        ), ""),
+        "lost denial row": original.replace(events_row(original, "verification.denied") + "\n", ""),
         "short row": original.replace(row, "|".join(row.split("|")[:3]) + "|"),
         "pending activation": original.replace(row, row.replace("`approved`", "`pending`")),
-        "missing provider": original.replace(row, row.replace(provider + ", ", "")),
+        "missing provider": original.replace(row, without_input(row, provider)),
         "missing approval source": original.replace(
-            row, row.replace("`policy_decision.status_code` `from verification`, ", "")),
+            row, without_input(row, "`policy_decision.status_code` `from verification`")),
         "missing eligibility": original.replace(
-            row, row.replace(", `policy_decision.determination` `from member`", "")),
+            row, without_input(row, "`policy_decision.determination` `from member`")),
     }
     for label, mention in {
         "unknown field": "`policy_decision.unknown`",
@@ -222,9 +250,14 @@ def regenerate(work):
     # Reintroduce a legacy table cell in a copy. A no-op on today's already
     # published outputs must fail just as a regeneration that drifts would.
     member = work / MEMBER
-    line = next(s for s in member.read_text().splitlines() if s.startswith("| CIP passes ("))
+    line = events_row(member.read_text(), "verification.completed", "member.activated")
     cells = line.split("|")
-    cells[2] = " `verification.status`, `verification.provider_result`, `member.eligibility.determined` "
+    # The row's own wording stays, so the recompiled file can be compared byte for byte.
+    for shared, legacy in (("`policy_decision.status_code` `from verification`", "`verification.status`"),
+                           ("`policy_decision.check_result` `from verification`", "`verification.provider_result`"),
+                           ("`policy_decision.determination` `from member`", "`member.eligibility.determined`")):
+        require(shared in cells[2], f"missing input example {shared}")
+        cells[2] = cells[2].replace(shared, legacy)
     member.write_text(member.read_text().replace(line, "|".join(cells)))
     compile_policy(work, "--all")
     require("`policy_decision.check_result` `from verification`" in member.read_text(),

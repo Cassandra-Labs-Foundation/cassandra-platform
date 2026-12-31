@@ -1,134 +1,131 @@
-```yaml
 ---
 title: Director Fiduciary Duties Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2026-07-01
-next_review: 2027-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Fiduciary Duties, Conflicts of Interest, Insider Transactions, Affiliate Transactions, Corporate Governance]
+tags: [Compliance, Fiduciary Duties, Directors, Conflicts of Interest, Insider Transactions, Affiliate Transactions, Gifts, Corporate Opportunity]
 ---
-```
 
 ## General Policy Statement
 
-Pynthia Credit Union requires every director, executive officer, principal shareholder, and any employee or contractor with decision-making authority to act at all times in the best interests of the credit union and its membership. Covered persons owe duties of loyalty, care, good faith, confidentiality, impartiality, and continuing disclosure. Conflict-of-interest disclosure is the primary operational mechanism for enforcing the duty of loyalty. Insider credit and affiliate transactions are subject to regulatory limits that must be observed strictly. Violations expose the credit union and individuals to regulatory sanction, civil liability, and criminal prosecution. The Chief Compliance Officer owns this policy; the Board of Directors, Legal/General Counsel, and the Supervisory Committee are required participants in its governance.
+Pynthia Credit Union requires every director, executive officer, principal shareholder, and employee or contractor with decision-making authority ("covered persons") to put the credit union's interests ahead of their own. Covered persons owe duties of loyalty, care, good faith, confidentiality, impartiality, and continuing disclosure. The main risk is self-dealing and undisclosed conflicts, so conflict-of-interest disclosure is the main way this policy puts the duty of loyalty into practice. Insider credit, affiliate transactions, gifts, and corporate opportunities are held to defined limits, decided by disinterested people, and recorded.
 
----
-
-## Timing Matrix {#timing-matrix}
+## Timing Matrix  {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Annual COI questionnaire issued | Annual cycle opens (`coi.annual_cycle.opened`) | Within 30 days of cycle open | Exhibit A questionnaire | [DF-03](#df-03-annual-and-continuing-disclosure) |
-| Ad-hoc conflict arises mid-year | Covered person identifies conflict (`coi.conflict.identified`) | Immediately; before next Board action on the matter | Exhibit B ad-hoc form | [DF-03](#df-03-annual-and-continuing-disclosure) |
-| Annual insider/related-interest record | Annual cycle opens | Annually | Insider record compiled and circulated | [DF-03](#df-03-annual-and-continuing-disclosure) |
-| Board vote on conflicted matter | Conflict identified on agenda (`board.agenda_item_flagged_conflicted`) | Before vote | Recusal recorded | [DF-04](#df-04-conflict-management-recusal-and-board-determination) |
-| Insider credit — Board approval required | Aggregate credit exceeds threshold (`insider.credit_threshold_exceeded`) | Before credit extended | Board approval excluding interested director | [DF-05](#df-05-insider-transactions-reg-o--12-cfr-70121d) |
-| Insider credit — Board report | Credit extended to insider (`insider.credit.extended`) | Promptly (next Board meeting) | Board report | [DF-05](#df-05-insider-transactions-reg-o--12-cfr-70121d) |
-| Affiliate transaction — limits check | Covered transaction proposed (`affiliate.covered_transaction.proposed`) | Before execution | Limits check and file | [DF-06](#df-06-transactions-with-affiliates-reg-w) |
-| Affiliate list update | Annual cycle opens | Annually | Updated affiliate list | [DF-06](#df-06-transactions-with-affiliates-reg-w) |
-| Gift/bribery disclosure | Offer or receipt beyond authorized threshold (`gift.disclosure.submitted`) | Promptly | Gift disclosure record | [DF-07](#df-07-bank-bribery-gifts-and-kickbacks) |
-| Gift board report | Periodic compilation | Periodically (at least annually) | Board report of gift disclosures | [DF-07](#df-07-bank-bribery-gifts-and-kickbacks) |
-| Corporate opportunity identified | Opportunity identified (`corp_opportunity.identified`) | Before personal pursuit | Board presentation and disposition logged | [DF-08](#df-08-corporate-opportunity-and-tie-ins) |
-| Public disclosure of insider credit | Written request received (`insider.public_request`) | Promptly on request | Disclosure of qualifying credits | [DF-09](#df-09-recordkeeping-and-reporting) |
-| Financial literacy attainment | Director elected or appointed (`covered_person.roster.updated`) | Within 6 months | Literacy attainment recorded | [DF-01](#df-01-fiduciary-duties-defined) |
-| Annual policy acknowledgment | Annual cycle opens (`policy.training_cycle.opened`) | Within 30 days of cycle open | Signed acknowledgment | [DF-10](#df-10-training-acknowledgment-and-enforcement) |
-| Annual training | Annual cycle opens | Annually | Training completion recorded | [DF-10](#df-10-training-acknowledgment-and-enforcement) |
+| New covered person | Roster updated → `covered_person.roster.updated` | Literacy attainment required within 6 months | Questionnaire and literacy clock | [DF-01](#df-01-fiduciary-duties-and-financial-literacy) |
+| Director literacy overdue | Literacy deadline reached → `training.completion.due_at` | 6 months from appointment (internal: flag at 5 months) | Lapsed-literacy flag | [DF-01](#df-01-fiduciary-duties-and-financial-literacy) |
+| Conflict arises | Conflict identified → `coi.conflict.identified` | Immediately upon identification; before any Board action on the matter | Ad-hoc disclosure (Exhibit B) | [DF-02](#df-02-conflict-identification-and-general-duties) |
+| Conflicted person votes | Vote detected → `coi.conflicted_matter_voted` | Immediately upon detection | Escalation | [DF-02](#df-02-conflict-identification-and-general-duties) |
+| Annual questionnaire issued | Cycle opens → `coi.annual_cycle.opened` | Annually; within 10 BD of cycle open | Questionnaire (Exhibit A) | [DF-03](#df-03-annual-and-continuing-disclosure) |
+| Annual questionnaire returned | Questionnaire submitted → `coi.questionnaire.submitted` | Within 30 days of questionnaire issuance | Signed certification | [DF-03](#df-03-annual-and-continuing-disclosure) |
+| Insider record compiled | Insider record updated → `insider.record.updated` | Annually; compiled within 30 days of cycle open | Insider and related-interest record | [DF-03](#df-03-annual-and-continuing-disclosure) |
+| Insider record checked | Insider record updated → `insider.record.updated` | Within 15 BD of circulation | Completeness review | [DF-03](#df-03-annual-and-continuing-disclosure) |
+| Conflicted agenda item | Item flagged → `board.agenda_item_flagged_conflicted` | Before Board deliberation on the item | Recusal and disinterested quorum | [DF-04](#df-04-management-of-conflicts) |
+| Conflict decision minuted | Minutes recorded → `board.minutes.recorded` | At the Board meeting; minutes finalized within 10 BD | Minutes and recusal record | [DF-04](#df-04-management-of-conflicts) |
+| Insider applies for credit | Applicant flagged → `loan_application.insider.flagged` | At application intake | Insider screen and terms comparison | [DF-05](#df-05-insider-transactions) |
+| Insider credit over threshold | Threshold exceeded → `insider.credit_threshold_exceeded` | Before credit is extended | Prior Board approval | [DF-05](#df-05-insider-transactions) |
+| Insider credit extended | Credit extended → `insider.credit.extended` | Next Board meeting (internal: within 5 BD of extension) | Board report | [DF-05](#df-05-insider-transactions) |
+| Affiliate transaction proposed | Transaction proposed → `affiliate.covered_transaction.proposed` | Before execution | 10% and 20% limit check | [DF-06](#df-06-transactions-with-affiliates) |
+| Affiliate asset purchase | Purchase proposed → `affiliate.asset_purchase.proposed` | Before purchase | Low-quality asset screen | [DF-06](#df-06-transactions-with-affiliates) |
+| Affiliate list review | Review opens → `affiliate.list_review.opened` | Annually (internal: within 30 days of fiscal year-end) | Updated affiliate list | [DF-06](#df-06-transactions-with-affiliates) |
+| Gift offered or received | Disclosure submitted → `gift.disclosure.submitted` | Promptly upon receipt or offer | Gift record | [DF-07](#df-07-bank-bribery-gifts-and-kickbacks) |
+| Gift ruling | Ruling issued → `gift.ruling.issued` | Within 10 BD of disclosure | Written ruling | [DF-07](#df-07-bank-bribery-gifts-and-kickbacks) |
+| Gift report to Board | Report issued → `gift.board_report.issued` | At least annually; at each regular Board meeting if disclosures exist | Gift report | [DF-07](#df-07-bank-bribery-gifts-and-kickbacks) |
+| Corporate opportunity found | Opportunity identified → `corp_opportunity.identified` | Before personal pursuit of the opportunity | Presentation to Board | [DF-08](#df-08-corporate-opportunity-and-tie-ins) |
+| Possible tie-in | Tie-in flagged → `tiein.flagged` | Immediately upon detection | Tie-in review | [DF-08](#df-08-corporate-opportunity-and-tie-ins) |
+| Public asks about insider credit | Written request → `insider.public_request` | Promptly on receipt; retention for 2 years from request date | Public disclosure | [DF-09](#df-09-recordkeeping-and-reporting) |
+| Policy acknowledgment | Acknowledgment signed → `policy.acknowledgment.signed` | Within 30 days of distribution | Signed acknowledgment | [DF-10](#df-10-training-acknowledgment-and-enforcement) |
+| Annual policy distribution | Policy cycle opens → `policy.training_cycle.opened` | Annually; distribution within 5 BD of cycle open | Current policy version | [DF-10](#df-10-training-acknowledgment-and-enforcement) |
+| Annual training | Training cycle opens → `training.annual_cycle.opened` | Annually; assignments issued within 10 BD of cycle open | Annual curriculum | [DF-10](#df-10-training-acknowledgment-and-enforcement) |
 
----
+## DF-01 — Fiduciary Duties and Financial Literacy  {#df-01-fiduciary-duties-and-financial-literacy}
 
-## DF-01 — Fiduciary Duties Defined {#df-01-fiduciary-duties-defined}
+- **WHY (Reg cite):** Federal credit union directors must act in good faith, in the best interests of the membership as a whole, and with the care of an ordinarily prudent person ([12 CFR §701.4(b)(1)](https://www.ecfr.gov/current/title-12/section-701.4#p-701.4(b)(1))). They must also act impartially toward members ([§701.4(b)(2)](https://www.ecfr.gov/current/title-12/section-701.4#p-701.4(b)(2))) and gain a working familiarity with finance and accounting within six months ([§701.4(b)(3)](https://www.ecfr.gov/current/title-12/section-701.4#p-701.4(b)(3))). [California Corporations Code §309](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CORP&sectionNum=309) states a comparable duty of care.
 
-**WHY (Reg cite):** [12 CFR §701.4](https://www.ecfr.gov/current/title-12/part-701/section-701.4) establishes the general authorities and duties of federal credit union directors, including the duty of care (good faith, best interests of the membership, prudent-person standard with reasonable inquiry), the duty of impartiality (fair administration without discrimination in favor of or against any particular member), and the financial literacy requirement (working familiarity with basic finance and accounting within 6 months of election or appointment). Common-law fiduciary duties of loyalty, good faith, and confidentiality supplement §701.4 and are codified in California Corporations Code §§ 309 and 310 to the extent Pynthia is state-chartered.
+- **SYSTEM BEHAVIOR:** Covered persons act for the credit union and not for themselves (loyalty). Directors attend meetings, review materials before voting, and make reasonable inquiry (care). Fraud, intentional misconduct, and knowing violations of law are prohibited (good faith), non-public information is protected (confidentiality), and conflicts are disclosed as they arise (disclosure). Decisions may not favor or disfavor any particular member (impartiality). Adding a person to the covered-person roster issues a questionnaire and starts the literacy clock. Within six months of election or appointment, each director must be able to read the balance sheet and income statement and ask substantive questions of management and the auditors; a director who has not done so is flagged as overdue. Roster and literacy records are write-restricted to Compliance.
 
-**SYSTEM BEHAVIOR:** The system maintains a roster of covered persons (`covered_person`) with their role, effective date, and status. For each director, it tracks financial literacy attainment against the 6-month deadline from election or appointment date. Overdue directors are flagged automatically. The five core duties (loyalty, care, good faith, confidentiality, disclosure) plus impartiality and financial literacy are defined here as the normative baseline; all other controls in this policy operationalize them. The `covered_person` roster is write-restricted to the Chief Compliance Officer and the Board Secretary.
+- **EVENTS:**
 
-**EVENTS:**
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Person is elected, appointed, or added to the roster (`covered_person.roster.updated`) | Effective date (`policy_resource.effective_on` `from covered_person`), person (`policy_party.party_id` `from covered_person`), role (`policy_party.role` `from covered_person`) | Questionnaire to the new covered person (`coi.questionnaire.issued`) | Literacy attainment required within 6 months `training.newhire_due_at` |
+  | Annual training cycle opens (`training.annual_cycle.opened`) | Covered-person roster (`policy_evidence.roster` `from covered_person`), curriculum version (`policy_evidence.revision` `from training/curriculum_version`) | Annual duty and literacy training assignments (`training.annual.assigned`) | Annually (internal: assignments issued within 10 BD of cycle open; enforced by) `training.annual_due_at` |
+  | Director completes literacy training (`training.completed`) | Person (`policy_party.party_id` `from covered_person`), assessment score (`policy_decision.score` `from training`), module (`training.module_id`) | Literacy completion record (`training.completion.recorded`) | At or before 6-month deadline |
+  | Literacy deadline arrives (`training.completion.due_at`) | Person (`policy_party.party_id` `from covered_person`), completion status (`training.completion_status`), start date (`policy_party.hired_on` `from training`) | Overdue-director flag (`training.lapsed`) | 6 months from appointment (internal: flag at 5 months; enforced by) `training.newhire_due_at` |
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Director elected or appointed (`covered_person.roster.updated`) | Director identity (`policy_party.party_id` `from covered_person`), role (`policy_party.role` `from covered_person`), effective date (`policy_resource.effective_on` `from covered_person`) | Roster entry created; literacy attainment task opened (`coi.questionnaire.issued` for onboarding acknowledgment) | Literacy attainment required within 6 months (enforced by `training.newhire_due_at`) |
-| 6-month literacy deadline approached or passed (`training.completion.due_at`) | Director ID (`policy_party.party_id` `from covered_person`), hire/appointment date (`policy_party.hired_on` `from training`), completion status (`training.completion_status`) | Overdue flag raised; alert issued to CCO (`training.lapsed`) | 6 months from appointment (internal: flag at 5 months; enforced by `training.newhire_due_at`) |
-| Director completes financial literacy requirement (`training.completed`) | Director ID (`policy_party.party_id` `from covered_person`), module ID (`training.module_id`), assessment score (`policy_decision.score` `from training`) | Completion recorded (`training.completion.recorded`); overdue flag cleared | At or before 6-month deadline |
-| Annual training cycle opens (`training.annual_cycle.opened`) | Covered person roster (`policy_evidence.roster` `from covered_person`), curriculum version (`policy_evidence.revision` `from training/curriculum_version`) | Annual training assignments created (`training.annual.assigned`) | Annually (internal: assignments issued within 10 BD of cycle open; enforced by `training.annual_due_at`) |
+- **ALERTS/METRICS:** Alert the Chief Compliance Officer when a director reaches five months without a completion record. Target zero directors past six months and zero roster additions without a questionnaire.
 
-**ALERTS/METRICS:** Alert fires when any director's literacy attainment is overdue (>6 months from appointment with no completion recorded); target count = 0 overdue directors at any time. Annual training completion rate reported to the Board; target ≥ 100% of covered persons within the cycle window.
+## DF-02 — Conflict Identification and General Duties  {#df-02-conflict-identification-and-general-duties}
 
----
+- **WHY (Reg cite):** The duty to act in the best interests of the membership rules out self-dealing ([12 CFR §701.4(b)(1)](https://www.ecfr.gov/current/title-12/section-701.4#p-701.4(b)(1))). Pynthia also adopts [12 CFR §163.200](https://www.ecfr.gov/current/title-12/section-163.200), an OCC rule for federal savings associations that does not bind a credit union, as its internal standard for disclosing interests and staying out of related decisions.
 
-## DF-02 — Conflict Identification and General Duties {#df-02-conflict-identification-and-general-duties}
+- **SYSTEM BEHAVIOR:** A covered person may not advance their own interests, or those of anyone with whom they have a personal or business relationship, at the credit union's expense, and must avoid even the appearance of a conflict. Anyone with an interest in a matter discloses to the Board all material non-privileged information about it, including the nature and extent of the interest, and takes no part in the Board's discussion or vote. Each disclosure becomes a conflict-register entry tied to the matter. A vote by a conflicted person is escalated even if it did not change the outcome. The conflict register is write-restricted to Compliance.
 
-**WHY (Reg cite):** [12 CFR §163.200](https://www.ecfr.gov/current/title-12/section-163.200) (formerly 12 CFR §563.200; the conflicts-of-interest rule for federal savings associations) requires that persons owing a fiduciary duty to the institution not advance their own interests at the institution's expense, disclose all material information on matters in which they have an interest, and not participate in Board discussion or vote on such matters. These obligations are adopted as internal standards for Pynthia under [12 CFR §701.4](https://www.ecfr.gov/current/title-12/part-701/section-701.4) and California Corporations Code § 310.
+- **EVENTS:**
 
-**SYSTEM BEHAVIOR:** The system screens each Board agenda item against the current conflict register. When a covered person is identified as having an interest in an agenda item, the item is flagged (`board.agenda_item_flagged_conflicted`) before the meeting. Covered persons must not advance personal or related-party interests at the credit union's expense, must disclose all material non-privileged information on any matter in which they have an interest (including the nature and extent of the interest), and must avoid even the appearance of a conflict. The obligation to disclose is continuing — it applies whenever a conflict arises, not only at annual questionnaire time. The conflict register is write-restricted to the Chief Compliance Officer; read access for Board members is limited to their own entries.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Agenda item is flagged as conflicted (`board.agenda_item_flagged_conflicted`) | Agenda (`policy_evidence.document_id` `from board`), register entry (`policy_evidence.entry_id` `from coi`), conflicted person (`policy_party.party_id` `from covered_person`) | Minutes showing the recusal (`board.minutes.recorded`) and the recusal itself (`coi.recusal.executed`) | Before the Board meeting at which the item is considered |
+  | Conflict or potential conflict is identified (`coi.conflict.identified`) | Description of the interest (`policy_finding.observed_condition` `from coi`), matter (`policy_evidence.matter_ref` `from coi`), related party (`policy_party.other_party` `from coi`), covered person (`policy_party.party_id` `from covered_person`) | Ad-hoc disclosure (`coi.adhoc_disclosure.filed`) and register entry (`coi.register_entry.created`) | Immediately upon identification; before any Board action on the matter |
+  | A conflicted person is found to have voted (`coi.conflicted_matter_voted`) | Board minutes (`policy_evidence.minutes` `from board`), register entry (`policy_evidence.entry_id` `from coi`) | Escalation of the vote (`escalation.created`) | Immediately upon detection |
 
-**EVENTS:**
+- **ALERTS/METRICS:** Target zero votes by conflicted persons; page the Chief Compliance Officer and General Counsel on any occurrence. Track the share of conflicts disclosed before, rather than after, the matter reached the Board.
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Covered person identifies a potential conflict (`coi.conflict.identified`) | Covered person ID (`policy_party.party_id` `from covered_person`), interest description (`policy_finding.observed_condition` `from coi`), related party (`policy_party.other_party` `from coi`), matter reference (`policy_evidence.matter_ref` `from coi`) | Ad-hoc disclosure filed (`coi.adhoc_disclosure.filed`); conflict register entry created (`coi.register_entry.created`) | Immediately upon identification; before any Board action on the matter |
-| Board agenda item flagged as conflicted (`board.agenda_item_flagged_conflicted`) | Agenda ID (`policy_evidence.document_id` `from board`), conflicted person ID (`policy_party.party_id` `from covered_person`), conflict register entry (`policy_evidence.entry_id` `from coi`) | Recusal notice issued (`coi.recusal.executed`); meeting minutes updated to reflect recusal (`board.minutes.recorded`) | Before the Board meeting at which the item is considered |
-| Conflicted matter voted on without recusal detected (`coi.conflicted_matter_voted`) | Board minutes (`policy_evidence.minutes` `from board`), conflict register entry (`policy_evidence.entry_id` `from coi`), vote record | Escalation created (`escalation.created`); CCO notified | Immediately upon detection |
+## DF-03 — Annual and Continuing Disclosure  {#df-03-annual-and-continuing-disclosure}
 
-**ALERTS/METRICS:** Alert fires if a conflicted agenda item proceeds to vote without a recorded recusal; target count = 0 unrecused conflicted votes. Conflict register completeness reviewed quarterly; any gap triggers a CCO investigation task.
+- **WHY (Reg cite):** Pynthia adopts the insider and related-interest recordkeeping standard in Regulation O ([12 CFR §215.8](https://www.ecfr.gov/current/title-12/section-215.8)) and the disclosure standard in [12 CFR §163.200](https://www.ecfr.gov/current/title-12/section-163.200). Both are internal standards that support the duty of loyalty in [12 CFR §701.4(b)(1)](https://www.ecfr.gov/current/title-12/section-701.4#p-701.4(b)(1)).
 
----
+- **SYSTEM BEHAVIOR:** Each director and officer completes the annual questionnaire (Exhibit A) and signs it. A conflict that arises mid-year is reported at once on the ad-hoc form (Exhibit B); waiting for the next annual cycle is not permitted. Compliance also compiles an annual record of insiders and their related interests, compares it with the prior year's record, and circulates it so each insider can check it for completeness. Questionnaire responses are confidential: access is limited to Compliance, General Counsel, and the Board on a need-to-know basis.
 
-## DF-03 — Annual and Continuing Disclosure {#df-03-annual-and-continuing-disclosure}
+- **EVENTS:**
 
-**WHY (Reg cite):** [12 CFR §701.4](https://www.ecfr.gov/current/title-12/part-701/section-701.4) requires directors to act in the members' best interests, and [12 CFR §163.200](https://www.ecfr.gov/current/title-12/section-163.200), the federal savings association conflicts standard Pynthia adopts internally, requires ongoing disclosure of conflicts. [12 CFR §215.8](https://www.ecfr.gov/current/title-12/part-215/section-215.8) (Regulation O) requires annual identification of insiders and their related interests, with insiders reviewing the record for completeness and accuracy.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Annual disclosure cycle opens (`coi.annual_cycle.opened`) | Questionnaire version (`policy_evidence.revision` `from coi`), covered-person roster (`policy_evidence.roster` `from covered_person`) | Annual questionnaires (`coi.questionnaire.issued`) | Annually; questionnaires issued within 10 BD of cycle open `coi.questionnaire_due_at` |
+  | Conflict arises mid-year (`coi.conflict.identified`) | Description of the interest (`policy_finding.observed_condition` `from coi`), matter (`policy_evidence.matter_ref` `from coi`), covered person (`policy_party.party_id` `from covered_person`) | Ad-hoc disclosure (`coi.adhoc_disclosure.filed`) and register entry (`coi.register_entry.created`) | Immediately upon identification (continuing obligation) |
+  | Covered person returns the questionnaire (`coi.questionnaire.submitted`) | Attestation date (`policy_event.activity_date` `from coi`), signature (`coi.attestation_signature`), responses (`policy_evidence.questionnaire` `from coi`), covered person (`policy_party.party_id` `from covered_person`) | Annual certification (`coi.certified`) | Within 30 days of questionnaire issuance `coi.questionnaire_due_at` |
+  | Insider checks their circulated record (`insider.record.updated`) | Insider (`policy_party.party_id` `from covered_person`), record entry (`policy_evidence.entry` `from insider`) | Insider's completeness review, kept with the insider record | Within 15 BD of circulation |
+  | Annual insider record is compiled (`insider.record.updated`) | Current record entry (`policy_evidence.entry` `from insider`), prior record (`insider.record_prior`) | Circulated record (`insider.record_circulated`) and compiled record (`insider.record_compiled`) | Annually; compiled within 30 days of cycle open `insider_report.due` |
 
-**SYSTEM BEHAVIOR:** Each calendar year the system opens an annual COI cycle, issues Exhibit A questionnaires to all directors and executive officers, and tracks completion. Questionnaire responses are stored against the covered person's record. Separately, the CCO compiles the annual insider/related-interest record, circulates it to insiders for review, and retains the reviewed record. Ad-hoc disclosures (Exhibit B) are accepted at any time during the year and are linked to the conflict register. Questionnaire issuance and the insider record compilation are write-restricted to the Chief Compliance Officer.
+- **ALERTS/METRICS:** Alert at 20 days on any unreturned questionnaire and escalate at 30. Target 100% certification each cycle and zero insider records unreviewed after 15 business days.
 
-**EVENTS:**
+## DF-04 — Management of Conflicts  {#df-04-management-of-conflicts}
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual COI cycle opens (`coi.annual_cycle.opened`) | Covered person roster (`policy_evidence.roster` `from covered_person`), questionnaire version (`policy_evidence.revision` `from coi`) | Exhibit A questionnaires issued to all directors and officers (`coi.questionnaire.issued`) | Annually; questionnaires issued within 10 BD of cycle open (enforced by `coi.questionnaire_due_at`) |
-| Covered person submits annual questionnaire (`coi.questionnaire.submitted`) | Covered person ID (`policy_party.party_id` `from covered_person`), questionnaire responses (`policy_evidence.questionnaire` `from coi`), attestation signature (`coi.attestation_signature`), attestation date (`policy_event.activity_date` `from coi`) | Questionnaire response recorded; certification logged (`coi.certified`) | Within 30 days of questionnaire issuance (enforced by `coi.questionnaire_due_at`) |
-| Annual insider/related-interest record compiled (`insider.record.updated`) | Insider list (`policy_evidence.entry` `from insider`), related interests per insider (`insider.record_prior`), prior year record (`insider.record_prior`) | Record compiled (`insider.record_compiled`); record circulated to insiders for review (`insider.record_circulated`) | Annually; compiled within 30 days of cycle open (enforced by `insider_report.due`) |
-| Insider reviews and confirms record (`insider.record.updated`) | Insider ID (`policy_party.party_id` `from covered_person`), record entry (`policy_evidence.entry` `from insider`), confirmation | Record confirmed as reviewed; any corrections noted | Within 15 BD of circulation |
-| Ad-hoc conflict arises mid-year (`coi.conflict.identified`) | Covered person ID (`policy_party.party_id` `from covered_person`), interest description (`policy_finding.observed_condition` `from coi`), matter reference (`policy_evidence.matter_ref` `from coi`) | Exhibit B ad-hoc form filed (`coi.adhoc_disclosure.filed`); conflict register updated (`coi.register_entry.created`) | Immediately upon identification (continuing obligation) |
+- **WHY (Reg cite):** [California Corporations Code §310](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CORP&sectionNum=310) sets the standard for approving a transaction in which a director is interested: full disclosure and approval without counting the interested director's vote. Pynthia applies the abstention standard in [12 CFR §163.200](https://www.ecfr.gov/current/title-12/section-163.200) as an internal rule.
 
-**ALERTS/METRICS:** Alert fires if any covered person has not submitted their annual questionnaire within 30 days of issuance; target = 100% completion before the first Board meeting of the new year. Alert fires if the annual insider record has not been compiled and circulated within 30 days of cycle open; target count = 0 overdue records.
+- **SYSTEM BEHAVIOR:** Before the Board takes up a conflicted item, the interested person is recused and the remaining directors confirm a disinterested quorum. The interested person supplies the facts through their disclosure, then leaves; they may not deliberate, vote, or try to influence others. The disinterested directors decide whether a conflict exists and whether the matter is fair and in the credit union's interest. They may direct an independent review, which must be finished before the final vote. If there is no disinterested quorum, the item does not proceed. Recusal records and determinations are write-restricted to the Board's recording officer and Compliance.
 
----
+- **EVENTS:**
 
-## DF-04 — Conflict Management, Recusal, and Board Determination {#df-04-conflict-management-recusal-and-board-determination}
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Conflicted item reaches the Board (`board.agenda_item_flagged_conflicted`) | Agenda (`policy_evidence.document_id` `from board`), register entry (`policy_evidence.entry_id` `from coi`), conflicted person (`policy_party.party_id` `from covered_person`) | Disinterested quorum confirmed (`board.disinterested_quorum`), recusal carried out (`coi.recusal.executed`) and logged (`coi.recusal.logged`) | Before Board deliberation on the item |
+  | Board records its decision on the conflict (`board.minutes.recorded`) | Disinterested quorum (`board.disinterested_quorum`), conflict determination (`policy_decision.determination` `from coi`) | Minutes (`board.minutes.recorded`) and recusal record (`coi.recusal_record`) | At the Board meeting; minutes finalized within 10 BD |
+  | Board directs an independent review (`coi.independent_review`) | Matter under review (`policy_evidence.matter_ref` `from coi`) | Independent review result (`coi.independent_review`) | As directed by Board; before final vote |
 
-**WHY (Reg cite):** [12 CFR §163.200](https://www.ecfr.gov/current/title-12/section-163.200), the federal savings association conflicts standard Pynthia adopts internally, bars interested persons from participating in Board discussion or voting on matters in which they have an interest. California Corporations Code § 310 provides the standard for interested-director transactions: approval by a majority of disinterested directors after full disclosure, or a showing that the transaction is just and reasonable. [12 CFR §701.4](https://www.ecfr.gov/current/title-12/part-701/section-701.4) requires directors to act in the best interests of the membership as a whole.
+- **ALERTS/METRICS:** Target zero conflicted items decided without a logged recusal and a confirmed disinterested quorum. Alert when minutes for a conflicted item are not final after 10 business days.
 
-**SYSTEM BEHAVIOR:** When a conflict is identified on a Board agenda item, the system records the recusal, removes the interested director from the quorum count for that item, and confirms that a disinterested quorum exists before the vote proceeds. The Board may appoint an independent reviewer or committee to investigate alternatives. The interested party may make a presentation before the discussion but must leave before deliberation and vote. The Board's determination — including the basis for approving or rejecting the transaction — is recorded in the minutes. Recusal records and Board determinations are write-restricted to the Board Secretary and the Chief Compliance Officer.
+## DF-05 — Insider Transactions  {#df-05-insider-transactions}
 
-**EVENTS:**
+- **WHY (Reg cite):** For a federal charter, [12 CFR §701.21(d)](https://www.ecfr.gov/current/title-12/section-701.21#p-701.21(d)) governs loans to officials, including Board approval and the ban on preferential terms. Pynthia also adopts Regulation O as an internal standard: terms ([12 CFR §215.4(a)](https://www.ecfr.gov/current/title-12/section-215.4#p-215.4(a))), prior approval ([§215.4(b)](https://www.ecfr.gov/current/title-12/section-215.4#p-215.4(b))), and individual and aggregate limits ([§215.4(c)](https://www.ecfr.gov/current/title-12/section-215.4#p-215.4(c)), [§215.4(d)](https://www.ecfr.gov/current/title-12/section-215.4#p-215.4(d))), which implement [12 U.S.C. §375a](https://www.law.cornell.edu/uscode/text/12/375a) and [§375b](https://www.law.cornell.edu/uscode/text/12/375b).
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Conflict identified on Board agenda (`board.agenda_item_flagged_conflicted`) | Agenda ID (`policy_evidence.document_id` `from board`), conflicted person ID (`policy_party.party_id` `from covered_person`), conflict register entry (`policy_evidence.entry_id` `from coi`) | Recusal executed and logged (`coi.recusal.executed`; `coi.recusal.logged`); disinterested quorum confirmed (`board.disinterested_quorum`) | Before Board deliberation on the item |
-| Independent review ordered by Board (`coi.independent_review`) | Matter reference (`policy_evidence.matter_ref` `from coi`), reviewer assignment, scope | Independent review record created (`coi.independent_review`); findings reported to Board | As directed by Board; before final vote |
-| Board votes on conflicted matter (`board.minutes.recorded`) | Disinterested quorum confirmation (`board.disinterested_quorum`), vote record, determination basis (`policy_decision.determination` `from coi`) | Board determination logged in minutes (`board.minutes.recorded`); recusal record archived (`coi.recusal_record`) | At the Board meeting; minutes finalized within 10 BD |
+- **SYSTEM BEHAVIOR:** Insider screening starts at application intake. It is complete only when the application is matched to the specific insider record entry; a review status alone does not complete it. Insider credit must carry substantially the same terms and underwriting as comparable credit to non-insiders. Prior Board approval, excluding the interested director, is required when aggregate credit to the insider and their related interests exceeds the greater of $25,000 or 5% of unimpaired capital and surplus, or exceeds $500,000. If Pynthia is a federal charter, the trigger in §701.21(d) of $20,000 plus pledged shares also applies, and the lower trigger controls. Credit to one insider is limited to 15% of unimpaired capital and surplus, plus 10% if fully secured by readily marketable collateral. Credit to all insiders together may not exceed 100% of unimpaired capital and surplus. Board approval of a line of credit lasts 14 months. No commitment is made until the required approval is recorded. Approval records are write-restricted to the Board's recording officer, and limit calculations to Compliance.
 
-**ALERTS/METRICS:** Alert fires if a Board vote on a flagged item is recorded without a corresponding recusal record; target count = 0. Disinterested quorum failures escalate immediately to the CCO and Legal/General Counsel.
+- **EVENTS:**
 
----
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Board approves insider credit (`insider.board_approval.recorded`) | Disinterested quorum (`board.disinterested_quorum`), Board approval (`policy_decision.approval` `from insider`), final terms (`insider.funded_terms`), terms comparison (`insider.terms_parity`) | Recorded Board approval (`insider.board_approval.recorded`) | Before credit is extended |
+  | Insider credit is extended (`insider.credit.extended`) | Insider (`policy_party.party_id` `from covered_person`), Board approval (`policy_decision.approval` `from insider`), funded terms (`insider.funded_terms`) | Report to the Board (`insider.board_report.issued`) and updated limits (`insider.limits_recomputed`) | Promptly; reported at next Board meeting (internal: within 5 BD of extension) |
+  | Aggregate insider credit crosses the approval threshold (`insider.credit_threshold_exceeded`) | Insider (`policy_party.party_id` `from covered_person`), unimpaired capital and surplus (`cu.unimpaired_capital_surplus`), aggregate credit (`policy_resource.total` `from insider`), comparable terms (`insider.comparable_terms`), proposed terms (`insider.proposed_terms`) | Board approval decision (`insider.board_approval`) | Before credit is extended; Board approval required prior to commitment `insider.loc.approval.expires_at` |
+  | Insider limits are recalculated (`insider.limits_recomputed`) | Unimpaired capital and surplus (`cu.unimpaired_capital_surplus`), aggregate credit (`policy_resource.total` `from insider`) | Comparison of the new totals with the individual and aggregate limits | Immediately upon computation |
+  | Loan applicant is flagged as an insider (`loan_application.insider.flagged`) | Aggregate credit (`policy_resource.total` `from insider`), insider record entry (`policy_evidence.entry` `from insider`), applicant (`loan_application.applicant`), insider indicator (`loan_application.insider`) | Terms comparison (`insider.terms_parity`) and completed insider screen (`loan_application.insider.screened`) | At application intake |
 
-## DF-05 — Insider Transactions (Reg O / 12 CFR §701.21(d)) {#df-05-insider-transactions-reg-o--12-cfr-70121d}
-
-**WHY (Reg cite):** [12 CFR Part 215](https://www.ecfr.gov/current/title-12/part-215) (Regulation O) restricts extensions of credit to insiders (directors, executive officers, principal shareholders, and their related interests): credit must be on substantially the same terms and underwriting as comparable non-insider transactions ([§215.4(a)](https://www.ecfr.gov/current/title-12/part-215/section-215.4)); prior Board approval (excluding the interested director) is required when aggregate credit to an insider and related interests exceeds the greater of $25,000 or 5% of unimpaired capital and surplus, or $500,000 ([§215.4(b)](https://www.ecfr.gov/current/title-12/part-215/section-215.4)); the single-borrower limit is 15% of unimpaired capital and surplus (plus 10% for readily marketable collateral) ([§215.4(c)](https://www.ecfr.gov/current/title-12/part-215/section-215.4)); aggregate insider credit must not exceed unimpaired capital and surplus ([§215.4(d)](https://www.ecfr.gov/current/title-12/part-215/section-215.4)); and extensions must be reported promptly to the Board ([§215.4(b)](https://www.ecfr.gov/current/title-12/part-215/section-215.4)). [12 CFR §701.21(d)](https://www.ecfr.gov/current/title-12/part-701/section-701.21) sets a Board-approval trigger at $20,000 plus pledged shares for federal credit unions; Legal must confirm the operative threshold based on Pynthia's charter type. No insider may knowingly receive credit not in compliance with these restrictions ([§215.6](https://www.ecfr.gov/current/title-12/part-215/section-215.6)).
-
-**SYSTEM BEHAVIOR:** Every loan application is screened for insider status at origination (`loan_application.insider.screened`). When aggregate credit to an insider and related interests approaches or exceeds the applicable Board-approval threshold, the system blocks funding and routes the application for Board approval, excluding the interested director from the vote. Terms-parity is checked against a comparable non-insider benchmark before approval. Line-of-credit Board approvals expire after 14 months. The single-borrower limit and aggregate insider limit are computed against current unimpaired capital and surplus (`cu.unimpaired_capital_surplus`) at each extension. All extensions are reported to the Board promptly. Insider credit records are write-restricted to the Chief Lending Officer and the Chief Compliance Officer; the Board approval record is write-restricted to the Board Secretary.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Loan application received from or flagged as insider (`loan_application.insider.flagged`) | Applicant identity (`loan_application.applicant`), insider flag (`loan_application.insider`), aggregate credit amount (`policy_resource.total` `from insider`), related interests (`policy_evidence.entry` `from insider`) | Insider screen logged (`loan_application.insider.screened`); terms-parity check initiated (`insider.terms_parity`) | At application intake |
-| Aggregate credit threshold exceeded (`insider.credit_threshold_exceeded`) | Insider ID (`policy_party.party_id` `from covered_person`), aggregate credit amount (`policy_resource.total` `from insider`), unimpaired capital and surplus (`cu.unimpaired_capital_surplus`), proposed terms (`insider.proposed_terms`), comparable terms benchmark (`insider.comparable_terms`) | Board approval task created; funding blocked pending approval (`insider.board_approval`) | Before credit is extended; Board approval required prior to commitment (enforced by `insider.loc.approval.expires_at` for lines of credit — 14-month validity) |
-| Board approves insider credit (excluding interested director) (`insider.board_approval.recorded`) | Board approval record (`policy_decision.approval` `from insider`), disinterested quorum confirmation (`board.disinterested_quorum`), terms parity confirmation (`insider.terms_parity`), funded terms (`insider.funded_terms`) | Board approval recorded (`insider.board_approval.recorded`); credit may proceed | Before credit is extended |
-| Credit extended to insider (`insider.credit.extended`) | Insider ID (`policy_party.party_id` `from covered_person`), credit amount, funded terms (`insider.funded_terms`), board approval reference (`policy_decision.approval` `from insider`) | Extension reported to Board (`insider.board_report.issued`); limits recomputed (`insider.limits_recomputed`) | Promptly; reported at next Board meeting (internal: within 5 BD of extension) |
-| Single-borrower or aggregate limit approached or breached (`insider.limits_recomputed`) | Aggregate credit amount (`policy_resource.total` `from insider`), unimpaired capital and surplus (`cu.unimpaired_capital_surplus`), limit thresholds | Alert issued to CCO and Chief Lending Officer; further extensions blocked if limit exceeded | Immediately upon computation |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -137,149 +134,128 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 - **Before loan_application.insider.screened** Begin intake and insider screening. Bind insider entry during intake screening.
 <!-- policy-api:end -->
 
+- **ALERTS/METRICS:** Target zero insider extensions without a completed screen, a terms comparison, and any required approval. Alert at 80% of the individual or aggregate limit and on any extension not reported within 5 business days.
 
-**ALERTS/METRICS:** Alert fires when any insider's aggregate credit reaches 90% of the single-borrower limit or when aggregate insider credit reaches 90% of unimpaired capital and surplus; target = 0 limit breaches. Board report lag (extension to report) monitored; target ≤ 5 BD.
+## DF-06 — Transactions With Affiliates  {#df-06-transactions-with-affiliates}
 
----
+- **WHY (Reg cite):** Pynthia adopts Regulation W as an internal standard: the 10% and 20% limits ([12 CFR §223.11](https://www.ecfr.gov/current/title-12/section-223.11), [§223.12](https://www.ecfr.gov/current/title-12/section-223.12)), collateral ([§223.14](https://www.ecfr.gov/current/title-12/section-223.14)), the low-quality asset ban ([§223.15](https://www.ecfr.gov/current/title-12/section-223.15)), and market terms ([§223.51](https://www.ecfr.gov/current/title-12/section-223.51)). These rules implement [12 U.S.C. §371c](https://www.law.cornell.edu/uscode/text/12/371c) and [§371c-1](https://www.law.cornell.edu/uscode/text/12/371c-1).
 
-## DF-06 — Transactions with Affiliates (Reg W) {#df-06-transactions-with-affiliates-reg-w}
+- **SYSTEM BEHAVIOR:** Every covered transaction is checked before execution against 10% of unimpaired capital and surplus for the one affiliate and 20% for all affiliates combined; a transaction that would exceed either limit does not proceed. Terms must be at least as favorable to the credit union as those available from a non-affiliate. Credit transactions must be secured when funded, at 100% of the credit for U.S. government obligations or a segregated deposit, 110% for state or local obligations, 120% for other debt instruments, and 130% for stock, leases, or other property. Low-quality assets may not be bought from an affiliate unless the credit union committed to the purchase, after an independent credit evaluation, before the affiliate acquired the asset. A deal with a non-affiliate counts as an affiliate transaction to the extent its proceeds benefit an affiliate. The transaction file shows the affiliate, amount, limit position, collateral, asset quality, and basis for market terms. The affiliate list and limit calculations are write-restricted to Compliance.
 
-**WHY (Reg cite):** Sections 23A and 23B of the Federal Reserve Act ([12 U.S.C. §§ 371c](https://www.law.cornell.edu/uscode/text/12/371c), [371c-1](https://www.law.cornell.edu/uscode/text/12/371c-1)) and [12 CFR Part 223](https://www.ecfr.gov/current/title-12/part-223) (Regulation W) limit covered transactions with any single affiliate to 10% of unimpaired capital and surplus and with all affiliates in the aggregate to 20%; require collateral at specified coverage ratios for credit transactions; require market terms on all covered and related transactions; prohibit purchase of low-quality assets from affiliates; and prohibit advertisements or agreements suggesting the credit union is responsible for affiliate obligations. These provisions are adopted as internal standards per Patrick Wilson's direction.
+- **EVENTS:**
 
-**SYSTEM BEHAVIOR:** The system maintains an affiliate list (`affiliate.list`) updated at least annually. Every proposed covered transaction is screened against the per-affiliate and aggregate limits before execution. Credit transactions with affiliates require collateral at the applicable coverage ratio (100%–130% depending on collateral type). All covered transactions must be on market terms; the market-terms basis is documented at the time of the transaction. Low-quality asset purchases from affiliates are prohibited unless an independent credit evaluation pre-dates the affiliate's acquisition of the asset. Transaction records identify the affiliate, transaction type, dollar amount, limit utilization, collateral type and value, low-quality asset status, and market-terms basis. The affiliate list and transaction records are write-restricted to the Chief Financial Officer and the Chief Compliance Officer.
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Asset purchase from an affiliate is proposed (`affiliate.asset_purchase.proposed`) | Asset quality class (`policy_resource.category` `from affiliate`), independent evaluation (`policy_decision.assessment` `from affiliate`), affiliate list entry (`policy_evidence.entry` `from affiliate`), market-terms basis (`policy_decision.grounds` `from affiliate`) | Low-quality asset screen (`affiliate.lqa_screen.logged`) | Before purchase |
+  | Covered transaction is proposed (`affiliate.covered_transaction.proposed`) | Limit use to date (`affiliate.limit_utilization`), affiliate list entry (`policy_evidence.entry` `from affiliate`), amount (`policy_event.amount` `from affiliate`), type (`policy_event.transaction_type` `from affiliate`), unimpaired capital and surplus (`cu.unimpaired_capital_surplus`) | Limit check (`affiliate.limits.checked`) | Before execution |
+  | Affiliate credit transaction is ready to fund (`affiliate.credit_transaction.funded`) | Collateral type (`affiliate.collateral_type`), collateral value (`policy_resource.collateral_value` `from affiliate`), affiliate list entry (`policy_evidence.entry` `from affiliate`), market-terms basis (`policy_decision.grounds` `from affiliate`), required coverage (`policy_resource.ratio` `from affiliate`) | Transaction record (`affiliate.transaction.recorded`) | Before funding |
+  | Annual affiliate list review opens (`affiliate.list_review.opened`) | Current affiliate list (`policy_evidence.approved_list` `from affiliate`) | Updated affiliate list (`affiliate.list.updated`) | Annually (internal: within 30 days of fiscal year-end) |
+  | Affiliate transaction is recorded (`affiliate.transaction.recorded`) | Complete transaction file | Archived transaction file (`affiliate.transaction_file.archived`) | At execution; retained per Record Retention Policy |
 
-**EVENTS:**
+- **ALERTS/METRICS:** Warn at 8% for one affiliate and 16% for all affiliates. Target zero transactions executed without a limit check and zero low-quality assets purchased outside the exception.
 
-| When | What's needed | Produced (and logged) | Within |
+## DF-07 — Bank Bribery, Gifts, and Kickbacks  {#df-07-bank-bribery-gifts-and-kickbacks}
+
+- **WHY (Reg cite):** [18 U.S.C. §215](https://www.law.cornell.edu/uscode/text/18/215) makes it a crime to corruptly solicit or accept anything of value in connection with a financial institution's business. The statute excludes bona fide salary, wages, fees, and expenses paid in the usual course of business.
+
+- **SYSTEM BEHAVIOR:** No covered person may solicit or receive anything of value, for themselves or a third party, in connection with credit union business, before or after a transaction. De minimis gifts and entertainment within the Exhibit C thresholds are allowed, as are gifts plainly based on family or personal relationships, reasonable business meals, promotional items, and discounts open to all customers. Any offer or gift beyond those limits is disclosed, whether or not it was accepted. The disclosure is compared with Exhibit C, entered in the gift record, and ruled on. A person may not rule on their own disclosure. Gift records and rulings are write-restricted to Compliance.
+
+- **EVENTS:**
+
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Gift report goes to the Board (`gift.board_report.issued`) | Dispositions (`policy_decision.disposition` `from gift`), gift record entries (`policy_evidence.entry_id` `from gift`) | Board gift report (`gift.board_report.issued`) | At least annually; at each regular Board meeting if disclosures exist |
+  | Covered person discloses a gift or offer (`gift.disclosure.submitted`) | Covered person (`policy_party.party_id` `from covered_person`), disclosure (`policy_evidence.disclosure` `from gift`), estimated value (`gift.estimated_value`), giver (`policy_party.other_party` `from gift`), comparison with Exhibit C (`gift.threshold_comparison`) | Gift record entry (`gift.record_entry.created`) | Promptly upon receipt or offer |
+  | Compliance rules on the gift (`gift.ruling.issued`) | Disposition (`policy_decision.disposition` `from gift`), gift record entry (`policy_evidence.entry_id` `from gift`) | Written ruling (`gift.ruling.issued`) | Within 10 BD of disclosure |
+
+- **ALERTS/METRICS:** Alert on any disclosure without a ruling after 8 business days. Report the number and value of gifts by giver to show patterns, and target zero unreported disclosures at each regular Board meeting.
+
+## DF-08 — Corporate Opportunity and Tie-Ins  {#df-08-corporate-opportunity-and-tie-ins}
+
+- **WHY (Reg cite):** Pynthia adopts [12 CFR §163.201](https://www.ecfr.gov/current/title-12/section-163.201), an OCC rule for federal savings associations that does not bind a credit union, as its internal standard on corporate opportunities. It likewise adopts the tying limits in [12 U.S.C. §1464(q)](https://www.law.cornell.edu/uscode/text/12/1464). [12 U.S.C. §2608](https://www.law.cornell.edu/uscode/text/12/2608) bars a seller from requiring a buyer to use a particular title company where a federally related mortgage loan is involved.
+
+- **SYSTEM BEHAVIOR:** An opportunity belongs to the credit union if it is within its corporate authority and of present or potential practical advantage to it. A covered person presents such an opportunity to the Board before pursuing it personally. They may go ahead only if a disinterested and independent majority rejects it, after a full and fair presentation, as a matter of sound business judgment, and the reasons are in the minutes. Separately, the credit union may not condition credit, price, or service on a customer buying or providing another product, or on avoiding a competitor. Traditional loan, discount, deposit, or trust services, and reasonable conditions that protect the soundness of credit, are excepted. The credit union does not finance a sale when it knows the seller required a particular title company. Dispositions are write-restricted to the Board's recording officer, and tie-in reviews to Compliance.
+
+- **EVENTS:**
+
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Board votes on the opportunity (`corp_opportunity.board_voted`) | Disinterested quorum (`board.disinterested_quorum`), disposition (`policy_decision.disposition` `from corp_opportunity`) | Minutes with the business reasons (`board.minutes.recorded`) and logged disposition (`corp_opportunity.disposition.logged`) | At the Board meeting; minutes finalized within 10 BD |
+  | Covered person identifies an opportunity (`corp_opportunity.identified`) | Corporate authority assessment (`policy_decision.assessment` `from corp_opportunity`), description (`policy_resource.description` `from corp_opportunity`), covered person (`policy_party.party_id` `from covered_person`) | Presentation to the Board (`corp_opportunity.presented`) | Before personal pursuit of the opportunity |
+  | Possible tie-in is flagged (`tiein.flagged`) | Condition imposed (`policy_finding.observed_condition` `from tiein`), transaction terms (`tiein.transaction_terms`) | Tie-in review (`tiein.review.logged`) | Immediately upon detection |
+
+- **ALERTS/METRICS:** Target zero opportunities pursued before a Board disposition and zero confirmed tie-ins. Alert on any flagged tie-in without a logged review by the next business day.
+
+## DF-09 — Recordkeeping and Reporting  {#df-09-recordkeeping-and-reporting}
+
+- **WHY (Reg cite):** Pynthia adopts, as internal standards, Regulation O's insider recordkeeping rule ([12 CFR §215.8](https://www.ecfr.gov/current/title-12/section-215.8)) and its rule on public disclosure of insider credit and two-year retention of requests ([12 CFR §215.9](https://www.ecfr.gov/current/title-12/section-215.9)).
+
+- **SYSTEM BEHAVIOR:** Conflict disclosures, insider and related-interest records, affiliate transaction files, and gift disclosures are filed when created and kept under the Record Retention Policy, which sets the schedules. On written request, the credit union names each executive officer and principal shareholder whose credit, combined with that of their related interests, equaled or exceeded the lesser of 5% of unimpaired capital and surplus or $500,000. It does not disclose individual amounts, and nothing is disclosed for a person whose aggregate credit is $25,000 or less. The request and its outcome are kept for two years. Retained records are read-only; Compliance controls access and releases public disclosures.
+
+- **EVENTS:**
+
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Affiliate transaction file is ready to retain | Archived transaction file (`policy_event.archive_record` `from affiliate`) | Retained affiliate transaction record | At execution; retained per Record Retention Policy |
+  | Conflict disclosure is filed | Conflict-register entry (`policy_evidence.entry_id` `from coi`) | Retained conflict disclosure | At filing; retained per Record Retention Policy |
+  | Annual insider and gift records are closed for the year | Final insider, related-interest, and gift records for the year | Retained annual records (`record.retained`) | Annually; permanent retention per Record Retention Policy |
+  | Member of the public asks in writing about insider credit (`insider.public_request`) | Unimpaired capital and surplus (`cu.unimpaired_capital_surplus`), correspondent credit data (`insider.correspondent_credit_data`), written request (`policy_decision.request` `from insider`) | Public disclosure (`insider.public_disclosure.issued`) and retention clock for the request (`insider.public_request.retention.expires_at`) | Promptly on receipt; retention for 2 years from request date `insider.public_request.retention.expires_at` |
+
+- **ALERTS/METRICS:** Alert on any public request still open after 10 business days. Target zero transactions or disclosures without a retained record in the annual reconciliation.
+
+## DF-10 — Training, Acknowledgment, and Enforcement  {#df-10-training-acknowledgment-and-enforcement}
+
+- **WHY (Reg cite):** Directors must direct the credit union's operations in conformity with law, regulation, and its bylaws ([12 CFR §701.4(b)(4)](https://www.ecfr.gov/current/title-12/section-701.4#p-701.4(b)(4))). NCUA may remove or penalize persons who breach their fiduciary duty to an insured credit union ([12 U.S.C. §1786](https://www.law.cornell.edu/uscode/text/12/1786)).
+
+- **SYSTEM BEHAVIOR:** Every director and officer receives this policy on election, appointment, or promotion and again each year, signs an acknowledgment of the current version, and completes annual training. Suspected violations, including misuse of confidential information, are escalated to the Chief Compliance Officer and General Counsel; a matter involving either of them goes to the Supervisory Committee. The Board, without the person concerned, decides whether a violation was willful. A director who willfully violated this policy or the related laws may be required to return any benefit and resign. An officer may be required to return any benefit and is subject to dismissal. Sanction records are write-restricted to the Board's recording officer and General Counsel.
+
+- **EVENTS:**
+
+  | When | What's needed | Produced (and logged) | Within |
+  |---|---|---|---|
+  | Person is elected, appointed, or promoted (`covered_person.roster.updated`) | Effective date (`policy_resource.effective_on` `from covered_person`), person (`policy_party.party_id` `from covered_person`), role (`policy_party.role` `from covered_person`) | First acknowledgment on file (`policy.onboarding_acknowledgment.filed`) | Upon election, appointment, or promotion |
+  | Covered person signs the acknowledgment (`policy.acknowledgment.signed`) | Person (`policy_party.party_id` `from covered_person`), policy version (`policy_evidence.revision` `from policy`) | Signed acknowledgment (`policy.acknowledgment.signed`) and compliance record (`policy.compliance_record.filed`) | Within 30 days of distribution `policy.acknowledgment_due_at` |
+  | Board determines a sanction (`policy.sanction.recorded`) | Person (`policy_party.party_id` `from covered_person`), violation (`policy_finding.description` `from policy`) | Routed escalation (`escalation.routed`) and sanction record (`policy.sanction.recorded`) | At the Board meeting at which the determination is made |
+  | Annual policy cycle opens (`policy.training_cycle.opened`) | Covered-person roster (`policy_evidence.roster` `from covered_person`), policy version (`policy_evidence.revision` `from policy`) | Policy distribution log (`policy.distribution.logged`) | Annually; distribution within 5 BD of cycle open |
+  | Annual training cycle opens (`training.annual_cycle.opened`) | Curriculum version (`policy_evidence.revision` `from training/curriculum_version`) | Annual training assignments (`training.annual.assigned`) | Annually; assignments issued within 10 BD of cycle open `training.annual_due_at` |
+  | Covered person completes annual training (`training.completed`) | Person (`policy_party.party_id` `from covered_person`), assessment score (`policy_decision.score` `from training`), module (`training.module_id`) | Training completion record (`training.completion.recorded`) | Within annual cycle window `training.annual_due_at` |
+
+- **ALERTS/METRICS:** Alert at 20 days on any unsigned acknowledgment and escalate at 30. Target 100% acknowledgment and training completion each cycle, and report open violation matters to the Board at each regular meeting.
+
+## Governance & Sign-Off  {#governance}
+
+- **Owner and approver:** Patrick Wilson, Chief Compliance Officer, who centralizes governance of these controls.
+- **Required participants:** Board of Directors, Legal/General Counsel, and the Supervisory Committee.
+- **Review cadence:** At least annually, and sooner if the law, the charter type, or the affiliate structure changes.
+- **Exhibits:** Exhibit A (annual questionnaire), Exhibit B (ad-hoc disclosure form), and Exhibit C (gift and entertainment thresholds) are maintained by Compliance.
+- **Cross-references:**
+  - Lending Policy: loan underwriting and the insider-lending process.
+  - Compliance Policy: general compliance governance, whistleblower reports, and complaint intake.
+  - Record Retention Policy: retention schedules.
+  - Reimbursement, Insurance and Indemnification Policy: officer and director protection.
+  - Resolution Policy: Board resolutions, bylaws, and meeting mechanics.
+  - Third-Party Risk Policy: vendor and affiliate risk beyond the transaction limits here.
+
+| Role | Name | Signature | Date |
 |---|---|---|---|
-| Covered transaction with affiliate proposed (`affiliate.covered_transaction.proposed`) | Affiliate ID (`policy_evidence.entry` `from affiliate`), transaction type (`policy_event.transaction_type` `from affiliate`), transaction amount (`policy_event.amount` `from affiliate`), current limit utilization (`affiliate.limit_utilization`), unimpaired capital and surplus (`cu.unimpaired_capital_surplus`) | Limits checked (`affiliate.limits.checked`); transaction blocked if limit would be exceeded | Before execution |
-| Credit transaction with affiliate proposed (`affiliate.credit_transaction.funded`) | Affiliate ID (`policy_evidence.entry` `from affiliate`), credit amount, collateral type (`affiliate.collateral_type`), collateral value (`policy_resource.collateral_value` `from affiliate`), required coverage ratio (`policy_resource.ratio` `from affiliate`), market terms basis (`policy_decision.grounds` `from affiliate`) | Collateral adequacy confirmed; market terms documented; transaction recorded (`affiliate.transaction.recorded`) | Before funding |
-| Asset purchase from affiliate proposed (`affiliate.asset_purchase.proposed`) | Affiliate ID (`policy_evidence.entry` `from affiliate`), asset quality classification (`policy_resource.category` `from affiliate`), independent evaluation (`policy_decision.assessment` `from affiliate`), market terms basis (`policy_decision.grounds` `from affiliate`) | Low-quality asset screen logged (`affiliate.lqa_screen.logged`); transaction blocked if low-quality asset without qualifying pre-commitment | Before purchase |
-| Annual affiliate list review opens (`affiliate.list_review.opened`) | Current affiliate list (`policy_evidence.approved_list` `from affiliate`), ownership/control data | Updated affiliate list published (`affiliate.list.updated`) | Annually (internal: within 30 days of fiscal year-end) |
-| Covered transaction executed (`affiliate.transaction.recorded`) | All fields above plus transaction file | Transaction file archived (`affiliate.transaction_file.archived`); board report updated | At execution; retained per Record Retention Policy |
+| Chief Compliance Officer | Patrick Wilson | ____________________ | ____________________ |
 
-**ALERTS/METRICS:** Alert fires when per-affiliate utilization reaches 80% of the 10% cap or aggregate utilization reaches 80% of the 20% cap; target = 0 limit breaches. Affiliate list staleness alert fires if list has not been updated within 12 months.
+## Assumptions & Gaps  {#assumptions}
 
----
-
-## DF-07 — Bank Bribery, Gifts, and Kickbacks {#df-07-bank-bribery-gifts-and-kickbacks}
-
-**WHY (Reg cite):** [18 U.S.C. § 215](https://www.law.cornell.edu/uscode/text/18/215) (Federal Bank Bribery Law) prohibits any officer, director, employee, agent, or attorney of a financial institution from soliciting or receiving anything of value in connection with any transaction or business of the institution, except bona fide salary, wages, fees, or compensation paid in the ordinary course of business. Violation is a criminal offense. The Guidelines for Compliance with the Federal Bank Bribery Law, 52 Fed. Reg. 43941 (1987), identify permissible exceptions (family gifts, reasonable business meals, advertising items, customary loans, recognized-event gifts, civic awards). Pynthia adopts defined de minimis thresholds in Exhibit C.
-
-**SYSTEM BEHAVIOR:** All covered persons are prohibited from soliciting or receiving anything of value in connection with credit union business beyond what is authorized in Exhibit C. When a covered person receives or is offered something beyond the authorized threshold, they must disclose it promptly using the gift disclosure process. The system records each disclosure, compares the estimated value against the Exhibit C threshold, and routes disclosures to the CCO. The CCO compiles disclosures periodically and reports them to the Board. Gift records are write-restricted to the Chief Compliance Officer.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Covered person receives or is offered a gift/benefit beyond authorized threshold (`gift.disclosure.submitted`) | Covered person ID (`policy_party.party_id` `from covered_person`), source party (`policy_party.other_party` `from gift`), estimated value (`gift.estimated_value`), threshold comparison (`gift.threshold_comparison`), description (`policy_evidence.disclosure` `from gift`) | Gift disclosure record created (`gift.record_entry.created`); CCO notified | Promptly upon receipt or offer |
-| CCO reviews gift disclosure (`gift.ruling.issued`) | Gift record entry (`policy_evidence.entry_id` `from gift`), disposition decision (`policy_decision.disposition` `from gift`) | Ruling issued (`gift.ruling.issued`); disposition recorded | Within 10 BD of disclosure |
-| Periodic Board report compiled (`gift.board_report.issued`) | All gift disclosure records for the period (`policy_evidence.entry_id` `from gift`), disposition summaries (`policy_decision.disposition` `from gift`) | Board report issued (`gift.board_report.issued`) | At least annually; at each regular Board meeting if disclosures exist |
-
-**ALERTS/METRICS:** Alert fires if a gift disclosure has not received a CCO ruling within 10 BD; target = 0 unruled disclosures older than 10 BD. Board report lag monitored; target = report delivered at the next regular Board meeting following any disclosure.
-
----
-
-## DF-08 — Corporate Opportunity and Tie-Ins {#df-08-corporate-opportunity-and-tie-ins}
-
-**WHY (Reg cite):** [12 CFR §163.201](https://www.ecfr.gov/current/title-12/section-163.201) (formerly 12 CFR §563.201; the corporate-opportunity rule for federal savings associations, adopted by Pynthia as an internal standard) bars directors, officers, and other fiduciaries from taking advantage of corporate opportunities belonging to the institution. A corporate opportunity belongs to the credit union if it is within its corporate authority and of present or potential practical advantage. A disinterested majority Board rejection after full and fair presentation provides a safe harbor. Prohibited tie-in arrangements are barred by [12 U.S.C. § 1464(q)](https://www.law.cornell.edu/uscode/text/12/1464) and [12 U.S.C. § 2608](https://www.law.cornell.edu/uscode/text/12/2608) (RESPA title insurance tying).
-
-**SYSTEM BEHAVIOR:** When a covered person identifies a business opportunity that may belong to the credit union, they must present it to the Board before pursuing it personally or through a related party. The Board evaluates the opportunity and records its disposition — acceptance, rejection as a matter of sound business judgment, or referral. If the Board rejects the opportunity after full and fair presentation by a disinterested majority, the covered person may pursue it without violating this policy. Tie-in arrangements — conditioning credit, property, or services on the customer obtaining additional products from the credit union or its affiliates, or on the customer not obtaining products from a competitor — are prohibited. Tie-in reviews are logged when flagged. Corporate opportunity and tie-in records are write-restricted to the Chief Compliance Officer and the Board Secretary.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Corporate opportunity identified by covered person (`corp_opportunity.identified`) | Covered person ID (`policy_party.party_id` `from covered_person`), opportunity description (`policy_resource.description` `from corp_opportunity`), authority assessment (`policy_decision.assessment` `from corp_opportunity`) | Opportunity presented to Board (`corp_opportunity.presented`); Board agenda item created | Before personal pursuit of the opportunity |
-| Board votes on corporate opportunity (`corp_opportunity.board_voted`) | Board vote record, disinterested quorum confirmation (`board.disinterested_quorum`), disposition (`policy_decision.disposition` `from corp_opportunity`) | Disposition logged (`corp_opportunity.disposition.logged`); minutes updated (`board.minutes.recorded`) | At the Board meeting; minutes finalized within 10 BD |
-| Tie-in arrangement flagged (`tiein.flagged`) | Transaction terms (`tiein.transaction_terms`), condition description (`policy_finding.observed_condition` `from tiein`), flagging source | Tie-in review logged (`tiein.review.logged`); CCO and Legal notified; transaction blocked pending review | Immediately upon detection |
-
-**ALERTS/METRICS:** Alert fires if a corporate opportunity presentation has not received a Board disposition within 30 days of identification; target = 0 undisposed opportunities older than 30 days. Tie-in flags are reviewed within 5 BD; target = 0 unreviewed flags older than 5 BD.
-
----
-
-## DF-09 — Recordkeeping and Reporting {#df-09-recordkeeping-and-reporting}
-
-**WHY (Reg cite):** [12 CFR §215.8](https://www.ecfr.gov/current/title-12/part-215/section-215.8) requires annual identification of insiders and their related interests. [12 CFR §§ 215.11 and 215.23](https://www.ecfr.gov/current/title-12/part-215/section-215.11) require public disclosure of qualifying insider credit on written request, with a 2-year retention of requests and dispositions. Affiliate transaction records must be maintained per [12 CFR §223](https://www.ecfr.gov/current/title-12/part-223) (Regulation W). Retention schedules for disclosures and director records are governed by the Record Retention Policy.
-
-**SYSTEM BEHAVIOR:** The system retains all COI disclosures, insider/related-interest records, affiliate transaction records, and gift disclosures as permanent or long-term records per the Record Retention Policy. On receipt of a written public request for insider credit information, the CCO identifies qualifying credits (aggregate ≥ lesser of 5% of unimpaired capital and surplus or $500,000, and > $25,000) and discloses the names of qualifying executive officers and principal shareholders (not specific amounts). The request and disposition are retained for 2 years. Public disclosure records are write-restricted to the Chief Compliance Officer.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Written public request for insider credit information received (`insider.public_request`) | Requester identity (`policy_decision.request` `from insider`), request date, prior calendar year credit data (`insider.correspondent_credit_data`), unimpaired capital and surplus (`cu.unimpaired_capital_surplus`) | Qualifying credits identified; public disclosure issued (`insider.public_disclosure.issued`); request and disposition retained (`insider.public_request.retention.expires_at`) | Promptly on receipt; retention for 2 years from request date (enforced by `insider.public_request.retention.expires_at`) |
-| Annual insider record compiled and reviewed (see [DF-03](#df-03-annual-and-continuing-disclosure)) | Insider list, related interests | Record retained per Record Retention Policy (`record.retained`) | Annually; permanent retention per Record Retention Policy |
-| Affiliate transaction executed (see [DF-06](#df-06-transactions-with-affiliates-reg-w)) | Transaction file (`policy_event.archive_record` `from affiliate`) | Transaction record retained per Record Retention Policy | At execution; retained per Record Retention Policy |
-| COI disclosure filed (see [DF-03](#df-03-annual-and-continuing-disclosure)) | Disclosure record (`policy_evidence.entry_id` `from coi`) | Disclosure retained per Record Retention Policy | At filing; retained per Record Retention Policy |
-
-**ALERTS/METRICS:** Alert fires if a public disclosure request has not been responded to within 10 BD; target = 0 overdue responses. Retention compliance for insider and affiliate records reviewed annually by the Supervisory Committee.
-
----
-
-## DF-10 — Training, Acknowledgment, and Enforcement {#df-10-training-acknowledgment-and-enforcement}
-
-**WHY (Reg cite):** [12 CFR §701.4](https://www.ecfr.gov/current/title-12/part-701/section-701.4) requires directors to maintain financial literacy and act with the care of an ordinarily prudent person. Sound governance practice — and the enforcement provisions adopted from the reference policy — require annual distribution, acknowledgment, and training on this policy, with defined sanctions for willful violations. [18 U.S.C. § 215](https://www.law.cornell.edu/uscode/text/18/215) provides criminal penalties for bribery violations.
-
-**SYSTEM BEHAVIOR:** At each annual cycle open, the policy is distributed to all directors and executive officers, and each covered person must sign and return an acknowledgment within 30 days. New directors and officers receive the policy and must acknowledge it upon election, appointment, or promotion. Annual training is assigned to all covered persons and must be completed within the cycle window. Willful violations may result in: (a) for directors — required return of benefits received and resignation from the Board; (b) for officers — required return of benefits received and dismissal. The CCO escalates confirmed violations to the Board for sanction determination. Acknowledgment records and training completions are write-restricted to the Chief Compliance Officer.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual policy cycle opens (`policy.training_cycle.opened`) | Covered person roster (`policy_evidence.roster` `from covered_person`), policy version (`policy_evidence.revision` `from policy`) | Policy distributed (`policy.distribution.logged`); acknowledgment tasks created for all covered persons | Annually; distribution within 5 BD of cycle open |
-| Covered person signs annual acknowledgment (`policy.acknowledgment.signed`) | Covered person ID (`policy_party.party_id` `from covered_person`), policy version (`policy_evidence.revision` `from policy`), signature date | Acknowledgment recorded (`policy.acknowledgment.signed`); compliance record filed (`policy.compliance_record.filed`) | Within 30 days of distribution (enforced by `policy.acknowledgment_due_at`) |
-| New director or officer onboarded (`covered_person.roster.updated`) | Covered person ID (`policy_party.party_id` `from covered_person`), role (`policy_party.role` `from covered_person`), effective date (`policy_resource.effective_on` `from covered_person`) | Policy distributed; onboarding acknowledgment filed (`policy.onboarding_acknowledgment.filed`) | Upon election, appointment, or promotion |
-| Annual training cycle opens (`training.annual_cycle.opened`) | Covered person roster, curriculum version (`policy_evidence.revision` `from training/curriculum_version`) | Training assignments created (`training.annual.assigned`) | Annually; assignments issued within 10 BD of cycle open (enforced by `training.annual_due_at`) |
-| Covered person completes annual training (`training.completed`) | Covered person ID (`policy_party.party_id` `from covered_person`), module ID (`training.module_id`), assessment score (`policy_decision.score` `from training`) | Completion recorded (`training.completion.recorded`) | Within annual cycle window (enforced by `training.annual_due_at`) |
-| Willful violation confirmed by Board (`policy.sanction.recorded`) | Violation description (`policy_finding.description` `from policy`), covered person ID (`policy_party.party_id` `from covered_person`), Board determination, sanction type | Sanction recorded (`policy.sanction.recorded`); escalation closed (`escalation.routed`) | At the Board meeting at which the determination is made |
-
-**ALERTS/METRICS:** Alert fires if any covered person has not completed their annual acknowledgment within 30 days of distribution; target = 100% completion. Alert fires if any covered person has not completed annual training within the cycle window; target = 100% completion. Sanction determinations are reported to the Supervisory Committee within 10 BD of the Board decision.
-
----
-
-## Governance & Sign-Off {#governance}
-
-**Policy Owner:** Patrick Wilson, Chief Compliance Officer
-
-**Approvers:**
-- Patrick Wilson, Chief Compliance Officer
-
-**Review Cadence:** This policy is reviewed at least annually by the Board of Directors and revised as necessary to conform to current laws and regulations. The CCO initiates the review no later than 60 days before the next_review date.
-
-**Required Participants:** Board of Directors (approval authority); Legal/General Counsel (charter-type confirmation, threshold confirmation, tie-in and RESPA review); Supervisory Committee (oversight of insider lending and affiliate transaction compliance).
-
-**Cross-References:**
-- Lending Policy — insider loan underwriting and operational process
-- Compliance Policy — general compliance governance, whistleblower, complaint intake
-- Record Retention Policy — retention schedules for disclosures and director records
-- Reimbursement, Insurance and Indemnification Policy — director/officer indemnification and insurance
-- Resolution Policy — Board resolutions, bylaws, general governance mechanics
-- Third-Party Risk Policy — enterprise affiliate/vendor risk beyond Reg W transaction limits
-
-**Exhibits Referenced (maintained separately):**
-- Exhibit A — Annual COI Questionnaire
-- Exhibit B — Ad-Hoc Conflict Disclosure Form
-- Exhibit C — Gift and Entertainment Thresholds
-
----
-
-## Assumptions & Gaps {#assumptions}
-
-- **Charter type and operative insider-credit threshold must be confirmed by Legal.** Patrick's notes identify two potentially applicable thresholds: the Regulation O Board-approval trigger (greater of $25,000 or 5% of unimpaired capital and surplus, or $500,000) and the NCUA-specific federal credit union trigger under 12 CFR §701.21(d) ($20,000 plus pledged shares). The operative threshold depends on whether Pynthia Credit Union holds a federal or state charter. Legal/General Counsel must confirm the charter type and the applicable threshold before this policy is finalized. DF-05 currently references both; the inapplicable threshold should be removed at next review.
-
-- **California state-charter applicability.** AUTHORITY_HINTS reference California Corporations Code §§ 309 and 310 and the California Financial Code / DFPI. These apply if Pynthia is state-chartered. If Pynthia is a federal credit union, §701.4 is the primary authority and California law supplements it only to the extent not preempted. Legal must confirm and the WHY fields in DF-01 and DF-04 should be updated accordingly.
-
-- **Regulation W applicability to credit unions.** Regulation W (12 CFR Part 223) was promulgated under the Federal Reserve Act and applies directly to member banks. Its adoption as an internal standard for Pynthia is per Patrick Wilson's direction. Legal should confirm whether any NCUA-specific affiliate transaction rule (e.g., a state-charter analog) applies in addition to or instead of Reg W, and whether the Reg W exemptions (12 CFR §§ 223.41–43) are adopted in full.
-
-- **Exhibit C gift thresholds not yet defined.** Patrick's notes reference Exhibit C for de minimis gift/entertainment thresholds but do not specify the dollar amounts. The CCO must define these thresholds (consistent with 18 U.S.C. § 215 guidance and the 52 Fed. Reg. 43941 guidelines) before the policy is distributed. DF-07 references Exhibit C as the operative threshold document.
-
-- **Engineering vocabulary is provisional.** Several field and event codes used in the EVENTS tables throughout this document are drawn from the registered core-API vocabulary (`coi`, `insider`, `affiliate`, `gift`, `corp_opportunity`, `tiein`, `covered_person`, `board`, `policy`, `training`, `cu`). These objects and most of their fields are registered. The following codes are composed per the grammar and are flagged as provisional pending engineering confirmation: `cu.unimpaired_capital_surplus` (field on `cu` object — registered per DESIGN_NOTES), `insider.credit_threshold_exceeded` (composed: `insider.credit_threshold.exceeded` — provisional spelling), `coi.conflict.identified` (composed: `coi.conflict.identified` — provisional spelling), `insider.record_compiled` and `insider.record_circulated` (provisional properties on `insider`). Engineering should confirm or register these codes before the next review cycle.
-
-- **"Promptly" for Board reporting of insider credit extensions.** Regulation O requires extensions to be "reported promptly" to the Board but does not define a specific number of days. This policy adopts an internal SLA of the next Board meeting or within 5 BD, whichever is sooner. The Board may adjust this SLA by resolution.
-
-- **Aggregate insider credit limit — small-institution exception.** 12 CFR §215.4(d) permits the Board of a depository institution with deposits under $100 million to increase the aggregate insider credit limit to up to 2× unimpaired capital and surplus by annual resolution, subject to conditions. This policy does not pre-authorize that exception; if Pynthia wishes to invoke it, the Board must adopt a qualifying resolution and the CCO must update DF-05 accordingly.
-
-- **Public disclosure threshold — correspondent bank credits.** 12 CFR §§ 215.11 and 215.23 require disclosure of credits by correspondent banks to Pynthia's executive officers and principal shareholders. The reference policy language is adapted from a bank context. The CCO should confirm with Legal whether Pynthia has correspondent banking relationships that trigger this specific disclosure obligation, or whether the obligation is limited to Pynthia's own extensions of credit.
-
-- **Retention periods for disclosures and director records.** This policy defers retention schedules to the Record Retention Policy. The Record Retention Policy should specify that COI questionnaires, ad-hoc disclosures, insider records, affiliate transaction records, gift disclosures, and public disclosure requests and dispositions are retained for the periods required by applicable law (typically permanent for director records; 2 years for public disclosure requests per 12 CFR §215.11; and as required by Reg W for affiliate transaction records).
+- **Engineering vocabulary is provisional.** None — every code used in this policy is registered in `core-vocabulary.json`.
+- **Charter type is unconfirmed.** Legal must confirm whether Pynthia is a federal or state charter. [12 CFR §701.4](https://www.ecfr.gov/current/title-12/section-701.4) and [§701.21(d)](https://www.ecfr.gov/current/title-12/section-701.21#p-701.21(d)) are written for federal credit unions. A state charter would need the matching [California Financial Code](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=FIN&sectionNum=14000) duties, and Legal should also confirm that Corporations Code §§309 and 310 are the right sections for a credit union.
+- **The insider approval trigger may be too high.** The adopted Regulation O threshold can sit well above the federal credit union trigger of $20,000 plus pledged shares. This policy assumes the lower trigger controls if the charter is federal. Legal must confirm before insider credit is approved under this policy.
+- **How the Regulation O threshold is read.** The notes combine "the greater of $25,000 or 5%" with "or $500,000." This policy reads them as two separate triggers, so approval is required when either is exceeded.
+- **The single-borrower limit may be too high.** The 15% plus 10% limit comes from bank rules. Legal should check it against the loan limit to one member for federal credit unions in [12 CFR §701.21(c)(5)](https://www.ecfr.gov/current/title-12/section-701.21#p-701.21(c)(5)) and apply the stricter figure.
+- **The aggregate insider limit was not stated.** The 100% of unimpaired capital and surplus figure comes from the reference policy and Regulation O.
+- **Principal shareholders and affiliates may not exist here.** A member-owned credit union normally has no shareholders in the bank sense. Legal should define which people and which entities, such as credit union service organizations, these terms cover.
+- **Bank rules are adopted, not binding.** Regulations O and W, 12 CFR §§163.200 and 163.201, and 12 U.S.C. §1464(q) are treated as internal standards. Legal should confirm that none applies directly.
+- **Public disclosure scope needs Legal review.** The reference policy describes credit from correspondent banks and cites sections that appear to be superseded. The current rule cited in DF-09 appears to cover credit from the institution itself. The required input still calls for correspondent credit data, so the two must be reconciled.
+- **Gift thresholds are not set.** Exhibit C has no dollar amounts in the source material. The $50 figure in the sample nonprofit forms was not adopted. Rulings cannot be consistent until amounts are approved.
+- **Bank bribery guidance.** Permitted-gift categories follow the reference policy, which draws on the 1987 interagency guidelines ([52 Fed. Reg. 43941](https://www.govinfo.gov/link/fr/52/43941)). They are not published on eCFR or LII, so they are not cited as an anchor in DF-07.
+- **Some required rows have no code.** The insider's completeness review (DF-03), the limit comparison (DF-05), the affiliate file contents (DF-06), and several retention steps (DF-09) are described in plain words because the required rows assign no code. Until they have one, the system cannot prove those steps happened. The scope of the annual retention row was inferred from the notes.
+- **Confidentiality and impartiality have no dedicated monitoring.** Breaches are caught only when someone flags them, through the escalation row in DF-10. That row was added because the notes ask for an escalation path; its "promptly upon detection" timing is an assumption.
+- **Alert thresholds are proposed.** Early-warning levels in ALERTS/METRICS (for example 80% of a limit, 8% and 16% for affiliates, and 20-day reminders) are working values for the owner to confirm. They are not regulatory limits.
+- **Access and routing roles are assumed.** The notes do not name who records Board decisions, who may edit each record, or who handles a matter involving the Chief Compliance Officer or General Counsel. The Supervisory Committee was assumed for the last.
+- **Owner and approver are the same person.** The Chief Compliance Officer is the only named approver. The Board should decide whether it must also approve a policy that governs its own members.
+- **Version and dates are placeholders for approval.** No version or effective date was supplied. Confirm both at sign-off and reset the next review to 12 months later.
