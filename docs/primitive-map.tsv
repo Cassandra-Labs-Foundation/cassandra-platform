@@ -1,0 +1,436 @@
+method	path	primitives	group	tables	status_moved	ledger	outside_calls	event_only	flow_tests	lines	conditions	not_read
+POST	/account-numbers/{id}/transition	transition	ready	account_number	account_number				onboarding	62	12	
+GET	/account-openings	read	read							34	11	
+GET	/account-openings/disclosures	read	read							9	1	
+POST	/account-openings/{id}/approve	transition+post	bespoke	account_opening	account_opening	recordTransaction			business_opening	86	28	
+POST	/account-openings/{id}/identity-release	record	composition	identity_release,identity_release_evidence						44	8	
+GET	/account-openings/{id}/identity-review	read	read							34	2	
+POST	/account-openings/{id}/recommend	transition	ready	account_opening					business_opening	35	9	
+POST	/account-openings/{id}/savings-follow-up	record+transition	lifecycle	savings_review	savings_review					5	0	
+POST	/account-openings/{id}/savings-recommendation	record+transition	lifecycle	savings_review	savings_review					7	0	
+GET	/accounts	read	read						accounts,ach,aggregator,bsa,bsa_program,business_opening,cards,cash,complaints,dashboard,deposits,eps,isolation,ledger-integrity,member_protection,onboard_transfer_large_txn,onboarding,platform,privacy,reads,resolution,retention,transfers,wires	50	8	
+POST	/accounts	record+transition+post	bespoke	account,account_opening		recordTransaction			accounts,ach,aggregator,bsa,bsa_program,business_opening,cards,cash,complaints,dashboard,deposits,eps,isolation,ledger-integrity,member_protection,onboard_transfer_large_txn,onboarding,platform,privacy,reads,resolution,retention,transfers,wires	290	35	
+GET	/accounts/{id}	read	read						accounts,ach,bsa_program,business_opening,cards,complaints,deposits,isolation,ledger-integrity,member_protection,onboard_transfer_large_txn,platform,resolution,transfers,wires	45	5	
+POST	/accounts/{id}/lock	transition	ready	account					accounts,onboarding,platform	45	8	
+GET	/accounts/{id}/numbers	read	read						onboarding,platform	26	4	
+POST	/accounts/{id}/numbers	record	ready	account_number					onboarding,platform	45	4	
+GET	/accounts/{id}/payment-access	read	read							13	3	
+POST	/accounts/{id}/payment-mandates	record	composition	payment_mandate,payment_signer						19	6	
+GET	/accounts/{id}/sweep	read	read							67	16	
+GET	/accounts/{id}/sweep-access	read	read							13	3	
+POST	/accounts/{id}/sweep-mandates	record	composition	sweep_mandate,sweep_signer						19	6	
+POST	/accounts/{id}/transition	record+transition	composition	account,record	account				accounts,bsa,onboarding,retention	55	10	
+GET	/ach-transfers	read	read						reads	56	8	
+GET	/ach-transfers/{id}	read	read						ach,eps	20	3	
+POST	/audit/engagements	record	ready	audit_engagement					audit	55	6	
+POST	/audit/engagements/{id}/approve-plan	transition	lifecycle	audit_engagement	audit_engagement				audit	47	6	
+POST	/audit/engagements/{id}/complete-fieldwork	transition	lifecycle	audit_engagement	audit_engagement				audit	60	8	
+POST	/audit/engagements/{id}/issue-report	record+transition	composition	audit_engagement,audit_finding	audit_engagement				audit	85	10	
+POST	/audit/engagements/{id}/start	transition	lifecycle	audit_engagement	audit_engagement				audit	58	7	
+POST	/audit/findings/{id}/close	transition	ready	audit_finding					audit	86	16	
+POST	/audit/findings/{id}/respond	transition	ready	audit_finding					audit	49	6	
+POST	/audit/sweep	obligation	ready					yes	audit	48	4	
+POST	/basel/buffers	record	ready	capital_buffer					basel	90	26	
+POST	/basel/cfp-profiles	record	ready	cfp_liquidity_profile					basel	79	28	
+POST	/basel/pillar3	record	ready	pillar3_disclosure					basel	35	4	
+POST	/basel/rwa-schedules	transition+publish	ready	rwa_schedule					basel	72	18	
+POST	/bcp/comms-tree	record	ready	comms_tree					basel	28	10	
+POST	/bcp/incidents/{id}/comms	transition	ready	incident					basel	68	13	
+POST	/bcp/incidents/{id}/pir	record	ready	pir					basel	53	16	
+POST	/bcp/pirs/{id}/actions	record	ready	corrective_action					basel	70	15	
+GET	/beneficiary-contacts	read	read							18	6	
+POST	/beneficiary-contacts	record	ready	beneficiary_contact						26	9	
+POST	/beneficiary-contacts/{id}/calls	record	ready	beneficiary_callback						42	8	
+POST	/bsa/314a	record	ready	filing					bsa_program	33	5	
+POST	/bsa/314a/{id}/respond	transition	ready	filing					bsa_program	37	6	
+GET	/bsa/alerts	read	read							6	0	
+POST	/bsa/alerts/{id}/triage	record+transition	composition	bsa_alert,case	bsa_alert				bsa,bsa_program,onboard_transfer_large_txn	132	21	
+GET	/bsa/cases/{id}	read	read						bsa	18	3	
+POST	/bsa/cases/{id}/decision	record+transition	composition	case,record	case				bsa	151	21	
+POST	/bsa/cip	record+transition	composition	bsa_alert,cdd_profile,entity,ofac_screen,verification					bsa_program	148	26	
+POST	/bsa/cmir/{id}/file	transition	ready	cmir_filing					bsa_program	45	9	
+POST	/bsa/ctr/exemptions/review	record	ready					yes	bsa_program	26	4	
+GET	/bsa/edd	read	read						bsa_program,business_opening	20	5	
+POST	/bsa/edd	record	ready	edd_profile					bsa_program,business_opening	52	5	
+POST	/bsa/edd/{id}/complete	transition	ready	edd_profile					bsa_program,business_opening	85	20	
+POST	/bsa/escalations	record	ready	escalation					bsa_program	39	7	
+POST	/bsa/escalations/{id}/acknowledge	transition	ready	escalation					bsa_program	55	9	
+POST	/bsa/fbar/accounts	record	ready	fbar_account					bsa_program	41	9	
+POST	/bsa/fbar/filings	record	ready	fbar_filing					bsa_program	62	13	
+POST	/bsa/monetary-instruments	record	composition	bsa_alert,monetary_instrument,ofac_screen					bsa_program	102	18	
+POST	/bsa/ofac/annual-report	record	ready					yes	bsa_program	49	7	
+POST	/bsa/ofac/screens	record	composition	bsa_alert,ofac_screen					bsa_program,unassessed	66	6	
+POST	/bsa/ofac/screens/{id}/release	transition	ready	ofac_screen					bsa_program	39	7	
+POST	/bsa/pep/screens	record	composition	edd_profile,pep_screen					bsa_program,unassessed	78	15	
+POST	/bsa/regulatory-changes	record	composition	record,regulatory_change					bsa_program	80	15	
+POST	/bsa/sar/{caseId}/lifecycle	record	ready					yes	bsa_program	66	11	
+POST	/bsa/timers/sweep	obligation	ready					yes	bsa	77	10	
+POST	/bsa/travel-rule	record	ready	originator					bsa_program,reads	86	20	
+POST	/capital/actions	record	ready	capital_action					internal_controls	145	38	
+POST	/capital/documents	record	ready	capital_document					capital	84	22	
+POST	/capital/positions	record	ready	capital_position					basel,capital,deadlines,internal_controls	175	26	
+POST	/capital/positions/{id}/nwrp	transition	ready	capital_position					capital,deadlines	47	8	
+POST	/capital/positions/{id}/rwa	transition	ready	capital_position					basel	109	20	
+POST	/capital/sweep	obligation	ready					yes	capital	69	8	
+POST	/capital/targets	record	ready	capital_target					capital	109	24	
+GET	/cards	read	read						reads	50	7	
+POST	/cards	record	ready	card					reads	51	7	
+GET	/cards/{id}	read	read						cards	19	3	
+PUT	/cash-ops/assets/{id}	record	ready	cash_asset					cash_ops,unassessed	30	11	
+POST	/cash-ops/assets/{id}/loads	record+transition	composition	cash_asset,cash_load					cash_ops	99	24	
+POST	/cash-ops/assets/{id}/overshort	record	composition	bsa_alert,cash_overshort					cash_ops,unassessed	81	16	
+POST	/cash-ops/assets/{id}/reconciliations	record	composition	cash_reconciliation,gl_cash_suspense					cash_ops	71	11	
+POST	/cash-ops/board-summary	record	ready					yes	cash_ops	39	14	
+POST	/cash-ops/custody	record	ready	cash_custody					cash_ops,isolation,people	57	8	
+POST	/cash-ops/custody/{id}/attest	transition	ready	cash_custody					cash_ops	35	6	
+POST	/cash-ops/custody/{id}/keybox-open	record	ready	cash_keybox_access					cash_ops,isolation	68	10	
+POST	/cash-ops/deviations	record	ready	cash_deviation					cash_ops	44	7	
+POST	/cash-ops/deviations/{id}/decide	record+transition	composition	cash_deviation,cash_limits_schedule					cash_ops	73	14	
+POST	/cash-ops/enterprise-positions	record	ready	cash_enterprise_position					cash_ops	83	20	
+POST	/cash-ops/enterprise-positions/{id}/remediate	transition	ready	cash_enterprise_position					cash_ops	55	10	
+POST	/cash-ops/exceptions	record	ready	cash_exception					cash_ops	43	6	
+POST	/cash-ops/kri	record	ready	cash_kri					cash_ops,people	86	18	
+POST	/cash-ops/limits	record	ready	cash_limits_schedule					cash_ops	66	16	
+POST	/cash-ops/nightdrop/{assetId}/retrieve	record	ready					yes	cash_ops	32	6	
+POST	/cash-ops/overshort/{id}/resolve	transition	ready	cash_overshort					cash_ops	39	9	
+POST	/cash-ops/policy	publish	ready	cash_policy					cash_ops	40	6	
+POST	/cash-ops/records-packages	record	ready	records_package					cash_ops	74	14	
+POST	/cash-ops/shipments	record	composition	cash_shipment,cmir_filing					bsa_program,cash_ops	75	11	
+POST	/cash-ops/shipments/{id}/verify	record+transition	composition	cash_shipment,incident					cash_ops	76	8	
+POST	/cash-ops/surprise-counts	record	ready	cash_surprise_count					cash_ops	31	4	
+POST	/cash-ops/surprise-counts/{id}/complete	transition	ready	cash_surprise_count					cash_ops	55	10	
+POST	/cash-ops/suspense/sweep	transition+obligation	ready	gl_cash_suspense					cash_ops	42	5	
+POST	/cash-ops/suspense/{id}/clear	transition	ready	gl_cash_suspense					cash_ops	43	5	
+GET	/cash/aggregation	read	read						cash	66	5	
+POST	/cash/ctr/sweep	obligation	ready					yes	cash,deadlines	59	6	
+POST	/cash/ctr/{id}/file	transition	ready	ctr_filing					cash,deadlines	83	9	
+POST	/cash/transactions	record	composition	bsa_alert,cash_transaction,ctr_filing,record					cash,deadlines	227	31	
+POST	/cda	record	ready	cda					cda	77	11	
+POST	/cda/audit-cycles	record	ready	cda_audit_finding					cda	58	9	
+POST	/cda/cap-tests	record	ready	cda_cap_test					cda	75	13	
+POST	/cda/cap-tests/{id}/cure	transition	ready	cda_cap_test					cda	54	9	
+POST	/cda/communications	record	ready	cda_communication					cda	35	4	
+POST	/cda/communications/{id}/approval	transition	ready	cda_communication					cda	54	12	
+POST	/cda/communications/{id}/publish	transition	ready	cda_communication					cda	40	7	
+POST	/cda/findings/{id}/close	transition	ready	cda_audit_finding					cda	36	6	
+POST	/cda/glossary	record+transition	ready	cda_glossary_term					cda	49	9	
+POST	/cda/policy	transition+publish	ready	cda_policy					cda	63	9	
+POST	/cda/policy/sweep	obligation	ready					yes	cda	33	4	
+POST	/cda/quarter-close	record	ready					yes		70	22	
+POST	/cda/vendors	record	ready	cda_vendor					cda	61	11	
+POST	/cda/vendors/{id}/review	transition	lifecycle	cda_vendor	cda_vendor				cda	62	10	
+POST	/cda/{id}/agreement	transition	ready	cda					cda	83	14	
+POST	/cda/{id}/call-report	transition	ready	cda_reconciliation						43	7	
+POST	/cda/{id}/close	transition	composition	cda,cda_termination	cda				cda	63	10	
+POST	/cda/{id}/distributions	record+transition	composition	cda,cda_distribution,cda_distribution_window					cda	133	32	
+POST	/cda/{id}/fees	record	ready	cda_fee_payment					cda	53	8	
+POST	/cda/{id}/fundings	record+transition	composition	cda,cda_funding_request	cda				cda	60	13	
+POST	/cda/{id}/inkind-transfers	record	ready	cda_inkind_asset					cda	60	11	
+PUT	/cda/{id}/overlays/{kind}	record	ready	cda_overlay					cda	38	8	
+POST	/cda/{id}/posttrade-checks	record	ready					yes		36	8	
+POST	/cda/{id}/reconciliations	record	ready	cda_reconciliation						47	8	
+POST	/cda/{id}/termination	record+transition	composition	cda,cda_termination	cda				cda	50	7	
+POST	/cda/{id}/trades	record	ready	cda_trade					cda	76	18	
+POST	/cda/{id}/valuation-reviews	record	ready	cda_valuation_review						48	9	
+POST	/cda/{id}/windows	record+transition	ready	cda_distribution_window					cda	34	6	
+GET	/changelog	read	read						aggregator,platform	0	0	handler not found in the sources
+POST	/client-sessions	record	composition	client_session,payment_session,sweep_session						41	9	
+GET	/client-sessions/current	read	read							12	1	
+POST	/client-sessions/current/revoke	transition	ready	client_session						24	8	
+POST	/complaints	record	ready	complaint					complaints	108	22	
+POST	/complaints/board-report	record	ready					yes	complaints	40	8	
+POST	/complaints/trends	record	ready	complaint_trend					complaints,unassessed	69	16	
+POST	/complaints/{id}/acknowledge	transition	ready	complaint					complaints	35	5	
+POST	/complaints/{id}/resolve	transition	ready	complaint					complaints	60	11	
+POST	/complaints/{id}/response	transition	ready	complaint					complaints	38	9	
+GET	/compliance/dashboard	read	read						dashboard	0	0	handler not found in the sources
+GET	/compliance/dashboard/data	read	read							312	10	
+GET	/compliance/dashboard/events	read	read							45	10	
+POST	/compliance/dashboard/flag	record	ready	escalation					dashboard	85	14	
+GET	/compliance/dashboard/heartbeat	read	read							52	2	
+GET	/compliance/dashboard/trace/{resourceId}	read	read						unassessed	70	5	
+GET	/control-results	read	read						platform,reads,transfers	63	9	
+POST	/controls/exceptions	record	ready	control_exception					risk	69	10	
+POST	/controls/exceptions/sweep	transition+obligation	ready	control_exception					risk	50	7	
+POST	/controls/overrides	record	composition	control_override,user					risk	65	8	
+POST	/controls/overrides/analytics	record	ready					yes	risk	37	10	
+POST	/deposits/accounts/{id}/balance-inquiry	record	ready					yes	deposits	28	5	
+POST	/deposits/disclosure-templates	publish	ready	disclosure_template					deposits	44	9	
+POST	/deposits/disclosures/deliver	record	ready	disclosure_delivery					deposits	158	43	
+POST	/deposits/interest-config	publish	ready	product_interest_config					deposits	39	5	
+POST	/deposits/interest-runs	record	ready	interest_accrual_run					deposits	47	9	
+POST	/deposits/statements	record	ready	statement					deposits	54	14	
+POST	/disputes	record	ready	dispute					complaints	50	12	
+POST	/disputes/{id}/provisional-credit	transition+post	bespoke	account,dispute		recordTransaction			complaints	72	11	
+POST	/disputes/{id}/resolve	transition	ready	dispute					complaints	56	8	
+GET	/documents	read	read						onboarding_documents	25	9	
+POST	/documents	record	ready	onboarding_document					onboarding_documents	97	43	
+GET	/documents/{id}	read	read						onboarding_documents	9	2	
+POST	/ecommerce/credentials	record	ready	member_credential					ecommerce	57	11	
+POST	/ecommerce/credentials/{id}/login-failed	transition	ready	member_credential					ecommerce	41	7	
+POST	/ecommerce/credentials/{id}/password	transition	ready	member_credential					ecommerce	42	5	
+POST	/ecommerce/enrollments	record	ready	ecommerce_enrollment					ecommerce	77	24	
+POST	/ecommerce/risk-assessments	record	composition	ecommerce_risk_assessment,finding					ecommerce	85	20	
+POST	/ecommerce/transactions	record	ready	ecommerce_transaction					ecommerce	44	13	
+POST	/ecommerce/transactions/{id}/repudiation	transition	ready	ecommerce_transaction					ecommerce	38	9	
+GET	/entities	read	read						accounts,ach,aggregator,bsa,bsa_program,cards,cash,complaints,dashboard,deadlines,deposits,ecommerce,eps,isolation,ledger-integrity,member_protection,onboard_transfer_large_txn,onboarding,persona_identity,platform,privacy,reads,records_admin,resolution,retention,transfers,unassessed,wires	39	6	
+POST	/entities	record	ready	entity					accounts,ach,aggregator,bsa,bsa_program,cards,cash,complaints,dashboard,deadlines,deposits,ecommerce,eps,isolation,ledger-integrity,member_protection,onboard_transfer_large_txn,onboarding,persona_identity,platform,privacy,reads,records_admin,resolution,retention,transfers,unassessed,wires	108	26	
+GET	/entities/{id}	read	read						platform,privacy	38	3	
+GET	/entities/{id}/account-agreement	read	read							19	5	
+POST	/entities/{id}/account-agreement	record+transition	composition	disclosure_delivery,esign_consent,onboarding_document,opening_agreement						44	17	
+GET	/entities/{id}/cash-permissions	read	read							27	6	
+GET	/entities/{id}/cash-view	read	read							32	10	
+POST	/entities/{id}/owners	transition	ready	entity					onboarding	55	9	
+GET	/entities/{id}/roles	read	read						entity_roles,onboarding_documents	17	6	
+POST	/entities/{id}/roles	record	ready	entity_role					entity_roles,onboarding_documents	81	32	
+POST	/entities/{id}/transition	transition	ready	entity	entity				onboarding	45	9	
+GET	/entities/{id}/verifications	read	read						aggregator,cards,onboard_transfer_large_txn,onboarding,persona_identity,platform,reads	37	4	
+POST	/entities/{id}/verifications	record+transition	bespoke	bsa_alert,ofac_screen,provider_inquiry,record,verification			sdn,verification_provider		aggregator,cards,onboard_transfer_large_txn,onboarding,persona_identity,platform,reads	172	29	
+POST	/entities/{id}/verifications/{provider}/link	compute	unread				verification_provider		persona_identity	77	12	marked as a write but nothing stored was read
+POST	/eps/ach-control-results	record	ready	ach_control_result					eps_controls	42	12	
+POST	/eps/auth	record	ready	eps_auth_event					eps_controls	87	19	
+POST	/eps/card-controls	record	ready	eps_card_control					eps_controls	63	13	
+PUT	/eps/client-limits/{id}	record	ready	client_limit					ach,eps	59	9	
+POST	/eps/control-reviews	record	ready	eps_control_review					eps_controls	82	15	
+POST	/eps/deployments	record	ready	eps_deployment					eps_controls	86	23	
+POST	/eps/fraud-review	record	ready					yes	eps_controls	30	4	
+POST	/eps/limit-changes	record	ready	eps_limit_change					eps_controls	51	14	
+GET	/eps/pending-approvals	read	read						eps	65	12	
+POST	/eps/pospay	record	ready	eps_pospay_exception					eps_controls	32	8	
+POST	/eps/pospay-items	record	ready	pospay_item					eps_controls	34	11	
+POST	/eps/pospay/{id}/decide	transition	ready	eps_pospay_exception					eps_controls	53	9	
+POST	/eps/proposals	record	composition	eps_proposal,risk					eps_controls	96	26	
+POST	/eps/wire-releases	record	ready	wire_release					eps_controls	69	15	
+POST	/estate-claims/{id}/payout	transition+post	bespoke	account,estate_claim	estate_claim	recordTransaction			isolation,member_protection	59	10	
+POST	/events/deliver	compute	unread				events		aggregator,isolation,platform	39	3	marked as a write but nothing stored was read
+GET	/exam-requests	read	read							16	5	
+POST	/exam-requests	record	ready	exam_request						41	10	
+GET	/exam-requests/{id}	read	read							12	4	
+GET	/exam-requests/{id}/download	read	read	exam_access,exam_manifest,exam_request,exam_working_copy	exam_request					5	0	
+POST	/exam-requests/{id}/inspect	record+transition	composition	exam_access,exam_manifest,exam_request,exam_working_copy	exam_request					12	1	
+POST	/exam-requests/{id}/release	record+transition	composition	exam_access,exam_manifest,exam_request,exam_working_copy	exam_request					6	0	
+POST	/exam-requests/{id}/review	record+transition	composition	exam_access,exam_manifest,exam_request,exam_working_copy	exam_request					6	0	
+POST	/exam-requests/{id}/working-copy	record+transition	composition	exam_access,exam_manifest,exam_request,exam_working_copy	exam_request					10	1	
+POST	/expulsions/{id}/close	transition+post	bespoke	account,expulsion	expulsion	recordTransaction			isolation,member_protection	58	10	
+POST	/expulsions/{id}/hearing	transition	ready	expulsion					isolation,member_protection	35	7	
+POST	/governance/affiliates	record	ready	affiliate					internal_controls	29	5	
+POST	/governance/affiliates/{id}/transactions	record	ready	affiliate_transaction					internal_controls	140	32	
+POST	/governance/calendar/sweep	obligation	ready					yes	governance	105	12	
+POST	/governance/insiders/{id}/public-request	transition	ready	insider						39	6	
+GET	/governance/obligations	read	read						governance	25	3	
+POST	/governance/obligations	record	ready	obligation					governance	91	15	
+POST	/governance/obligations/{id}/complete	record+transition	composition	obligation,obligation_completion					governance	108	14	
+POST	/hr/employees	record	ready	employee					cash_ops,isolation,people	31	5	
+POST	/hr/employees/{id}/coaching	record	ready	hr_action					people	31	8	
+POST	/hr/employees/{id}/separate	record+transition	composition	access_grant,cash_custody,employee,user	employee				cash_ops,isolation,people	58	10	
+POST	/hr/employees/{id}/training	record	ready	training					people	35	4	
+POST	/hr/training-assignments	record	composition	training,training_assignment					people	45	6	
+GET	/inbound-wires	read	read							46	11	
+POST	/inbound-wires	record+transition+post	bespoke	account,inbound_wire	inbound_wire	recordTransaction	sdn			138	42	
+POST	/inbound-wires/{id}/return	transition	lifecycle	inbound_wire	inbound_wire					39	11	
+POST	/incidents	record+transition	ready	incident					basel,deadlines,incidents	119	22	
+POST	/incidents/sweep	obligation	ready					yes	deadlines	58	6	
+POST	/incidents/{id}/assessment	transition	ready	incident					deadlines,incidents	47	8	
+POST	/incidents/{id}/close	transition	lifecycle	incident	incident				basel	41	3	
+POST	/incidents/{id}/contain	transition	lifecycle	incident	incident					25	2	
+POST	/incidents/{id}/containment	record	ready					yes		26	6	
+POST	/incidents/{id}/determine	transition	ready	incident					deadlines	94	18	
+POST	/incidents/{id}/external-comms	transition	ready	incident					incidents	55	14	
+POST	/incidents/{id}/failover	record	ready					yes		22	3	
+POST	/incidents/{id}/first-hour	record+transition	composition	incident,incident_sitrep						46	7	
+POST	/incidents/{id}/legal-consult	transition	ready	incident						25	3	
+POST	/incidents/{id}/member-impact	transition	ready	incident						33	4	
+POST	/incidents/{id}/member-status	record	ready					yes		20	4	
+POST	/incidents/{id}/notify-ncua	transition	ready	incident					deadlines	43	8	
+POST	/incidents/{id}/vendor-tracks	record	ready					yes		24	4	
+POST	/internal/assets	record	ready	it_asset					internal_controls	56	18	
+POST	/internal/recon-items	record	ready	recon_item					internal_controls	70	21	
+POST	/internal/redflag-cases	record	ready	redflag_case					internal_controls	62	18	
+POST	/internal/redflag-ruleset	record	ready	redflag_ruleset					internal_controls	45	10	
+POST	/internal/role-grants	record	ready	access_role_grant					internal_controls	103	22	
+POST	/internal/sod-rules	record	ready	sod_rule					internal_controls	39	8	
+POST	/investment/cfp	record	ready	cfp_state					investment	71	15	
+POST	/investment/credit-files	record	ready	credit_file					deadlines,investment	45	7	
+POST	/investment/credit-files/{id}/reanalyse	transition	ready	credit_file					deadlines,investment	46	9	
+POST	/investment/instrument-list	transition+publish	ready	instrument_list					investment	55	11	
+POST	/investment/intermediaries	record	ready	intermediary					investment	42	8	
+PUT	/investment/limits	publish	ready	limit_set					investment	44	8	
+POST	/investment/liquidity/classify	transition	ready	security					investment	24	4	
+POST	/investment/liquidity/report	record	ready	liquidity_report					investment,unassessed	46	14	
+POST	/investment/performance	record	ready	performance_measurement					investment	37	10	
+POST	/investment/reports	record	ready					yes	investment	31	7	
+POST	/investment/repos	record+transition	ready	repo_agreement					investment	81	15	
+POST	/investment/safekeeping/reconcile	record	ready					yes	investment	56	12	
+POST	/investment/securities/{id}/downgrade	transition	ready	security					investment	50	10	
+POST	/investment/securities/{id}/fair-value	transition	composition	position,security					investment	68	8	
+POST	/investment/simulations	record	ready	alm_simulation					investment,unassessed	47	13	
+POST	/investment/trade-exceptions	record	ready	trade_exception					investment	47	10	
+POST	/investment/trades	record	composition	document,position,trade					investment	169	32	
+POST	/investment/trades/{id}/confirm	record+transition	composition	sod_violation,trade					investment	76	12	
+POST	/investment/trades/{id}/reconcile	record+transition	composition	sod_violation,trade					investment	57	9	
+PUT	/investment/users/{id}	record	ready	user					investment	25	4	
+POST	/liquidity/alco-review	record	ready					yes	liquidity	25	5	
+POST	/liquidity/concentration	record	ready	liquidity_concentration					liquidity	45	11	
+POST	/liquidity/eod-tieout	record	ready	dq_tieout					liquidity	33	7	
+POST	/liquidity/facilities	record	ready	liquidity_facility					liquidity	54	16	
+POST	/liquidity/facilities/{id}/collateral	record	ready	collateral_position					liquidity	67	20	
+POST	/liquidity/lar-bands	transition+publish	ready	lar_band_config					liquidity	51	5	
+POST	/liquidity/model-reviews	record	ready	model_review					liquidity	25	3	
+POST	/liquidity/ncua-notifications	record	ready	ncua_notification					liquidity	21	3	
+POST	/liquidity/ncua-notifications/{id}/ack	transition	ready	ncua_notification					liquidity	25	3	
+POST	/liquidity/packs	record	ready	liquidity_pack					liquidity	71	26	
+POST	/liquidity/positions	record	ready	liquidity_position					liquidity	79	21	
+POST	/liquidity/positions/{id}/mismatch	record	ready	maturity_mismatch					liquidity	87	26	
+POST	/liquidity/regulator-requests	record	ready	regulator_request					liquidity	18	3	
+POST	/liquidity/regulator-requests/{id}/respond	transition	ready	regulator_request					liquidity	23	3	
+POST	/liquidity/regulator-requests/{id}/verify-contacts	transition	ready	regulator_request					liquidity	22	5	
+POST	/liquidity/stress-assumptions	transition+publish	ready	stress_assumption_set					liquidity	65	21	
+POST	/liquidity/stress-runs	record	ready	liquidity_stress_run					liquidity	73	23	
+POST	/liquidity/wholesale	record	ready	wholesale_exposure					liquidity	38	10	
+POST	/members	record	ready	membership					deposits	62	12	
+POST	/members/{id}/address	record	ready	member_address_change					deposits	54	10	
+POST	/members/{id}/card-reissue	record	ready	card					deposits	57	7	
+POST	/members/{id}/death-report	transition	ready	account					isolation,member_protection	40	7	
+POST	/members/{id}/estate-claims	record	composition	estate_claim,verification					isolation,member_protection	54	7	
+POST	/members/{id}/expulsion	record	ready	expulsion					isolation,member_protection	59	8	
+POST	/members/{id}/preferences	record	ready					yes		29	7	
+POST	/members/{id}/records/export	record	ready					yes	deposits	25	8	
+POST	/members/{id}/restrict	transition	composition	account,membership					deposits	67	16	
+POST	/members/{id}/service-requests	record	ready	service_request						41	9	
+POST	/payment-access/{id}/approve	transition	ready	payment_signer						14	4	
+POST	/payment-mandates/{id}/claims	transition	ready	payment_signer						18	5	
+POST	/payments/ach	record+transition+post	bespoke	(table chosen by an argument),ach_transfer,bsa_alert,payment_approval	(table chosen by an argument),ach_transfer	recordTransaction			ach,eps,ledger-integrity,reads,transfers	230	22	writes a table chosen by an argument
+POST	/payments/ach/{id}/approve	record+transition+post	bespoke	(table chosen by an argument),payment_approval,wire_transfer	wire_transfer	settleHold			ach,eps	139	29	writes a table chosen by an argument
+POST	/payments/ach/{id}/noc	record+transition	composition	ach_transfer,bookkeeping_entry					ach	129	12	
+POST	/payments/ach/{id}/return	record+transition+post	bespoke	ach_transfer,bookkeeping_entry,bsa_alert	ach_transfer	commitInflight,recordTransaction,voidInflight			ach,transfers	11	0	
+POST	/payments/ach/{id}/settle	record+transition+post	bespoke	ach_transfer,bookkeeping_entry,bsa_alert	ach_transfer	commitInflight,recordTransaction,voidInflight			ach,ledger-integrity,transfers	16	0	
+POST	/payments/card/authorize	record+transition+post	bespoke	(table chosen by an argument),bsa_alert,card_authorization	(table chosen by an argument),card_authorization	recordTransaction			ach,cards,ledger-integrity,reads,transfers	157	18	writes a table chosen by an argument
+POST	/payments/card/{id}/capture	record+transition+post	bespoke	bookkeeping_entry,card_authorization		moveHold			cards,ledger-integrity,transfers	51	6	
+POST	/payments/card/{id}/expire	record+transition+post	bespoke	bookkeeping_entry,card_authorization		moveHold			cards	34	3	
+POST	/payments/card/{id}/reverse	record+transition+post	bespoke	bookkeeping_entry,card_authorization		moveHold			cards,ledger-integrity	41	6	
+POST	/payments/wire/prepare	record+transition+post	bespoke	(table chosen by an argument),bsa_alert,payment_approval,record,wire_transfer	(table chosen by an argument),wire_transfer	recordOnce,recordTransaction			bsa_program,member_protection,reads,transfers,wires	280	47	writes a table chosen by an argument
+POST	/payments/wire/{id}/approve	record+transition+post	bespoke	(table chosen by an argument),payment_approval,wire_transfer	wire_transfer	settleHold			reads,transfers,wires	139	29	writes a table chosen by an argument
+POST	/payments/wire/{id}/callback	transition	composition	beneficiary_callback,wire_transfer					reads	38	10	
+POST	/payments/wire/{id}/cancel	record+transition+post	bespoke	account,bookkeeping_entry,wire_transfer	wire_transfer	recordOnce,settleHold,voidRemainder			member_protection,reads,wires	16	2	
+POST	/payments/wire/{id}/confirm	record+transition+post	bespoke	account,bookkeeping_entry,wire_transfer	wire_transfer	recordOnce,settleHold,voidRemainder			transfers,wires	18	0	
+POST	/payments/wire/{id}/limit-exception	record	ready					yes	wires	74	15	
+POST	/payments/wire/{id}/limit-exception/decision	record+transition+post	bespoke	(table chosen by an argument),account,bsa_alert,payment_approval,wire_transfer	(table chosen by an argument),wire_transfer	recordOnce,recordTransaction,settleHold			wires	193	39	writes a table chosen by an argument
+POST	/payments/wire/{id}/reject	record+transition+post	bespoke	account,bookkeeping_entry,wire_transfer	wire_transfer	recordOnce,recordTransaction,settleHold				141	21	
+POST	/payments/wire/{id}/return	transition	lifecycle	wire_transfer	wire_transfer				transfers,wires	53	9	
+POST	/payments/wire/{id}/return/resolve	record+transition+post	bespoke	bookkeeping_entry,wire_transfer	wire_transfer	recordTransaction			transfers,wires	151	34	
+POST	/primitives/attestations	record	ready	attestation					primitives	69	12	
+PUT	/primitives/thresholds/{id}	record+transition	ready	threshold					primitives	98	24	
+POST	/primitives/thresholds/{id}/observe	record	ready	threshold_observation					primitives	81	12	
+POST	/primitives/work-items	obligation	ready	work_item					primitives	98	19	
+POST	/primitives/work-items/sweep	obligation	ready					yes	primitives	63	7	
+POST	/primitives/work-items/{id}/close	obligation	lifecycle	work_item	work_item				primitives	95	16	
+POST	/privacy/access-requests	record	ready	privacy_access_request					isolation,privacy	104	16	
+POST	/privacy/analytics/datasets	record	ready	analytics_dataset					privacy	67	15	
+POST	/privacy/biometrics	record	composition	biometric_verification,verification					privacy	66	8	
+POST	/privacy/biometrics/purge	transition	ready	biometric_verification					privacy	35	6	
+POST	/privacy/connections	record	composition	api_token,connection					isolation,privacy	91	16	
+POST	/privacy/connections/{id}/revoke	transition	lifecycle	connection	connection					19	5	
+POST	/privacy/connections/{id}/scope-violation	transition	composition	api_token,connection	api_token,connection				isolation,privacy	13	3	
+POST	/privacy/disclosures	record	ready	privacy_disclosure					isolation,privacy	84	19	
+POST	/privacy/disposal-certificates	record	ready					yes	privacy	30	7	
+POST	/privacy/esign-consents	record	ready	esign_consent					deposits,privacy	48	6	
+POST	/privacy/furnishing-disputes	record	composition	address,dispute,furnishing_dispute					privacy	90	16	
+POST	/privacy/furnishing-disputes/{id}/correct	transition	ready	furnishing_dispute					privacy	48	8	
+POST	/privacy/incidents/{id}/notification-decision	record	ready					yes	privacy	53	14	
+POST	/privacy/minors	record	ready	minor_data_event					privacy	49	12	
+POST	/privacy/notices	publish	ready	privacy_notice					privacy	46	8	
+POST	/privacy/notices/{id}/deliver	record	ready	privacy_notice_delivery					privacy	55	9	
+POST	/privacy/preferences	record	ready	privacy_preference					privacy	65	8	
+POST	/privacy/preferences/propagate	transition	ready	privacy_preference					privacy	46	9	
+POST	/privacy/sharing-proposals	record+transition	lifecycle	sharing_proposal	sharing_proposal					17	2	
+GET	/privacy/sharing-proposals/{id}	read	read							6	0	
+POST	/privacy/sharing-proposals/{id}/revoke	record+transition	lifecycle	sharing_proposal	sharing_proposal					14	2	
+POST	/privacy/state-requests	record	composition	privacy_preference,privacy_state_request					privacy	57	8	
+POST	/privacy/state-requests/{id}/fulfil	transition	ready	privacy_state_request					privacy	46	10	
+POST	/privacy/web/consent	record	ready	web_consent					privacy	63	11	
+POST	/privacy/web/tags	record	ready	web_tag					privacy	49	14	
+POST	/records/archives/confirm	record	ready	archive_confirmation					records_admin	40	11	
+POST	/records/boxes	record	ready	storage_box					records_admin	37	7	
+GET	/records/cdd-profiles	read	read						deadlines,records_admin	20	5	
+POST	/records/cdd-profiles	record	ready	cdd_profile					deadlines,records_admin	63	16	
+POST	/records/cdd-profiles/{id}/refresh	transition	ready	cdd_profile					deadlines,records_admin	51	8	
+POST	/records/classify	record	composition	record,record_class_unmatched					records_admin,retention	86	11	
+PUT	/records/contacts/{role}	record	ready	records_contact					records_admin	41	8	
+POST	/records/destruction-log/reconcile	record	ready	destruction_log_mismatch					records_admin	70	11	
+POST	/records/destruction-log/{id}/resolve	transition	ready	destruction_log_mismatch					records_admin	26	4	
+POST	/records/integrity-tests	record	ready	record_integrity_test					records_admin	45	7	
+POST	/records/integrity-tests/{id}/complete	transition	ready	record_integrity_test					records_admin	64	13	
+POST	/records/policy-reviews	record	ready	records_policy_review					records_admin	67	9	
+POST	/records/schedule	transition+publish	ready	retention_schedule_entry					records_admin,retention	108	26	
+POST	/records/{id}/dispose-with-method	record+transition	composition	record,record_disposition					records_admin,retention	70	13	
+GET	/referrals	read	read							4	0	
+POST	/referrals	record	ready	(table chosen by an argument)						14	2	writes a table chosen by an argument
+GET	/reports/5300	read	read						platform	87	14	
+POST	/resolution/accounts/{accountRef}/credit	transition+post	bespoke	account		recordTransaction			resolution	78	15	
+POST	/resolution/ewi/indicators	record	ready	ewi_indicator					resolution	27	7	
+POST	/resolution/ewi/sweep	record+obligation	composition	ewi_observation,resolution_posture					resolution	106	26	
+POST	/resolution/freezes	record+transition	composition	account,account_freeze					resolution	72	15	
+POST	/resolution/freezes/{id}/release	transition	composition	account,account_freeze					resolution	57	7	
+POST	/resolution/institution-freeze	record	ready	institution_freeze					resolution	85	19	
+POST	/resolution/institution-freeze/{id}/release	transition	ready	institution_freeze						43	9	
+POST	/resolution/member-portal	record	ready	member_portal_state					resolution	59	10	
+POST	/resolution/member-portal/access	record	ready	member_portal_access					resolution	37	8	
+POST	/resolution/records-packages	record+transition	ready	records_package					resolution	104	23	
+POST	/resolution/safe-mode	record	ready	safe_mode					isolation,member_protection	42	6	
+POST	/resolution/safe-mode/{id}/deactivate	transition	lifecycle	safe_mode	safe_mode				isolation,member_protection	46	5	
+POST	/resolution/safe-mode/{id}/processor-confirm	transition	ready	safe_mode					member_protection	24	4	
+POST	/retention/disposal/sweep	obligation	ready					yes	retention	64	5	
+POST	/retention/holds	record+transition	composition	legal_hold,record,record_hold					bsa,retention	169	25	
+POST	/retention/holds/{id}/release	transition	composition	legal_hold,record,record_hold	legal_hold				bsa,retention	108	13	
+POST	/retention/records/{id}/dispose	transition	ready	record					bsa,records_admin,retention	134	13	
+POST	/risk/acceptances	record	ready	risk_acceptance					risk	81	11	
+POST	/risk/acceptances/sweep	record+transition+obligation	composition	risk_acceptance,risk_breach					risk	100	8	
+POST	/risk/acceptances/{id}/decide	transition	ready	risk_acceptance					risk	66	9	
+PUT	/risk/appetite/{id}	publish	ready	risk_appetite					risk	44	12	
+POST	/risk/breaches/{id}/present	transition	lifecycle	risk_breach	risk_breach				risk	57	8	
+POST	/risk/observations	record	ready	risk_breach					risk	86	14	
+PUT	/risk/register/{id}	record	ready	risk					risk	44	10	
+POST	/sandbox/event-sink	compute	unread							0	0	handler not found in the sources; marked as a write but nothing stored was read
+POST	/sandbox/reset	post	bespoke			voidInflight				46	5	
+POST	/sandbox/simulate	compute	unread						reads	27	3	marked as a write but nothing stored was read
+POST	/security/access-grants	record	composition	access_grant,user					people	52	7	
+POST	/security/access-grants/{id}/deprovision	transition	ready	access_grant					people	28	5	
+POST	/security/access-reviews	record+transition	composition	access_grant,security_review					people	64	10	
+POST	/security/ai-tools	record	ready	ai_tool					internal_controls	23	3	
+POST	/security/ai-tools/{id}/decide	transition	lifecycle	ai_tool	ai_tool				internal_controls	33	4	
+POST	/security/ai-tools/{id}/launch	transition	lifecycle	ai_tool	ai_tool				internal_controls	27	5	
+POST	/security/ai-violations	record	ready	ai_violation						19	4	
+POST	/security/ai-violations/{id}/dispose	transition	ready	ai_violation						25	3	
+POST	/security/antivirus	record	ready	antivirus_event						18	3	
+POST	/security/antivirus/{id}/remediate	transition	ready	antivirus_event						19	4	
+POST	/security/backups	record	ready	backup_job					internal_controls	30	6	
+POST	/security/backups/{id}/remediate	transition	lifecycle	backup_job	backup_job				internal_controls	36	5	
+POST	/security/dlp	record	ready					yes		17	3	
+POST	/security/dlp/{id}/resolve	record	ready					yes		16	2	
+POST	/security/intrusions/{id}/response	record	ready					yes		23	5	
+POST	/security/pentests	record	ready	pentest_engagement						14	3	
+POST	/security/pentests/{id}/report	transition	ready	pentest_engagement						29	5	
+POST	/security/restore-tests	record	ready	backup_job					internal_controls	53	6	
+POST	/security/reviews	record	ready	security_review						38	8	
+POST	/security/siem/alerts	record	ready	siem_alert					internal_controls	29	5	
+POST	/security/siem/alerts/{id}/dispose	transition	ready	siem_alert					internal_controls	25	3	
+POST	/security/siem/sources/{id}/restore	transition	ready	siem_source						17	1	
+POST	/security/siem/sources/{id}/silent	record	ready	siem_source						15	1	
+POST	/security/tls/assessments	record	ready	tls_certificate						28	4	
+POST	/security/tls/{id}/renew	transition	ready	tls_certificate						31	6	
+POST	/security/vulns	record	ready	vuln_finding					internal_controls	22	4	
+POST	/security/vulns/{id}/remediate	transition	ready	vuln_finding					internal_controls	25	4	
+POST	/security/vulns/{id}/triage	transition	ready	vuln_finding					internal_controls	22	3	
+GET	/support/contacts	read	read							4	0	
+POST	/support/contacts	record	ready	(table chosen by an argument)						14	2	writes a table chosen by an argument
+GET	/support/inbox	read	read							4	0	
+POST	/sweep-access/{id}/approve	transition	ready	sweep_signer						14	4	
+POST	/sweep-mandates/{id}/claims	transition	ready	sweep_signer						18	5	
+POST	/sweep/enrollments	record	ready	sweep_enrollment						30	10	
+POST	/sweep/enrollments/{id}/exclusions	record	ready	sweep_exclusion						25	10	
+POST	/sweep/runs	record+transition+post	bespoke	account,sweep_balance,sweep_ledger_entry,sweep_placement,sweep_run	sweep_run	recordOnce,recordTransaction,settleHold				79	25	
+GET	/transfers	read	read						accounts,aggregator,bsa,bsa_program,dashboard,deposits,isolation,ledger-integrity,member_protection,onboard_transfer_large_txn,platform,resolution,transfers,wires	61	8	
+POST	/transfers	record+transition+post	bespoke	(table chosen by an argument),account,bookkeeping_entry,bsa_alert,transfer	(table chosen by an argument),transfer	recordTransaction			accounts,aggregator,bsa,bsa_program,dashboard,deposits,isolation,ledger-integrity,member_protection,onboard_transfer_large_txn,platform,resolution,transfers,wires	284	29	writes a table chosen by an argument
+GET	/transfers/{id}	read	read						onboard_transfer_large_txn,transfers	18	2	
+GET	/wire-transfers	read	read						reads	73	11	
+GET	/wire-transfers/{id}	read	read						reads,wires	91	23	
