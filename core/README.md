@@ -9,7 +9,10 @@ Run the [generation walk](walks/policy-generation/walk.md) when changing
 these mappings. Generated requirements do not grant permission to act.
 The rebuild runs [a check](../scripts/check_demand_parity.py) that the coverage
 report in [control_oracle.py](core-api-loop/prepare/control_oracle.py) and
-[controls.json](../controls.json) cite the same codes and gaps. Open items are
+[controls.json](../controls.json) cite the same codes and gaps. It also runs
+[a check](../scripts/check_policy_api.py) that every `producers` row, action
+check and writer layout in `x-policy-api` is tied to a policy row. Role and
+field names inside `writes` are not checked against anything. Open items are
 in section 16 of [TODO.md](../TODO.md).
 
 [Cedar Health](verifier/scenarios/README.md) includes the document API in

@@ -830,7 +830,7 @@
   "pages": 18,
   "machines": 25,
   "files": 32,
-  "steps": 34,
+  "steps": 36,
   "workflows": 12
  },
  "containers": [
@@ -90110,8 +90110,24 @@
    "outputs": []
   },
   {
+   "script": "scripts/check_policy_api.py",
+   "shLine": 16,
+   "about": "GATE: every entry in the spec's x-policy-api is tied to a live policy row.",
+   "note": "GATE: every x-policy-api producers row, action check and layout is tied to a policy row in controls.json",
+   "gate": true,
+   "outputs": []
+  },
+  {
+   "script": "scripts/check_policy_api.py",
+   "shLine": 17,
+   "about": "GATE: every entry in the spec's x-policy-api is tied to a live policy row.",
+   "note": "GATE: the gate above still catches a dead row, a dead check, a wrong act, an unused layout and a wrong type",
+   "gate": true,
+   "outputs": []
+  },
+  {
    "script": "core/core-api-loop/migrate/author_control_rules.py",
-   "shLine": 18,
+   "shLine": 20,
    "about": "author_control_rules.py — project the policy EVENTS rules into core-api.yaml.",
    "note": "",
    "gate": false,
@@ -90119,7 +90135,7 @@
   },
   {
    "script": "core/core-api-loop/migrate/derive_bound_controls.py",
-   "shLine": 19,
+   "shLine": 21,
    "about": "derive_bound_controls.py — wire the bidirectional contract by deriving x-bound-controls.",
    "note": "",
    "gate": false,
@@ -90127,7 +90143,7 @@
   },
   {
    "script": "core/core-api-loop/migrate/author_descriptions.py",
-   "shLine": 20,
+   "shLine": 22,
    "about": "author_descriptions.py — make the spec render as rich GitBook docs (field tables + model pages).",
    "note": "",
    "gate": false,
@@ -90135,7 +90151,7 @@
   },
   {
    "script": "scripts/build_control_vocabulary.py",
-   "shLine": 21,
+   "shLine": 23,
    "about": "build_control_vocabulary.py — Roll the per-control code references in controls.json",
    "note": "-> control-vocabulary.json",
    "gate": false,
@@ -90145,7 +90161,7 @@
   },
   {
    "script": "scripts/extract_vocab.py",
-   "shLine": 22,
+   "shLine": 24,
    "about": "Extract vocabulary tokens from generated policy/procedure documents.",
    "note": "-> extracted-vocab.json",
    "gate": false,
@@ -90155,7 +90171,7 @@
   },
   {
    "script": "scripts/build_crosswalk.py",
-   "shLine": 26,
+   "shLine": 28,
    "about": "Build the CG-* <-> catalogue crosswalk.",
    "note": "-> crosswalk.json + CROSSWALK.md",
    "gate": false,
@@ -90166,7 +90182,7 @@
   },
   {
    "script": "scripts/gen_endpoint_events.py",
-   "shLine": 30,
+   "shLine": 32,
    "about": "Record on each endpoint the events its handler emits: `x-emits` in core/core-api.yaml.",
    "note": "-> x-emits on each operation in core/core-api.yaml",
    "gate": false,
@@ -90176,7 +90192,7 @@
   },
   {
    "script": "scripts/gen_request_shapes.py",
-   "shLine": 33,
+   "shLine": 35,
    "about": "Write each write endpoint's request shape into the spec, read from its handler. No model.",
    "note": "-> requestBody on each write operation in core/core-api.yaml",
    "gate": false,
@@ -90186,7 +90202,7 @@
   },
   {
    "script": "scripts/check_request_shapes.py",
-   "shLine": 34,
+   "shLine": 36,
    "about": "Hold every request shape in the spec to what the live flow tests actually send.",
    "note": "GATE: every field a flow sends is in the shape (ratchet; exceptions in request-shape-ignored.json)",
    "gate": true,
@@ -90194,7 +90210,7 @@
   },
   {
    "script": "scripts/gen_response_shapes.py",
-   "shLine": 37,
+   "shLine": 39,
    "about": "Read what each endpoint returns from its handler and write it into the spec as the",
    "note": "-> success responses on each operation in core/core-api.yaml",
    "gate": false,
@@ -90204,7 +90220,7 @@
   },
   {
    "script": "scripts/check_response_shapes.py",
-   "shLine": 38,
+   "shLine": 40,
    "about": "Hold the spec's response shapes to what the live flow tests read. No model.",
    "note": "GATE: every field a flow reads is in the shape (ratchet; exceptions in response-shape-ignored.json)",
    "gate": true,
@@ -90212,7 +90228,7 @@
   },
   {
    "script": "scripts/build_dashboard.py",
-   "shLine": 39,
+   "shLine": 41,
    "about": "Generate the compliance catalogue manifest from controls.json.",
    "note": "-> ui/public/compliance-manifest.json",
    "gate": false,
@@ -90222,7 +90238,7 @@
   },
   {
    "script": "core/verifier/generator/enumerate.py",
-   "shLine": 40,
+   "shLine": 42,
    "about": "enumerate.py — the deterministic backbone of the test-generation pipeline.",
    "note": "-> core/verifier/targets.json + worklist.md",
    "gate": false,
@@ -90233,7 +90249,7 @@
   },
   {
    "script": "scripts/gen_proposed_surface.py",
-   "shLine": 41,
+   "shLine": 43,
    "about": "Generate docs/proposed-surface.md — the designed-but-unimplemented API.",
    "note": "-> docs/proposed-surface.md (reads targets.json)",
    "gate": false,
@@ -90243,7 +90259,7 @@
   },
   {
    "script": "core/supabase/functions/drill/run.ts",
-   "shLine": 42,
+   "shLine": 44,
    "about": "Drill runner. Writes DRILL.md + drill.json, or checks for regressions. deno run --allow-all supabase/functions/drill/run.ts deno run --allow-all supabase/functions/drill/run.ts --check",
    "note": "-> drill.json + docs/drill.md",
    "gate": false,
@@ -90254,7 +90270,7 @@
   },
   {
    "script": "scripts/gen_routes.py",
-   "shLine": 43,
+   "shLine": 45,
    "about": "Generate the router's route table from the spec.",
    "note": "-> api/routes.gen.ts",
    "gate": false,
@@ -90264,7 +90280,7 @@
   },
   {
    "script": "scripts/gen_architecture_checklist.py",
-   "shLine": 44,
+   "shLine": 46,
    "about": "Build the architecture checklist from the decisions document. No model, no judgement:",
    "note": "-> core-api-loop/prepare/architecture-spec.json (from the decisions document's requires blocks)",
    "gate": false,
@@ -90274,7 +90290,7 @@
   },
   {
    "script": "scripts/check_spec_architecture.py",
-   "shLine": 45,
+   "shLine": 47,
    "about": "Fail the build when the spec stops meeting the architecture decisions, with a",
    "note": "GATE: spec meets the architecture decisions; no new operation without shapes (ratchet)",
    "gate": true,
@@ -90282,7 +90298,7 @@
   },
   {
    "script": "scripts/check_spec_architecture.py",
-   "shLine": 46,
+   "shLine": 48,
    "about": "Fail the build when the spec stops meeting the architecture decisions, with a",
    "note": "GATE: the gate above still catches shapeless, empty-shaped and demoted endpoints",
    "gate": true,
@@ -90290,7 +90306,7 @@
   },
   {
    "script": "scripts/gen_gate_rules.py",
-   "shLine": 52,
+   "shLine": 54,
    "about": "Generate the running gate's decisions from the spec's x-gates.",
    "note": "-> api/gate_rules.gen.ts + core/gate-rules.json",
    "gate": false,
@@ -90301,7 +90317,7 @@
   },
   {
    "script": "scripts/compile_requirements.py",
-   "shLine": 58,
+   "shLine": 60,
    "about": "Compile a policy document into formal requirements a solver can check.",
    "note": "GATE: compiled requirements are current and well-formed",
    "gate": true,
@@ -90309,7 +90325,7 @@
   },
   {
    "script": "scripts/check_gates.py",
-   "shLine": 59,
+   "shLine": 61,
    "about": "GATE: prove what x-gates claims, for every movement there could ever be.",
    "note": "GATE: rule properties and policy requirements proven -> core/verifier/gates/proof.json",
    "gate": true,
@@ -90317,7 +90333,7 @@
   },
   {
    "script": "scripts/check_access.py",
-   "shLine": 61,
+   "shLine": 63,
    "about": "GATE: prove who can reach each route, from the spec's own declarations.",
    "note": "GATE: who reaches what, proven -> core/verifier/access/access.json",
    "gate": true,
@@ -90325,7 +90341,7 @@
   },
   {
    "script": "scripts/gen_ui_contract.py",
-   "shLine": 63,
+   "shLine": 65,
    "about": "Generate the staff console's core-API contract from the spec.",
    "note": "-> ui allowlist + types",
    "gate": false,
@@ -90336,7 +90352,7 @@
   },
   {
    "script": "scripts/gen_architecture.py",
-   "shLine": 66,
+   "shLine": 68,
    "about": "Generate the architecture explorer's full inventory from the canonical sources.",
    "note": "-> docs/architecture/system.json (the explorer's inventory)",
    "gate": false,
@@ -90346,7 +90362,7 @@
   },
   {
    "script": "scripts/gen_state.py",
-   "shLine": 67,
+   "shLine": 69,
    "about": "Generate STATE.md — the one page of live numbers.",
    "note": "-> STATE.md (the live numbers)",
    "gate": false,
@@ -90356,7 +90372,7 @@
   },
   {
    "script": "scripts/check_doc_claims.py",
-   "shLine": 68,
+   "shLine": 70,
    "about": "Gate: hand-written docs may not lie about paths or numbers.",
    "note": "GATE: docs may not lie about paths/numbers",
    "gate": true,

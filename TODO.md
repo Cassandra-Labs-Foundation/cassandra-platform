@@ -864,3 +864,20 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
 - [ ] `core/core-api-loop/prepare/demand.json` is refreshed by hand (last on 2026-12-28). Nothing
       goes red when it falls behind the live policies.
 - [ ] No workflow runs the generation walk itself. It is run by hand before a push.
+- [x] Dead entries in `x-policy-api` fail the rebuild: `scripts/check_policy_api.py`, with a
+      self-test, in `scripts/rebuild_artifacts.sh` (2026-12-31, after a review found that a
+      `producers` row for a policy that does not exist and an action check for a control that
+      does not exist passed every gate).
+- [ ] Role names and field names inside `x-policy-api` `writes` are checked against nothing. The
+      writers, layouts and roles appear nowhere else in the spec, the handlers or the migrations.
+      Lorenzo to decide: declare the roles somewhere a gate can read, or mark the section as
+      describing the prototype.
+- [ ] Wording in a `stages` entry becomes text in an adopted policy with no `prompt.md` change, and
+      `regenerate_policy.py --all` restamps the policy's requirements hash, so
+      `compile_requirements.py --validate` passes without a recompile. Shown on 2026-12-31 by
+      changing one BSA stage's `reason`. Lorenzo to decide whether that is allowed.
+- [ ] A fresh draft from `prompt.md` is rejected when it drops or changes a published event row,
+      and `core/policy-api.md` sends an approved revision to hand edits of the policy document.
+      That reverses the prompt-first order in `CLAUDE.md`. Read from the code, not run. Lorenzo
+      to decide which order stands.
+- [ ] `CLAUDE.md` has no section for `x-policy-api`. Write it once the two decisions above are made.
