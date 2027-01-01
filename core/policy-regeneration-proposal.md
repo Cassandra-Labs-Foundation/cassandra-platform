@@ -285,4 +285,4 @@ Lorenzo: "Build the check". Built in `scripts/policy_inventory.py`, uncommitted.
 1. **The six large policies** (bsa, business-continuity-plan, cash, fair-lending, liquidity, resolution). They need the workflow's direct model call, which needs this work on main first.
 2. **Privacy's SC-01.** The shared file or privacy's variant.
 3. **The review of the 70 codes.** Owed, no date set.
-4. **Push.** Done 2027-01-01 on Lorenzo's instruction ("push to main then"): main is at `03b5a127`, hosted runs green. The six large policies can now go through the workflow, on his go.
+4. **Push.** Done 2027-01-01 on Lorenzo's instruction ("push to main then"). The six large policies then went through the workflow on his go: five are merged (main at `20dd04f3`), and bsa is open as pull request 30 with four failing checks. See `core/discussion-log.md`, 2027-01-01.

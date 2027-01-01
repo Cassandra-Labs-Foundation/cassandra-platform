@@ -924,9 +924,18 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       `meta-prompt.md`; on main since 2027-01-01 (`03b5a127`, hosted runs green). On Lorenzo's
       instruction the 16 rows the redrafts added were removed and dates set to TBD by hand, and
       two lines now tell the next draft to add no rows and write no dates (untried on a model
-      draft). Still open: the six policies whose prompts are too large for a local agent (bsa,
-      business-continuity-plan, cash, fair-lending, liquidity, resolution), which need a workflow
-      dispatch on Lorenzo's go. `core/policy-regeneration-proposal.md`.
+      draft). Five of the six large policies (business-continuity-plan, cash, fair-lending,
+      liquidity, resolution) were redrafted by the workflow and merged 2027-01-01 (`20dd04f3`).
+      Still open: bsa, pull request 30, which fails the gate proof (its requirements file went
+      from 1 requirement to 6 and one is not met), vocabulary drift, the generation walk and the
+      architecture review; it needs Lorenzo's call on the sanctions requirement.
+      `core/policy-regeneration-proposal.md`, `core/discussion-log.md` 2027-01-01.
+- [ ] The save gate does not check the "Engineering vocabulary is provisional" bullet. Three
+      redrafts on 2027-01-01 (compliance, internal-controls, liquidity) left unregistered codes out
+      of it and were fixed by hand; bsa's draft does the same. Proposed: refuse a draft that cites
+      an unregistered code the bullet does not list. Not built.
+- [ ] Vercel reports "Account is blocked" on every commit since at least 2026-12-31, so the staff
+      console is not redeployed. Not caused by the policy work; needs Lorenzo.
 - [x] Fourteen prompts tell the model to copy a shared-control block verbatim from a file the
       drafting pipeline never put in the prompt: 10 batch drafts with a rewritten block passed the
       whole rebuild. Fixed 2026-12-31 (uncommitted): the block is in the drafting inputs and a
