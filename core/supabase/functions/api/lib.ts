@@ -101,8 +101,22 @@ export interface ValidationErrorItem {
   message: string;
 }
 
+// The envelope every error carries (D12), plus the per-field list. `detail`
+// says in one line what `errors` says field by field, for a reader that shows
+// only the envelope.
 export function validationError(requestId: string, errors: ValidationErrorItem[]): Response {
-  return jsonResponse({ status: 400, type: "validation_error", request_id: requestId, errors }, 400, requestId);
+  const detail = errors
+    .map((e) => (e.field && !e.message.startsWith(e.field) ? `${e.field}: ${e.message}` : e.message))
+    .join("; ") || "The request is not valid.";
+  return jsonResponse({
+    status: 400,
+    type: "validation_error",
+    title: "Validation Error",
+    detail,
+    doc_url: docUrl("validation_error"),
+    request_id: requestId,
+    errors,
+  }, 400, requestId);
 }
 
 // Card 03: one version constant, stamped on EVERY response by the single

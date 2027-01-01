@@ -555,6 +555,10 @@ none: KYC provider choice. Infrastructure or operations only; it asks for no obj
 {
   "status": 400,
   "type": "validation_error",
+  "title": "Validation Error",
+  "detail": "amount: is required; destination.routing_number: must be nine digits",
+  "doc_url": "https://api.cassandra.bank/docs/errors/validation-error",
+  "request_id": "req_abc123def456",
   "errors": [
     { "type": "required_field", "field": "amount", "message": "..." },
     { "type": "invalid_format", "field": "destination.routing_number", "message": "..." }
@@ -1259,3 +1263,4 @@ endpoints are skipped on purpose.
 | 1.0 | January 26, 2026 | Architecture Team | Initial version with 24 decisions |
 | 1.1 | February 20, 2026 | Architecture Team | 7 amendments: Kafka → PostgreSQL event logs (Decision 4), Blnk Deploy + Supabase managed infrastructure (Decision 25), BSA Engine split into Approver + Reporter (Decision 26), four independent aggregator consumers (Decision 27), Origination API as stateless decision maker (Decision 28), updated Multi-Tenancy for new stack (Decision 18), updated Aggregator Event Schema for PostgreSQL (Decision 21). Core insight: consumers are state builders, Origination API is the decision maker. |
 | 1.2 | December 5, 2026 | Claude, approved by Lorenzo | No decision changed. Added a `requires` block to every decision and Appendix C, so the build's checklist is generated from this document. This file is the living source. |
+| 1.3 | January 2, 2027 | Claude, on Lorenzo's "Full error shape" | Decision 12: a validation error carries the same envelope as every other error (title, detail, doc_url, request_id) and keeps its per-field `errors` list. The choice and the `requires` block are unchanged; only the example was incomplete. |

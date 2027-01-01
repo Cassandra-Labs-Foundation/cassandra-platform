@@ -3835,7 +3835,7 @@
   },
   "lib": {
    "file": "core/supabase/functions/api/lib.ts",
-   "lines": 494,
+   "lines": 508,
    "about": "",
    "exports": [
     "createDb",
@@ -51865,7 +51865,7 @@
     "disabled",
     "archived"
    ],
-   "specLine": 38239,
+   "specLine": 38250,
    "tables": [
     "core.entity"
    ]
@@ -51876,7 +51876,7 @@
     "frozen",
     "closed"
    ],
-   "specLine": 38244,
+   "specLine": 38255,
    "tables": [
     "core.account"
    ]
@@ -51887,7 +51887,7 @@
     "disabled",
     "canceled"
    ],
-   "specLine": 38248,
+   "specLine": 38259,
    "tables": [
     "core.account_number"
    ]
@@ -51899,7 +51899,7 @@
     "denied",
     "expired"
    ],
-   "specLine": 38252,
+   "specLine": 38263,
    "tables": [
     "core.verification",
     "sim.verification"
@@ -51914,7 +51914,7 @@
     "rejected",
     "canceled"
    ],
-   "specLine": 38257,
+   "specLine": 38268,
    "tables": [
     "core.ach_transfer"
    ]
@@ -51930,7 +51930,7 @@
     "rejected",
     "canceled"
    ],
-   "specLine": 38264,
+   "specLine": 38275,
    "tables": [
     "core.wire_transfer"
    ]
@@ -51941,7 +51941,7 @@
     "in_review",
     "closed"
    ],
-   "specLine": 38273,
+   "specLine": 38284,
    "tables": [
     "core.case",
     "sim.case"
@@ -51956,7 +51956,7 @@
     "amended",
     "nil_determined"
    ],
-   "specLine": 38277,
+   "specLine": 38288,
    "tables": [
     "core.filing"
    ]
@@ -51968,7 +51968,7 @@
     "completed",
     "overdue"
    ],
-   "specLine": 38284,
+   "specLine": 38295,
    "tables": [
     "core.task"
    ]
@@ -51981,7 +51981,7 @@
     "postmortem",
     "closed"
    ],
-   "specLine": 38289,
+   "specLine": 38300,
    "tables": [
     "core.incident",
     "sim.incident"
@@ -51994,7 +51994,7 @@
     "counteroffer",
     "final_action"
    ],
-   "specLine": 38295,
+   "specLine": 38306,
    "tables": [
     "core.loan_application",
     "sim.loan_application"
@@ -52006,7 +52006,7 @@
     "booked",
     "funded"
    ],
-   "specLine": 38300,
+   "specLine": 38311,
    "tables": [
     "core.loan"
    ]
@@ -52018,7 +52018,7 @@
     "risk_accepted",
     "closed"
    ],
-   "specLine": 38304,
+   "specLine": 38315,
    "tables": [
     "core.finding",
     "sim.finding"
@@ -52031,7 +52031,7 @@
     "resolved",
     "closed"
    ],
-   "specLine": 38305,
+   "specLine": 38316,
    "tables": [
     "core.complaint",
     "sim.complaint"
@@ -52044,7 +52044,7 @@
     "resolved",
     "closed"
    ],
-   "specLine": 38306,
+   "specLine": 38317,
    "tables": [
     "core.dispute",
     "sim.dispute"
@@ -52057,7 +52057,7 @@
     "deployed",
     "closed"
    ],
-   "specLine": 38307,
+   "specLine": 38318,
    "tables": [
     "core.change"
    ]
@@ -52069,7 +52069,7 @@
     "settled",
     "blocked"
    ],
-   "specLine": 38308,
+   "specLine": 38319,
    "tables": [
     "core.trade",
     "sim.trade"
@@ -52081,7 +52081,7 @@
     "under_review",
     "determined"
    ],
-   "specLine": 38309,
+   "specLine": 38320,
    "tables": [
     "core.coi"
    ]
@@ -52092,7 +52092,7 @@
     "provisioned",
     "completed"
    ],
-   "specLine": 38310,
+   "specLine": 38321,
    "tables": [
     "core.handover"
    ]
@@ -52104,7 +52104,7 @@
     "determined",
     "paid"
    ],
-   "specLine": 38311,
+   "specLine": 38322,
    "tables": [
     "core.indemnification"
    ]
@@ -52116,7 +52116,7 @@
     "monitored",
     "closed"
    ],
-   "specLine": 38312,
+   "specLine": 38323,
    "tables": [
     "core.risk"
    ]
@@ -52128,7 +52128,7 @@
     "completed",
     "lapsed"
    ],
-   "specLine": 38313,
+   "specLine": 38324,
    "tables": [
     "core.training"
    ]
@@ -52140,7 +52140,7 @@
     "complete",
     "failed"
    ],
-   "specLine": 38314,
+   "specLine": 38325,
    "tables": [
     "core.records_package",
     "sim.records_package"
@@ -52153,7 +52153,7 @@
     "approved",
     "denied"
    ],
-   "specLine": 38315,
+   "specLine": 38326,
    "tables": [
     "core.insider",
     "sim.insider"
@@ -52167,7 +52167,7 @@
     "restored",
     "closed"
    ],
-   "specLine": 38316,
+   "specLine": 38327,
    "tables": [
     "core.incident",
     "sim.incident"

@@ -21,10 +21,12 @@ async function get(path, params = {}, { optionalResource, optionalType } = {}) {
     // bare status, because the useful cases (405 before the function is
     // deployed, 503 with no key configured) are diagnosable only from it.
     //
-    // A 400 is shaped differently: type "validation_error" with a per-field
-    // `errors` array and no `detail` at all. Flattened here, because "request
-    // failed (400)" hides the one thing the response was written to say —
-    // which field was wrong, e.g. business_date is required on cash/aggregation.
+    // A 400 "validation_error" also carries a per-field `errors` array. Since
+    // 2027-01-02 its `detail` lists the same fields in one line, so `detail`
+    // is what shows. The flattening below stays for a core deployed before
+    // that, whose 400 had no `detail`: "request failed (400)" would hide the
+    // one thing the response was written to say — which field was wrong, e.g.
+    // business_date is required on cash/aggregation.
     const fields = Array.isArray(body?.errors)
       ? body.errors.map((e) => [e.field, e.message].filter(Boolean).join(" ")).join("; ")
       : "";

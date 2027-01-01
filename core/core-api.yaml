@@ -37344,11 +37344,22 @@ components:
     ValidationError:
       type: object
       x-vocabulary: false
-      description: Multiple validation errors (architecture-decisions.md D12).
+      description: A 400 that names each field at fault (architecture-decisions.md D12). It carries the same envelope as Error,
+        with title "Validation Error" and a detail that lists every field and its message, separated by semicolons, plus the
+        per-field list in errors.
       properties:
         status:
           type: integer
         type:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        doc_url:
+          type: string
+          format: uri
+        request_id:
           type: string
         errors:
           type: array

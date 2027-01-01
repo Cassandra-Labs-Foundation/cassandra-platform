@@ -15,6 +15,10 @@ t("D12-T2: validation failure is type:validation_error with per-field errors[]",
   const r = await api("POST", "/entities", {}); // type + name missing
   assertEq(r.status, 400, "D12-T2: validation is 400");
   assertEq(r.body.type, "validation_error", "D12-T2: type");
+  // The per-field list is added to the envelope every error carries, not a replacement for it.
+  assertErrorShape(r, "D12-T2");
+  assert(typeof r.body.detail === "string" && r.body.errors.every((e: { field: string }) => r.body.detail.includes(e.field)),
+    `D12-T2: detail names every field at fault — got ${JSON.stringify(r.body.detail)}`);
   assert(Array.isArray(r.body.errors) && r.body.errors.length > 0, "D12-T2: errors[] non-empty");
   for (const e of r.body.errors) {
     assert("type" in e && "field" in e && "message" in e,
