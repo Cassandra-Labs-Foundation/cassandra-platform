@@ -492,7 +492,7 @@ Listing-service CDs are the last external source in the LQ-10 draw order. Listin
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** None. Every code used in this policy is registered in `core-vocabulary.json`.
+- **Engineering vocabulary is provisional.** The following code used in this policy is not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `stress.approver_id`. Every other code used in this policy is registered.
 - **Regulatory applicability.** Pynthia is a proposed California state-chartered credit union with private share insurance through American Share Insurance. 12 CFR Part 741 binds federally insured credit unions, so it is adopted here voluntarily. California DFPI liquidity and reporting requirements, and ASI insurer requirements, are not yet mapped to controls. Which asset-size tier of §741.12 Pynthia treats as applicable also needs confirmation.
 - **Federal facility eligibility.** CLF membership (direct or through an agent) and Discount Window eligibility must be confirmed for a privately insured state charter, with the NCUA CLF and the Federal Reserve Bank of San Francisco. FHLB membership eligibility, listed in the draw order "if eligible", is also unconfirmed.
 - **NCUA notification recipient.** NCUA is not expected to be Pynthia's primary supervisor. Two points need confirmation: whether the 24-hour notice in LQ-11 goes to NCUA, to DFPI, to ASI, or to all of them; and which contacts apply. The 24-hour standard is internal, not regulatory.
