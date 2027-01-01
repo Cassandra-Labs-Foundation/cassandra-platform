@@ -1,287 +1,634 @@
-```yaml
 ---
 title: Fair Lending Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Fair Lending, ECOA, FHA, HMDA, Reg Z, NCUA]
+tags: [Compliance, Fair Lending, ECOA, Reg B, Fair Housing, HMDA, Reg C, Reg Z, NCUA 701.31, ADA]
 ---
-```
 
-# Fair Lending Policy
+# Fair Lending Policy — Pynthia Credit Union
 
-## General Policy Statement
+## General Policy Statement {#general-policy-statement}
 
-Pynthia Credit Union ("Pynthia" or "the Credit Union") is committed to equal access to credit for all creditworthy applicants and members. This policy prohibits discrimination on any prohibited basis — including race, color, religion, national origin, sex, marital status, age (where the applicant has capacity to contract), familial status, disability, receipt of public-assistance income, and good-faith exercise of rights under the Consumer Credit Protection Act — across every stage of the credit lifecycle: inquiry, application, evaluation, pricing, appraisal, action-taken notice, monitoring data collection, advertising, servicing, and record retention. The policy applies to all lending products and channels, all staff and contractors, and all third parties acting on behalf of the Credit Union. Controls combine system enforcement with documented human review and Board oversight to prevent overt discrimination, disparate treatment, disparate impact, and redlining. The Chief Compliance Officer owns this policy; Lending Operations, Analytics, Third-Party Risk Management, Legal, HR, and Marketing are required participants. Board reporting occurs at least quarterly.
-
----
+Pynthia Credit Union makes credit available to every creditworthy applicant without regard to race, color, religion, national origin, sex, marital status, age (if the applicant can contract), familial status, disability, receipt of public-assistance income, or good-faith exercise of Consumer Credit Protection Act rights. The Credit Union prohibits disparate treatment, unjustified disparate impact, redlining, steering, and inquiry-stage discouragement at every stage of the credit lifecycle. That lifecycle covers marketing, inquiries, application, evaluation, pricing, appraisal, action-taken notices, servicing, collections conduct, monitoring-data collection and record retention. The prohibition applies equally to third parties acting for the Credit Union. Each control combines system enforcement with documented human review. Each control is owned by the Chief Compliance Officer (CCO) and is reported to the Board at least quarterly. Controls are built to satisfy the FFIEC Interagency Fair Lending Examination Procedures (`references/FFIEC Fair Lending Exam Procedures.pdf`), including the Compliance Management Analysis Checklist (Appendix §A–B).
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Completed application — approve, counter, or deny | Application complete and decisioned (`loan_application.decisioned`) | 30 calendar days | AAN with specific reasons + score block if score used | [FL-05](#fl-05-action-taken-notices) |
-| Incomplete application — adverse action | Application aged incomplete (`loan_application.incomplete.detected`) | 30 calendar days | AAN or incompleteness notice | [FL-05](#fl-05-action-taken-notices) |
-| Existing-account adverse action | Account adverse action decided (`account.adverse_action.decided`) | 30 calendar days | AAN with specific reasons | [FL-05](#fl-05-action-taken-notices) |
-| Counteroffer not accepted | Counteroffer issued, applicant does not accept within 90 days (`loan_application.counteroffer.expired`) | 90 calendar days from counteroffer | AAN | [FL-05](#fl-05-action-taken-notices) |
-| Small-business phone credit (≤$1MM revenue) | Oral adverse decision on phone application (`loan_application.oral_adverse_decision`) | Reasonable time (written AAN within 30 days if requested) | AAN on request | [FL-05](#fl-05-action-taken-notices) |
-| Appraisal/valuation copy delivery | Appraisal completed (`appraisal.completed`) | Promptly after completion; no later than 3 business days before consummation | Copy of appraisal or written valuation | [FL-04](#fl-04-appraisal-independence--rov) |
-| ROV review completion | ROV requested (`valuation.rov.requested`) | 15 calendar days of request | ROV outcome logged in Fair-Lending Issue Register | [FL-04](#fl-04-appraisal-independence--rov) |
-| GMI collection — HMDA-covered application | Application created for covered transaction (`application.hmda_covered.created`) | At application | GMI fields collected; visual/surname rule applied if declined | [FL-06](#fl-06-government-monitoring-gmihmda) |
-| Quarterly LAR QC | Quarter closes (`analytics.quarter.closed`) | Within 30 days of quarter close | LAR QC report | [FL-06](#fl-06-government-monitoring-gmihmda) |
-| Annual HMDA LAR submission | Submission window opens (`hmda.submission_window_open`) | Per Reg C calendar (generally March 1) | Submitted LAR | [FL-06](#fl-06-government-monitoring-gmihmda) |
-| Ad pre-flight approval | Ad created (`ad.preflight.submitted`) | Before launch | Completed pre-flight checklist | [FL-07](#fl-07-advertising--fair-housing) |
-| Advertising demographic reach review | Periodic trigger (at least annually) (`advertising.reach_review.completed`) | Annually or upon material program change | Reach review report | [FL-07](#fl-07-advertising--fair-housing) |
-| Pricing exception capture | Exception identified (`pricing.exception.requested`) | At time of exception | Exception record with rationale and demographics | [FL-03](#fl-03-evaluation--pricing-rules) |
-| Monthly pricing exception review | Month closes | By 10th of following month | Exception analytics report | [FL-03](#fl-03-evaluation--pricing-rules) |
-| Quarterly disparity analytics | Quarter closes (`analytics.quarter.closed`) | Within 30 days of quarter close | Disparity report | [FL-10](#fl-10-monitoring--disparity-reviews) |
-| Annual redlining review | Q1 calendar trigger | By end of Q1 | Redlining review report | [FL-10](#fl-10-monitoring--disparity-reviews) |
-| Third-party monthly MI pack | 5th business day of month | By 5th BD | MI pack: applications, approvals, pricing, exceptions, complaints | [FL-09](#fl-09-third-party-fair-lending-oversight) |
-| New-hire fair-lending training | Employee hired (`employee.hired`) | Within 30 days of role start | Training completion record | [FL-11](#fl-11-training) |
-| Annual fair-lending training | Annual cycle opens (`training.annual_cycle.opened`) | By December 31 | Training completion record (≥98% coverage) | [FL-11](#fl-11-training) |
-| Complaint intake logging | Complaint received (any channel) (`complaint.received`) | Within 1 business day | Complaint log entry | [FL-13](#fl-13-complaint-monitoring) |
-| Prohibited-basis triage | Complaint logged (`complaint.logged`) | Within 3 business days | Prohibited-basis flag; escalation to Compliance if flagged | [FL-13](#fl-13-complaint-monitoring) |
-| Compliance initial fair-lending assessment | Complaint escalated to Compliance | Within 10 business days | Assessment memo; Fair-Lending Issue Register entry if warranted | [FL-13](#fl-13-complaint-monitoring) |
-| CCO escalation — High/Pattern complaint | Complaint classified High or Pattern-Potential | Within 2 business days of classification | CCO notification; Board queue | [FL-13](#fl-13-complaint-monitoring) |
-| CAP initiation — complaint pattern | Pattern of ≥3 same-type complaints in 12-month window identified | Within 30 days of identification | Root-cause investigation; CAP | [FL-13](#fl-13-complaint-monitoring) |
-| Consumer application/decision record retention | Notice of action taken | 25 months | Application, evaluation data, AAN | [FL-12](#fl-12-record-retention) |
-| Business credit ≤$1MM retention | Notice of action taken | 12 months | Application, evaluation data, AAN | [FL-12](#fl-12-record-retention) |
-| Business credit >$1MM (reasons/retention requested) | Notice of action taken | 12 months (60 days if neither requested) | Application, evaluation data, AAN | [FL-12](#fl-12-record-retention) |
-| Self-test retention | Self-test completed | 25 months | Self-test records | [FL-12](#fl-12-record-retention) |
+| Suspected discouragement reported | Staff, applicant or third-party report → `fair_lending.discouragement.reported` | Immediate to CCO; investigation opened within 1 BD | Discouragement report and investigation file | [FL-01](#fl-01-prohibited-bases-and-discouragement) |
+| Board fair-lending reporting | Quarterly cycle → `compliance.board.report.due_at` | Quarterly | Board compliance report, including complaint section | [FL-01](#fl-01-prohibited-bases-and-discouragement) |
+| Sensitive application fields displayed | Form rendered → `application.form.rendered` | Before sensitive fields display | Reg B inquiry disclosures | [FL-02](#fl-02-permissible-inquiries) |
+| Pricing-exception review | Monthly period closes → `pricing.exception.review.due_at` | By 10th of following month | Exception analytics and findings | [FL-03](#fl-03-evaluation-and-pricing) |
+| Valuation rights disclosure | First-lien application → `application.first_lien.created` | At application; before appraisal ordered | §1002.14 notice | [FL-04](#fl-04-appraisal-independence-and-rov) |
+| Appraisal / valuation copy | Appraisal completed → `appraisal.completed` | Promptly; ≥3 BD before consummation | Copy of each valuation | [FL-04](#fl-04-appraisal-independence-and-rov) |
+| Reconsideration of value | ROV requested → `valuation.rov.requested` | 15 calendar days | ROV decision and rationale | [FL-04](#fl-04-appraisal-independence-and-rov) |
+| Completed application: approve / counter / deny | Adverse decision → `loan_application.adverse_action.decided` | 30 days | Notice of action taken with specific reasons, ECOA notice, score block | [FL-05](#fl-05-action-taken-notices) |
+| Incomplete application | Incompleteness determined → `loan_application.incomplete.detected` | 30 days | Notice of incompleteness or AAN | [FL-05](#fl-05-action-taken-notices) |
+| Existing-account adverse action | Account action → `account.adverse_action.decided` | 30 days | AAN | [FL-05](#fl-05-action-taken-notices) |
+| Unaccepted counteroffer | Counteroffer lapses → `loan_application.counteroffer.expired` | 90 days from counteroffer | AAN | [FL-05](#fl-05-action-taken-notices) |
+| Small-business credit (≤$1MM revenue), oral | Oral adverse decision → `loan_application.oral_adverse_decision` | Reasonable time; written within 30 days if requested | Oral notice log and written statement | [FL-05](#fl-05-action-taken-notices) |
+| LAR quality control | Quarter closes → `analytics.quarter.closed` | Within 30 days of quarter close | LAR QC results | [FL-06](#fl-06-government-monitoring-and-hmda) |
+| HMDA submission | Submission window opens → `hmda.submission_window_open` | Reg C calendar (generally March 1) | Annual LAR | [FL-06](#fl-06-government-monitoring-and-hmda) |
+| Advertisement launch | Preflight submitted → `ad.preflight.submitted` | Before launch | Preflight checklist, targeting and accessibility results | [FL-07](#fl-07-advertising-accessibility-and-marketing-reach) |
+| Marketing-reach review | Annual or material change → `advertising.reach.review.due` | Annually or on material change | Reach review and findings | [FL-07](#fl-07-advertising-accessibility-and-marketing-reach) |
+| Loan finalization | Decisioning → `loan_application.decisioned` | At decisioning; blocked without evidence | Option presentation or Compliance waiver | [FL-08](#fl-08-lo-compensation-and-anti-steering) |
+| Third-party MI pack | Monthly → `vendor.mi_due_at` | 5th business day | Fair-Lending MI pack review | [FL-09](#fl-09-third-party-fair-lending-oversight) |
+| Quarterly disparity analytics | Quarter closes → `analytics.quarter.closed` | Within 30 days of quarter close | Disparity report; CAP where thresholds breached | [FL-10](#fl-10-monitoring-disparity-and-redlining-reviews) |
+| Annual redlining review | Annual cycle → `analytics.redlining_due_at` | By end of Q1 | Redlining review | [FL-10](#fl-10-monitoring-disparity-and-redlining-reviews) |
+| Onboarding training | Role start → `employee.hired` | Within 30 days of role start | Role-based curriculum completion | [FL-11](#fl-11-training) |
+| Annual training | Cycle opens → `training.annual_cycle.opened` | By December 31 | Annual completion ≥98% | [FL-11](#fl-11-training) |
+| Retention clock | Action taken → `loan_application.decisioned` | At time of action | Retention class and expiry | [FL-12](#fl-12-fair-lending-record-retention) |
+| Legal hold | Litigation or investigation → `legal_hold.created` | Immediately upon notice | Hold placed; disposal suspended | [SC-02](#sc-02-record-retention-lifecycle-mechanics) |
+| Complaint logged | Complaint received → `complaint.received` | 1 business day | Complaint log entry and acknowledgment | [FL-13](#fl-13-fair-lending-complaint-monitoring) |
+| Prohibited-basis triage | Complaint logged → `complaint.logged` | 3 business days | Prohibited-basis flag | [FL-13](#fl-13-fair-lending-complaint-monitoring) |
+| Compliance assessment | Escalated to Compliance → `complaint.initial.response.due_at` | 10 business days | Issue Register entry and severity | [FL-13](#fl-13-fair-lending-complaint-monitoring) |
+| CCO escalation | High / Potential Pattern classification → `escalation.created` | 2 business days | CCO escalation | [FL-13](#fl-13-fair-lending-complaint-monitoring) |
+| Complaint pattern CAP | Pattern identified → `complaint.trend.reported` | 30 days of identification | Root-cause investigation and CAP | [FL-13](#fl-13-fair-lending-complaint-monitoring) |
 
 ---
 
-## FL-01 — Prohibition & Protected Bases {#fl-01-prohibition--protected-bases}
+## FL-01 — Prohibited Bases and Discouragement {#fl-01-prohibited-bases-and-discouragement}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.4](https://www.ecfr.gov/current/title-12/section-1002.4) prohibits discrimination in any aspect of a credit transaction on any prohibited basis. The [Fair Housing Act, 42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605) extends this prohibition to residential real-estate-related transactions. [NCUA 12 CFR §701.31](https://www.ecfr.gov/current/title-12/part-701/section-701.31) imposes parallel nondiscrimination requirements on federal credit unions. The FFIEC Compliance Management Analysis Checklist (Appendix §A.1) requires documented policies communicating prohibited bases and proxy guardrails to all staff; FFIEC overt-discrimination risk factors O1–O5 and inquiry-stage risk factors O4–O5 and §A.1c are directly addressed by this control.
+**WHY (Reg cite):** [ECOA, 15 U.S.C. §1691(a)](https://www.law.cornell.edu/uscode/text/15/1691) and [Reg B §1002.4(a)](https://www.ecfr.gov/current/title-12/section-1002.4#p-1002.4(a)) prohibit discrimination on a [prohibited basis (§1002.2(z))](https://www.ecfr.gov/current/title-12/section-1002.2#p-1002.2(z)) in any aspect of a credit transaction. [§1002.4(b)](https://www.ecfr.gov/current/title-12/section-1002.4#p-1002.4(b)) bars discouraging applicants or prospective applicants. The [Fair Housing Act, 42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605), [24 CFR §100.120](https://www.ecfr.gov/current/title-24/section-100.120), [24 CFR §100.500](https://www.ecfr.gov/current/title-24/section-100.500) (discriminatory effect) and [12 CFR §701.31](https://www.ecfr.gov/current/title-12/section-701.31) extend these prohibitions to residential real-estate-related credit. *Examiner readiness:* this control addresses FFIEC risk factors O1–O5, R6 and R10, and compliance-program factors C5–C6, and satisfies Checklist §A.1a–d.
 
-**SYSTEM BEHAVIOR:** The system enforces a closed list of protected attributes and proxy variables (e.g., ZIP/neighborhood used as a racial proxy, property age or location as a neighborhood proxy) that may not be used at any stage of the credit lifecycle — inquiry, application, evaluation, pricing, appraisal, servicing, or collections. The protected-trait list and proxy guardrails are maintained in `compliance.guarded_attributes` and `compliance.guardrails`; both fields are write-restricted to Compliance and require CCO approval before any change is published. Inquiry-stage discouragement is explicitly prohibited: staff may not, on a prohibited basis, discourage inquiries or applications through oral statements, delays, differential referrals, selective disclosure of products or requirements, or any other means (FFIEC §A.1c, risk factors O4–O5). A procedure for reporting and escalating suspected inquiry-stage discouragement is maintained by Compliance and referenced in the staff training curriculum; any reported instance is logged as a `fair_lending.discouragement.reported` event and routed immediately to the CCO. The Board receives a quarterly report on prohibited-basis guardrail status and any policy changes. Disparate impact arising from facially neutral policies is also prohibited where not justified by business necessity and where a less-discriminatory alternative exists.
+**SYSTEM BEHAVIOR:** Staff and systems must not use protected traits or their proxies at any stage of the credit lifecycle. Proxies include ZIP code or neighborhood, property age or location, neighborhood income level, surname and given name. Every decision, pricing, marketing-targeting and collections rule must avoid unjustified disparate impact and redlining. For real-estate-related credit, no rule may consider dwelling age or location, neighborhood characteristics, or the applicant's current ZIP code unless Compliance has documented a business-necessity exception and reviewed less discriminatory alternatives. The CCO approves the protected-trait list and proxy guardrail set (`compliance.guardrails`). That set is drawn from the guarded-attribute register (`compliance.guarded_attributes`). Decision, pricing and targeting systems read only the published set, and a guardrail change takes effect only on publication.
+
+Staff may not discourage inquiries or applications on a prohibited basis by any means, including:
+- oral statements;
+- delays or discourtesy;
+- differential referrals to other lenders, channels or costlier products;
+- selective disclosure of products, requirements or willingness to negotiate;
+- unequal assistance in overcoming credit deficiencies.
+
+Every inquirer receives the same product and requirement information.
+
+*Reporting and escalation procedure.*
+- **Reporting.** Any employee, contractor or third party who observes suspected discouragement, or receives an allegation of it, reports it immediately through the fair-lending reporting channel. Reporters are protected from retaliation.
+- **Escalation and investigation.** Compliance escalates each report to the CCO immediately and opens an investigation within 1 business day.
+- **Documentation.** The investigation records the information required by FFIEC Part III.B:
+  - the precise statement or practice;
+  - the person responsible and who authorized it;
+  - how and when it was disseminated;
+  - how widely it was applied;
+  - the effect on applicants.
+- **Complaints.** Reports arising from a complaint also follow [FL-13](#fl-13-fair-lending-complaint-monitoring).
+
+*Governance.* This policy is reviewed annually, and fair-lending results are reported to the Board quarterly.
+
+*Access.* Write access to the guardrail set is restricted to Compliance, and publication requires CCO approval.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Compliance publishes or updates the protected-trait list or proxy guardrails (`compliance.guardrails.published`) | CCO approval (`compliance.guarded_attributes`), prior version for diff, change rationale (`policy_decision.change_reason` `from compliance`) | Updated guardrail record + `compliance.guardrails.published`; prior version archived | Immediately upon CCO approval; annual review by policy anniversary |
-| Staff or member reports suspected inquiry-stage discouragement (`fair_lending.discouragement.reported`) | Description of conduct, staff/branch identifier, applicant/member identifier, channel | Discouragement report logged in Fair-Lending Issue Register (`fair_lending.discouragement.reported`); CCO notified | Immediate escalation to CCO; investigation opened within 1 business day |
-| Annual policy review cycle opens | Current policy version, regulatory change log, prior-year findings | Revised policy submitted for CCO and Board approval (`policy.review.completed`) | Annual; next review by `policy.next_review_at` |
-| Quarterly Board compliance report due (`compliance.board.report.due_at`) | Guardrail status, any changes, discouragement incidents, disparity summary | Board compliance report section on prohibited bases (`compliance.board_report.delivered`) | Quarterly; enforced by `compliance.board.report.due_at` |
+| Annual policy review cycle reaches the policy anniversary | Current policy text, prior-year examination and audit findings, regulatory changes identified during the year | CCO-approved policy revision with change summary (`policy.review.completed`) | Annual; next review by `policy.next_review_at` |
+| Quarterly Board compliance report falls due (`compliance.board.report.due_at`) | Fair-lending results from FL-05, FL-10 and FL-13, open CAPs, discouragement investigations | Quarterly Board fair-lending report delivered (`compliance.board_report.delivered`) | Quarterly; enforced by `compliance.board.report.due_at` |
+| CCO approves a new or revised protected-trait list and proxy guardrail set (`compliance.guardrails.published`) | Rationale for the change (`policy_decision.change_reason` `from compliance`), guarded-attribute list (`compliance.guarded_attributes`) | Guardrail set published to decision, pricing and targeting systems (`compliance.guardrails.published`) | Immediately upon CCO approval; annual review by policy anniversary |
+| Staff member, applicant or third party reports suspected inquiry-stage discouragement (`fair_lending.discouragement.reported`) | Reporter, date, branch or channel, description of the statement or conduct, affected person if known | Discouragement report logged and routed to the CCO (`fair_lending.discouragement.reported`) | Immediate escalation to CCO; investigation opened within 1 business day |
 
-**ALERTS/METRICS:** Alert if `compliance.guarded_attributes` or `compliance.guardrails` is modified without a logged CCO approval event. Alert if any `fair_lending.discouragement.reported` event is not followed by a CCO notification within 1 business day. Target: zero unresolved discouragement reports older than 5 business days.
+**ALERTS/METRICS:**
+- **Guardrail compliance.** Target zero decision, pricing or targeting configurations that reference a guarded attribute outside the published `compliance.guardrails` set.
+- **Investigation timeliness.** Target 100% of discouragement reports with an investigation opened within 1 business day.
+- **Board reporting.** Target 100% on-time quarterly Board delivery.
 
 ---
 
 ## FL-02 — Permissible Inquiries {#fl-02-permissible-inquiries}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.5](https://www.ecfr.gov/current/title-12/section-1002.5) limits permissible inquiries about marital status, sex, childbearing, and immigration status, and requires specific disclosures before sensitive fields are collected. [ECOA/Reg B §1002.6](https://www.ecfr.gov/current/title-12/section-1002.6) governs permissible evaluation criteria. FFIEC Compliance Management Analysis Checklist §A.1b requires that training and application-processing aids correctly describe prohibited-basis inquiry rules and Reg B substantive requirements.
+**WHY (Reg cite):** [Reg B §1002.5(b)–(e)](https://www.ecfr.gov/current/title-12/section-1002.5) limits inquiries about:
+- race, color, religion and national origin;
+- spouse or former spouse;
+- marital status;
+- alimony and child support;
+- sex;
+- childbearing.
 
-**SYSTEM BEHAVIOR:** Application forms are configured to collect only permissible information. Sensitive fields (marital status for joint/secured credit, spouse information, immigration status) are gated: the system presents required disclosures before rendering those fields, and the form blocks submission if a required disclosure has not been acknowledged. Sex may not be inquired; a title designation field (Ms./Mr./Mrs.) is optional and disclosed as such. Childbearing or birth-control inquiries are blocked at the form level. Marital status for individual unsecured credit is suppressed unless the applicant resides in a community property state or relies on community property. The form template is version-controlled; changes require Compliance approval before deployment. Compliance is write-restricted to the form template configuration. The 100% disclosure-presented target is enforced by the `application.disclosures.presented` event gate — no application may advance past the sensitive-field section without this event being recorded.
+The same section permits questions about permanent residence and immigration status. [§1002.7](https://www.ecfr.gov/current/title-12/section-1002.7) governs signature requirements. *Examiner readiness:* this control addresses FFIEC risk factor O2 and Checklist §A.1b (improper inquiries, spousal signatures).
+
+**SYSTEM BEHAVIOR:** Application forms and intake scripts in every channel show sensitive fields only under the conditions Reg B permits:
+
+| Subject | What may be asked, and when |
+|---|---|
+| Marital status | Only for joint or secured credit, or where community property is relied on. Permitted terms are married, unmarried and separated. |
+| Spouse or former spouse | Only under the four §1002.5(c)(2) conditions. |
+| Sex | Only as an optional courtesy title. |
+| Birth control and childbearing | Never. |
+| Dependents | Number and ages may be asked without regard to any prohibited basis. |
+| Race, color, religion, national origin | Never, except government monitoring under [FL-06](#fl-06-government-monitoring-and-hmda). |
+| Permanent residence and immigration status | May be asked. |
+| Alimony, child support and maintenance | The form must state that this income need be disclosed only if the applicant relies on it. |
+
+A form gate, keyed to applicant state, channel and product, presents the required disclosures before any sensitive field is displayed.
+
+Every change to a form or script is screened against the guarded-attribute list. Compliance must approve it before it reaches production.
+
+Compliance samples completed applications (`loan_application.completed`) each quarter to find improper inquiries and missing disclosures. The target is 100% of applications with proper disclosures.
+
+[CONTROL NEEDED: system check that no spouse or co-signer signature is required when the individual applicant qualifies, and that evidence of intent to apply jointly is captured (§1002.7(b)(1), (d)); FFIEC Checklist §A.1b]
+
+*Access.* Production release of form templates is restricted to the Compliance-approved release path.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Application form renders sensitive fields (`application.form.rendered`) | Applicant state (`policy_party.jurisdiction` `from applicant`), credit type (`policy_resource.product_type` `from loan_application`), channel (`policy_event.channel` `from loan_application`) | Required disclosures presented and acknowledged (`application.disclosures.presented`) | Before sensitive fields are displayed; enforced by form gate |
-| Form template change proposed | Proposed diff, Compliance approval (`compliance.guarded_attributes`), change rationale | Approved template version published (`form.template.approved`); prior version archived | Before deployment; no production change without approval event |
-| Quarterly QC sample of applications | Random sample of completed applications, disclosure acknowledgment records | QC finding report; any deficiency logged (`finding.opened`) | Within 30 days of quarter close |
+| Quarterly inquiry-compliance sample review of completed applications closes | Sample of completed applications with the rendered forms, scripts and disclosure timestamps | Finding opened for each improper inquiry or missing disclosure (`finding.opened`) | Within 30 days of quarter close |
+| Change to an application form or intake script is proposed | Guarded-attribute list used to screen proposed fields (`compliance.guarded_attributes`) | Compliance-approved form template (`form.template.approved`) | Before deployment; no production change without approval event |
+| Application form is rendered to an applicant in any channel (`application.form.rendered`) | Applicant state for community-property logic (`policy_party.jurisdiction` `from applicant`), channel (`policy_event.channel` `from loan_application`), product (`policy_resource.product_type` `from loan_application`) | Required Reg B disclosures presented before sensitive fields (`application.disclosures.presented`) | Before sensitive fields are displayed; enforced by form gate |
 
-**ALERTS/METRICS:** Alert if any `loan_application.completed` event is not preceded by `application.disclosures.presented` for the same application ID. Target: 100% of applications with required disclosures presented. Alert on any form template deployment without a logged Compliance approval.
+**ALERTS/METRICS:**
+- **Disclosure gate.** Target zero sensitive-field renders without a preceding disclosure event, and 100% disclosure rate on sampled applications.
+- **Change control.** Target zero production form changes without an approval event.
 
 ---
 
-## FL-03 — Evaluation & Pricing Rules {#fl-03-evaluation--pricing-rules}
+## FL-03 — Evaluation and Pricing {#fl-03-evaluation-and-pricing}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.6](https://www.ecfr.gov/current/title-12/section-1002.6) requires that evaluation criteria be demonstrably and statistically sound (for scored systems) or documented judgmental criteria, prohibits assigning negative factors to elderly applicants' age, and requires equal treatment of public-assistance income. [Reg Z §1026.36(d)](https://www.ecfr.gov/current/title-12/section-1026.36#p-1026.36(d)) prohibits loan originator compensation based on loan terms. FFIEC risk factors U4–U8 (underwriting) and P1–P7 (pricing) are addressed by this control; FFIEC Checklist §A.1a requires documented, objective underwriting and pricing standards with monitored exceptions.
+**WHY (Reg cite):** [Reg B §1002.6(a)–(b)](https://www.ecfr.gov/current/title-12/section-1002.6) governs how applications are evaluated:
+- scoring systems that use age must be [empirically derived and demonstrably and statistically sound (§1002.2(p))](https://www.ecfr.gov/current/title-12/section-1002.2#p-1002.2(p));
+- age may not be a [negative factor for elderly applicants](https://www.ecfr.gov/current/title-12/section-1002.6#p-1002.6(b)(2));
+- [public-assistance income must be treated equally](https://www.ecfr.gov/current/title-12/section-1002.6#p-1002.6(b)(5)).
 
-**SYSTEM BEHAVIOR:** Underwriting uses either a validated scoring model (empirically derived, demonstrably and statistically sound per Reg B §1002.6(b)(2)) or documented judgmental criteria — never both applied inconsistently across similarly situated applicants. The system blocks any scorecard variable that constitutes a prohibited basis (FFIEC risk factor O3). Age may not be assigned a negative factor or value for applicants 62 or older; the scoring engine enforces this constraint. Public-assistance income is treated identically to other income sources; the income-type field does not carry a negative weight. Any deviation from the rate sheet or standard pricing terms constitutes a pricing exception and must be captured in `pricing.exception_rationale` and `pricing.exception_demographics_summary` before the loan may proceed. Pricing exceptions require approval at the tier specified in the authority matrix; Compliance reviews all exceptions monthly by the 10th. The exception register is write-restricted to the originating loan officer for creation and to Compliance for review and closure. Edge case: a pricing exception granted for a documented, non-prohibited business reason (e.g., relationship pricing within policy limits) is permissible but must still be captured and reviewed.
+[24 CFR §100.130](https://www.ecfr.gov/current/title-24/section-100.130) prohibits discriminatory loan terms. *Examiner readiness:* this control addresses FFIEC risk factors U4–U7 and P1–P4, Checklist §A.1a (pricing within confined ranges, documented rate-sheet deviations), and Appendix "Considering Automated Underwriting and Credit Scoring" Parts A, C, E and F.
+
+**SYSTEM BEHAVIOR:**
+
+*Evaluation standards.* Credit decisions use either a validated scoring system that is empirically derived and demonstrably and statistically sound, or documented judgmental criteria approved under the Lending Policy.
+
+- Any scoring system that considers age is validated and periodically revalidated.
+- The age of an elderly applicant is never assigned a negative factor.
+- Public-assistance, part-time, pension, annuity and alimony income that the applicant relies on is evaluated like other income.
+
+*Change control.* Changes to scorecards, cut-offs, judgmental criteria or rate sheets deploy only after Compliance screens them for prohibited bases and proxies.
+
+*Decision record.* At each decision the system records:
+- the model used;
+- the score block;
+- the basis of the action;
+- the income relied on.
+
+An adverse decision carries the factors actually relied on, and these feed the reasons in [FL-05](#fl-05-action-taken-notices).
+
+*Pricing exceptions.* Prices follow the rate sheet. Any deviation requires a pricing exception with a rationale (`pricing.exception_rationale`) and a decision by an authorized approver other than the requesting loan officer. The loan may not proceed until that decision is recorded. The exception demographics summary is used only for monitoring aggregation and must not be shown to the approver deciding an individual exception.
+
+*Monthly review.* Compliance reviews all exceptions by the 10th of the following month, aggregated by prohibited-basis group, branch and loan officer. It publishes exception analytics and opens findings for unexplained patterns.
+
+[CONTROL NEEDED: capture, rationale and monthly review of underwriting exceptions and credit-score overrides (high-side and low-side), compared across prohibited-basis groups; FFIEC U5–U7 and Appendix "Considering Automated Underwriting" Part C]
+
+*Access.* Write access to rate sheets and credit configuration is restricted to Lending Operations and requires a Compliance screen. Approval of pricing exceptions is restricted to designated approvers.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Loan application decisioned (`loan_application.decisioned`) | Scoring model ID (`decision.model_id`), score block (`decision.score_block`), income type (`loan_application.income_assets`), applicant age (derived from `applicant` record), decision basis (`loan_application.action_basis`) | Decision recorded with full basis (`loan_application.adverse_action.decided` or approval event); score block attached if score used | At time of decision |
-| Pricing exception identified (`pricing.exception.requested`) | Proposed price (`pricing.proposed_price`), sheet price (`policy_resource.reference_price` `from pricing`), exception rationale (`policy_decision.exception_reason` `from pricing`), approver (`policy_party.approved_by` `from pricing`), demographics summary (`pricing.exception_demographics_summary`) | Exception record created and logged (`pricing.exception.requested`); approval decision recorded (`pricing.exception.decided`) | Before loan proceeds; approval required |
-| Monthly exception review by Compliance | All exceptions in period (`policy_obligation.period` `from pricing`), demographics summary (`pricing.exception_demographics_summary`) | Exception analytics report (`loan_exception.analytics.published`); any disparity finding escalated (`finding.opened`) | By 10th of following month; enforced by `pricing.exception.review.due_at` |
-| Scorecard or judgmental criteria change proposed | Change description, validation evidence, Compliance approval | Credit config change approved and published (`credit_config.changed`); prior version archived | Before deployment |
+| Change to a scorecard, cut-off, judgmental criterion or rate sheet is proposed | Proposed change, validation evidence, Compliance prohibited-basis and proxy screen result | Approved credit configuration deployed (`credit_config.changed`) | Before deployment |
+| Monthly pricing-exception review period closes | Exception demographics summary (`pricing.exception_demographics_summary`), review period (`policy_obligation.period` `from pricing`) | Exception analytics published (`loan_exception.analytics.published`); findings opened for unexplained disparities (`finding.opened`) | By 10th of following month; enforced by `pricing.exception.review.due_at` |
+| Application decisioned (`loan_application.decisioned`) | Model used (`decision.model_id`), score block (`decision.score_block`), basis of action (`loan_application.action_basis`), income and assets relied on (`loan_application.income_assets`) | Adverse decision recorded with the factors actually relied on, where the outcome is adverse (`loan_application.adverse_action.decided`) | At time of decision |
+| Loan officer requests a price outside the rate sheet (`pricing.exception.requested`) | Approver (`policy_party.approved_by` `from pricing`), exception demographics summary for monitoring (`pricing.exception_demographics_summary`), rationale (`policy_decision.exception_reason` `from pricing`), proposed price (`pricing.proposed_price`), rate-sheet price (`policy_resource.reference_price` `from pricing`) | Exception request logged (`pricing.exception.requested`); approver decision recorded (`pricing.exception.decided`) | Before loan proceeds; approval required |
 
-**ALERTS/METRICS:** Alert if any `loan_application.decisioned` event lacks a `decision.model_id` or `decision.score_block` where a score was used. Alert if exception review is not completed by the 10th (`pricing.exception.review.due_at` breached). Monitor exception rate by loan officer, branch, and prohibited-basis group monthly; flag statistical outliers for Compliance review.
+**ALERTS/METRICS:**
+- **Pricing gate.** Target zero loans proceeding with an undecided pricing exception.
+- **Review timeliness.** Target 100% of monthly reviews delivered by the 10th.
+- **Exception monitoring.** Alert when a branch's or loan officer's exception rate exceeds twice the institution average.
+- **Change control.** Target zero credit-configuration deployments without a change event.
 
 ---
 
-## FL-04 — Appraisal Independence & ROV {#fl-04-appraisal-independence--rov}
+## FL-04 — Appraisal Independence and ROV {#fl-04-appraisal-independence-and-rov}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.14](https://www.ecfr.gov/current/title-12/section-1002.14) requires prompt delivery of appraisals and written valuations and mandates a reconsideration-of-value (ROV) pathway. [NCUA 12 CFR §701.31](https://www.ecfr.gov/current/title-12/part-701/section-701.31) and interagency appraisal-independence rules prohibit production staff from influencing valuation outcomes. The [Fair Housing Act, 42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605) prohibits discriminatory appraisal practices. FFIEC Checklist §A.1c requires procedures ensuring appraisals are not used in a discriminatory manner.
+**WHY (Reg cite):**
+- [Reg B §1002.14(a)(1)–(2)](https://www.ecfr.gov/current/title-12/section-1002.14) requires a valuation-rights notice and prompt copies of appraisals and written valuations for first-lien dwelling credit.
+- [42 U.S.C. §3605(b)(2)](https://www.law.cornell.edu/uscode/text/42/3605) and [24 CFR §100.135](https://www.ecfr.gov/current/title-24/section-100.135) prohibit discriminatory appraisal practices.
+- [Reg Z §1026.42](https://www.ecfr.gov/current/title-12/section-1026.42) protects valuation independence.
+- [12 CFR §701.31(c)](https://www.ecfr.gov/current/title-12/section-701.31) applies to credit unions.
 
-**SYSTEM BEHAVIOR:** Valuation staff are organizationally separated from production (loan origination and sales); the system enforces this by restricting appraisal order assignment (`valuation.order.assigned`) to a Compliance-approved appraiser panel and blocking production staff from modifying appraisal inputs or outcomes. The Credit Union does not rely on appraisals known or suspected to reflect prohibited-basis bias; the `valuation.bias_screen_rules` field defines the screening criteria applied at appraisal receipt. A copy of every appraisal or written valuation is delivered to the applicant promptly after completion and no later than 3 business days before consummation, regardless of credit outcome, via `valuation.copy.sent`. The applicant's right to receive the copy is disclosed at application via `valuation.rights_disclosure.sent`. An ROV pathway is available to all applicants: requests are logged, reviewed within 15 calendar days, and outcomes recorded in the Fair-Lending Issue Register. Edge case: if an applicant waives the right to receive the appraisal copy, the waiver must be documented and retained; the 3-business-day pre-consummation delivery requirement cannot be waived.
+*Examiner readiness:* this control addresses FFIEC risk factor R8 and Checklist §A.1c (different procedures to obtain and evaluate appraisals).
+
+**SYSTEM BEHAVIOR:**
+
+*Independence.* Valuation staff who are separate from production assign valuation orders (`valuation.order.assigned`). Loan officers and production staff may not select appraisers, pressure them on value, or communicate value targets. Appraisers known to consider prohibited bases improperly are removed from the panel.
+
+*Rights disclosure.* The valuation-rights disclosure is sent when a first-lien application is received.
+
+*Bias screen.* Every completed appraisal is screened against bias rules before the Credit Union relies on it. The screen looks for references to the race, national origin, religion or familial status of the neighborhood or occupants, and for coded neighborhood descriptors. A flagged report is not relied on until Compliance resolves the flag.
+
+*Copies.* Copies go to the applicant promptly, and no later than 3 business days before consummation.
+
+*Reconsideration of value (ROV).* An applicant may request reconsideration of value at any time before closing and may submit additional comparables or information.
+- Valuation staff decide each ROV within 15 calendar days.
+- Each outcome and its rationale is appended to the fair-lending record.
+- ROV volume and outcomes are included in the [FL-10](#fl-10-monitoring-disparity-and-redlining-reviews) quarterly analytics.
+
+*Access.* Order assignment and panel maintenance are restricted to valuation staff, and production roles have no write access.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Application created for first-lien dwelling (`application.first_lien.created`) | Applicant identity (`loan_party.identity`), product type (`policy_resource.product_type` `from loan_application`) | Appraisal rights disclosure sent (`valuation.rights_disclosure.sent`) | At application; before appraisal is ordered |
-| Appraisal or valuation completed (`appraisal.completed`) | Appraisal document (`policy_evidence.document` `from appraisal`), bias screen result (`valuation.bias_screen_rules`), completion date | Copy delivered to applicant (`valuation.copy.sent`); delivery logged | Promptly after completion; no later than 3 BD before consummation; enforced by `appraisal.delivery.due_at` |
-| ROV requested by applicant (`valuation.rov.requested`) | Applicant identifier, basis for reconsideration, original appraisal reference | ROV opened; outcome decided and logged in Fair-Lending Issue Register (`valuation.rov.decided`; `fair_lending.record_appended`) | Within 15 calendar days of request; enforced by `valuation.rov_due_at` |
-| Appraisal bias screen flags potential issue | Bias screen result (`valuation.bias_screen_rules`), appraisal value (`appraisal.value`) | Escalation to Compliance (`fair_lending.discouragement.reported` or `finding.opened`); appraiser panel review initiated | Immediate; before reliance on appraisal |
+| Bias screen flags an appraisal report | Appraised value (`appraisal.value`), bias screen rules (`valuation.bias_screen_rules`) | Bias concern escalated through the fair-lending reporting channel (`fair_lending.discouragement.reported`); finding opened (`finding.opened`) | Immediate; before reliance on appraisal |
+| First-lien dwelling application received (`application.first_lien.created`) | Product (`policy_resource.product_type` `from loan_application`), applicant identity and delivery address (`loan_party.identity`) | Valuation-rights disclosure sent (`valuation.rights_disclosure.sent`) | At application; before appraisal is ordered |
+| Appraisal or written valuation completed (`appraisal.completed`) | Appraisal document (`policy_evidence.document` `from appraisal`), bias screen rules (`valuation.bias_screen_rules`) | Copy delivered to applicant (`valuation.copy.sent`) | Promptly after completion; no later than 3 BD before consummation; enforced by `appraisal.delivery.due_at` |
+| Applicant requests reconsideration of value (`valuation.rov.requested`) | Applicant's request with supporting comparables or information, original appraisal | ROV decision with rationale (`valuation.rov.decided`); outcome appended to fair-lending record (`fair_lending.record_appended`) | Within 15 calendar days of request; enforced by `valuation.rov_due_at` |
 
-**ALERTS/METRICS:** Alert if `valuation.copy.sent` is not recorded within 3 business days of `appraisal.completed` for any first-lien application. Alert if `valuation.rov.decided` is not recorded within 15 calendar days of `valuation.rov.requested` (`valuation.rov_due_at` breached). Monitor ROV outcomes by prohibited-basis group quarterly for disparity patterns.
+**ALERTS/METRICS:**
+- **Independence.** Target zero valuation orders assigned by production users.
+- **Timeliness.** Target 100% of rights disclosures on time, and 100% of ROVs decided within 15 days.
+- **Bias screen.** Track the count of bias-screen flags and their median time to resolution.
 
 ---
 
 ## FL-05 — Action-Taken Notices {#fl-05-action-taken-notices}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.9](https://www.ecfr.gov/current/title-12/section-1002.9) requires timely adverse action notices (AANs) with specific reasons and, where a credit score is used, a score disclosure block. [FCRA §615](https://www.law.cornell.edu/uscode/text/15/1681m) requires additional disclosures when adverse action is based in whole or in part on a consumer report. FFIEC Checklist §A.1a requires that denial reasons be accurately and promptly communicated.
+**WHY (Reg cite):**
+- [ECOA, 15 U.S.C. §1691(d)](https://www.law.cornell.edu/uscode/text/15/1691) and [Reg B §1002.9](https://www.ecfr.gov/current/title-12/section-1002.9) require notices of action taken within the [§1002.9(a)(1)](https://www.ecfr.gov/current/title-12/section-1002.9#p-1002.9(a)(1)) timeframes.
+- Notices must state [specific reasons (§1002.9(b)(2))](https://www.ecfr.gov/current/title-12/section-1002.9#p-1002.9(b)(2)).
+- [§1002.9(c)](https://www.ecfr.gov/current/title-12/section-1002.9#p-1002.9(c)) governs incomplete applications, and [§1002.9(a)(3)](https://www.ecfr.gov/current/title-12/section-1002.9#p-1002.9(a)(3)) governs business credit.
+- [FCRA §615(a), 15 U.S.C. §1681m](https://www.law.cornell.edu/uscode/text/15/1681m) adds consumer-report and credit-score disclosures.
 
-**SYSTEM BEHAVIOR:** The system generates and queues AANs automatically upon a decisioning event. For completed applications (approve, counter, deny), the AAN must be issued within 30 calendar days of the completed application date. For incomplete applications, the AAN or incompleteness notice must be issued within 30 calendar days of the incompleteness determination. For existing-account adverse actions, the AAN must be issued within 30 calendar days of the action. For counteroffers not accepted within 90 days, the system automatically issues an AAN at day 90. For small-business phone credit (applicant revenue ≤$1MM), an oral adverse decision must be communicated within a reasonable time; a written AAN must be provided within 30 days if the applicant requests it. Where a credit score was used in the decision, the score block (`decision.score_block`) is automatically appended to the AAN. Edge case: a counteroffer accepted within 90 days requires no AAN — the system suppresses the 90-day AAN queue item upon acceptance. The AAN generation module is write-restricted to the system; manual overrides require Compliance approval and are logged. The on-time rate target is ≥99.5% with zero regulatory deadline breaches.
+*Examiner readiness:* this control addresses Checklist §A.1a (denial reasons accurately and promptly communicated) and Appendix "Considering Automated Underwriting" Part B.
+
+**SYSTEM BEHAVIOR:** Notices are generated from the decision record. Each notice contains:
+- the specific principal reasons (no more than four) drawn from the basis of action;
+- the ECOA anti-discrimination notice;
+- the FCRA disclosures when a consumer report was used;
+- a credit-score block whenever a score was used.
+
+A timer starts for each notice type.
+
+*Counteroffers.* A counteroffer that is accepted or used within 90 days needs no adverse action notice (AAN). Otherwise an AAN issues when the counteroffer lapses, or it may be combined with the counteroffer notice.
+
+*Incomplete applications.* The Credit Union sends one of two notices:
+- a notice of incompleteness that names the missing items, gives a reasonable deadline, and states that the application will not be considered further if the items are not provided; or
+- an AAN.
+
+*Small-business credit (gross revenue ≤$1MM).* Oral notice is permitted and is logged with the statement given. A written statement of reasons follows within 30 days if the applicant requests it.
+
+*Performance standard.* The target on-time rate is at least 99.5%, with zero regulatory breaches.
+
+*Access.* Notice templates and reason-code mappings are write-restricted to Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Completed application decisioned adversely (`loan_application.adverse_action.decided`) | Applicant identity (`loan_party.identity`), decision basis (`loan_application.action_basis`), reason codes (`policy_decision.adverse_action` `from loan_application`), score block if applicable (`decision.score_block`), FCRA flag if consumer report used | AAN with specific reasons + score block if score used (`aan.issued`); FCRA notice if applicable | 30 calendar days of completed application; enforced by `loan_application.aan_due_at` |
-| Incomplete application aged (`loan_application.incomplete.detected`) | Applicant identity, missing items (`policy_evidence.disclosure` `from loan_application`), application date | AAN or incompleteness notice (`notice.incompleteness.sent` or `aan.issued`) | 30 calendar days of incompleteness determination; enforced by `application.notice.due_at` |
-| Existing-account adverse action decided (`account.adverse_action.decided`) | Account identifier, action basis (`policy_decision.adverse_action` `from account`), reason codes | AAN with specific reasons (`aan.issued`) | 30 calendar days of action; enforced by `loan_account.aan_due_at` |
-| Counteroffer issued and not accepted within 90 days (`loan_application.counteroffer.expired`) | Counteroffer terms (`loan_application.counteroffer_terms`), counteroffer date, applicant identity | AAN (`aan.issued`) | 90 calendar days from counteroffer; enforced by `loan_application.counteroffer_aan_due_at` |
-| Small-business phone credit — oral adverse decision (`loan_application.oral_adverse_decision`) | Applicant revenue tier (`applicant.business_revenue_tier`), oral decision record (`policy_event.statement` `from loan_application`) | Oral decision logged (`notice.oral.logged`); written AAN queued if requested (`aan.queued`) | Oral: reasonable time; written: 30 days if requested |
+| Adverse action taken on an existing account (`account.adverse_action.decided`) | Adverse action on the account (`policy_decision.adverse_action` `from account`) | AAN with specific reasons and ECOA notice (`aan.issued`) | 30 calendar days of action; enforced by `loan_account.aan_due_at` |
+| Completed application decisioned adversely (`loan_application.adverse_action.decided`) | Score block (`decision.score_block`), basis of action (`loan_application.action_basis`), adverse action (`policy_decision.adverse_action` `from loan_application`), applicant identity and address (`loan_party.identity`) | AAN with specific reasons, ECOA notice, FCRA and score disclosures (`aan.issued`) | 30 calendar days of completed application; enforced by `loan_application.aan_due_at` |
+| Counteroffer neither accepted nor used (`loan_application.counteroffer.expired`) | Counteroffer terms (`loan_application.counteroffer_terms`) | AAN for the original request (`aan.issued`) | 90 calendar days from counteroffer; enforced by `loan_application.counteroffer_aan_due_at` |
+| Application determined incomplete (`loan_application.incomplete.detected`) | Incompleteness notice content (`policy_evidence.disclosure` `from loan_application`) | Notice of incompleteness naming missing items (`notice.incompleteness.sent`) or AAN (`aan.issued`) | 30 calendar days of incompleteness determination; enforced by `application.notice.due_at` |
+| Adverse decision communicated orally to a business applicant (`loan_application.oral_adverse_decision`) | Revenue tier (`applicant.business_revenue_tier`), oral statement given (`policy_event.statement` `from loan_application`) | Oral notice logged (`notice.oral.logged`); written statement queued for issue on request (`aan.queued`) | Oral: reasonable time; written: 30 days if requested |
 
-**ALERTS/METRICS:** Alert if any `loan_application.aan_due_at`, `loan_account.aan_due_at`, or `loan_application.counteroffer_aan_due_at` timer reaches T-2 business days without a corresponding `aan.issued` event. Dashboard metric: AAN on-time rate (target ≥99.5%); zero breaches of regulatory deadlines. Monthly aging report of open AAN obligations reviewed by Compliance.
+**ALERTS/METRICS:**
+- **Aging.** Alert on any open notice timer at day 20 for 30-day notices and at day 80 for 90-day notices.
+- **Timeliness.** Target at least 99.5% of notices on time, with zero breaches.
+- **Accuracy.** Track reason-code mismatches found in quality-control sampling, with a target of zero.
 
 ---
 
-## FL-06 — Government Monitoring (GMI/HMDA) {#fl-06-government-monitoring-gmihmda}
+## FL-06 — Government Monitoring and HMDA {#fl-06-government-monitoring-and-hmda}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.13](https://www.ecfr.gov/current/title-12/section-1002.13) requires collection of government monitoring information (GMI) for applications primarily for the purchase or refinancing of a principal-residence dwelling secured by that dwelling. [HMDA/Reg C 12 CFR Part 1003, §1003.4](https://www.ecfr.gov/current/title-12/part-1003) governs LAR data collection, maintenance, and submission for covered institutions. FFIEC Compliance Management Analysis Checklist §A.1 and risk factor C2 require that prohibited-basis monitoring information be complete and accurate.
+**WHY (Reg cite):**
+- [Reg B §1002.13(a)–(c)](https://www.ecfr.gov/current/title-12/section-1002.13) requires the Credit Union to request monitoring information, but not require it, for principal-residence purchase and refinance credit, with the required disclosure.
+- [Reg C §1003.4(a)(10)(i)](https://www.ecfr.gov/current/title-12/section-1003.4#p-1003.4(a)(10)(i)) and [Appendix B](https://www.ecfr.gov/current/title-12/part-1003#Appendix-B-to-Part-1003) require collection by visual observation or surname when an applicant declines in person.
+- [§1003.4(f)](https://www.ecfr.gov/current/title-12/section-1003.4#p-1003.4(f)) sets quarterly recording, and [§1003.5(a)(1)](https://www.ecfr.gov/current/title-12/section-1003.5#p-1003.5(a)(1)) sets annual submission.
 
-**SYSTEM BEHAVIOR:** For every HMDA-covered application (`application.hmda_covered.created`), the system presents GMI fields (ethnicity, race, sex) to the applicant and records responses in `loan_application.gmi`. Collection is requested but not required; the applicant may decline. If the applicant declines or does not provide GMI in a face-to-face or video application, staff must record ethnicity and race based on visual observation or surname per Reg B §1002.13(b) and Reg C §1003.4(a)(10)(i); this is recorded in `applicant.gmi_responses` with the method noted. GMI data is stored separately from the credit decision file and is not accessible to underwriters during the decisioning process. The LAR is updated within the period required by Reg C; quarterly QC reviews validate LAR accuracy against source loan files. Annual submission occurs per the Reg C calendar. Pynthia's HMDA reporter status is confirmed annually by Compliance; if Pynthia is not a HMDA reporter in a given year, GMI collection under Reg B §1002.13 still applies to covered applications, and the LAR obligation is noted as inapplicable for that year.
+*Examiner readiness:* this control addresses FFIEC risk factors C2–C3 and Part III.A (data accuracy).
+
+**SYSTEM BEHAVIOR:**
+
+*Collection.* For covered applications, the system requests government monitoring information (GMI) and never requires it:
+- ethnicity;
+- race;
+- sex;
+- age;
+- marital status, where Reg B requires it.
+
+It presents the required federal-monitoring disclosure. Responses are stored in `loan_application.gmi` and the applicant's response record. Underwriting and pricing users cannot see GMI.
+
+*Applicant declines in person.* If an applicant declines during a face-to-face application, staff record ethnicity, race and sex by visual observation or surname and record the collection method.
+
+*LAR.* LAR rows, including geography, are recorded within the Reg C quarterly period.
+
+*Quality control.* Each quarter, a sample of LAR rows is tested against loan files, and errors open findings.
+
+*Submission.* The LAR is submitted annually on the Reg C calendar. If Pynthia is not a HMDA reporter for a given year, §1002.13 collection still applies.
+
+*Access.* GMI fields are hidden from decision and pricing roles. LAR edits are restricted to the HMDA coordinator.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| HMDA-covered application created (`application.hmda_covered.created`) | Product type, lien status (`application.first_lien`), dwelling purpose | GMI fields presented to applicant; response or visual/surname observation recorded (`hmda.gmi.recorded`; `applicant.gmi_responses`) | At application |
-| Applicant declines to provide GMI (face-to-face or video) | Applicant identity, observation basis | Visual/surname GMI recorded with method flag (`hmda.gmi.recorded`) | At application |
-| LAR row recorded for covered transaction (`hmda.lar_row.recorded`) | All required Reg C data fields, GMI, action taken, property location (`policy_party.geographic_area` `from loan_application`) | LAR row created and logged (`hmda.lar_row.recorded`) | Within Reg C required period |
-| Quarterly LAR QC (`analytics.quarter.closed`) | LAR extract, sample of source loan files, QC protocol | QC report; errors corrected; findings logged (`hmda.lar_qc.completed`; `finding.opened` if errors found) | Within 30 days of quarter close; enforced by `hmda.lar_qc_due_at` |
-| Annual LAR submission window opens (`hmda.submission_window_open`) | Final LAR, QC sign-off, Compliance approval | LAR submitted to CFPB (`hmda.lar.submitted`) | Per Reg C calendar (generally March 1); enforced by `hmda.submission.due_at` |
+| Applicant declines GMI in a face-to-face covered application | Collection method (visual observation or surname) and the observing staff member | GMI recorded with collection basis (`hmda.gmi.recorded`) | At application |
+| Calendar quarter closes (`analytics.quarter.closed`) | Quarter's LAR rows and a sample of the matching loan files | LAR QC completed (`hmda.lar_qc.completed`); findings opened for errors (`finding.opened`) | Within 30 days of quarter close; enforced by `hmda.lar_qc_due_at` |
+| HMDA-covered application created (`application.hmda_covered.created`) | First-lien indicator (`application.first_lien`) | Applicant GMI responses captured (`applicant.gmi_responses`); GMI recorded (`hmda.gmi.recorded`) | At application |
+| LAR row recorded for an application (`hmda.lar_row.recorded`) | Property geography (`policy_party.geographic_area` `from loan_application`) | LAR row with geography recorded (`hmda.lar_row.recorded`) | Within Reg C required period |
+| Annual HMDA submission window opens (`hmda.submission_window_open`) | Final, QC-reviewed annual LAR | LAR submitted (`hmda.lar.submitted`) | Per Reg C calendar (generally March 1); enforced by `hmda.submission.due_at` |
 
-**ALERTS/METRICS:** Alert if any HMDA-covered application lacks a `hmda.gmi.recorded` event. Alert if `hmda.lar_qc_due_at` is breached. Monitor LAR error rate from QC samples; target <1% error rate. Alert if `hmda.submission.due_at` is within 10 business days without a submitted LAR.
+**ALERTS/METRICS:**
+- **LAR accuracy.** Keep the LAR QC field error rate below the agency resubmission tolerance.
+- **GMI visibility.** Target zero GMI exposures in decision or pricing interfaces.
+- **Submission.** Target 100% on-time submission.
 
 ---
 
-## FL-07 — Advertising & Fair Housing {#fl-07-advertising--fair-housing}
+## FL-07 — Advertising, Accessibility and Marketing Reach {#fl-07-advertising-accessibility-and-marketing-reach}
 
-**WHY (Reg cite):** [Reg Z §1026.24](https://www.ecfr.gov/current/title-12/section-1026.24) governs trigger-term disclosures and APR prominence in credit advertising. The [Fair Housing Act, 42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605) and [24 CFR Part 100](https://www.ecfr.gov/current/title-24/part-100) require the Equal Housing Lender legend on real-estate-related advertising and prohibit exclusionary marketing. [ADA, 28 CFR Part 36](https://www.ecfr.gov/current/title-28/part-36) requires reasonable accommodations in digital marketing and application flows for applicants with disabilities. FFIEC risk factors M1–M7 address discriminatory marketing practices; FFIEC Checklist §A.1e requires procedures to prevent prohibited-basis limitations in advertising.
+**WHY (Reg cite):**
+- [Reg Z §1026.24(c)–(d)](https://www.ecfr.gov/current/title-12/section-1026.24) requires APR prominence and trigger-term disclosures.
+- [42 U.S.C. §3604(c)](https://www.law.cornell.edu/uscode/text/42/3604) and [24 CFR §100.75](https://www.ecfr.gov/current/title-24/section-100.75) prohibit discriminatory housing advertisements.
+- [12 CFR §701.31(d)](https://www.ecfr.gov/current/title-12/section-701.31) requires the Equal Housing Lender legend and lobby notice.
+- [28 CFR Part 36](https://www.ecfr.gov/current/title-28/part-36) and [24 CFR §100.204](https://www.ecfr.gov/current/title-24/section-100.204) require accessible services and reasonable accommodation.
 
-**SYSTEM BEHAVIOR:** Pynthia does not currently anticipate significant consumer advertising; however, these controls are always-on requirements that apply at any volume and scale with advertising activity. Every advertisement for a credit product must complete a pre-flight checklist (`ad.preflight.submitted` → `ad.preflight.decided`) before launch; no ad may be published without a recorded approval. The checklist verifies: (1) trigger-term disclosures and APR prominence per Reg Z §1026.24; (2) Equal Housing Lender legend for real-estate-related ads; (3) absence of prohibited-basis language, code words, or imagery; (4) geo-targeting screen confirming no exclusion of minority-concentrated census tracts or ZIP codes within the marketing area (`ad.targeting_screen.completed`); and (5) ADA/accessibility check for digital ads and application flows (`ad.accessibility_check`). Exclusionary geo-targeting — defined as excluding geographies with demonstrably higher minority concentrations than the remainder of the marketing area, where those geographies have similar income and credit characteristics — is prohibited. Any advertising program is assessed at least annually (or upon material program change) to confirm it is not systematically excluding prohibited-basis group members from the institution's market, covering media selection, geo-targeting, and intermediary relationships (`advertising.reach_review.completed`). Marketing through intermediaries known to serve only one racial or ethnic group is prohibited. The pre-flight checklist and reach review are write-restricted to Marketing for creation and to Compliance for approval.
+*Examiner readiness:* this control addresses FFIEC risk factors M1–M7, Checklist §A.1e and Appendix Special Analyses Part C.
+
+**SYSTEM BEHAVIOR:**
+
+*Scope.* Pynthia does not anticipate significant consumer advertising. These controls are nonetheless always on and scale with activity: a single advertisement gets the same review as a campaign. Covered advertising includes:
+- print, digital and social advertising;
+- direct mail and prescreened offers;
+- partner co-branded materials.
+
+*Preflight.* Every advertisement passes preflight before launch. Preflight checks:
+- trigger-term disclosures and APR prominence;
+- the Equal Housing Lender logo or legend on real-estate advertisements;
+- absence of prohibited-basis limitations, code words or exclusionary imagery.
+
+*Targeting screen.* The screen rejects audience definitions that use protected traits or platform proxies such as interest and lookalike segments. It also rejects definitions that exclude geographies with materially higher minority concentration but similar credit characteristics, and distribution through intermediaries known to serve only one group.
+
+*Accessibility.* Digital creative and application flows must pass an accessibility check. Reasonable accommodations, such as alternative formats or assisted application, are available on request in every channel.
+
+*Publication.* Nothing is published without an approved preflight, and every publication is logged.
+
+*Marketing-reach review.* A review runs annually, or on any material program change. It covers:
+- media selection;
+- geo-targeting;
+- prescreen lists and intermediary relationships;
+- the share of applicants from prohibited-basis groups compared with the market (M6).
+
+*Digital channel review.* Digital channels receive an accessibility review at launch or material redesign, and at least annually.
+
+[CONTROL NEEDED: periodic verification that the Equal Housing Lender lobby notice is posted at each office making real-estate loans (§701.31(d))]
+
+[CONTROL NEEDED: logging and tracking to resolution of reasonable-accommodation requests from applicants with disabilities (24 CFR §100.204; 28 CFR Part 36)]
+
+*Access.* Advertising approval is restricted to Compliance, and Marketing cannot self-approve.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Ad created and submitted for pre-flight (`ad.preflight.submitted`) | Ad creative (`ad.creative`), audience definition (`ad.audience_definition`), targeting parameters (`ad.targeting_screen`), medium, product type | Pre-flight checklist completed and decided (`ad.preflight.decided`); targeting screen result logged (`ad.targeting_screen.completed`); accessibility check logged (`ad.accessibility_check`) | Before launch; no publication without approval |
-| Ad published (`advertising.published`) | Approved pre-flight record, publication details (`advertising.publication`) | Publication logged (`advertising.publication.logged`) | At publication |
-| Annual (or material-change) demographic reach review (`advertising.reach_review.completed`) | Media selection records, geo-targeting parameters, intermediary list, minority-concentration data for marketing area | Reach review report; any exclusionary pattern flagged as finding (`finding.opened`); corrective action if needed | Annually or upon material program change; enforced by `advertising.reach.review.due` |
-| Digital application flow accessibility review | ADA compliance checklist, WCAG criteria | Accessibility review result logged (`ad.accessibility_check`); remediation if deficiency found (`finding.opened`) | At launch of new digital channel or material redesign; at least annually |
+| New digital channel launches, a channel is materially redesigned, or the annual accessibility review falls due | Channel inventory, accessibility test results against the adopted standard | Accessibility check recorded (`ad.accessibility_check`); findings opened for defects (`finding.opened`) | At launch of new digital channel or material redesign; at least annually |
+| Marketing submits an advertisement for preflight (`ad.preflight.submitted`) | Audience definition (`ad.audience_definition`), creative (`ad.creative`), targeting screen inputs (`ad.targeting_screen`) | Targeting screen completed (`ad.targeting_screen.completed`); accessibility check recorded (`ad.accessibility_check`); preflight decision (`ad.preflight.decided`) | Before launch; no publication without approval |
+| Approved advertisement is published (`advertising.published`) | Publication details: medium, placement, dates and geography (`advertising.publication`) | Publication logged (`advertising.publication.logged`) | At publication |
+| Marketing-reach review completed (`advertising.reach_review.completed`) | Media, geo-targeting, intermediary and applicant-share analysis for the review period | Findings opened for exclusionary reach (`finding.opened`) | Annually or upon material program change; enforced by `advertising.reach.review.due` |
 
-**ALERTS/METRICS:** Alert if any `advertising.published` event is not preceded by `ad.preflight.decided` (approved) for the same ad ID. Target: 100% of ads with completed pre-flight checklist. Alert if `advertising.reach.review.due` is breached. Monitor geo-targeting parameters for any exclusion of minority-concentrated areas; flag for Compliance review before launch.
+**ALERTS/METRICS:**
+- **Preflight.** Target 100% of advertisements with a completed preflight checklist, and zero publications without approval.
+- **Reach review.** Target 100% of reach reviews on time.
+- **Accessibility.** Alert on accessibility defects open more than 30 days.
 
 ---
 
-## FL-08 — LO Compensation & Anti-Steering {#fl-08-lo-compensation--anti-steering}
+## FL-08 — LO Compensation and Anti-Steering {#fl-08-lo-compensation-and-anti-steering}
 
-**WHY (Reg cite):** [Reg Z §1026.36(d)](https://www.ecfr.gov/current/title-12/section-1026.36#p-1026.36(d)) prohibits loan originator compensation based on loan terms or proxies for loan terms. [Reg Z §1026.36(e)](https://www.ecfr.gov/current/title-12/section-1026.36#p-1026.36(e)) requires that loan originators present loan options and prohibits steering consumers to less advantageous products. FFIEC risk factors S1–S8 (steering) and P1–P2 (pricing discretion) are addressed by this control; FFIEC Checklist §A.1e prohibits financial incentives for loan officers to place applicants in nontraditional or higher-cost products.
+**WHY (Reg cite):**
+- [Reg Z §1026.36(d)(1)](https://www.ecfr.gov/current/title-12/section-1026.36#p-1026.36(d)(1)) prohibits loan-originator compensation based on a transaction's terms or proxies for them.
+- [§1026.36(e)](https://www.ecfr.gov/current/title-12/section-1026.36#p-1026.36(e)(1)) prohibits steering and defines the loan-options safe harbor.
+- ECOA and the FHA prohibit steering on a prohibited basis.
 
-**SYSTEM BEHAVIOR:** Loan originator compensation plans are reviewed and approved by Compliance before implementation; no plan may include compensation based on loan terms (interest rate, APR, points, fees) or proxies for loan terms. The approved plan terms are recorded in `lo_comp.plan_terms` and `lo_comp.basis_analysis`. When an applicant qualifies for multiple loan products, the system requires the loan officer to present and document at least three eligible options: the option with the lowest interest rate, the option with the lowest total origination costs, and the option with the lowest total cost (APR). These options are recorded in `application.options` before the applicant selects a product (`application.option_selection.started`). Finalization of the loan is blocked (`loan_application.decisioned` gate) until evidence of options presentation is recorded. If fewer than three eligible options exist for a given applicant, a Compliance waiver is required (`application.option_waiver.decided`) and the shortfall reason is documented (`loan_application.option_shortfall_reason`). Steering — directing applicants to less advantageous products on a prohibited basis — is prohibited. The LO comp plan and options-presentation records are write-restricted to Compliance for approval; loan officers may not modify the options record after presentation.
+*Examiner readiness:* this control addresses FFIEC risk factors S1–S8, P1 and U8, and Checklist §A.1a (referral standards) and §A.1e (incentives for nontraditional or higher-risk products).
+
+**SYSTEM BEHAVIOR:**
+
+*Compensation plans.* Each loan-originator compensation plan is submitted with a basis analysis (`lo_comp.basis_analysis`) showing that compensation does not vary with rate, fees, product or any proxy. Compliance decides each plan before implementation and reviews it annually.
+
+*Loan options.* Before product selection, the system presents options for each loan type the consumer expressed interest in:
+- lowest interest rate;
+- lowest total origination points and fees;
+- lowest rate without risky features, or lowest total cost.
+
+*Shortfalls.* Where fewer than three eligible options exist, the shortfall reason is recorded and a Compliance waiver must be decided.
+
+*Finalization gate.* Finalization is blocked until the system holds either evidence of option selection or a decided waiver.
+
+*Referrals.* Referrals between channels or products follow objective, documented criteria.
+
+*Steering review.* Compliance reviews product placement by prohibited basis each quarter.
+
+*Access.* Compensation-plan decisions and option waivers are restricted to Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| LO compensation plan submitted for approval (`lo_comp.plan.submitted`) | Plan terms (`lo_comp.plan_terms`), basis analysis (`policy_decision.evaluation_basis` `from lo_comp`), Compliance review | Plan approved or rejected (`lo_comp.plan.decided`); approved plan recorded | Before implementation; annual review |
-| Applicant qualifies for product selection (`application.option_selection.started`) | Eligible product list (`application.options`), rate/fee/APR for each option, applicant qualifications | Three options (lowest rate, lowest fees, lowest total cost) presented and logged (`application.options.presented`) | Before product selection; gate enforced |
-| Fewer than three eligible options exist (`application.option_shortfall.detected`) | Shortfall reason (`policy_finding.failure_reason` `from loan_application`), available options | Compliance waiver requested and decided (`application.option_waiver.decided`) | Before finalization; waiver required |
-| Loan application finalized (`loan_application.decisioned`) | Options presentation record (`application.option_selection`), waiver if applicable (`application.option_waiver`) | Final action recorded (`application.final_action.recorded`); gate confirms options evidence present | At decisioning; blocked without evidence |
-| Quarterly steering review (`steering_review.completed`) | LO comp plan, options-presentation records, product placement data by prohibited-basis group | Steering review report; any disparity finding escalated (`finding.opened`) | Quarterly; enforced by `steering_review.due` |
+| Consumer begins product selection (`application.option_selection.started`) | Eligible loan options for the consumer's loan type (`application.options`) | Options presented to the consumer (`application.options.presented`) | Before product selection; gate enforced |
+| Fewer than three eligible options are available (`application.option_shortfall.detected`) | Shortfall reason (`policy_finding.failure_reason` `from loan_application`) | Compliance waiver decision (`application.option_waiver.decided`) | Before finalization; waiver required |
+| Compensation plan submitted for review (`lo_comp.plan.submitted`) | Basis analysis (`policy_decision.evaluation_basis` `from lo_comp`), plan terms (`lo_comp.plan_terms`) | Compliance plan decision (`lo_comp.plan.decided`) | Before implementation; annual review |
+| Application decisioned (`loan_application.decisioned`) | Option selection evidence (`application.option_selection`), waiver where applicable (`application.option_waiver`) | Final action recorded (`application.final_action.recorded`) | At decisioning; blocked without evidence |
+| Quarterly steering review completed (`steering_review.completed`) | Product-placement and channel-referral distributions by prohibited basis | Findings opened for unexplained placement differences (`finding.opened`) | Quarterly; enforced by `steering_review.due` |
 
-**ALERTS/METRICS:** Alert if any `loan_application.decisioned` event lacks a corresponding `application.options.presented` or `application.option_waiver.decided` event. Alert if any LO comp plan is implemented without a logged `lo_comp.plan.decided` (approved) event. Monitor product placement rates by prohibited-basis group quarterly; flag statistical outliers for Compliance review.
+**ALERTS/METRICS:**
+- **Finalization gate.** Target zero finalizations without option evidence or a waiver.
+- **Waivers.** Track the waiver rate by loan officer.
+- **Steering review.** Target 100% of quarterly steering reviews on time.
 
 ---
 
 ## FL-09 — Third-Party Fair-Lending Oversight {#fl-09-third-party-fair-lending-oversight}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.4](https://www.ecfr.gov/current/title-12/section-1002.4) makes the Credit Union liable for fair-lending violations by third parties acting on its behalf. The [Fair Housing Act, 42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605) extends this liability to residential real-estate transactions. FFIEC Exam Procedures Part I (Understanding Credit Operations) and FFIEC Checklist §A.1 require institutions to understand and monitor third-party fair-lending conduct; FFIEC risk factors U8–U9, P5, and M3 specifically address broker/agent compensation and complaint patterns.
+**WHY (Reg cite):** Under [Reg B §1002.2(l)](https://www.ecfr.gov/current/title-12/section-1002.2#p-1002.2(l)) and [§1002.4(a)](https://www.ecfr.gov/current/title-12/section-1002.4#p-1002.4(a)), the Credit Union is liable for discrimination by third parties involved in its credit decisions when it knew or had reasonable notice of the conduct. [12 CFR §701.31](https://www.ecfr.gov/current/title-12/section-701.31) applies the same standards to credit unions. *Examiner readiness:* this control addresses the FFIEC Part I broker and third-party review, risk factor M3, and Potential Scoping Information §B.2.j (fair-lending requirements imposed on service providers).
 
-**SYSTEM BEHAVIOR:** Before onboarding any third party that participates in the credit process (brokers, agents, servicers, marketing intermediaries), Compliance conducts fair-lending due diligence (`vendor.fl_dd.completed`) covering the third party's fair-lending policies, complaint history, compensation structure, and geographic reach. The due diligence result is recorded in `vendor.fl_dd`. Contracts with third parties include fair-lending compliance representations and audit rights. Each active third party submits a monthly Fair-Lending MI pack by the 5th business day of the following month, containing: application volume by prohibited-basis group (where available), approval and denial rates, pricing data, exception counts, and complaint counts. The MI pack is recorded in `vendor.mi_pack` and reviewed by Compliance. If the MI pack reveals a disparity or pattern of concern, Compliance issues a corrective action plan (`vendor.cap.issued`) and tracks remediation to closure. Third parties that fail to submit the MI pack on time or that demonstrate persistent fair-lending deficiencies are escalated to the CCO and may be terminated. Third-party oversight mechanics (onboarding, contract management, termination) are governed by the Third-Party Risk Policy; this control addresses only the fair-lending-specific requirements.
+**SYSTEM BEHAVIOR:**
+
+*Scope.* This control covers every third party acting for the Credit Union in the credit lifecycle, including:
+- brokers and dealers;
+- marketing vendors;
+- appraisal management companies;
+- servicers and collectors.
+
+Program mechanics are set by the Third-Party Risk Policy.
+
+*Due diligence.* Before a contract is executed, fair-lending due diligence reviews the third party's:
+- policies and training;
+- complaint history;
+- marketing practices and geographic reach;
+- compensation practices.
+
+*Monthly MI.* Each third party delivers a monthly Fair-Lending MI pack by the 5th business day. The pack covers applications, approvals, pricing, exceptions and complaints. Compliance reviews each pack.
+
+*Escalation.* Missed packs escalate within 2 business days. Identified issues lead to a corrective action plan (CAP) issued within 10 business days. Each relationship receives a fair-lending review annually.
+
+*Access.* CAP issuance and closure are restricted to Third-Party Risk Management with Compliance concurrence.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Third party proposed for onboarding (`vendor.engagement.proposed`) | Third-party identity, service description, fair-lending due diligence package (`vendor.fl_dd`) | Fair-lending DD completed and recorded (`vendor.fl_dd.completed`); onboarding blocked without approval | Before contract execution |
-| Monthly MI pack due (`vendor.mi_due_at`) | Application volume, approval/denial rates, pricing data, exception counts, complaint counts (`vendor.mi_pack`) | MI pack received and reviewed (`vendor.mi.reviewed`); any disparity finding logged (`finding.opened`) | By 5th business day of month; enforced by `vendor.mi_due_at` |
-| MI pack reveals disparity or pattern of concern | MI pack data, prior period trend (`policy_evidence.trend` `from vendor`), prohibited-basis breakdown | CAP issued (`vendor.cap.issued`); remediation tracked to closure (`vendor.remediation.due`) | CAP issued within 10 business days of identification |
-| Third party fails to submit MI pack on time | Missing MI pack, prior submission history | Escalation to CCO (`escalation.created`); corrective action initiated | Within 2 business days of missed deadline |
-| Annual third-party fair-lending review | Prior year MI packs, complaint data, DD refresh | Annual review completed (`vendor.review.completed`); findings reported to Board | Annually; enforced by `vendor.annual.review.due_at` |
+| Third party misses the monthly MI pack deadline | Vendor, period and missed due date | Escalation raised (`escalation.created`) | Within 2 business days of missed deadline |
+| MI review or diligence identifies a fair-lending issue at a third party | Vendor MI trends (`policy_evidence.trend` `from vendor`) | CAP issued to the vendor (`vendor.cap.issued`); remediation deadline set (`vendor.remediation.due`) | CAP issued within 10 business days of identification |
+| Annual fair-lending review of a third-party relationship falls due | Prior-year MI, CAP history, complaints and contract terms | Annual review completed (`vendor.review.completed`) | Annually; enforced by `vendor.annual.review.due_at` |
+| New third-party engagement proposed (`vendor.engagement.proposed`) | Fair-lending due diligence package (`vendor.fl_dd`) | Fair-lending due diligence completed (`vendor.fl_dd.completed`) | Before contract execution |
+| Monthly MI pack falls due (`vendor.mi_due_at`) | Fair-Lending MI pack (`vendor.mi_pack`) | MI reviewed (`vendor.mi.reviewed`); findings opened (`finding.opened`) | By 5th business day of month; enforced by `vendor.mi_due_at` |
 
-**ALERTS/METRICS:** Alert if `vendor.mi_due_at` passes without a `vendor.mi.reviewed` event for any active third party. Alert if a CAP is not issued within 10 business days of a disparity finding. Monitor third-party MI pack submission timeliness monthly; target 100% on-time submission.
+**ALERTS/METRICS:**
+- **MI delivery.** Target at least 95% of MI packs on time.
+- **CAPs.** Alert on any CAP open past its remediation date.
+- **Diligence coverage.** Target 100% of in-scope third parties with completed fair-lending diligence.
 
 ---
 
-## FL-10 — Monitoring & Disparity Reviews {#fl-10-monitoring--disparity-reviews}
+## FL-10 — Monitoring, Disparity and Redlining Reviews {#fl-10-monitoring-disparity-and-redlining-reviews}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.4](https://www.ecfr.gov/current/title-12/section-1002.4) and the [Fair Housing Act, 42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605) require ongoing compliance. FFIEC Exam Procedures Part I (Steps 4–7) and Part III.G (Redlining Analysis) establish the examination framework for disparity and redlining reviews. FFIEC risk factors U1–U3 (underwriting disparities), P4–P6 (pricing disparities), R1–R12 (redlining), and FFIEC Checklist §A.2 (self-evaluation/self-test) are addressed by this control.
+**WHY (Reg cite):**
+- [Reg B §1002.4(a)](https://www.ecfr.gov/current/title-12/section-1002.4#p-1002.4(a)), [42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605) and [24 CFR §100.500](https://www.ecfr.gov/current/title-24/section-100.500) prohibit disparate treatment, discriminatory effect and redlining.
+- [Reg B §1002.15](https://www.ecfr.gov/current/title-12/section-1002.15) and [24 CFR §100.140](https://www.ecfr.gov/current/title-24/section-100.140) govern the privilege for self-tests.
 
-**SYSTEM BEHAVIOR:** Compliance runs quarterly disparity analytics covering applications, approvals, denials, pricing, terms, and exceptions, segmented by prohibited-basis group (race/ethnicity, sex, age, income source) and by loan officer, branch, and product type. Results are due within 30 days of quarter close. Disparity deltas exceeding defined thresholds trigger a corrective action plan (CAP) within 30 days of identification. **[THRESHOLD NEEDED: Compliance must define specific disparity thresholds (e.g., approval-rate gap, pricing spread) that trigger a CAP before the next examination. This is a pre-exam priority.]** The annual redlining review is completed by end of Q1 and covers the following methodology, consistent with FFIEC Part III.G: (1) Identify and delineate minority-character areas within the Credit Union's CRA assessment area and reasonably expected market area, using census-tract-level minority-concentration data organized in quartiles (0–25%, 25–50%, 50–75%, >75%); (2) Determine whether any minority area is excluded, underserved, or selectively excluded from marketing, using HMDA LAR data and peer comparison data; (3) Identify non-minority areas treated more favorably; (4) Identify minority areas just outside the CRA assessment area that may be purposely avoided; (5) Obtain and evaluate the Credit Union's explanation for any apparent difference in treatment; (6) Obtain and evaluate other information (marketing records, peer performance, complaint data) that supports or contradicts a redlining finding. The redlining review dataset includes the Credit Union's CRA assessment area, census-tract-level lending distribution by minority-concentration quartile, peer comparison data from HMDA aggregate data, and the six-step comparative analysis framework above. Quarterly disparity reports and the annual redlining review are presented to the Board. The analytics dataset version is recorded in `analytics.lending_dataset` and `analytics.geo_lending_dataset`. Compliance is write-restricted to the analytics configuration; Analytics produces the reports under Compliance direction.
+*Examiner readiness:* this control addresses FFIEC risk factors U1–U3, P4, P6, S3–S6, R1–R12 and M6, Part III.G (redlining), Checklist §A.2 (self-test and self-evaluation) and §B (corrective measures).
+
+**SYSTEM BEHAVIOR:**
+
+*Quarterly disparity analytics.* Analytics runs on the approved lending dataset within 30 days of quarter close. It measures the following by prohibited basis, using GMI, or a documented proxy method for non-HMDA products:
+- approval and denial rates within income bands;
+- processing times;
+- withdrawn and incomplete rates;
+- price (rate, fees, rate spread);
+- terms;
+- exceptions;
+- product placement;
+- ROV outcomes.
+
+*CAP triggers.* A disparity beyond the Compliance thresholds (`compliance.disparity_thresholds`) opens a CAP within 30 days. **[THRESHOLD NEEDED: Compliance-approved disparity thresholds — metric, comparison groups, statistical-significance and practical-significance tests — for each measure above. This is a pre-exam priority.]**
+
+*Corrective measures.* Each CAP addresses relief for affected applicants (offer of credit, compensation, notice of rights) and changes to policy, training, discipline, outreach, marketing and oversight, per Checklist §B.
+
+*Quarterly Board report.* The report includes the complaint pattern summary from [FL-13](#fl-13-fair-lending-complaint-monitoring).
+
+*Annual redlining review.* The review is completed by the end of Q1 using the geographic lending dataset, following this methodology:
+1. **Scope.** The CRA assessment area (`analytics.assessment_area`), the reasonably expected market area, and minority-concentration tracts just outside both.
+2. **Distribution.** Census-tract distribution of applications, originations, denials (including denials for insufficient collateral), withdrawals and incompletes. Tracts are grouped by minority-concentration quartile (0–25%, >25–50%, >50–75%, >75%) and by majority concentration (≤50% / >50%).
+3. **Peer comparison.** Comparison against HMDA aggregate data for similarly situated lenders in the same markets.
+4. **Footprint.** Branch locations, services and hours, and the geographic distribution of marketing.
+5. **FFIEC Part III.G six-step comparative analysis:**
+   1. identify minority-character areas;
+   2. determine whether any are excluded, under-served or less favorably treated;
+   3. identify favored non-minority areas;
+   4. identify minority areas just outside the footprint;
+   5. document and evaluate the explanation for any difference;
+   6. evaluate corroborating or contradicting information (comparative file review, third-party input, marketing patterns, peer performance, institutional record).
+
+*Analyst and approval.* Reviews are performed by an analyst independent of lending who produces written conclusions. The CCO approves the conclusions and reports them to the Board.
+
+*Self-tests.* Reviews that create new data (self-tests) are designated and stored as privileged.
+
+*Access.* Analytics datasets are restricted to Analytics and Compliance, and results are not available to decision roles.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes (`analytics.quarter.closed`) | Lending dataset (`policy_evidence.dataset` `from analytics`), prohibited-basis group data, exception register, complaint pattern summary | Disparity report completed (`analytics.disparity_report.completed`); threshold breach triggers CAP (`analytics.cap.opened`) | Within 30 days of quarter close; enforced by `analytics.disparity_due_at` |
-| Disparity threshold breached (`analytics.threshold.breached`) | Disparity report, affected segment, threshold definition **[THRESHOLD NEEDED]** | CAP opened (`analytics.cap.opened`); CCO notified; Board reported at next quarterly cycle | CAP initiated within 30 days of identification |
-| Q1 annual redlining review trigger | Geo lending dataset (`policy_evidence.dataset` `from analytics/geo`), CRA assessment area map, census-tract minority-concentration data (quartile), peer HMDA data, marketing records | Redlining review completed (`analytics.redlining_review.completed`); findings reported to Board | By end of Q1; enforced by `analytics.redlining_due_at` |
-| Quarterly Board compliance report due (`compliance.board.report.due_at`) | Disparity report, redlining review (Q1), CAP status, complaint pattern summary (from FL-13) | Board compliance report delivered (`compliance.board_report.delivered`) | Quarterly; enforced by `compliance.board.report.due_at` |
+| Annual redlining review cycle runs | Geographic lending dataset (`policy_evidence.dataset` `from analytics/geo`) | Redlining review completed with conclusions (`analytics.redlining_review.completed`) | By end of Q1; enforced by `analytics.redlining_due_at` |
+| Calendar quarter closes (`analytics.quarter.closed`) | Lending dataset (`policy_evidence.dataset` `from analytics`) | Disparity report completed (`analytics.disparity_report.completed`); CAP opened where thresholds are breached (`analytics.cap.opened`) | Within 30 days of quarter close; enforced by `analytics.disparity_due_at` |
+| Disparity exceeds a Compliance threshold (`analytics.threshold.breached`) | Breached metric, affected groups, product and period | CAP opened (`analytics.cap.opened`) | CAP initiated within 30 days of identification |
+| Quarterly Board compliance report falls due (`compliance.board.report.due_at`) | Disparity and redlining results, open CAPs, complaint pattern summary | Board report delivered (`compliance.board_report.delivered`) | Quarterly; enforced by `compliance.board.report.due_at` |
 
-**ALERTS/METRICS:** Alert if `analytics.disparity_due_at` is breached. Alert if `analytics.redlining_due_at` is breached. Alert if a CAP is not opened within 30 days of a threshold breach. Monitor CAP closure rates monthly. **[THRESHOLD NEEDED: Disparity thresholds for CAP triggers must be defined by Compliance before the next examination.]**
+**ALERTS/METRICS:**
+- **Timeliness.** Target 100% of disparity reports within 30 days and the redlining review by the end of Q1.
+- **CAPs.** Alert on any CAP not opened within 30 days of a breach, and on any CAP open longer than 180 days.
 
 ---
 
 ## FL-11 — Training {#fl-11-training}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.4](https://www.ecfr.gov/current/title-12/section-1002.4) and the [Fair Housing Act, 42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605) require that all staff involved in credit decisions understand and comply with fair-lending obligations. FFIEC risk factor C7 identifies weak or nonexistent fair-lending training as a compliance program deficiency; FFIEC Checklist §A.1b requires that training correctly describe prohibited bases, Reg B substantive requirements, and inquiry-stage discouragement prohibitions.
+**WHY (Reg cite):** [Reg Z §1026.36(f)(3)(iii)](https://www.ecfr.gov/current/title-12/section-1026.36#p-1026.36(f)(3)(iii)) requires periodic training for loan originators. Training also supports the obligations under [Reg B §1002.4](https://www.ecfr.gov/current/title-12/section-1002.4) and [42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605). *Examiner readiness:* this control addresses FFIEC risk factor C7 and Checklist §A.1b–c (prohibited bases, Reg B credit-access rules, communicated prohibitions).
 
-**SYSTEM BEHAVIOR:** All staff, contractors, and third-party personnel with credit-related responsibilities receive role-based fair-lending training. New hires and personnel assuming a new credit-related role must complete onboarding training within 30 days of role start (`training.newhire_due_at`). All covered personnel must complete annual training by December 31 of each year (`training.annual_due_at`). Training content is role-differentiated: loan officers receive training on evaluation criteria, pricing, anti-steering, and inquiry-stage discouragement; underwriters receive training on scoring, exceptions, and disparate treatment; marketing staff receive training on advertising rules and geo-targeting; management receives training on monitoring, oversight, and Board reporting. Training content is refreshed whenever a material regulatory change or new product introduction occurs (`training.content_trigger.detected`). Completion is tracked in `training.completion_status` and `training.coverage_pct`; the target completion rate is ≥98%. Incomplete training is escalated to HR and the relevant manager. Training records are retained per FL-12. Compliance is write-restricted to the training curriculum configuration; HR tracks completion.
+**SYSTEM BEHAVIOR:**
+
+*Curricula.* Role-based curricula cover:
+- lending, underwriting and pricing staff;
+- marketing staff;
+- servicing and collections staff;
+- valuation staff;
+- the Board;
+- contractors and third-party staff acting for the Credit Union.
+
+*Content.* Training covers:
+- prohibited bases under ECOA and the FHA;
+- Reg B inquiry and signature rules;
+- the specific discouragement behaviors listed in Checklist §A.1c;
+- steering and appraisal bias;
+- complaint and discouragement escalation.
+
+*Deadlines.*
+- Onboarding training is completed within 30 days of role start.
+- Annual training is completed by December 31.
+- Refresher training issues within 60 days of a rule or product change.
+
+*Completion tracking.* Completion is tracked in `training.completion_status` against a target of at least 98%. A shortfall opens a finding by January 15, and HR addresses individual non-completion.
+
+*Access.* Curricula and the role matrix are maintained by Compliance with HR.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Employee hired or assumes credit-related role (`employee.hired`) | Role (`employee.role`), hire date (`policy_party.hired_on` `from training`), role curriculum (`policy_evidence.curriculum` `from training/role`) | Onboarding training assigned (`training.assignment.created`); completion recorded (`training.onboarding.completed`) | Within 30 days of role start; enforced by `training.newhire_due_at` |
-| Annual training cycle opens (`training.annual_cycle.opened`) | Role matrix (`training.role_matrix`), curriculum version (`policy_evidence.revision` `from training`), covered personnel list | Annual training assigned to all covered personnel (`training.annual.assigned`); completion recorded (`training.completion.recorded`) | By December 31; enforced by `training.annual_due_at` |
-| Material regulatory change or new product (`training.content_trigger.detected`) | Change description, affected curriculum modules | Refresher training issued (`training.refresh.issued`); completion tracked | Within 60 days of change identification |
-| Annual training cycle closes | Completion records, coverage percentage (`policy_resource.coverage` `from training`) | Coverage report; any incomplete escalated to HR (`finding.opened` if <98%) | By January 15 of following year |
+| Annual training cycle closes with completion below target | Completion coverage (`policy_resource.coverage` `from training`) | Finding opened for the shortfall (`finding.opened`) | By January 15 of following year |
+| Employee or contractor starts a covered role (`employee.hired`) | Role (`employee.role`), start date (`policy_party.hired_on` `from training`), role curriculum (`policy_evidence.curriculum` `from training/role`) | Training assigned (`training.assignment.created`); onboarding completed (`training.onboarding.completed`) | Within 30 days of role start; enforced by `training.newhire_due_at` |
+| Annual training cycle opens (`training.annual_cycle.opened`) | Current content version (`policy_evidence.revision` `from training`), role matrix (`training.role_matrix`) | Annual training assigned (`training.annual.assigned`); completion recorded (`training.completion.recorded`) | By December 31; enforced by `training.annual_due_at` |
+| Rule or product change affecting fair-lending content detected (`training.content_trigger.detected`) | Description of the change and the affected roles | Refresher issued (`training.refresh.issued`) | Within 60 days of change identification |
 
-**ALERTS/METRICS:** Alert if `training.newhire_due_at` is breached for any new hire. Alert if `training.annual_due_at` is within 30 days and coverage is below 98%. Monitor training completion rate monthly; target ≥98%. Alert if a refresher training is not issued within 60 days of a `training.content_trigger.detected` event.
+**ALERTS/METRICS:**
+- **Completion.** Target at least 98% annual completion.
+- **Onboarding.** Alert on any onboarding assignment open beyond 30 days.
+- **Refresher.** Target 100% of refreshers issued within 60 days.
 
 ---
 
-## FL-12 — Record Retention {#fl-12-record-retention}
+## FL-12 — Fair-Lending Record Retention {#fl-12-fair-lending-record-retention}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.12](https://www.ecfr.gov/current/title-12/section-1002.12) establishes minimum retention periods for credit applications, evaluation data, AANs, and self-tests. [HMDA/Reg C §1003.4](https://www.ecfr.gov/current/title-12/part-1003) governs LAR retention. [Reg Z §1026.36](https://www.ecfr.gov/current/title-12/section-1026.36) governs LO compensation record retention. FFIEC Checklist §A.1 requires that recordkeeping support examination review.
+**WHY (Reg cite):**
+- [Reg B §1002.12(b)](https://www.ecfr.gov/current/title-12/section-1002.12#p-1002.12(b)) sets retention periods:
+  - 25 months for consumer applications and existing-account adverse actions;
+  - 12 months or 60 days for business credit;
+  - 25 months for self-tests and prescreened solicitations;
+  - extension while an enforcement proceeding or investigation is pending.
+- [Reg C §1003.5(a)(1)](https://www.ecfr.gov/current/title-12/section-1003.5#p-1003.5(a)(1)) requires LAR retention.
+- [Reg Z §1026.25(c)(2)](https://www.ecfr.gov/current/title-12/section-1026.25#p-1026.25(c)(2)) requires retention of loan-originator compensation records.
+- Self-test privilege is governed by [§1002.15](https://www.ecfr.gov/current/title-12/section-1002.15).
 
-**SYSTEM BEHAVIOR:** The system applies retention schedules automatically at the time of action taken, using `record.retention_clock_set` to anchor the retention period. Retention periods by record type: consumer credit applications, evaluation data, and AANs — 25 months from notice of action; existing-account adverse action records — 25 months; business credit ≤$1MM — 12 months; business credit >$1MM — 60 days, extended to 12 months if the applicant requests reasons or retention in writing; HMDA/GMI data — per Reg C calendar; LO compensation records — per Reg Z; self-tests — 25 months (self-test reports and results are privileged under Reg B §1002.15 unless voluntarily disclosed). Compliance is write-restricted to retention schedule configuration. Hold/destruction lifecycle mechanics after clock-setting are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics) embedded in this policy.
+*Examiner readiness:* this control addresses FFIEC risk factor C3 (recordkeeping reliability).
+
+**SYSTEM BEHAVIOR:** When action is taken, the system classifies the record (`retention.record_type`) and sets its retention clock:
+
+| Record class | Retention |
+|---|---|
+| Consumer applications, decisions and existing-account adverse actions | 25 months from the notice of action taken (`aan.issued`) |
+| Business credit, applicant revenue ≤$1MM | 12 months |
+| Business credit, applicant revenue >$1MM | 60 days, extended to 12 months if the applicant requests reasons or retention within 60 days |
+| HMDA LAR and GMI | Reg C period (3 years) |
+| Loan-originator compensation records | 3 years |
+| Prescreened solicitations | 25 months |
+| Self-tests | 25 months, flagged privileged and stored separately from application files |
+
+Litigation and investigation holds extend every period. Legal-hold mechanics (`record.legal_hold_flag`) and disposal (`record.disposed`) are governed exclusively by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
+
+*Access.* Retention-class mapping is write-restricted to Compliance with the Records Management function.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Notice of action taken on consumer application (`loan_application.decisioned` or `aan.issued`) | Record type (`policy_evidence.record_type` `from retention`), action date, applicant identifier | Retention clock set (`record.retention_clock_set`); retention expires at 25 months (`record.retention.expires_at`) | At time of action |
-| Notice of action taken on business credit ≤$1MM | Record type, action date, business revenue tier (`applicant.business_revenue_tier`) | Retention clock set; expires at 12 months (`record.retention.expires_at`) | At time of action |
-| Notice of action taken on business credit >$1MM | Record type, action date, applicant request for reasons or retention | Retention clock set; expires at 60 days or 12 months if requested (`record.retention.expires_at`) | At time of action; extended if request received |
-| Self-test completed | Self-test type, scope, results (privileged) | Retention clock set at 25 months (`record.retention_clock_set`); privileged flag applied | At completion |
+| Action taken on a business credit application | Applicant revenue tier (`applicant.business_revenue_tier`) | Retention expiry set to the tier period (`record.retention.expires_at`) | At time of action |
+| Action taken on business credit for an applicant with revenue over $1MM | Notice date and any applicant request for reasons or retention received within 60 days | 60-day expiry set, extended to 12 months on request (`record.retention.expires_at`) | At time of action; extended if request received |
+| Self-test completed | Self-test designation and privileged storage location | 25-month retention clock set on the privileged self-test record (`record.retention_clock_set`) | At completion |
+| Application decisioned (`loan_application.decisioned`) | Record class (`policy_evidence.record_type` `from retention`) | Retention clock set (`record.retention_clock_set`); expiry recorded (`record.retention.expires_at`) | At time of action |
 
-**ALERTS/METRICS:** Alert if any record reaches `record.retention.expires_at` without a `record.disposed` or active `record.legal_hold_flag`. Monitor destruction queue monthly for records past expiry without disposition. Hold, destruction, and permanent-record alerts are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
+**ALERTS/METRICS:**
+- **Clock setting.** Target 100% of action-taken records with a retention clock set the same day.
+- **Classification.** Target zero records with an unmapped retention class.
 
 ---
 
@@ -310,77 +657,163 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
+
 **ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
 ---
 
-## FL-13 — Complaint Monitoring {#fl-13-complaint-monitoring}
+## FL-13 — Fair-Lending Complaint Monitoring {#fl-13-fair-lending-complaint-monitoring}
 
-**WHY (Reg cite):** [ECOA/Reg B §1002.4](https://www.ecfr.gov/current/title-12/section-1002.4) and the [Fair Housing Act, 42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605) require that the Credit Union identify and remediate discriminatory conduct, including patterns identified through complaint monitoring. [NCUA 12 CFR §701.31](https://www.ecfr.gov/current/title-12/part-701/section-701.31) imposes parallel obligations. FFIEC risk factors U9 (underwriting complaints), P5 (pricing complaints), S7 (steering complaints), and M7 (marketing complaints) all ask whether management monitors discrimination complaints. FFIEC Compliance Management Analysis Checklist Appendix §A–B requires documented complaint intake, analysis, and response processes, including corrective measures for identified violations.
+**WHY (Reg cite):**
+- Discrimination complaints are direct evidence of potential violations of [Reg B §1002.4](https://www.ecfr.gov/current/title-12/section-1002.4) and [42 U.S.C. §3605](https://www.law.cornell.edu/uscode/text/42/3605).
+- Pattern-or-practice findings are subject to agency referral under [15 U.S.C. §1691e(g)](https://www.law.cornell.edu/uscode/text/15/1691e).
+- Unfair treatment may also implicate [12 U.S.C. §5531](https://www.law.cornell.edu/uscode/text/12/5531).
 
-**SYSTEM BEHAVIOR:** Pynthia maintains a dedicated fair-lending complaint monitoring program as a standalone control. Complaints are captured from all channels — member-direct, CFPB portal, NCUA, state regulators, third-party partners, and internal staff referrals — and logged in the centralized complaint log within one business day of receipt. Each complaint record includes: date received (`complaint.channel`), channel, member/applicant identifier (`complaint.member_id`), product type, complaint description (`complaint.narrative`), and receiving staff member. Every complaint is screened within three business days for potential fair-lending relevance; a prohibited-basis flag is assigned covering all ECOA/Reg B protected classes (race, color, religion, national origin, sex, marital status, age, familial status, disability, income from public assistance, exercise of CCPA rights) and FHA protected classes where real-estate credit is involved. Complaints flagged as potentially fair-lending related are escalated immediately to Compliance. Compliance completes an initial fair-lending assessment within ten business days of escalation. If the complaint alleges or suggests disparate treatment, discriminatory pricing, inquiry-stage discouragement, redlining, or steering, it is logged in the Fair-Lending Issue Register (`fair_lending.record_appended`) and assigned a severity rating (Low / Medium / High / Potential Pattern). High-severity or pattern-potential complaints are escalated to the CCO within two business days of classification and reported to the Board at the next quarterly cycle. Compliance reviews the complaint log quarterly, segmented by prohibited basis, product type, loan officer, branch, and third-party partner, to identify emerging patterns. Any cluster of three or more complaints of the same type within a 12-month rolling window triggers a root-cause investigation and CAP within 30 days of identification. When a confirmed violation or pattern is identified, Compliance documents and tracks: (1) re-underwriting or reconsideration of affected applications; (2) credit offers or fee refunds where the member suffered quantifiable harm; (3) corrective action for responsible staff, loan officers, or third parties; and (4) process or system changes to prevent recurrence. Remediation status is tracked to closure in the Fair-Lending Issue Register with target timelines set at intake and monitored monthly. If Compliance determines that a pattern of violations may constitute a systemic or willful violation of ECOA, FHA, or related statutes, the CCO must assess self-referral obligations to the NCUA (and, where applicable, the CFPB or DOJ) in consultation with Legal; the self-referral assessment is documented and retained regardless of outcome. The complaint log and Fair-Lending Issue Register are write-restricted to Compliance for triage, assessment, and closure; receiving staff may create intake records only.
+*Examiner readiness:* this control addresses FFIEC risk factors U9, P5, S7 and M7 (each asks whether management monitors discrimination complaints) and R11. It satisfies the Compliance Management Analysis Checklist requirements for documented complaint intake, analysis and response (Appendix §A.1a) and for corrective measures and victim relief (Appendix §B).
+
+**SYSTEM BEHAVIOR:** Compliance operates a standalone fair-lending complaint program with the elements below.
+
+- *Intake and logging.* Complaints from every channel are logged in the centralized complaint log within 1 business day of receipt and acknowledged. Channels include:
+  - member-direct;
+  - the CFPB portal;
+  - NCUA;
+  - state regulators;
+  - third-party partners;
+  - internal staff referrals.
+
+  Each record includes:
+  - date received;
+  - channel;
+  - member or applicant identifier;
+  - product type;
+  - complaint description;
+  - the receiving staff member.
+
+- *Prohibited-basis triage.* Every complaint is screened within 3 business days for fair-lending relevance.
+  - It receives a prohibited-basis flag covering the ECOA classes: race, color, religion, national origin, sex, marital status, age, receipt of public-assistance income, and exercise of Consumer Credit Protection Act rights.
+  - For real-estate credit, the flag also covers the FHA classes: familial status and disability.
+  - Flagged complaints go to Compliance immediately.
+
+- *Compliance review and escalation.* Compliance completes an initial fair-lending assessment within 10 business days of escalation.
+  - A complaint that alleges or suggests disparate treatment, discriminatory pricing, inquiry-stage discouragement, redlining or steering is entered in the Fair-Lending Issue Register (`fair_lending.finding_id`).
+  - It is rated Low, Medium, High or Potential Pattern.
+  - High and Potential Pattern matters go to the CCO within 2 business days of classification and to the Board at the next quarterly cycle.
+
+- *Pattern analysis.* Compliance reviews the complaint log quarterly, segmented by prohibited basis, product type, loan officer, branch and third-party partner.
+  - Any cluster of three or more complaints of the same type within a rolling 12-month window triggers a root-cause investigation and a CAP within 30 days of identification.
+  - The quarterly [FL-10](#fl-10-monitoring-disparity-and-redlining-reviews) report includes a complaint pattern summary.
+
+- *Remediation tracking.* For every confirmed violation or pattern, Compliance documents and tracks:
+  1. re-underwriting or reconsideration of the affected applications;
+  2. credit offers or fee refunds where the member suffered quantifiable harm;
+  3. corrective action for the responsible staff member, loan officer or third party;
+  4. process or system changes to prevent recurrence.
+
+  Remediation is tracked to closure in the Register. Target timelines are set at intake (`fair_lending.remediation.due_at`) and monitored by Compliance monthly.
+
+- *Regulator self-referral.* If Compliance determines that a pattern may constitute a systemic or willful violation of ECOA, the FHA or related statutes, the CCO and Legal assess self-referral obligations.
+  - The assessment covers referral to the NCUA and, where applicable, the CFPB or DOJ.
+  - It is completed within 30 days of the CCO's determination.
+  - It is documented and retained regardless of outcome.
+
+- *Reporting and evidence.* The program produces:
+  - a monthly complaint log summary to Compliance management by the 10th;
+  - a fair-lending complaint section in the quarterly Board compliance report;
+  - an annual fair-lending complaint trend report by January 31, covering year-over-year volume, prohibited-basis distribution, resolution times, remediation outcomes and self-referral activity.
+
+  The required examination artifacts are the Fair-Lending Issue Register, the monthly summaries, the quarterly Board complaint sections and the annual trend reports.
+
+*Access.* The Register is write-restricted to Compliance. Severity classification, CCO escalation and self-referral decisions are restricted to the CCO, with Legal on self-referral.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Complaint received from any channel (`complaint.received`) | Channel (`policy_event.channel` `from complaint`), member/applicant identifier (`policy_party.party_id` `from complaint`), product type, description (`policy_finding.narrative` `from complaint`), receiving staff | Complaint logged in centralized log (`complaint.logged`); acknowledgment sent (`complaint.acknowledged`) | Within 1 business day of receipt; enforced by `complaint.ack_due_at` |
-| Complaint logged — prohibited-basis triage (`complaint.logged`) | Complaint record, prohibited-basis checklist (ECOA/FHA protected classes), product type | Prohibited-basis flag assigned; if flagged, escalated immediately to Compliance (`complaint.regulator.received` or internal escalation event); triage result recorded | Within 3 business days of logging |
-| Complaint escalated to Compliance | Complaint record, prohibited-basis flag, product type, channel | Initial fair-lending assessment completed; severity rating assigned (Low/Medium/High/Potential Pattern); if warranted, logged in Fair-Lending Issue Register (`fair_lending.record_appended`) | Within 10 business days of escalation; enforced by `complaint.initial.response.due_at` |
-| Complaint classified High or Potential Pattern | Severity rating, assessment memo, Fair-Lending Issue Register entry | CCO notified (`escalation.created`); Board queue flagged for next quarterly report | Within 2 business days of classification |
-| Quarterly complaint pattern review (`complaint.trend.reported`) | Complaint log segmented by prohibited basis, product type, loan officer, branch, third-party partner; 12-month rolling window | Pattern analysis report; if ≥3 same-type complaints in 12-month window, root-cause investigation opened and CAP initiated (`analytics.cap.opened`; `fair_lending.remediation.opened`) | Within 30 days of quarter close; CAP within 30 days of pattern identification |
-| Confirmed violation or pattern identified | Fair-Lending Issue Register entry, affected applications, harm assessment | Remediation plan documented: re-underwriting/reconsideration, credit offers/fee refunds, staff corrective action, process/system changes; tracked to closure (`fair_lending.remediation.closed`) | Remediation timelines set at intake; monitored monthly |
-| Self-referral assessment triggered | Pattern of violations assessment, CCO determination, Legal consultation | Self-referral assessment documented and retained (`fair_lending.record_appended`); referral made to NCUA/CFPB/DOJ if warranted | Assessment completed within 30 days of CCO determination; referral per agency requirements |
-| Monthly complaint log summary | All complaints in period, resolution status, prohibited-basis distribution | Monthly summary report to Compliance management (`complaint.trend.reported`) | By 10th of following month |
-| Quarterly Board compliance report due (`compliance.board.report.due_at`) | Complaint pattern summary, High/Pattern complaints, CAP status, remediation outcomes | Fair-lending complaint section in Board compliance report (`compliance.board_report.delivered`) | Quarterly; enforced by `compliance.board.report.due_at` |
-| Annual fair-lending complaint trend report | Full-year complaint data, year-over-year volume, prohibited-basis distribution, resolution times, remediation outcomes, self-referral activity | Annual trend report produced and retained (`complaint.trend.reported`) | By January 31 of following year |
+| Month closes and the monthly complaint log summary falls due | Month's complaint log with triage flags, severities and open remediation | Monthly complaint log summary to Compliance management (`complaint.trend.reported`) | By 10th of following month |
+| Year closes and the annual fair-lending complaint trend report falls due | Full-year complaint log, Register, remediation outcomes and self-referral records | Annual complaint trend report (`complaint.trend.reported`) | By January 31 of following year |
+| Compliance classifies a complaint as High or Potential Pattern | Register entry, severity rating and assessment summary | Escalation to the CCO (`escalation.created`) | Within 2 business days of classification |
+| Flagged complaint escalated to Compliance for initial fair-lending assessment | Complaint record, triage flag, related loan file and staff or third-party involvement | Assessment and Register entry with severity appended to the fair-lending record (`fair_lending.record_appended`) | Within 10 business days of escalation; enforced by `complaint.initial.response.due_at` |
+| CCO determines a pattern may be systemic or willful | Register entries, pattern analysis and Legal consultation | Documented self-referral assessment appended to the fair-lending record (`fair_lending.record_appended`) | Assessment completed within 30 days of CCO determination; referral per agency requirements |
+| Confirmed violation or pattern enters remediation | Remediation plan covering re-underwriting, credit offers or refunds, staff or third-party corrective action, and process changes, with target dates | Remediation closed in the Register with evidence (`fair_lending.remediation.closed`) | Remediation timelines set at intake; monitored monthly |
+| Complaint logged (`complaint.logged`) | Complaint record and ECOA/FHA prohibited-basis screening criteria | Prohibited-basis triage result recorded; flagged complaints escalated to Compliance (`complaint.regulator.received`) | Within 3 business days of logging |
+| Complaint received through any channel (`complaint.received`) | Channel (`policy_event.channel` `from complaint`), member or applicant (`policy_party.party_id` `from complaint`), complaint description (`policy_finding.narrative` `from complaint`) | Complaint logged (`complaint.logged`); acknowledgment sent (`complaint.acknowledged`) | Within 1 business day of receipt; enforced by `complaint.ack_due_at` |
+| Quarterly pattern analysis reported (`complaint.trend.reported`) | Segmented complaint analysis and 12-month cluster detection results | Root-cause remediation opened (`fair_lending.remediation.opened`); CAP opened (`analytics.cap.opened`) | Within 30 days of quarter close; CAP within 30 days of pattern identification |
+| Quarterly Board compliance report falls due (`compliance.board.report.due_at`) | Complaint section covering volume, flags, severities, patterns, remediation status and self-referral activity | Board report delivered (`compliance.board_report.delivered`) | Quarterly; enforced by `compliance.board.report.due_at` |
 
-**ALERTS/METRICS:** Alert if any complaint is not logged within 1 business day of receipt (`complaint.ack_due_at` breached). Alert if prohibited-basis triage is not completed within 3 business days of logging. Alert if Compliance initial assessment is not completed within 10 business days of escalation (`complaint.initial.response.due_at` breached). Alert if CCO escalation is not completed within 2 business days of High/Pattern classification. Alert if a pattern of ≥3 same-type complaints is identified without a CAP opened within 30 days. Monitor monthly: complaint volume by channel, prohibited-basis flag rate, escalation rate, and average resolution time.
+**ALERTS/METRICS:**
+- **Timeliness.** Targets are:
+  - 100% of complaints logged within 1 business day;
+  - 100% triaged within 3 business days;
+  - 100% of High and Potential Pattern matters escalated within 2 business days.
+- **Remediation.** Alert on any remediation past its target date.
+- **Pattern detection.** Alert on any 12-month cluster of three or more same-type complaints without a CAP within 30 days.
 
 ---
 
 ## Governance & Sign-Off {#governance}
 
-**Policy Owner:** Patrick Wilson, Chief Compliance Officer
+- **Owner:** Patrick Wilson, Chief Compliance Officer. The owner is accountable for every control in this policy.
+- **Approvers:** Patrick Wilson, Chief Compliance Officer.
+- **Required participants:**
 
-**Approvers:**
-- Patrick Wilson, Chief Compliance Officer
+| Participant | Controls |
+|---|---|
+| Lending Operations | FL-02 through FL-05, FL-08 |
+| Analytics | FL-06, FL-10 |
+| Third-Party Risk Management | FL-09 |
+| Legal | FL-13 self-referral, SC-02 |
+| HR | FL-11 |
+| Marketing | FL-07 |
 
-**Required Participants:** Lending Operations, Analytics, Third-Party Risk Management, Legal, HR, Marketing
-
-**Review Cadence:** Annual review by policy anniversary date; interim review upon material regulatory change, new product introduction, or examination finding. Next scheduled review: 2026-07-01.
-
-**Board Reporting:** Quarterly compliance report to the Board of Directors covering: prohibited-basis guardrail status, disparity analytics results, redlining review (Q1), AAN on-time rate, training completion rate, third-party MI pack status, complaint monitoring summary (including High/Pattern complaints and CAP status), and any self-referral activity.
-
-**Cross-References:**
-- Lending Policy (underwriting standards and credit policy)
-- Collections Policy (collections operations beyond fair-lending conduct)
-- Enterprise Risk Management Policy and Model Risk Management Program (scoring model governance)
-- Third-Party Risk Policy (vendor onboarding and oversight mechanics)
-- Privacy Policy (privacy notices and data handling)
-- Record Retention Policy (general retention schedules)
-
-**Examiner Readiness Note:** This policy is designed to satisfy the FFIEC Interagency Fair Lending Examination Procedures (Compliance Management Analysis Checklist, Appendix §A–B) and to address FFIEC risk factors O1–O5, U1–U9, P1–P7, S1–S8, R1–R12, and M1–M7. Controls FL-01 through FL-13 map directly to the checklist items. The annual redlining review methodology in FL-10 follows the six-step comparative analysis framework in FFIEC Part III.G. The complaint monitoring program in FL-13 satisfies the corrective-measures requirements in FFIEC Checklist §B.
-
----
+- **Board oversight:** Fair-lending reporting to the Board at least quarterly ([FL-01](#fl-01-prohibited-bases-and-discouragement), [FL-10](#fl-10-monitoring-disparity-and-redlining-reviews), [FL-13](#fl-13-fair-lending-complaint-monitoring)).
+- **Review cadence:** Annual, and whenever rules, products or examination findings change materially.
+- **Examination reference:** FFIEC Interagency Fair Lending Examination Procedures (`references/FFIEC Fair Lending Exam Procedures.pdf`), including the Appendix §A–B Compliance Management Analysis Checklist.
+- **Cross-references (out of scope here):**
+  - Lending Policy: underwriting standards and credit policy.
+  - Collections Policy: collections operations.
+  - Enterprise Risk Management Policy and Model Risk Management Program: scoring-model development and validation.
+  - Third-Party Risk Policy: onboarding and oversight mechanics.
+  - Privacy Policy.
+  - Record Retention Policy: Schedule A and the permanent-record inventory.
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** Several field and event codes referenced in the control overlays above are not yet confirmed as registered in `core-vocabulary.json` for the lending domain. The following codes are used per the Composition grammar and provisional-code list and will be confirmed by engineering before the next review: `loan_application.option_shortfall_reason`, `loan_application.oral_adverse_decision`, `loan_application.oral_statement`, `loan_application.counteroffer_terms`, `loan_application.product_type`, `loan_application.income_assets`, `loan_application.action_basis`, `loan_application.adverse_action`, `loan_application.gmi`, `loan_application.geography`, `applicant.business_revenue_tier`, `applicant.gmi_responses`, `applicant.state`, `application.counteroffer_status`, `application.option_shortfall_reason`, `application.oral_adverse_decision`, `application.option_selection`, `application.option_waiver`, `application.options`, `application.first_lien`, `application.hmda_covered`, `application.disclosures`, `application.notice.due_at`, `application.counteroffer_due_at`, `ad.accessibility_check`, `ad.audience_definition`, `ad.creative`, `ad.preflight`, `ad.targeting_screen`, `advertising.reach.review.due`, `valuation.bias_screen_rules`, `valuation.rights_disclosure`, `valuation.copy`, `valuation.rov_due_at`, `lo_comp.plan_terms`, `lo_comp.basis_analysis`, `compliance.guarded_attributes`, `compliance.guardrails`, `compliance.change_rationale`, `fair_lending.discouragement`, `fair_lending.finding_id`, `fair_lending.remediation.due_at`, `complaint.narrative`, `complaint.member_id`, `complaint.channel`, `pricing.exception_rationale`, `pricing.exception_demographics_summary`, `pricing.exception_approver`, `pricing.proposed_price`, `pricing.sheet_price`, `pricing.exception_period`, `analytics.lending_dataset`, `analytics.geo_lending_dataset`, `analytics.disparity_due_at`, `analytics.redlining_due_at`, `analytics.cap`, `analytics.cohort_threshold`, `vendor.fl_dd`, `vendor.mi_pack`, `vendor.mi_trends`, `vendor.mi_due_at`, `vendor.cap`, `vendor.remediation.due`, `training.role_curriculum`, `training.content_version`, `training.coverage_pct`, `training.content_trigger`, `retention.record_type`, `retention.schedule`, `record.hold_matter`, `record.hold_scope`, `record.hold_status`, `document.legal_hold_flag`. All codes follow the registered object/action/task-type grammar; none mint new objects or actions.
+**Vocabulary and system behavior**
+- **Engineering vocabulary is provisional.** The following code used in this policy is not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `employee.role`. No new object prefixes or actions were coined.
+- **Complaint intake fields.** FL-13 intake requires date received, product type, receiving staff member, prohibited-basis flag and severity. The locked intake event captures only channel, member identifier and description. Engineering must confirm where the remaining fields are captured and that they are retained with the complaint record.
+- **Event meanings to confirm.** Two locked events carry meanings their names do not suggest:
+  - In FL-13, the triage outcome is emitted on an event whose name suggests receipt of a regulator complaint.
+  - In FL-04, appraisal bias flags are emitted on the discouragement-report event.
 
-- **Disparity thresholds are undefined.** Compliance has not yet defined the specific numeric thresholds (e.g., approval-rate gap, pricing spread, denial-rate differential) that trigger a CAP under FL-10. A `[THRESHOLD NEEDED]` placeholder is included in FL-10. This is a pre-examination priority; thresholds must be defined, documented in `compliance.disparity_thresholds`, and approved by the CCO before the next NCUA examination.
+  Engineering and Compliance should confirm that these events carry the intended payloads.
+- **Demographics data in pricing exceptions.** The locked FL-03 pricing-exception request includes an exception demographics summary as an input. This policy assumes that the summary feeds monitoring only and is never displayed to the approver deciding the exception. This must be confirmed in system design.
 
-- **HMDA reporter status requires annual confirmation.** This policy assumes Pynthia is subject to HMDA/Reg C reporting obligations. Compliance must confirm Pynthia's HMDA reporter status annually based on asset size, loan volume, and location thresholds under 12 CFR §1003.2. If Pynthia is not a HMDA reporter in a given year, the LAR submission obligation in FL-06 is inapplicable, but GMI collection under Reg B §1002.13 continues for covered applications.
+**Pre-exam priorities**
+- **Disparity thresholds are not defined.** FL-10 carries a `[THRESHOLD NEEDED]` placeholder. Compliance must approve CAP-trigger thresholds before the next examination, and no thresholds have been assumed.
+- **Proxy methodology.** FL-10 assumes a documented proxy method (for example, a surname-and-geography method) for non-HMDA products. The method is to be approved by Compliance and validated under the Model Risk Management Program.
+- **Redlining procedure.** No separate redlining procedure document was provided, so the methodology is summarized in FL-10.
 
-- **Small-business phone credit "reasonable time" standard.** Reg B §1002.9(a)(1)(ii) requires action-taken notice within a "reasonable time" for business credit applications made by telephone. This policy interprets "reasonable time" as consistent with the 30-day standard for written applications, with a written AAN provided within 30 days if requested. Compliance should confirm this interpretation with Legal and document it in a procedure.
+**Controls needed (FFIEC gaps)** — each requires a new control or EVENTS row in a future revision:
+- Underwriting exception and credit-score override capture and review (FFIEC U5–U7).
+- Reg B §1002.7 signature and joint-intent checks (Checklist §A.1b).
+- Verification of the Equal Housing Lender lobby notice (§701.31(d)).
+- Tracking of reasonable-accommodation requests (24 CFR §100.204; 28 CFR Part 36).
 
-- **Self-referral assessment procedure.** The self-referral assessment obligation in FL-13 requires Legal consultation. A documented procedure for conducting and retaining the self-referral assessment (including the criteria for determining systemic or willful violations and the process for consulting with NCUA, CFPB, and DOJ) should be developed by Compliance and Legal and referenced from this policy. This procedure does not currently exist and should be created before the next examination.
+**Obligations without EVENTS rows** — these are stated in policy text but have no locked EVENTS row:
+- Written reasons for business credit applicants with revenue over $1MM (§1002.9(a)(3)(ii)).
+- Retention of prescreened-solicitation records.
+- Retention of HMDA and loan-originator compensation records.
+- The 60-day incompleteness-deadline logic for notices of incompleteness.
+- Special purpose credit program governance (§1002.8), which is also not addressed in Patrick's notes.
 
-- **Proxy guardrail definitions.** The specific proxy variables prohibited under FL-01 (e.g., which ZIP codes or neighborhood characteristics constitute prohibited proxies, property age thresholds) are maintained in `compliance.guardrails` and are not enumerated in this policy. Compliance must ensure the guardrail list is current, documented, and available for examiner review.
-
-- **ADA/accessibility review scope.** FL-07 requires ADA/accessibility review of digital marketing and application flows per 28 CFR Part 36. The specific WCAG conformance level and review methodology (internal vs. third-party) have not been specified. Compliance and IT should define the accessibility standard and review cadence in a procedure document referenced from FL-07.
-
-- **Third-party fair-lending due diligence criteria.** The specific criteria for the fair-lending due diligence conducted at vendor onboarding (FL-09) are not enumerated in this policy. Compliance should document the due diligence checklist (covering fair-lending policies, complaint history, compensation structure, geographic reach, and prohibited-basis monitoring) in a procedure document referenced from FL-09.
-
-- **Redlining peer comparison data source.** FL-10 requires peer comparison data for the annual redlining review. The specific data source (HMDA aggregate data, FFIEC peer reports, or other) and the methodology for selecting peer institutions have not been specified. Compliance and Analytics should document the peer selection methodology before the next Q1 redlining review.
-```
+**Legal, charter and governance assumptions**
+- **Charter and supervision.** Pynthia is assumed to be a federally insured credit union subject to 12 CFR §701.31. CFPB supervision applies only if total assets exceed $10 billion.
+- **HMDA reporter status** is assumed. If Pynthia is not a reporter in a given year, LAR rows do not apply, but Reg B §1002.13 collection still does.
+- **Loan-options definition.** Patrick's "lowest rate, lowest fees, lowest total cost" options are mapped to the Reg Z §1026.36(e)(3) safe harbor. Compliance should confirm that "lowest total cost" is intended as the rate-without-risky-features option, or as an additional option.
+- **Internal deadlines.** The following are internal standards with no regulatory deadline:
+  - the 15-day ROV deadline;
+  - the 30-day self-referral assessment;
+  - the 60-day training refresh.
+- **Board approval.** The CCO is the only listed approver. Confirm whether Board approval of the policy is required under Pynthia's governance framework.
+- **Effective date and next review date** are TBD pending approval.
+- **Dated reference.** The FFIEC reference document predates the CFPB's recodification (it cites 12 CFR Part 202 and the OTS). All citations in this policy use the current 12 CFR Part 1002.
