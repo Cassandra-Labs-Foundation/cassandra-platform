@@ -1505,3 +1505,7 @@ Lorenzo: "Yeah, remove the edited rows. For the dates, they should all be TBD. A
 - Both differ from the text proposed on 2026-12-31, by Claude's correction. The first gained "When that table is present" so a policy with no published rows can still be given rows. The second named an input that does not exist (POLICY_METADATA); it now names PATRICK_NOTES, which is the policy's own `prompt.md` text. Lorenzo has not seen the corrected wording before it was applied.
 - Not tried on a model draft. The front-matter template in `meta-prompt.md` still shows date placeholders and no gate refuses a draft that writes a date.
 - Everything from 2026-12-31 and today is committed on branch `claude/policy-regen-1e0f3f` in the session checkout. Not pushed, not on main, no pre-push review run, nothing run through the workflow.
+
+## 2027-01-01: corrected wording of the two meta-prompt lines confirmed (Claude Code)
+
+- Asked whether to keep Claude's two corrections to the lines he had approved, Lorenzo answered: "Keep them". The wording committed in `b3c3e5ca` (first made as `0bb4f837`, then replayed on the latest main) stands.
