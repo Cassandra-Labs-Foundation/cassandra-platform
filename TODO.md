@@ -926,9 +926,19 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       two lines now tell the next draft to add no rows and write no dates (untried on a model
       draft). Five of the six large policies (business-continuity-plan, cash, fair-lending,
       liquidity, resolution) were redrafted by the workflow and merged 2027-01-01 (`20dd04f3`).
-      Still open: bsa, pull request 30, which fails the gate proof (its requirements file went
-      from 1 requirement to 6 and one is not met), vocabulary drift, the generation walk and the
-      architecture review; it needs Lorenzo's call on the sanctions requirement.
+      Still open: bsa, pull request 30. Worked out 2027-01-01 (last entries of that date in
+      `core/discussion-log.md`): its requirements file went from 1 requirement to 6 and five are
+      not met (one on the inbound funding gate, four on the wire payee gate; the proof stops at
+      the first gate, so only one showed); vocabulary drift is fixed in commit `8d72567c` on the
+      local branch, not pushed because the pre-push hook refuses any tree with the new `bsa.md`;
+      the generation walk differs in row order only; the architecture review is a real review
+      (the redraft drops the SAR committee and renames a role the traced claims cite). Needs
+      Lorenzo's call on requirement versus gate rule for both gates, and on the prose the
+      redraft dropped. Decided 2027-01-02: the compiler learns "held" (done, uncommitted);
+      every wire is screened (scoped, not built); a matched wire payee stays rejected, so the
+      policy's "is held" sentence must change: wording for section (e) of the bsa prompt is
+      proposed in `core/discussion-log.md`, same date, for a person to paste, followed by a
+      new bsa draft.
       `core/policy-regeneration-proposal.md`, `core/discussion-log.md` 2027-01-01.
 - [ ] The save gate does not check the "Engineering vocabulary is provisional" bullet. Three
       redrafts on 2027-01-01 (compliance, internal-controls, liquidity) left unregistered codes out
