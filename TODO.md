@@ -936,11 +936,12 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       Lorenzo's call on requirement versus gate rule for both gates, and on the prose the
       redraft dropped. Decided 2027-01-02: the compiler learns "held" (done, uncommitted);
       every wire is screened (built, reviewed READY by Codex on `e092fcf8`, Lorenzo said
-      "Land it"; pushed to main as `bf571429` with all hosted runs green, but NOT live: the
-      function deploy was blocked by the builder session's auto mode, so the function is not
-      deployed and the migration is not applied. Still to do, in order: deploy the `api`
-      function, apply `20270102000000_screen_every_wire.sql`, run the walk
-      `walks/screen-every-wire/check.test.ts` on the live core. Last entry of 2027-01-02 in
+      "Land it"; pushed to main as `bf571429`; on 2027-01-02 the `api` function was deployed
+      (version 171) and `20270102000000_screen_every_wire.sql` applied to the live core. The
+      walk `walks/screen-every-wire/check.test.ts` on the live core passes 6 of 10 checks: the
+      four "no payee name" checks fail because the 400 lacks the full error shape, though the
+      wire is refused and no row is made. Open: give validation errors the full shape, or
+      change the walk. Last entry of 2027-01-02 in
       `core/discussion-log.md`); a matched wire payee stays rejected, so the
       policy's "is held" sentence must change: wording for section (e) of the bsa prompt is
       proposed in `core/discussion-log.md`, same date, for a person to paste, followed by a
