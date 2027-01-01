@@ -1749,3 +1749,16 @@ Built in the worktree branch `claude/screen-all-wires-f6fa71`, on top of `536baa
 - **Found, not fixed.** Only 14 of the 435 operations declare a 400 in the spec, and only one of those points at `ValidationError`, though about three quarters of the operations can return one. The spec does not tell a fintech that most endpoints can answer 400.
 - **UNVERIFIED.** Nothing has run on the live core. Pending live check, after a push and a function deploy that Lorenzo has not approved: the walk `walks/screen-every-wire/check.test.ts` (its four red checks should go green) and the contract test `D12-T2`.
 - Evidence: `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2027-01-02-validation-error-shape/`.
+
+## 2027-01-02: the validation error change reviewed and approved to land; pushed for the parent session to deploy (Claude Code)
+
+- **Approval.** The parent session told Lorenzo landing means "the pre-push review, the push to main, then a function deploy" and he answered "Land it" (read in that session's transcript). This session does the review and the push; the parent session deploys the function and runs the live checks, because auto mode blocked the deploy here on the wire change.
+- **Which review.** The project is live and the change alters a body sent to every API client, so the last row of the `pre-push-review` table was used: the project's checks, the walk's checks where they can run, and one independent Codex review.
+- **First Codex review, of `c2a68a82`: UNVERIFIED, no failing finding.** Two doc checks were blocked by this session's own prompt: it told the reviewer not to read the discussion logs and also asked for two checks that count citations in them. Three minor findings for Lorenzo:
+  1. Minor, normal: the error-format decision's example gave real messages in its `detail` line and "..." in its `errors` items. Fixed in `87a943b2`.
+  2. Minor, contrived: a client that accepts only the old four keys exactly would reject the new body. Not fixed: it follows from adding fields, which is what was asked. No such reader exists in this repository.
+  3. Minor, contrived: `core/core-api-loop/migrate/author_contracts.py`, a one-time script no build step runs, still writes the old schema if someone reruns it. Not fixed.
+  One finding already on main, not fixed: the spec documents the validation answer of `POST /entities` as 422 while the core answers 400, and wire prepare's 400 points at the general error schema, which has no field list.
+  Report: `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2027-01-02-review-c2a68a82/report.md`.
+- **Re-review, of `87a943b2` (narrow, the first of at most two): READY.** The example now follows from its own items, and both doc checks pass on a complete copy. Its verdict does not cover the live core. Report: `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2027-01-02-review-87a943b2-rereview-1/report.md`.
+- **Still UNVERIFIED live.** After the push: the parent session deploys the `api` function, then runs the walk `walks/screen-every-wire/check.test.ts` and the contract test for validation errors in `core/verifier/contract/cross_cutting.test.ts` on the live core. No migration.

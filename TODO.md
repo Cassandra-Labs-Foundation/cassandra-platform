@@ -941,9 +941,10 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       walk `walks/screen-every-wire/check.test.ts` on the live core passes 6 of 10 checks: the
       four "no payee name" checks fail because the 400 lacks the full error shape, though the
       wire is refused and no row is made. Lorenzo chose "Full error shape": built on the branch
-      `claude/screen-all-wires-f6fa71` for every endpoint's validation 400, not pushed, not
-      deployed, not verified live. Still to do on his go: push, deploy the `api` function (no
-      migration), rerun the walk on the live core. Last entry of 2027-01-02 in
+      `claude/screen-all-wires-f6fa71` for every endpoint's validation 400, reviewed READY by
+      Codex on `87a943b2`, and on his "Land it" pushed to main. Not yet deployed and not
+      verified live: the parent session deploys the `api` function (no migration) and reruns
+      the walk on the live core. Last entry of 2027-01-02 in
       `core/discussion-log.md`); a matched wire payee stays rejected, so the
       policy's "is held" sentence must change: wording for section (e) of the bsa prompt is
       proposed in `core/discussion-log.md`, same date, for a person to paste, followed by a
