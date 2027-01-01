@@ -53,7 +53,7 @@ The policy must establish the following controls:
 
 **(d) CDD / EDD (incl. Beneficial Ownership).** Collect expected activity, source of funds/wealth, and beneficial-ownership information (natural persons owning ≥25% plus one control person); maintain high-risk playbooks; refresh per risk tier and on event-driven changes.
 
-**(e) OFAC Screening & Holds.** Screen members, counterparties, and payments at onboarding and pre-execution; block or reject per program; file required reports under Part 501; retain OFAC records 10 years (effective March 12, 2025); apply the 50% rule and manage licenses and false positives.
+**(e) OFAC Screening & Holds.** Screen members, counterparties, and payments at onboarding and pre-execution; block or reject per program; file required reports under Part 501; retain OFAC records 10 years (effective March 12, 2025); apply the 50% rule and manage licenses and false positives. Every outgoing wire's payee is screened before the wire can be approved. A potential sanctions match never goes through by default: an outgoing wire to a matched payee is rejected, and an incoming credit from a matched sender is not credited until a sanctions analyst clears it.
 
 **(f) Transaction Monitoring & Case Management.** Generate alerts from rules/models, triage within 2 business days, manage cases, and decide SAR/no-SAR within 30 days of detection where warranted.
 
