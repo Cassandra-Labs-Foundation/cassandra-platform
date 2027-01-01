@@ -1,223 +1,346 @@
-```yaml
 ---
 title: Business Continuity Plan Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Business Continuity, Disaster Recovery, Incident Management, BCP, DR]
+tags: [Compliance, Business Continuity, Disaster Recovery, Incident Management, BIA, RTO/RPO, Vendor Contingency, NCUA Part 748, NCUA Part 749]
 ---
-```
 
 # Business Continuity Plan Policy
 
 ## General Policy Statement
 
-Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity and Disaster Recovery (BCP/DR) program designed to withstand, respond to, and recover from disruptive events affecting facilities, systems, vendors, data, and people across all operational locations (California, South Carolina, Texas, and Porto, Portugal) and all member-facing digital channels. The program prioritizes human safety first, then continuity of critical member services—with electronic payment channels (ACH, wire, debit/ATM, mobile/RDC, Zelle) treated as highest-priority—followed by prudent recovery within defined RTO/RPO targets and systematic post-incident learning. The program aligns with [12 CFR Part 749](https://www.ecfr.gov/current/title-12/part-749) (records preservation), [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) (GLBA-aligned safeguards and incident response), and [12 CFR § 701.4](https://www.ecfr.gov/current/title-12/part-701/section-701.4) (Board oversight), and is informed by FFIEC Business Continuity Management guidance.
+Pynthia Credit Union, a federally insured credit union chartered in California, maintains a risk-based, Board-approved Business Continuity and Disaster Recovery (BCP/DR) program. The program lets the credit union withstand, respond to and recover from events that affect its facilities, systems, vendors, data and people. It covers all internal operations, member-facing digital channels and partners. It applies to every operating location: California, South Carolina, Texas and Porto, Portugal. The program sets these priorities, in this order:
 
----
+1. Human safety.
+2. Continuity of critical member services, with electronic payment channels first.
+3. Recovery within defined RTO/RPO targets.
+4. Disciplined learning after each incident.
+
+The program implements NCUA records-preservation and catastrophic-act preparedness requirements and GLBA-aligned security and incident-response safeguards. It is informed by, but not bound to, the [FFIEC Business Continuity Management booklet](https://ithandbook.ffiec.gov/it-booklets/business-continuity-management/).
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Annual BCP/DR plan review | Calendar year-end or material change → `bcp.annual.review.due` | Annually | Board-approved plan document | [BC-01](#bc-01-governance-and-roles) |
-| IMT roster verification | Quarterly calendar trigger → `imt.roster.review.due` | Quarterly | Named IMT roster | [BC-01](#bc-01-governance-and-roles) |
-| Threat register refresh | Annual calendar or major change → `threat_register.refresh.due` | Annually or after major change | Threat register by geography | [BC-02](#bc-02-risk-assessment-hazards-by-region) |
-| BIA annual update | Annual calendar trigger → `bia.annual.update.due` | Annually | BIA document with RTO/RPO | [BC-03](#bc-03-business-impact-analysis) |
-| BIA quarterly certification | Quarterly calendar trigger → `bia.certification.due` | Quarterly | BIA change certification | [BC-03](#bc-03-business-impact-analysis) |
-| Annual enterprise exercise | Annual calendar trigger → `dr.exercise.due` | Annually (≥ 1 exercise) | Exercise report | [BC-04](#bc-04-training-testing-and-exercises) |
-| Exercise results to Board | Exercise completion → `exercise.completed` | 30 days post-exercise | Board exercise report | [BC-04](#bc-04-training-testing-and-exercises) |
-| SEV-1 Incident Commander assignment | SEV-1 detected → `incident.sev1.detected` | 5 minutes | IC assignment log | [BC-05](#bc-05-monitoring-detection-and-severity) |
-| SEV-1 initial communications | IC assigned → `incident.ic.assigned` | 15 minutes | Initial comms artifact | [BC-05](#bc-05-monitoring-detection-and-severity) |
-| Sitrep v1 | Incident declared → `incident.declared` | 30 minutes | Sitrep v1 document | [BC-06](#bc-06-incident-declaration-and-initial-actions) |
-| Sitrep cadence | Sitrep v1 issued → `sitrep.issued` | Every 30–60 minutes until stabilized | Sitrep updates | [BC-06](#bc-06-incident-declaration-and-initial-actions) |
-| Backup restore test (per tier) | Quarterly calendar trigger → `backup.restore.test.due` | Quarterly per tier | Restore test results | [BC-07](#bc-07-data-backup-restore-and-rtorpo) |
-| Alternate site / remote readiness | Facility loss declared → `facility.loss.declared` | 8 hours | Readiness confirmation | [BC-08](#bc-08-alternate-site-and-remote-operations) |
-| Full critical ops at alternate site | Alternate site activated → `site.readiness.confirmed` | 24 hours | Critical ops status | [BC-08](#bc-08-alternate-site-and-remote-operations) |
-| IT IC assignment (major failure) | Major IT failure detected → `it.major_failure.detected` | 5 minutes | IC assignment log | [BC-09](#bc-09-major-it-failure-response) |
-| Member status communication (IT) | IT IC assigned → `incident.ic.assigned` | 15 minutes | Member status notice | [BC-09](#bc-09-major-it-failure-response) |
-| Incident containment (privacy/security) | Security incident created → `incident.created` | 1 hour | Containment record | [BC-15](#bc-15-security-privacy-incident-containment-legal-consult-vendor-coordination) |
-| Legal counsel consultation | Containment started → `incident.containment.started` | 24 hours | Legal consult log | [BC-15](#bc-15-security-privacy-incident-containment-legal-consult-vendor-coordination) |
-| First internal alert | Incident declared → `incident.declared` | 15 minutes | Internal alert artifact | [BC-11](#bc-11-communications-and-notification-tree) |
-| Regulator notification | Reportable incident determined → `incident.reportability_determination` | 72 hours of determination | NCUA notice | [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
-| Staffing plan activation (people event) | Absenteeism ≥ 30% or public-health trigger → `staffing.plan.activated` | 24 hours | Staffing activation record | [BC-12](#bc-12-people-continuity-and-pandemic) |
-| PIR draft | Incident closed → `incident.closed` | 10 business days | PIR draft document | [BC-13](#bc-13-post-incident-review) |
-| CAP approval | PIR drafted → `pir.drafted` | 30 days | Approved CAP | [BC-13](#bc-13-post-incident-review) |
-| Vendor BCP/IR evidence refresh | Annual calendar trigger → `vendor.bcp_evidence_due` | Annually | Vendor attestation package | [BC-14](#bc-14-vendor-contingency-management) |
+| SEV-1 incident detected | On-call confirms SEV-1 → `incident.sev1.detected` | 5 minutes | Incident Commander assigned | [BC-05](#bc-05-monitoring-detection-and-severity-classification) |
+| Initial communications | IC assigned → `incident.ic.assigned` | 15 minutes after IC assignment | Initial comms; member status for IT failure | [BC-05](#bc-05-monitoring-detection-and-severity-classification), [BC-09](#bc-09-major-it-failure-response) |
+| Major IT failure | Core/cloud outage detected → `it.major_failure.detected` | 5 minutes | IC assigned; runbook started | [BC-09](#bc-09-major-it-failure-response) |
+| First internal alert | Incident declared → `incident.declared` | 15 minutes after declaration | Contact-tree alert | [BC-11](#bc-11-communications-and-notification-tree) |
+| Sitrep v1 | First-hour checklist done → `incident.first_hour.completed` | 30 minutes after declaration | Sitrep v1 | [BC-06](#bc-06-incident-declaration-and-first-hour-actions) |
+| Sitrep cadence | Sitrep issued → `sitrep.issued` | Every 30–60 minutes until stabilized | Recurring sitrep | [BC-06](#bc-06-incident-declaration-and-first-hour-actions) |
+| Security/privacy containment | Security incident opened → `incident.created` | 1 hour after incident creation | Containment started | [BC-15](#bc-15-security-and-privacy-incident-containment-legal-consult-and-vendor-coordination) |
+| Critical-tier backup failure | Backup job fails → `backup.job.failed` | 1 hour (critical tier) | Job remediated | [BC-07](#bc-07-data-backup-and-restore-testing) |
+| Media inquiry | Inquiry received → `comms.media_inquiry.received` | 1 hour | Approved response logged | [BC-11](#bc-11-communications-and-notification-tree) |
+| Alternate-site readiness | Facility loss declared → `facility.loss.declared` | 8 hours | Readiness confirmed | [BC-08](#bc-08-alternate-site-and-remote-operations) |
+| Full critical operations | Facility loss declared → (resumption clock) | 24 hours | Critical ops resumed | [BC-08](#bc-08-alternate-site-and-remote-operations) |
+| Legal consult | Containment started → `incident.containment.started` | 24 hours after incident creation | Counsel consulted | [BC-15](#bc-15-security-and-privacy-incident-containment-legal-consult-and-vendor-coordination) |
+| Staffing activation | ≥30% absenteeism or public-health trigger → `staffing.plan.activated` | 24 hours | Split-team plan active | [BC-12](#bc-12-people-continuity-and-pandemic-staffing) |
+| NCUA notice | Reportable cyber incident determined → `incident.reportability_determination` | 72 hours of determination | NCUA notified | [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
+| Member notice | Member impact confirmed → `incident.member_impact.confirmed` | Without unreasonable delay | Member notices | [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) |
+| Post-incident review | PIR drafted → `pir.drafted` | 10 business days after closure | PIR + CAP items | [BC-13](#bc-13-post-incident-review-and-corrective-action) |
+| CAP approval | CAP approved → `cap.approved` | 30 days after PIR | Approved CAP | [BC-13](#bc-13-post-incident-review-and-corrective-action) |
+| Exercise results to Board | Board report → `exercise.board.reported` | 30 days after exercise | Board report | [BC-04](#bc-04-training-testing-and-exercises) |
+| Material change | Org change → `org.material_change` | Within 30 days | Plan, threat register and BIA updates | [BC-01](#bc-01-program-governance-plan-maintenance-and-imt-roster), [BC-02](#bc-02-regional-threat-register-and-risk-assessment), [BC-03](#bc-03-business-impact-analysis-and-recovery-objectives) |
+| Quarterly cycle | Scheduled due dates | Quarterly | IMT roster, BIA certification, restore tests, staffing readiness | [BC-01](#bc-01-program-governance-plan-maintenance-and-imt-roster), [BC-03](#bc-03-business-impact-analysis-and-recovery-objectives), [BC-07](#bc-07-data-backup-and-restore-testing), [BC-12](#bc-12-people-continuity-and-pandemic-staffing) |
+| Annual cycle | Scheduled due dates | Annually | Plan approval, threat register, BIA, exercise, site capacity, vendor evidence | [BC-01](#bc-01-program-governance-plan-maintenance-and-imt-roster), [BC-02](#bc-02-regional-threat-register-and-risk-assessment), [BC-03](#bc-03-business-impact-analysis-and-recovery-objectives), [BC-04](#bc-04-training-testing-and-exercises), [BC-08](#bc-08-alternate-site-and-remote-operations), [BC-14](#bc-14-vendor-contingency-management) |
 
----
+## BC-01 — Program Governance, Plan Maintenance and IMT Roster {#bc-01-program-governance-plan-maintenance-and-imt-roster}
 
-## BC-01 — Governance and Roles {#bc-01-governance-and-roles}
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) expects a Board-overseen catastrophic-act preparedness program. [12 CFR §701.4(b)](https://www.ecfr.gov/current/title-12/section-701.4#p-701.4(b)) sets director duties to approve and oversee policy. The credit union adopts §701.4 as an internal standard because it is state-chartered.
 
-**WHY (Reg cite):** [12 CFR § 701.4](https://www.ecfr.gov/current/title-12/part-701/section-701.4) requires the Board to establish and oversee policies governing the credit union's operations, including continuity; [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires a written information security program with designated responsibility and Board approval. The Board must approve the BCP/DR program and receive regular reporting; management is accountable for maintaining a living plan with named owners.
-
-**SYSTEM BEHAVIOR:** The Board approves the BCP/DR policy and program annually and receives exercise results and material updates. The Chief Compliance Officer (CCO) owns the program; the Business Continuity Manager (BCM) maintains the living BCP/DR plan document, including named process owners and the Incident Management Team (IMT) roster. The plan is reviewed and updated at least annually and whenever a material change occurs (new location, new critical system, significant organizational change). The IMT roster is verified quarterly to confirm named individuals, backups, and contact information remain current. The BCP/DR plan document and IMT roster are write-restricted to the CCO and BCM; Board-level approval is required for the policy itself.
+**SYSTEM BEHAVIOR:** The Board approves the living BCP/DR plan at least once a year, in Q4, and again when a material change occurs. Compliance maintains the plan with named owners and an Incident Management Team (IMT). Any material organizational change requires an update to the affected plan section within 30 days. A mid-cycle update does not reset the annual approval date. The IMT roster is verified quarterly. The plan version record is write-restricted to the Chief Compliance Officer and the Business Continuity Manager. Board minutes are write-restricted to the Corporate Secretary.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review cycle opens (`bcp.annual.review.due`) | Current plan version (`policy_evidence.revision` `from bcp`), prior Board approval record (`board.approval.id`), material change log | Updated BCP/DR plan submitted for Board approval (`bcp.board.approved`) | Annually (internal: Q4 each year; enforced by `bcp.annual.review.due`) |
-| Board meeting convened for BCP approval (`board.meeting.held`) | Updated plan document, CCO attestation, change summary | Board approval recorded (`bcp.board.approved`), minutes reference logged (`board.minutes.recorded`) | At annual review cycle or upon material change |
-| Quarterly IMT roster verification trigger (`imt.roster.review.due`) | Current IMT roster with named owners, backups, and contact details (`policy_obligation.deadline_on` `from imt`) | Verified IMT roster (`imt.roster.verified`), any updates logged | Quarterly (enforced by `imt.roster.review.due`) |
-| Material change detected (new location, system, or org change) (`org.material_change`) | Description of change, impact assessment | Plan updated (`bcp.section.updated`), unscheduled review initiated | Within 30 days of change |
+| Annual plan review comes due (`bcp.annual.review.due`) | Current plan version (`policy_evidence.revision` `from bcp`), Board approval reference (`board.approval.id`) | Board-approved BCP/DR plan (`bcp.board.approved`) | Annually (internal: Q4 each year; enforced by `bcp.annual.review.due`) |
+| Board meets on the plan (`board.meeting.held`) | Plan package and review materials presented to the Board | Board approval and recorded minutes (`bcp.board.approved`, `board.minutes.recorded`) | At annual review cycle or upon material change |
+| Quarterly IMT roster review comes due (`imt.roster.review.due`) | Roster review due date (`policy_obligation.deadline_on` `from imt`) | Verified IMT roster (`imt.roster.verified`) | Quarterly (enforced by `imt.roster.review.due`) |
+| Material organizational change (`org.material_change`) | Description of the change and the plan sections it affects | Updated plan section (`bcp.section.updated`) | Within 30 days of change |
 
-**ALERTS/METRICS:** Alert fires if `bcp.annual.review.due` passes without `bcp.board.approved` logged; alert fires if `imt.roster.review.due` passes without `imt.roster.verified` logged. Target: zero overdue annual reviews; zero quarters with unverified IMT roster.
+**ALERTS/METRICS:** An alert fires 30 days before the annual review date if no Board approval is recorded. An alert fires on any roster review past due. Targets: 100% on-time Board approval and zero open plan-section updates older than 30 days.
 
----
+## BC-02 — Regional Threat Register and Risk Assessment {#bc-02-regional-threat-register-and-risk-assessment}
 
-## BC-02 — Risk Assessment (Hazards by Region) {#bc-02-risk-assessment-hazards-by-region}
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires a risk assessment of catastrophic threats as part of preparedness planning.
 
-**WHY (Reg cite):** [12 CFR Part 749 Appendix B](https://www.ecfr.gov/current/title-12/part-749) requires credit unions to identify and assess risks to vital records and operations; FFIEC Business Continuity Management guidance requires a risk assessment covering natural, technical, and human threats by geography. The threat register operationalizes this requirement for Pynthia's multi-location, cross-border footprint.
+**SYSTEM BEHAVIOR:** The threat register scores each hazard by likelihood and impact for each operating location.
 
-**SYSTEM BEHAVIOR:** The BCM maintains a threat register that scores hazards by likelihood and impact for each operational location. Location-specific hazard profiles are: California (wildfire/smoke, earthquake, grid outage/PSPS, drought); South Carolina (hurricane/tropical storm, flood, tornado); Texas (tornado, severe storm, extreme heat, winter storm/grid outage); Porto, Portugal (flood, earthquake/seismic, extreme heat, European regulatory disruption). All locations share cyber, pandemic, and key-person risk. The Portugal office additionally requires assessment of cross-border data transfer constraints (GDPR/Schrems II) and local labor-law implications for continuity activation. The threat register is refreshed annually and after any major change (new location, new threat category, or significant environmental event). The threat register is write-restricted to the BCM and CCO.
+| Location | Hazards scored |
+|---|---|
+| California | Wildfire/smoke, earthquake, grid outage/PSPS, drought |
+| South Carolina | Hurricane/tropical storm, flood, tornado |
+| Texas | Tornado, severe storm, extreme heat, winter storm/grid outage |
+| Porto, Portugal | Flood, seismic, extreme heat, European regulatory disruption |
+| All locations | Cyber, pandemic, key-person |
 
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual threat register refresh trigger (`threat_register.refresh.due`) | Prior threat register version, hazard data by location, cross-border data transfer assessment for Portugal | Updated threat register (`threat_register.updated`) with likelihood/impact scores by geography | Annually (enforced by `threat_register.refresh.due`) |
-| Major change or significant environmental event detected (`org.material_change`) | Description of triggering event, affected location(s), current threat register | Interim threat register update (`threat_register.interim_update`), unscheduled refresh initiated | Within 30 days of triggering event |
-| Portugal cross-border data transfer constraint change identified (`regulatory.change.identified`) | GDPR/Schrems II regulatory update, current data transfer mechanisms, Portugal labor law implications | Regulatory change analysis logged (`regulatory.change_analysis.logged`), threat register updated if material | Within 30 days of identification |
-
-**ALERTS/METRICS:** Alert fires if `threat_register.refresh.due` passes without `threat_register.updated` logged. Dashboard tracks open threat register items by location and severity. Target: zero overdue annual refreshes; all location-specific hazard profiles current within 12 months.
-
----
-
-## BC-03 — Business Impact Analysis (BIA) {#bc-03-business-impact-analysis}
-
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires identification of critical systems and services and assessment of the impact of their disruption; [12 CFR Part 749](https://www.ecfr.gov/current/title-12/part-749) requires identification of vital records. The BIA is the mechanism for ranking services by member impact and regulatory dependency, setting RTO/RPO targets, and establishing recovery sequence.
-
-**SYSTEM BEHAVIOR:** The BCM maintains a BIA that catalogs all services, ranks them by member impact and regulatory dependency, identifies vital records, and sets RTO/RPO targets and recovery sequence for each tier. Electronic payment channels (ACH origination, wire transfer, debit/ATM card, mobile/remote deposit capture, Zelle) are designated highest-priority critical services given their direct member impact and regulatory dependency; their specific channel controls are governed by the Electronic Payment Systems Policy. The BIA is updated annually and certified quarterly to confirm no material changes have occurred since the last full update. RTO/RPO targets are documented in the BIA scope registry. The BIA document is write-restricted to the BCM and CCO.
+The Porto entry also assesses cross-border data-transfer constraints (GDPR/Schrems II) and local labor-law effects on continuity activation. The register is refreshed annually. An interim update is required within 30 days of a material change. Each identified regulatory change is analyzed within 30 days. The register is write-restricted to the Business Continuity Manager.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual BIA update trigger (`bia.annual.update.due`) | Current service catalog, member impact ratings, regulatory dependency map, vital records inventory, prior RTO/RPO targets | Updated BIA (`bia.updated`) with revised criticality rankings, RTO/RPO, and recovery sequence | Annually (enforced by `bia.annual.update.due`) |
-| Quarterly BIA certification trigger (`bia.certification.due`) | Current BIA version, change log since last full update | BIA certified with no material change, or change flagged for full update (`bia.certified`) | Quarterly (enforced by `bia.certification.due`) |
-| New service or material change to existing service detected (`org.material_change`) | Service description, member impact assessment, regulatory dependency, proposed RTO/RPO | BIA updated (`bia.updated`), scope registry entry updated (`scope_registry.entry.updated`) | Within 30 days of change |
+| Annual register refresh comes due (`threat_register.refresh.due`) | Likelihood and impact scores for each hazard at each location | Refreshed threat register (`threat_register.updated`) | Annually (enforced by `threat_register.refresh.due`) |
+| Material organizational change (`org.material_change`) | Description of the change and the locations or hazards it affects | Interim register update (`threat_register.interim_update`) | Within 30 days of triggering event |
+| Regulatory change identified (`regulatory.change.identified`) | Source of the change and the continuity areas it affects | Logged change analysis (`regulatory.change_analysis.logged`) | Within 30 days of identification |
 
-**ALERTS/METRICS:** Alert fires if `bia.annual.update.due` passes without `bia.updated` logged; alert fires if `bia.certification.due` passes without `bia.certified` logged. Target: zero overdue annual updates; zero quarters with uncertified BIA; all critical payment channels confirmed at highest-priority tier.
+**ALERTS/METRICS:** An alert fires on a register older than 12 months or an interim update older than 30 days. Target: every location scored in the current register with zero stale entries.
 
----
+## BC-03 — Business Impact Analysis and Recovery Objectives {#bc-03-business-impact-analysis-and-recovery-objectives}
 
-## BC-04 — Training, Testing, and Exercises {#bc-04-training-testing-and-exercises}
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires a business impact analysis. [12 CFR §749.2](https://www.ecfr.gov/current/title-12/section-749.2) requires identification and preservation of vital records.
 
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires testing of the information security program, including incident response; FFIEC Business Continuity Management guidance requires annual testing and exercises with documented results and corrective action. Board reporting of exercise results is a supervisory expectation.
+**SYSTEM BEHAVIOR:** The BIA does five things:
 
-**SYSTEM BEHAVIOR:** The BCM plans and executes at least one enterprise-level exercise per calendar year; exercise types include orientation (awareness), tabletop (scenario discussion), and functional (operational activation). All exercises are tracked for completion, and gaps identified during exercises feed a corrective action plan (CAP). Exercise results are reported to the Board within 30 days of completion. Training completion is tracked for all personnel with BCP/DR roles. The BCM and CCO are write-restricted for exercise scheduling and CAP approval; Board reporting is a required output.
+1. Catalogs services.
+2. Ranks them by member impact and regulatory dependency.
+3. Identifies vital records.
+4. Sets an RTO/RPO for each service.
+5. Sets the recovery sequence.
 
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual exercise scheduled (`exercise.scheduled`) | Exercise type (orientation/tabletop/functional), scenario, participant roster (`policy_evidence.roster` `from drill`), objectives (`drill.objectives`) | Exercise scheduled and confirmed (`exercise.scheduled`) | Annually (enforced by `dr.exercise.due`) |
-| Exercise conducted (`exercise.completed`) | Participant attendance, scenario execution log, gap findings (`drill.failure_detail`), corrective items (`policy_obligation.required_action` `from drill`) | Exercise completion record (`exercise.completed`), after-action report (`drill.aar.published`), CAP items created (`cap.item.created`) | Per exercise date |
-| Exercise results reported to Board (`exercise.board.reported`) | Exercise completion record, AAR summary, CAP status | Board exercise report delivered (`exercise.board.reported`) | 30 days after exercise completion (enforced by `exercise.board.report.due`) |
-| CAP item remediation verified (`cap.retest.verified`) | CAP item description, remediation evidence, retest results | CAP item closed (`cap.item.completed`), retest verification logged (`cap.retest.verified`) | Per CAP due date (enforced by `drill.remediation.due_at`) |
-
-**ALERTS/METRICS:** Alert fires if `dr.exercise.due` passes without `exercise.completed` logged; alert fires if `exercise.board.report.due` passes without `exercise.board.reported` logged. Track open CAP items by age; target zero CAP items overdue beyond agreed remediation date.
-
----
-
-## BC-05 — Monitoring, Detection, and Severity {#bc-05-monitoring-detection-and-severity}
-
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires monitoring for security events and a defined incident response process; FFIEC Business Continuity Management guidance requires detection and escalation procedures with defined severity levels. Rapid IC assignment and initial communications are supervisory expectations for material incidents.
-
-**SYSTEM BEHAVIOR:** The credit union operates a central on-call function with continuous monitoring feeds covering weather events (by region), cyber/security signals (SIEM), and vendor status. Incidents are classified using a SEV-1 to SEV-4 severity matrix: SEV-1 is a critical outage or breach with immediate member or regulatory impact; SEV-2 is significant degradation; SEV-3 is limited impact; SEV-4 is informational. For SEV-1 events, an Incident Commander (IC) must be assigned within 5 minutes of detection and initial communications issued within 15 minutes. Lower-severity events follow defined escalation paths per the severity matrix. The on-call rotation and severity matrix are maintained by IT/SRE and the BCM; the SIEM and monitoring feeds are write-restricted to IT/SRE.
+Electronic payment channels are always the highest tier: ACH origination, wire transfer, debit/ATM card, mobile/remote deposit capture and Zelle. Channel-specific controls are in the Electronic Payment Systems Policy. The BIA is updated annually and certified quarterly. A material change requires a BIA and scope-registry update within 30 days. BIA tiers and recovery objectives are write-restricted to the Business Continuity Manager.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Monitoring signal received (weather, cyber, or vendor) (`incident.signal.received`) | Signal source, affected system or location, initial impact assessment (`incident.scope_initial`) | Incident created and severity assigned (`incident.created`, `incident.severity.assigned`) | Immediately upon detection |
-| SEV-1 detected (`incident.sev1.detected`) | Incident record, severity classification (`policy_finding.severity` `from incident`), on-call IC rotation (`oncall.ic_rotation`) | IC assigned (`incident.ic.assigned`), IC assignment timer started (`incident.ic_assignment_timer`) | 5 minutes (enforced by `incident.ic_assignment_timer`) |
-| IC assigned for SEV-1 (`incident.ic.assigned`) | IC identity, incident scope, communications plan (`incident.comms_plan`) | Initial communications issued (`comms.initial.issued`), initial timer logged (`comms.initial_timer`) | 15 minutes after IC assignment |
-| Severity downgrade or upgrade (`incident.severity.assigned`) | Updated impact assessment, IC decision | Severity change logged (`incident.classified`), stakeholders notified | Immediately upon reassessment |
+| Annual BIA update comes due (`bia.annual.update.due`) | Service catalog with impact and regulatory-dependency rankings, vital records and RTO/RPO | Updated BIA (`bia.updated`) | Annually (enforced by `bia.annual.update.due`) |
+| Quarterly BIA certification comes due (`bia.certification.due`) | Owner confirmation that services and recovery objectives are unchanged, or the changes made | Certified BIA (`bia.certified`) | Quarterly (enforced by `bia.certification.due`) |
+| Material organizational change (`org.material_change`) | Services and recovery objectives affected by the change | Updated BIA and recovery-objective registry (`bia.updated`, `scope_registry.entry.updated`) | Within 30 days of change |
 
-**ALERTS/METRICS:** Alert fires if IC assignment exceeds 5 minutes for any SEV-1 (`incident.ic_assignment_timer` breached); alert fires if initial comms exceed 15 minutes from IC assignment. Dashboard tracks mean time to IC assignment and mean time to first communication by severity tier. Target: 100% of SEV-1 events with IC assigned ≤ 5 minutes; 100% with initial comms ≤ 15 minutes.
+**ALERTS/METRICS:** An alert fires on a missed quarterly certification or on any electronic payment channel not in the highest tier. Target: 100% of services with a current RTO/RPO.
 
----
+## BC-04 — Training, Testing and Exercises {#bc-04-training-testing-and-exercises}
 
-## BC-06 — Incident Declaration and Initial Actions {#bc-06-incident-declaration-and-initial-actions}
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) expects preparedness plans to be tested, with results reported and weaknesses corrected.
 
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires a defined incident response process including declaration, containment, and communication; FFIEC Business Continuity Management guidance requires a structured first-hour checklist and regular situation reporting. Documented declaration authority and initial actions are supervisory expectations.
-
-**SYSTEM BEHAVIOR:** Upon declaration of a disruptive event, the IC executes a "first hour" checklist covering: (1) confirm human safety, (2) stabilize immediate threat, (3) scope the incident, (4) assign IMT roles, (5) notify required parties, and (6) set sitrep cadence. A Situation Report version 1 (Sitrep v1) must be produced within 30 minutes of declaration. Sitreps are issued every 30–60 minutes until the incident is stabilized. Declaration authority rests with the CCO, CEO, or designated IMT lead; the IC manages execution. Sitrep content and cadence are write-restricted to the IC and IMT leads.
+**SYSTEM BEHAVIOR:** At least one enterprise exercise runs each year. The exercise may be an orientation, a tabletop or a functional exercise. Participation is tracked against the exercise roster. Each gap becomes a corrective action plan (CAP) item, and results go to the Board within 30 days of completion. A CAP item closes only on a verified retest, never on the owner's attestation alone. CAP closure is write-restricted to the Business Continuity Manager.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Incident declared (`incident.declared`) | Incident scope (`policy_finding.impact_scope` `from incident`), severity (`policy_finding.severity` `from incident`), IC identity, IMT roster | First-hour checklist initiated (`incident.first_hour.completed`), IMT roles assigned (`incident.ic.assigned`) | Immediately upon declaration |
-| First-hour checklist completed (`incident.first_hour.completed`) | Safety confirmation, stabilization status, scope assessment, role assignments, notification list | Sitrep v1 issued (`sitrep.issued`), v1 timer logged (`sitrep.v1_timer`) | 30 minutes after declaration (enforced by `sitrep.v1_timer`) |
-| Sitrep v1 issued (`sitrep.issued`) | Current incident status, actions taken, next steps, estimated resolution | Sitrep cadence timer set (`sitrep.cadence_timer`), subsequent sitreps issued at cadence | Every 30–60 minutes until stabilized (enforced by `sitrep.cadence_timer`) |
-| Incident stabilized (`incident.contained`) | Stabilization criteria met, IC confirmation | Sitrep cadence suspended, stabilization logged (`incident.contained`) | Upon IC determination of stabilization |
+| Annual exercise scheduled (`exercise.scheduled`) | Exercise objectives (`drill.objectives`), participant roster (`policy_evidence.roster` `from drill`) | Scheduled exercise (`exercise.scheduled`) | Annually (enforced by `dr.exercise.due`) |
+| Exercise completed (`exercise.completed`) | Failure details (`drill.failure_detail`), remediation items (`policy_obligation.required_action` `from drill`) | After-action report, CAP items and completion record (`cap.item.created`, `drill.aar.published`, `exercise.completed`) | Per exercise date |
+| Exercise results reported to Board (`exercise.board.reported`) | Exercise results and open CAP status | Board exercise report (`exercise.board.reported`) | 30 days after exercise completion (enforced by `exercise.board.report.due`) |
+| CAP item retested (`cap.retest.verified`) | Retest evidence showing the gap is fixed | Closed CAP item (`cap.item.completed`, `cap.retest.verified`) | Per CAP due date (enforced by `drill.remediation.due_at`) |
 
-**ALERTS/METRICS:** Alert fires if Sitrep v1 is not issued within 30 minutes of declaration (`sitrep.v1_timer` breached); alert fires if sitrep cadence lapses beyond 60 minutes during active incident. Target: 100% of declared incidents with Sitrep v1 ≤ 30 minutes; zero cadence lapses during active incidents.
+**ALERTS/METRICS:** An alert fires at day 25 with no Board report and on any CAP item past due. Targets: at least one exercise per year and zero CAP items closed without a retest.
 
----
+## BC-05 — Monitoring, Detection and Severity Classification {#bc-05-monitoring-detection-and-severity-classification}
 
-## BC-07 — Data Backup, Restore, and RTO/RPO {#bc-07-data-backup-restore-and-rtorpo}
+**WHY (Reg cite):** [12 CFR §748.0(b)](https://www.ecfr.gov/current/title-12/section-748.0#p-748.0(b)) and [Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20B%20to%20Part%20748) require prompt detection of and response to incidents. [Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires risk monitoring.
 
-**WHY (Reg cite):** [12 CFR Part 749](https://www.ecfr.gov/current/title-12/part-749) requires preservation of vital records and the ability to reconstruct them; [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires data integrity and recovery capabilities as part of the information security program. Immutable, offsite backups with tested restore capability are supervisory expectations for federally insured credit unions.
-
-**SYSTEM BEHAVIOR:** IT/SRE maintains tiered, immutable, offsite backups for all critical systems. The critical tier (highest-priority services per the BIA) must achieve RPO ≤ 15 minutes. Backup jobs are monitored continuously; failures trigger immediate remediation. Restore tests are performed for each backup tier at least quarterly to validate recoverability within RTO targets. For ransomware/crypto-lock events, recovery uses only clean point-in-time restores from immutable backup; no payment or negotiation with threat actors is authorized without CCO and legal approval. Backup configuration and restore test results are write-restricted to IT/SRE; the BCM reviews quarterly results.
+**SYSTEM BEHAVIOR:** A central on-call function receives signals from weather, cyber and vendor monitors. Each signal opens an incident with a severity on the SEV-1 to SEV-4 matrix. A reassessment reclassifies the incident immediately. For SEV-1, the on-call rotation assigns an Incident Commander (IC) within 5 minutes, and initial communications go out within 15 minutes of assignment. SEV-2 to SEV-4 follow plan-defined cadences and carry no policy timer. Severity changes are write-restricted to the IC and the on-call lead.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Backup job completes (`backup.cycle.completed`) | Backup tier (`backup.tier_config`), job detail (`backup.job_detail`), RPO measurement (`backup.rpo_monitor`) | Backup cycle completion logged (`backup.cycle.completed`); failure triggers remediation (`backup.job.remediated`) | Continuously per backup schedule |
-| Quarterly restore test trigger (`backup.restore.test.due`) | Backup tier, most recent backup set, test environment (`policy_resource.environment` `from restore`), RTO target from BIA | Restore test completed (`restore.test.completed`), point-in-time validated (`restore.point.validated`), results logged | Quarterly per tier (enforced by `backup.restore.test.due`) |
-| Crypto-lock or ransomware event detected (`incident.sev1.detected`) | Incident scope, affected systems, clean backup point-in-time (`policy_event.validation_record` `from restore`), IC authorization | Clean restore initiated (`restore.initiated`), restore completed (`restore.completed`), RTO timer tracked (`restore.rto_timer`) | Per BIA RTO target for affected tier |
-| Backup job failure detected (`backup.job.failed`) | Failed job detail, affected tier, impact on RPO | Remediation initiated (`backup.job.remediated`), BCM and IT/SRE notified | Immediately; remediation within 1 hour for critical tier |
+| Monitoring signal received (`incident.signal.received`) | Initial scope (`incident.scope_initial`) | Incident record with severity (`incident.created`, `incident.severity.assigned`) | Immediately upon detection |
+| Severity reassessed (`incident.severity.assigned`) | Updated facts supporting the new severity | Reclassified incident (`incident.classified`) | Immediately upon reassessment |
+| SEV-1 detected (`incident.sev1.detected`) | Severity (`policy_finding.severity` `from incident`), on-call IC rotation (`oncall.ic_rotation`) | IC assigned and assignment clock (`incident.ic.assigned`, `incident.ic_assignment_timer`) | 5 minutes (enforced by `incident.ic_assignment_timer`) |
+| IC assigned (`incident.ic.assigned`) | Communications plan (`incident.comms_plan`) | Initial communications (`comms.initial.issued`, `comms.initial_timer`) | 15 minutes after IC assignment |
 
-**ALERTS/METRICS:** Alert fires if any critical-tier backup job fails or RPO exceeds 15 minutes; alert fires if quarterly restore test is not completed per tier (`backup.restore.test.due` breached). Dashboard tracks backup success rate by tier, RPO actuals vs. targets, and restore test pass/fail history. Target: 100% backup success rate for critical tier; RPO ≤ 15 minutes; 100% of quarterly restore tests completed and passed.
+**ALERTS/METRICS:** A page escalates at 4 minutes with no IC assigned on a SEV-1. Metrics: p95 time-to-IC, and initial comms within 15 minutes for 100% of SEV-1s.
 
----
+## BC-06 — Incident Declaration and First-Hour Actions {#bc-06-incident-declaration-and-first-hour-actions}
+
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires documented response procedures. [Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20B%20to%20Part%20748) requires a response program that assesses and controls incidents.
+
+**SYSTEM BEHAVIOR:** On declaration, the IC runs the first-hour checklist in this order:
+
+1. Safety first.
+2. Stabilize.
+3. Scope.
+4. Assign roles.
+5. Notify.
+6. Set cadence.
+
+Sitrep v1 is due within 30 minutes of declaration. Later sitreps follow every 30–60 minutes, at a cadence the IC sets, until the IC determines the incident is stabilized. Declaration and the stabilization determination are write-restricted to the IC.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Incident declared (`incident.declared`) | Impact scope (`policy_finding.impact_scope` `from incident`), severity (`policy_finding.severity` `from incident`) | First-hour checklist and IC assignment (`incident.first_hour.completed`, `incident.ic.assigned`) | Immediately upon declaration |
+| First-hour checklist completed (`incident.first_hour.completed`) | Checklist results and current scope | Sitrep v1 and its clock (`sitrep.issued`, `sitrep.v1_timer`) | 30 minutes after declaration (enforced by `sitrep.v1_timer`) |
+| Sitrep issued (`sitrep.issued`) | IC-selected cadence | Next-sitrep clock (`sitrep.cadence_timer`) | Every 30–60 minutes until stabilized (enforced by `sitrep.cadence_timer`) |
+| IC determines stabilization (`incident.contained`) | IC stabilization assessment | Stabilization record (`incident.contained`) | Upon IC determination of stabilization |
+
+**ALERTS/METRICS:** An alert fires at minute 25 with no Sitrep v1, and when the cadence clock lapses without a new sitrep. Target: zero missed sitreps.
+
+## BC-07 — Data Backup and Restore Testing {#bc-07-data-backup-and-restore-testing}
+
+**WHY (Reg cite):** [12 CFR §749.2](https://www.ecfr.gov/current/title-12/section-749.2) requires preservation of vital records. [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20A%20to%20Part%20748) requires safeguards against destruction and loss of member information.
+
+**SYSTEM BEHAVIOR:**
+
+- Backups are tiered, immutable and kept offsite.
+- The critical tier has an RPO of 15 minutes or less.
+- A failed backup job is remediated immediately. Critical-tier failures are remediated within 1 hour.
+- Each tier passes a quarterly restore test in an approved test environment.
+- In a SEV-1 restore, recovery proceeds only from a validated restore point. For crypto-lock or ransomware events, that point must be a clean point-in-time restore point.
+
+Backup configuration is write-restricted to IT/SRE. No role can delete immutable copies.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Backup cycle completes (`backup.cycle.completed`) | Job detail (`backup.job_detail`), RPO monitor (`backup.rpo_monitor`), tier configuration (`backup.tier_config`) | Cycle record and any remediation (`backup.cycle.completed`, `backup.job.remediated`) | Continuously per backup schedule |
+| Backup job fails (`backup.job.failed`) | Failed job, tier and failure cause | Remediated job (`backup.job.remediated`) | Immediately; remediation within 1 hour for critical tier |
+| Quarterly restore test comes due (`backup.restore.test.due`) | Test environment (`policy_resource.environment` `from restore`) | Validated restore point and test result (`restore.point.validated`, `restore.test.completed`) | Quarterly per tier (enforced by `backup.restore.test.due`) |
+| SEV-1 requires restore (`incident.sev1.detected`) | Validated clean restore point (`policy_event.validation_record` `from restore`) | Restore record and RTO clock (`restore.completed`, `restore.initiated`, `restore.rto_timer`) | Per BIA RTO target for affected tier |
+
+**ALERTS/METRICS:** Alerts fire when critical-tier RPO lag exceeds 15 minutes, when a failed job stays open past 1 hour, and when a tier misses its quarterly test. Target: 100% of tiers restore-tested each quarter.
 
 ## BC-08 — Alternate Site and Remote Operations {#bc-08-alternate-site-and-remote-operations}
 
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires the ability to continue critical operations following a disruption; FFIEC Business Continuity Management guidance requires pre-approved alternate processing arrangements with defined activation timelines. The credit union's multi-location footprint requires both physical alternate sites and remote work posture.
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires planning for alternate facilities and for resuming operations after a catastrophic act.
 
-**SYSTEM BEHAVIOR:** The credit union maintains a pre-approved remote work posture (VPN, MFA, endpoint controls) and hot/virtual site options for critical operations. Minimum staffing lists for each critical function are documented in the BIA. Upon facility loss or inaccessibility, alternate-site or remote readiness must be achieved within 8 hours and full critical operations must be operational within 24 hours. Site capacity is tested at least annually. The Portugal office remote posture accounts for local labor law requirements for remote work activation. Alternate site agreements and remote access configurations are maintained by IT/SRE and Facilities; activation authority rests with the IC or CCO.
+**SYSTEM BEHAVIOR:** The credit union maintains three things in advance:
+
+- A pre-approved remote posture (VPN and MFA).
+- Hot or virtual site options.
+- Minimum staffing lists.
+
+After a facility loss is declared, alternate-site or remote readiness is due within 8 hours. Full critical operations are due within 24 hours, in BIA sequence. Site capacity is tested annually. Remote-access configuration is write-restricted to IT/SRE under the Information Security Policy.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Facility loss declared (`facility.loss.declared`) | Affected facility, minimum staffing list from BIA, alternate site options, remote access configuration (`access.remote_config`) | Alternate site or remote posture activated, readiness timer started (`site.readiness_timer`) | Immediately upon declaration |
-| Alternate site / remote readiness confirmed (`site.readiness.confirmed`) | VPN and MFA operational, minimum staff connected, critical systems accessible | Readiness confirmed (`site.readiness.confirmed`), capacity validated (`site.capacity.validated`) | 8 hours after facility loss declaration (enforced by `site.readiness_timer`) |
-| Full critical operations achieved at alternate site | All BIA-critical services operational, payment channels confirmed, member-facing services restored | Critical operations resumed (`ops.critical.resumed`), resumption timer logged (`ops.resumption_timer`) | 24 hours after facility loss declaration |
-| Annual site capacity test trigger (`site.capacity.test.due`) | Alternate site configuration, minimum staffing list, test scenario | Site capacity test completed (`site.capacity.validated`), gaps logged for CAP | Annually (enforced by `site.capacity.test.due`) |
+| Facility loss declared (`facility.loss.declared`) | Remote-access posture (`access.remote_config`) | Readiness clock started (`site.readiness_timer`) | Immediately upon declaration |
+| Alternate-site readiness confirmed (`site.readiness.confirmed`) | Capacity and connectivity checks at the alternate or remote site | Readiness and capacity record (`site.capacity.validated`, `site.readiness.confirmed`) | 8 hours after facility loss declaration (enforced by `site.readiness_timer`) |
+| Critical operations resumed at the alternate site | BIA recovery sequence and staffing confirmation | Critical-ops resumption record and clock (`ops.critical.resumed`, `ops.resumption_timer`) | 24 hours after facility loss declaration |
+| Annual capacity test comes due (`site.capacity.test.due`) | Capacity test plan against minimum staffing lists | Validated capacity (`site.capacity.validated`) | Annually (enforced by `site.capacity.test.due`) |
 
-**ALERTS/METRICS:** Alert fires if readiness is not confirmed within 8 hours of facility loss declaration; alert fires if full critical ops are not achieved within 24 hours. Alert fires if annual site capacity test is not completed (`site.capacity.test.due` breached). Target: 100% of facility loss events with readiness ≤ 8 hours; 100% with full critical ops ≤ 24 hours.
-
----
+**ALERTS/METRICS:** An alert fires at hour 6 with no readiness confirmation and at hour 20 with no critical-ops resumption. Target: annual capacity test passed at every site.
 
 ## BC-09 — Major IT Failure Response {#bc-09-major-it-failure-response}
 
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires incident response procedures for IT failures; FFIEC Business Continuity Management guidance requires runbooks for core system and cloud outages with defined escalation and failover timelines. Dual control for rollback decisions is a supervisory expectation for critical payment systems.
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires recovery of critical systems. [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20A%20to%20Part%20748) requires controls over system changes and integrity.
 
-**SYSTEM BEHAVIOR:** IT/SRE maintains a runbook for core system and cloud outages covering: detect, isolate blast radius, rollback/failover, and communicate. For major IT failures, an IC must be assigned within 5 minutes (same as SEV-1 per [BC-05](#bc-05-monitoring-detection-and-severity)) and a member-facing status communication issued within 15 minutes. Failover decisions follow BIA tier priority. Rollback from failover requires dual control (two authorized IT/SRE personnel) to prevent accidental data loss. The outage runbook is maintained by IT/SRE and reviewed annually; rollback dual-control requirements are enforced at the system level.
+**SYSTEM BEHAVIOR:** The core/cloud outage runbook has four steps: detect, isolate the blast radius, roll back or fail over, and communicate. An IC is assigned within 5 minutes. Member status goes out within 15 minutes of IC assignment. Failover follows the affected service's BIA tier. A rollback runs only under dual control and is logged immediately. Failover and rollback execution are write-restricted to IT/SRE with a second authorizer.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Major IT failure detected (`it.major_failure.detected`) | Affected system(s), blast radius assessment (`it.blast_radius_isolated`), outage runbook (`policy_evidence.procedure` `from it`) | Incident created (`incident.created`), IC assigned (`incident.ic.assigned`), blast radius isolated | 5 minutes (IC assignment enforced by `incident.ic_assignment_timer`) |
-| IC assigned for IT failure (`incident.ic.assigned`) | IC identity, affected services, member impact assessment (`policy_finding.description_of_impact` `from incident`) | Member status communication issued (`comms.member_status.issued`) | 15 minutes after IC assignment |
-| Failover decision made (`it.failover.decided`) | BIA tier for affected service, failover target, dual-control authorization (`policy_decision.additional_control` `from transaction`) | Failover executed (`it.failover.executed`), failover logged with dual-control evidence | Per BIA RTO for affected tier |
-| Rollback from failover initiated | Rollback plan, dual-control authorization (two IT/SRE personnel), IC approval | Rollback executed, dual-control evidence logged (`transaction.dual_control.completed`) | Only with dual-control authorization; logged immediately |
+| Major IT failure detected (`it.major_failure.detected`) | Blast-radius isolation (`it.blast_radius_isolated`), outage runbook (`policy_evidence.procedure` `from it`) | Incident and IC assignment (`incident.created`, `incident.ic.assigned`) | 5 minutes (IC assignment enforced by `incident.ic_assignment_timer`) |
+| IC assigned (`incident.ic.assigned`) | Member impact (`policy_finding.description_of_impact` `from incident`) | Member status update (`comms.member_status.issued`) | 15 minutes after IC assignment |
+| Failover decided (`it.failover.decided`) | Dual-control requirement (`policy_decision.additional_control` `from transaction`) | Executed failover (`it.failover.executed`) | Per BIA RTO for affected tier |
+| Rollback of a production change required | Change to roll back and the two authorizing individuals | Dual-control record (`transaction.dual_control.completed`) | Only with dual-control authorization; logged immediately |
 
-**ALERTS/METRICS:** Alert fires if IC assignment exceeds 5 minutes for major IT failure; alert fires if member status communication exceeds 15 minutes from IC assignment. Alert fires if any rollback is executed without dual-control evidence logged. Target: 100% of major IT failures with IC ≤ 5 minutes; 100% with member status ≤ 15 minutes; zero rollbacks without dual-control.
+**ALERTS/METRICS:** An alert fires on any rollback without a dual-control record and on member status not issued within 15 minutes. Metrics: failover time versus RTO, by tier.
 
----
+## BC-11 — Communications and Notification Tree {#bc-11-communications-and-notification-tree}
+
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires communication plans for employees, members and other parties. [Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20B%20to%20Part%20748) requires notice to the regulator and to members.
+
+**SYSTEM BEHAVIOR:**
+
+- Contact trees cover employees, the Board, regulators, vendors and media. Status-page playbooks are predefined.
+- The first internal alert goes out within 15 minutes of declaration.
+- Member status-page updates follow the IC's cadence, at minimum with each sitrep.
+- Media responses are released only after approval, within 1 hour of the inquiry.
+- If the primary communications platform fails, backup channels activate immediately.
+- Regulator notification follows [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification). This control supplies only the regulator contacts.
+
+External statements are write-restricted to the approved spokesperson.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Incident declared (`incident.declared`) | Contact tree (`comms.contact_tree`), stakeholder matrix (`comms.stakeholder_matrix`) | First internal alert and clock (`comms.initial_timer`, `comms.internal_alert.issued`) | 15 minutes after declaration (enforced by `comms.initial_timer`) |
+| Member status-page update due | Status-page playbook (`policy_evidence.procedure` `from comms`) | Member status update (`comms.member_status.issued`) | Per IC cadence decision; at minimum with each sitrep |
+| Regulator notification due under [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) | Regulator contacts (`policy_party.contacts` `from regulator`) | NCUA notification (`regulator.ncua.notified`) | Per SC-01's 72-hour deadline |
+| Media inquiry received (`comms.media_inquiry.received`) | Statement approval (`policy_decision.approval` `from comms`), holding statement (`policy_event.statement` `from comms`) | Logged media response (`comms.media_response.logged`) | Within 1 hour of inquiry receipt |
+| Communications platform fails (`comms.platform.failed`) | Failed platform and available backup channels | Backup channel activated (`comms.backup.activated`) | Immediately upon detection |
+
+**ALERTS/METRICS:** An alert fires at minute 12 with no internal alert, and on any unapproved external statement. Target: 100% of sitreps paired with a status-page update.
+
+## BC-12 — People Continuity and Pandemic Staffing {#bc-12-people-continuity-and-pandemic-staffing}
+
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires planning for personnel availability and succession during a catastrophic event.
+
+**SYSTEM BEHAVIOR:** Essential roles are identified and cross-trained, with split-team and remote-work arrangements. The staffing plan activates within 24 hours of either trigger: absenteeism at or above 30%, or a public-health trigger. For the Porto office, HR must confirm local labor-law requirements before activation. Stand-down happens when the IC or CCO determines it. Staffing readiness is reviewed quarterly alongside the IMT roster. Workforce-availability data is write-restricted to HR.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Staffing plan activated on trigger (`staffing.plan.activated`) | Split-team plan (`staffing.split_team_plan`), absenteeism threshold (`policy_obligation.threshold` `from workforce`), workforce availability (`workforce.availability`) | Active staffing plan (`staffing.plan.activated`) | 24 hours of trigger (enforced by `staffing.activation.timer`) |
+| Quarterly readiness review comes due (`staffing.readiness.review.due`) | Essential-role coverage and cross-training status | Completed readiness review (`staffing.review.completed`) | Quarterly (aligned with IMT roster verification; enforced by `staffing.readiness.review.due`) |
+| Porto office activation pending | Applicable Portuguese labor-law requirements for the planned change | HR confirmation of local labor-law requirements | Before activation; HR confirmation required |
+| Stand-down of the staffing plan | IC or CCO assessment that normal staffing can resume | Stand-down determination | Upon IC/CCO determination |
+
+**ALERTS/METRICS:** An alert fires at hour 20 after a trigger with no active plan. An alert fires on any Porto activation without HR confirmation. Target: essential-role cross-training coverage of 100%.
+
+## BC-13 — Post-Incident Review and Corrective Action {#bc-13-post-incident-review-and-corrective-action}
+
+**WHY (Reg cite):** [12 CFR Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires updating plans based on experience. [Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20B%20to%20Part%20748) requires evaluating the response program after incidents.
+
+**SYSTEM BEHAVIOR:** Every incident closure opens a post-incident review (PIR). The PIR draft is due within 10 business days and covers root cause, what worked and what failed, and the CAP items. The CAP must be approved within 30 days of PIR completion. Each CAP item closes only after a verified retest. PIR and CAP records are write-restricted to the Business Continuity Manager. CAP approval is recorded by the CCO.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Incident closed (`incident.closed`) | Impact summary (`incident.impact_summary`), root cause (`policy_finding.root_cause` `from incident`), timeline (`incident.timeline`) | PIR drafting clock (`pir.draft_timer`) | Immediately upon incident closure |
+| PIR drafted (`pir.drafted`) | Root cause, what worked and what failed | PIR, CAP items and approval clock (`cap.approval.timer`, `cap.item.created`, `pir.drafted`) | 10 business days after incident closure (enforced by `pir.draft_timer`) |
+| CAP approved (`cap.approved`) | CAP items with owners and due dates | Approved CAP (`cap.approved`) | 30 days after PIR completion (enforced by `cap.approval.timer`) |
+| CAP item retested (`cap.retest.verified`) | Retest evidence | Closed CAP item (`cap.item.completed`, `cap.retest.verified`) | Per CAP item due date |
+
+**ALERTS/METRICS:** An alert fires at business day 8 with no PIR and at day 25 with no CAP approval. Target: zero CAP items closed without a retest.
+
+## BC-14 — Vendor Contingency Management {#bc-14-vendor-contingency-management}
+
+**WHY (Reg cite):** [12 CFR Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20A%20to%20Part%20748) requires oversight of service providers. [Part 749, Appendix B](https://www.ecfr.gov/current/title-12/part-749/appendix-Appendix%20B%20to%20Part%20749) requires continuity planning for third-party dependencies.
+
+**SYSTEM BEHAVIOR:** For each critical vendor, the credit union holds:
+
+- BCP/IR attestations.
+- SLAs.
+- RTO/RPO commitments.
+- DR test evidence, refreshed annually.
+- Defined exit and failover criteria.
+
+Vendor concentration is assessed annually against shared failure modes. On a vendor outage, the failover decision applies the defined criteria. An exit follows the exit plan and records migration evidence. Vendor onboarding and due diligence are governed by the Third-Party Risk Policy. Vendor continuity evidence is write-restricted to Vendor Risk.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Annual vendor continuity evidence comes due (`vendor.bcp_evidence_due`) | Vendor DR plan (`vendor.dr_plan`), DR test results (`vendor.dr_test_results`), recovery objectives (`policy_resource.recovery_objectives` `from vendor`) | Confirmed DR and refreshed evidence (`vendor.dr.confirmed`, `vendor.evidence.refreshed`) | Annually (enforced by `vendor.bcp_evidence_due`) |
+| Annual vendor concentration review | Dependency map (`vendor.dependency_map`) | Concentration assessment (`vendor.concentration_assessed`) | Annually (aligned with annual vendor review) |
+| Vendor outage detected (`vendor.outage.detected`) | Exit plan (`policy_evidence.plan_id` `from vendor`), failover criteria (`vendor.failover_criteria`), affected vendor (`policy_party.party_id` `from vendor`) | Failover decision and incident log (`vendor.failover.decided`, `vendor.incident.logged`) | Immediately upon detection; failover decision within IC-defined timeline |
+| Vendor exit executed (`vendor.exit.executed`) | Exit plan milestones | Completed exit and migration evidence (`vendor.exit.completed`, `vendor.migration_evidence`) | Per exit plan timeline |
+
+**ALERTS/METRICS:** An alert fires at 30 days before vendor evidence expiry. Critical vendors without failover criteria are flagged. Target: 100% of critical vendors with current DR evidence.
+
+## BC-15 — Security and Privacy Incident Containment, Legal Consult and Vendor Coordination {#bc-15-security-and-privacy-incident-containment-legal-consult-and-vendor-coordination}
+
+**WHY (Reg cite):** [12 CFR §748.0(b)](https://www.ecfr.gov/current/title-12/section-748.0#p-748.0(b)) and [Part 748, Appendix B](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20B%20to%20Part%20748) require a response program to contain and control unauthorized access. [Part 748, Appendix A](https://www.ecfr.gov/current/title-12/part-748/appendix-Appendix%20A%20to%20Part%20748) requires service-provider coordination.
+
+**SYSTEM BEHAVIOR:** Security and privacy incidents follow a GLBA-aligned sequence: containment, eradication, recovery, forensics and notification decisioning. Containment begins within 1 hour of incident creation. Counsel is consulted within 24 hours. A vendor-involved incident dispatches coordination tracks with the provider immediately. This control feeds the reportability determination in [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) but does not make it. Detailed runbooks are in the Information Security Policy. Member breach-notice detail is in the Privacy Policy. Forensic evidence and the legal-consult record are write-restricted to Compliance-Legal.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Security or privacy incident opened (`incident.created`) | Data scope (`incident.data_scope`), description (`policy_finding.description` `from incident`), detection source (`policy_finding.source` `from incident`), severity (`policy_finding.severity` `from incident`) | Containment started and clock (`incident.containment.started`, `incident.containment_timer`) | 1 hour after incident creation (enforced by `incident.containment_timer`) |
+| Containment started (`incident.containment.started`) | Member impact (`policy_finding.description_of_impact` `from incident`) | Counsel consulted and clock (`legal.consult_timer`, `legal.consulted`) | 24 hours after incident creation (enforced by `legal.consult_timer`) |
+| Vendor-involved incident logged (`vendor.incident.logged`) | Affected vendor (`policy_party.party_id` `from vendor`), vendor containment status (`vendor.incident_containment_status`), incident scope (`policy_finding.impact_scope` `from vendor/incident`) | Coordination tracks dispatched (`vendor.incident_tracks_dispatched`) | Immediately upon identification |
+
+**ALERTS/METRICS:** An alert fires at minute 45 with no containment started and at hour 20 with no legal consult. Target: 100% of vendor-involved incidents with tracks dispatched on identification.
 
 ## SC-01 — NCUA Reportable Cyber-Incident & Member Notification {#sc-01-ncua-reportable-cyber-incident-member-notification}
 
@@ -234,140 +357,40 @@ Pynthia Credit Union maintains a Board-approved, risk-based Business Continuity 
 
 **ALERTS/METRICS:** Alert fires when `incident.ncua.notice.due_at` is within 12 hours without an `incident.ncua.notified` event; alert fires when member notice is overdue per `incident.notification_due_at`. Target: 100% of reportable incidents notified to NCUA within 72 hours; zero member-notice SLA breaches.
 
----
-
-## BC-15 — Security/Privacy Incident Containment, Legal Consult & Vendor Coordination {#bc-15-security-privacy-incident-containment-legal-consult-vendor-coordination}
-
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires a GLBA-aligned incident response program covering containment, eradication, recovery, and forensics. Feeds the reportability determination governed by [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification).
-
-**SYSTEM BEHAVIOR:** Upon detection of a privacy or security incident, the IC initiates containment within 1 hour. The response follows GLBA-aligned phases: containment, eradication, recovery, and forensics. Legal counsel must be consulted within 24 hours of incident creation to assess notification obligations feeding SC-01. Service-provider coordination is required where the incident involves a vendor. The incident record and containment evidence are write-restricted to the IC, CCO, and Legal.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Security or privacy incident created (`incident.created`) | Incident description (`policy_finding.description` `from incident`), data scope (`incident.data_scope`), detection source (`policy_finding.source` `from incident`), severity (`policy_finding.severity` `from incident`) | Containment initiated (`incident.containment.started`), containment timer started (`incident.containment_timer`) | 1 hour after incident creation (enforced by `incident.containment_timer`) |
-| Containment started (`incident.containment.started`) | Containment actions, affected systems, member impact assessment (`policy_finding.description_of_impact` `from incident`) | Legal consult initiated (`legal.consulted`), legal consult timer started (`legal.consult_timer`) | 24 hours after incident creation (enforced by `legal.consult_timer`) |
-| Vendor involved in incident (`vendor.incident.logged`) | Vendor identity (`policy_party.party_id` `from vendor`), incident scope (`policy_finding.impact_scope` `from vendor/incident`), vendor containment status (`vendor.incident_containment_status`) | Vendor incident track dispatched (`vendor.incident_tracks_dispatched`), vendor coordination logged | Immediately upon identification |
-
-**ALERTS/METRICS:** Alert fires if containment is not initiated within 1 hour of incident creation; alert fires if legal consult is not logged within 24 hours. Target: 100% of security/privacy incidents with containment ≤ 1 hour; 100% with legal consult ≤ 24 hours.
-
----
-
-## BC-11 — Communications and Notification Tree {#bc-11-communications-and-notification-tree}
-
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires communication procedures as part of incident response; FFIEC Business Continuity Management guidance requires pre-defined contact trees for employees, Board, regulators, vendors, and media with backup channels. Timely internal and external communications are supervisory expectations.
-
-**SYSTEM BEHAVIOR:** The BCM maintains contact trees for employees, Board members, regulators, critical vendors, and media, with predefined status-page playbooks for member-facing communications. The first internal alert must be issued within 15 minutes of incident declaration. Regulator notification follows the NCUA mechanic governed by [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification). If primary communications platforms fail, backup channels (cell phones, out-of-band messaging) are activated per the communications plan. Contact trees are reviewed and updated quarterly as part of the IMT roster verification (see [BC-01](#bc-01-governance-and-roles)). The communications plan and contact trees are write-restricted to the BCM and CCO.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Incident declared (`incident.declared`) | Contact tree (`comms.contact_tree`), stakeholder matrix (`comms.stakeholder_matrix`), internal alert template | First internal alert issued (`comms.internal_alert.issued`), initial timer logged (`comms.initial_timer`) | 15 minutes after declaration (enforced by `comms.initial_timer`) |
-| Primary communications platform failure detected (`comms.platform.failed`) | Backup channel list, IC authorization | Backup communications activated (`comms.backup.activated`), backup channel logged | Immediately upon detection |
-| Regulator notification required (per [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification)) | Notification determination, regulator contact (`policy_party.contacts` `from regulator`), required content | Regulator notified (`regulator.ncua.notified`), notification logged | Per SC-01's 72-hour deadline |
-| Member-facing status update required | Incident status, affected services, estimated resolution, status-page playbook (`policy_evidence.procedure` `from comms`) | Member status issued (`comms.member_status.issued`), status page updated | Per IC cadence decision; at minimum with each sitrep |
-| Media inquiry received (`comms.media_inquiry.received`) | Holding statement (`policy_event.statement` `from comms`), CEO/CCO approval (`policy_decision.approval` `from comms`) | Media response logged (`comms.media_response.logged`) | Within 1 hour of inquiry receipt |
-
-**ALERTS/METRICS:** Alert fires if first internal alert exceeds 15 minutes from declaration; alert fires if backup communications are not activated within 5 minutes of primary platform failure. Track regulator notification timeliness against applicable deadlines. Target: 100% of incidents with internal alert ≤ 15 minutes; zero missed regulator notification deadlines.
-
----
-
-## BC-12 — People Continuity and Pandemic {#bc-12-people-continuity-and-pandemic}
-
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires the ability to continue critical operations under adverse conditions, including staffing disruptions; FFIEC Business Continuity Management guidance requires people continuity planning covering key-person risk, cross-training, and pandemic scenarios. The Portugal office requires additional consideration of local labor law for remote work activation.
-
-**SYSTEM BEHAVIOR:** The BCM, in coordination with HR, identifies essential roles for each critical function, maintains cross-training records, and implements split-team and remote work protocols. Staffing plans are activated within 24 hours of an absenteeism trigger (≥ 30% of a critical function's staff unavailable) or a public-health declaration. The staffing plan covers work-at-home, in-office split-team, and work-transfer strategies. For the Portugal office, activation of remote work or work-transfer must comply with applicable Portuguese labor law; HR confirms compliance before activation. Key-person risk is mitigated by requiring documented backups for all IMT roles (verified quarterly per [BC-01](#bc-01-governance-and-roles)). Staffing plans are write-restricted to HR and the BCM.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Absenteeism threshold reached (≥ 30% of critical function) or public-health trigger (`staffing.plan.activated`) | Absenteeism count by function (`workforce.availability`), threshold definition (`policy_obligation.threshold` `from workforce`), staffing plan (`staffing.split_team_plan`) | Staffing plan activated (`staffing.plan.activated`), activation logged | 24 hours of trigger (enforced by `staffing.activation.timer`) |
-| Portugal remote work activation required | Local labor law compliance confirmation from HR, remote work authorization, data transfer compliance (GDPR/Schrems II) | HR compliance confirmed, remote work activated, compliance logged | Before activation; HR confirmation required |
-| Staffing readiness review trigger (`staffing.readiness.review.due`) | Current cross-training records, backup assignments for all IMT roles, staffing plan version | Staffing readiness reviewed (`staffing.review.completed`), gaps logged for remediation | Quarterly (aligned with IMT roster verification; enforced by `staffing.readiness.review.due`) |
-| Staffing plan stand-down (absenteeism resolved or public-health declaration lifted) | IC or CCO authorization, return-to-work procedures | Staffing plan deactivated, return-to-work logged, post-event review initiated | Upon IC/CCO determination |
-
-**ALERTS/METRICS:** Alert fires if staffing plan is not activated within 24 hours of absenteeism trigger; alert fires if Portugal remote work is activated without HR compliance confirmation logged. Track cross-training coverage by critical function. Target: 100% of critical functions with documented backups; 100% of staffing plan activations within 24 hours of trigger.
-
----
-
-## BC-13 — Post-Incident Review (PIR) {#bc-13-post-incident-review}
-
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires continuous improvement of the incident response program based on lessons learned; FFIEC Business Continuity Management guidance requires post-incident reviews with root cause analysis and corrective action plans. Documented PIRs and CAPs are supervisory expectations.
-
-**SYSTEM BEHAVIOR:** Following closure of any declared incident, the BCM initiates a Post-Incident Review (PIR) covering root cause analysis, what worked, what failed, and a corrective action plan (CAP). The PIR draft must be completed within 10 business days of incident closure. The CAP must be approved within 30 days of PIR completion. CAP items are tracked to closure with retest verification confirming effectiveness. PIR and CAP documents are write-restricted to the BCM and CCO; the Board receives a summary of material PIRs as part of regular BCP/DR reporting.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Incident closed (`incident.closed`) | Incident timeline (`incident.timeline`), root cause (`policy_finding.root_cause` `from incident`), impact summary (`incident.impact_summary`), IC and IMT input | PIR draft initiated, PIR draft timer started (`pir.draft_timer`) | Immediately upon incident closure |
-| PIR draft completed (`pir.drafted`) | Root cause analysis, what worked/failed, proposed CAP items, BCM and CCO review | PIR draft published (`pir.drafted`), CAP items created (`cap.item.created`), CAP approval timer started (`cap.approval.timer`) | 10 business days after incident closure (enforced by `pir.draft_timer`) |
-| CAP approved (`cap.approved`) | PIR findings, CAP items with owners and due dates, CCO approval | CAP approved (`cap.approved`), CAP items tracked for closure | 30 days after PIR completion (enforced by `cap.approval.timer`) |
-| CAP item retest completed (`cap.retest.verified`) | CAP item description, remediation evidence, retest scenario and results | CAP item closed (`cap.item.completed`), retest verification logged (`cap.retest.verified`) | Per CAP item due date |
-
-**ALERTS/METRICS:** Alert fires if PIR draft is not completed within 10 business days of incident closure; alert fires if CAP is not approved within 30 days of PIR completion; alert fires if any CAP item is overdue. Target: 100% of declared incidents with PIR ≤ 10 BD; 100% with CAP approved ≤ 30 days; zero overdue CAP items.
-
----
-
-## BC-14 — Vendor Contingency Management {#bc-14-vendor-contingency-management}
-
-**WHY (Reg cite):** [12 CFR Part 748 Appendix A](https://www.ecfr.gov/current/title-12/part-748) requires oversight of service providers with access to member information, including their incident response and continuity capabilities; [12 CFR Part 749](https://www.ecfr.gov/current/title-12/part-749) requires that vital records held by third parties are recoverable. General vendor onboarding, due diligence, and oversight are governed by the Third-Party Risk Policy; this control addresses BCP/DR-specific vendor requirements.
-
-**SYSTEM BEHAVIOR:** The BCM, in coordination with Vendor Risk, maintains BCP/IR attestations, SLAs, RTO/RPO commitments, and DR test evidence for all critical vendors (as classified in the vendor inventory). Evidence is refreshed annually. Exit and failover criteria are defined for each critical vendor, and vendor concentration risk (shared failure modes across critical vendors) is assessed annually. Vendor BCP/DR evidence is reviewed as part of the annual vendor review cycle. The BCM and Vendor Risk are write-restricted for vendor BCP/DR evidence records; the CCO approves exit criteria changes.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual vendor BCP evidence refresh trigger (`vendor.bcp_evidence_due`) | Critical vendor list, prior attestation package, vendor DR plan (`vendor.dr_plan`), DR test results (`vendor.dr_test_results`), SLA and RTO/RPO commitments (`policy_resource.recovery_objectives` `from vendor`) | Vendor BCP evidence refreshed (`vendor.evidence.refreshed`), DR attestation confirmed (`vendor.dr.confirmed`) | Annually (enforced by `vendor.bcp_evidence_due`) |
-| Vendor outage or incident detected (`vendor.outage.detected`) | Vendor identity (`policy_party.party_id` `from vendor`), affected services, failover criteria (`vendor.failover_criteria`), exit plan (`policy_evidence.plan_id` `from vendor`) | Vendor incident logged (`vendor.incident.logged`), failover decision initiated if criteria met (`vendor.failover.decided`) | Immediately upon detection; failover decision within IC-defined timeline |
-| Vendor concentration risk assessment (annual) | Critical vendor list, shared infrastructure or dependency map (`vendor.dependency_map`), concentration assessment | Vendor concentration reviewed (`vendor.concentration_assessed`), diversification gaps logged | Annually (aligned with annual vendor review) |
-| Vendor exit or failover executed (`vendor.exit.executed`) | Exit plan, failover target, CCO authorization | Vendor exit completed (`vendor.exit.completed`), migration evidence logged (`vendor.migration_evidence`) | Per exit plan timeline |
-
-**ALERTS/METRICS:** Alert fires if `vendor.bcp_evidence_due` passes without `vendor.evidence.refreshed` logged for any critical vendor; alert fires if a critical vendor outage occurs without a documented failover decision within the IC-defined timeline. Track percentage of critical vendors with current BCP attestation. Target: 100% of critical vendors with current (≤ 12 months) BCP/DR evidence; zero critical vendor outages without documented failover decision.
-
----
-
 ## Governance & Sign-Off {#governance}
 
-**Policy Owner:** Patrick Wilson, Chief Compliance Officer
-
-**Approvers:**
-- Patrick Wilson, Chief Compliance Officer
-
-**Review Cadence:** Annual (or upon material change to operations, regulatory requirements, or significant incident). Next scheduled review: 2026-07-01.
-
-**Cross-References:**
-- Information Security Policy (cyber incident response runbooks and security control design)
-- Third-Party Risk Policy (vendor onboarding, due diligence, and general oversight)
-- Privacy Policy (member breach notification obligations)
-- Record Retention Policy (vital records retention schedules outside continuity)
-- Enterprise Risk Management Policy (enterprise risk taxonomy and aggregation)
-- Electronic Payment Systems Policy (ACH/wire dual-control, payment channel authentication, and channel-specific controls)
-
-**Board Approval:** Required annually. Date of current approval: [to be completed at adoption].
-
----
+- **Owner:** Patrick Wilson, Chief Compliance Officer. The CCO holds central governance of all controls.
+- **Approvers:** Patrick Wilson, Chief Compliance Officer. The Board of Directors approves the BCP/DR plan under [BC-01](#bc-01-program-governance-plan-maintenance-and-imt-roster).
+- **Required participants:** Business Continuity Manager, Incident Management Team, IT/SRE, HR, Vendor Risk, Board of Directors.
+- **Review cadence:** At least annually, aligned with the Q4 plan approval, and on material change.
+- **Cross-references (out of scope here):**
+  - Information Security Policy: cyber runbooks and security control design.
+  - Third-Party Risk Policy: vendor onboarding, due diligence and oversight.
+  - Privacy Policy: member breach-notification detail.
+  - Record Retention Policy: vital-records retention schedules.
+  - Enterprise Risk Management Policy: risk taxonomy and aggregation.
+  - Electronic Payment Systems Policy: payment channel controls, ACH/wire dual control and authentication.
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** Several BCP/DR-specific field and event codes referenced in the control overlays above are not yet registered in `core-vocabulary.json` (parsed spec is banking-core only). Codes used throughout this document follow the Composition grammar and reuse registered objects where available (e.g., `incident`, `bcp`, `bia`, `backup`, `vendor`, `staffing`, `sitrep`, `site`, `ops`, `pir`, `cap`, `comms`, `drill`, `exercise`, `imt`, `threat_register`, `facility`, `restore`). The following codes are composed per grammar and are provisional pending engineering registration: `sitrep.v1_timer`, `sitrep.cadence_timer`, `comms.initial_timer`, `comms.member_status.issued`, `comms.internal_alert.issued`, `ops.critical.resumed`, `ops.resumption_timer`, `pir.draft_timer`, `pir.drafted`, `site.readiness_timer`, `workforce.availability`, `workforce.absenteeism_threshold`, `staffing.activation.timer`, `it.blast_radius_isolated`, `it.outage_runbook`, `it.major_failure.detected`, `it.failover.decided`, `it.failover.executed`. All will be confirmed by engineering before the next review.
+- **Engineering vocabulary is provisional.** The following code used in this policy is not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `board.approval.id`. No new object prefixes or actions were coined.
+- **Control number BC-10 is retired.** It previously held the privacy/security incident-response control. That content is now split between [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) and [BC-15](#bc-15-security-and-privacy-incident-containment-legal-consult-and-vendor-coordination). The number is intentionally not reused.
+- **Several published rows have no trigger event.** These are:
+  - BC-08: critical-ops resumption.
+  - BC-09: rollback.
+  - BC-11: status-page update and regulator notice.
+  - BC-12: Porto labor-law check and stand-down.
+  - BC-14: concentration review.
 
-- **Portugal labor law compliance process.** The policy requires HR confirmation of Portuguese labor law compliance before activating remote work for the Porto office. The specific compliance checklist and approval workflow are not yet documented. The BCM and HR should define and document this process before the policy effective date.
-
-- **GDPR/Schrems II cross-border data transfer assessment.** The threat register requires assessment of cross-border data transfer constraints for the Portugal office. The specific legal basis for data transfers and the mechanism for ongoing monitoring (e.g., Standard Contractual Clauses, adequacy decision) are not specified in PATRICK_NOTES. Legal and Compliance should confirm the applicable transfer mechanism and document it in the threat register.
-
-- **Severity matrix definition.** The SEV-1 to SEV-4 severity matrix is referenced but not fully defined in this policy. The detailed matrix (criteria, escalation paths, and response SLAs for SEV-2 through SEV-4) should be documented in the BCP/DR plan or a supporting runbook and referenced here.
-
-- **Declaration authority.** PATRICK_NOTES identify the CCO as the primary declaration authority. The policy should confirm whether the CEO and designated IMT leads also hold declaration authority (consistent with the reference policy's approach) and document this in the BCP/DR plan.
-
-- **NCUA reporter status and notification thresholds.** Pynthia Credit Union is a federally insured credit union; NCUA notification obligations under [12 CFR Part 748](https://www.ecfr.gov/current/title-12/part-748) apply via [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification). The specific notification thresholds and timelines should be confirmed with Legal and documented in the incident response procedures.
-
-- **NCUA reportable-incident/member-notice mechanic is a single shared control.** [SC-01](#sc-01-ncua-reportable-cyber-incident-member-notification) is sourced verbatim — same control ID, title, and body — from [`shared-controls/ncua-incident-notification.md`](../shared-controls/ncua-incident-notification.md) and appears identically in Business Continuity Plan, E-Commerce, Electronic Payment Systems, Collections, Information Security, Privacy, and Third-Party Risk. Edit the shared source first, then propagate to all seven; do not edit SC-01 in this policy in isolation. BC-15 carries the containment/legal-consult/vendor-coordination material that used to be bundled into the old BC-10 control.
-
-- **Electronic payment channel RTO/RPO targets.** PATRICK_NOTES designate electronic payment channels as highest-priority critical services but do not specify their individual RTO/RPO targets. These must be set in the BIA ([BC-03](#bc-03-business-impact-analysis)) and confirmed with the Electronic Payment Systems Policy owner before the policy effective date.
-
-- **Hot/virtual site vendor agreements.** [BC-08](#bc-08-alternate-site-and-remote-operations) references hot/virtual site options but does not identify specific vendors or agreements. The BCM should confirm that current alternate site agreements are in place and documented in the BCP/DR plan.
+  The two BC-12 rows also have no registered output record. Engineering must assign trigger events and outputs before timers can be enforced automatically.
+- **Catastrophic-act report gap.** [12 CFR §748.1(b)](https://www.ecfr.gov/current/title-12/section-748.1#p-748.1(b)) requires notice to the NCUA Regional Director within 5 business days of a catastrophic act. No published row covers it. This obligation needs its own row in a future revision.
+- **Hazard monitoring gap.** No published row covers the ingestion of weather, cyber and vendor monitor feeds ([BC-05](#bc-05-monitoring-detection-and-severity-classification)). This policy assumes monitors produce the incident signal. Feed coverage needs a future row.
+- **Training completion gap.** No row tracks exercise and training completion, or essential-role identification and cross-training. These items are tracked only through exercise rosters and quarterly readiness reviews.
+- **Vital records.** The BIA identifies vital records. The preservation program, vital-records storage and format (§749.2–§749.4) are assumed to be operated under the Record Retention Policy. Confirm there is no gap.
+- **Charter applicability.** [§701.4](https://www.ecfr.gov/current/title-12/section-701.4) governs federal credit unions. As a California-chartered credit union, Pynthia adopts it as an internal standard alongside California Financial Code board duties. Parts 748 and 749 apply directly to all federally insured credit unions.
+- **Approver list.** Only the CCO is listed as policy approver. Confirm whether the Board (or a Board committee) should be listed as a formal approver of this policy, in addition to approving the plan under BC-01.
+- **Portugal.** GDPR/Schrems II transfer constraints and Portuguese labor law are non-U.S. requirements. They are handled through the BC-02 threat register and the BC-12 HR confirmation rather than cited as authority. Counsel should confirm the backup and alternate-site data locations for EU-origin data.
+- **Critical tier and electronic payments.** The "critical tier" in the RPO of 15 minutes or less ([BC-07](#bc-07-data-backup-and-restore-testing)) is assumed to equal the highest BIA tier, which includes all electronic payment channels.
+- **Severity matrix.** Only SEV-1 carries policy timers. SEV-2 to SEV-4 response times are assumed to be set in the plan.
+- **Declaration authority.** The reference policy named specific executives. This policy assumes the IC, with IMT and CCO escalation, holds declaration authority. The named roster belongs in the plan, not the policy.
+- **Dates.** Effective and next-review dates are TBD pending Board approval.
