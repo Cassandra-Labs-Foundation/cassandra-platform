@@ -1537,3 +1537,30 @@ Lorenzo: "Yeah, remove the edited rows. For the dates, they should all be TBD. A
   - `check_architecture.py`: bsa.md is a reviewed architecture source, so its claims need the re-trace review.
 - Drafted, not committed: a fix to `.github/workflows/regenerate-policy.yml` that lists only the output files that exist, and keeps an accepted draft as a run artifact when a later step fails. The file listing was rehearsed locally for cash and bsa. The pull-request step itself can only be proven by another dispatch.
 - Lorenzo, later the same day: "Fix, then all five". The workflow fix is pushed and the five lost policies are dispatched again; results in the next entry.
+
+## 2027-01-01: second dispatch: the five lost policies each have a pull request (Claude Code)
+
+- Workflow fix pushed as `a4e1697d` (hosted runs green). Run 53133021591 on it, slugs business-continuity-plan, cash, fair-lending, liquidity, resolution: all five jobs passed and opened pull requests 31 (resolution), 32 (cash), 33 (business-continuity-plan), 34 (liquidity), 35 (fair-lending). This proves the fixed pull-request step. The keep-an-accepted-draft step did not run, so it is unproven.
+- Each draft against its published policy: every control and every event row kept, none added, no cited code dropped from any control, dates TBD. Eight citations are new inside a control; across the catalogue only one code is newly cited, `task.overdue` (resolution RS-01 and RS-10, cash CA-05), and it is registered.
+- Full gates on a throwaway checkout holding all five drafts (`~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2027-01-01-regen-dispatch-53133021591/five-prs-together/results.txt`): the rebuild and 21 checks pass. Two fail:
+  - `check_vocab_drift.py`: liquidity cites `stress.approver_id`, unregistered, and does not list it in its provisional-vocabulary bullet. Third time today this bullet is the fault; no step of the save gate checks it.
+  - the generation walk: its pinned list of cited codes changed, by the one code `task.overdue`. Resetting the pin is for an agent that is not the builder.
+- Pull requests opened by the workflow do not start our checks, so nothing on the pull request pages shows these two failures. Merging liquidity as it is would turn `core-ci` red on main.
+- Pull request 29 (liquidity, 2026-11-19) is superseded by 34 and still open. Pull request 30 (bsa) is unchanged: four failures, see the previous entry.
+
+## 2027-01-01: the two faults on the five pull requests fixed; ready to merge, not merged (Claude Code)
+
+- Lorenzo: "Fix them".
+- Liquidity (pull request 34): commit `ebdb9821` on its branch corrects the provisional-vocabulary bullet, which said every code was registered; it now names `stress.approver_id`, as the published policy did. By hand, no row changed, status file says so.
+- Walk pins: reset by an agent other than the builder, on a throwaway checkout of main (`a4e1697d`) plus the five drafts, under fixed rules (no code lost, every gained code registered, rows and bindings the same in content). It reset three: the cited-code list gained `task.overdue` (registered; CA-05, RS-01, RS-10) and lost nothing; the same 1,232 rows, 174 in a new position, one deadline in LQ-11 lost a space before a semicolon; the same 1,232 bindings in the new order. The unregistered list and the write contract did not change. Claude checked the edit: only the three values and their comments, plus a dated paragraph in the walk's notes.
+- The reset only matches once all five drafts are on main, so it is not on main yet. It is kept as a patch: `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2027-01-01-regen-dispatch-53133021591/combined-with-pins/walk-pins.patch`. Apply it right after the five merges. Until then the walk on main passes with the old values; between the merges and the patch it fails.
+- Full gates on main plus the five drafts plus the reset pins: the rebuild, the deno suite, the drill check, every `core-ci`, `doc-gate` and `ui-ci` check run locally, and the generation walk all pass (`.../combined-with-pins/results.txt`).
+- Not merged. bsa (pull request 30) is untouched and still fails four checks. `core/walks/policy-generation/walk.md` still gives the cited-code count as of 2026-12-31 in its dated paragraph.
+
+## 2027-01-01: pull requests 31 to 35 merged, with rebuilt artifacts and the pin reset, in one push (Claude Code)
+
+- Lorenzo: "Merge the five".
+- Merged by hand rather than with GitHub's button, Claude's decision: the five pull request heads were merged locally on top of `a4e1697d`, the artifacts rebuilt, and the pin reset applied, then pushed together. Reason: a regeneration pull request carries only the policy document, so a plain merge leaves the committed artifacts stale and `core-ci` (dashboard) and `doc-gate` (architecture inventory) red on main until the rebuild workflow commits; that was visible on pull request 34 once a person's commit made our checks run there. GitHub marks a pull request merged when its head commit reaches main, so the result is the same.
+- The pushed tree differs from the tree the full gates passed on only in five generated timestamps (checked with a diff against the tested commit). The walk passes on it.
+- Seen while checking the pull requests, not caused by this work and not fixed: Vercel reports "Account is blocked" on every commit since at least 2026-12-31, on main too, so the staff console is not being redeployed.
+- Still open: bsa (pull request 30, four failing checks, needs Lorenzo's call on the sanctions requirement); pull request 29 (liquidity, November) is superseded and open; a save-gate check for the provisional-vocabulary bullet; a walk step for the new draft refusals by an agent that is not the builder; the review of the dropped codes; privacy's SC-01.
