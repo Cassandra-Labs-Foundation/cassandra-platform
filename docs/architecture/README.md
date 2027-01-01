@@ -110,7 +110,12 @@ The 2026-12-25 [wire reservation](../../core/supabase/migrations/20261225100000_
 uses a business-wide daily total and the approved per-wire amount for
 profiled outbound wires. The [payment gate](../../core/supabase/functions/api/transfers.ts)
 uses the default account total for other movements. A wire limit exception
-restarts the gate. The [beneficiary check](../../core/supabase/functions/api/wire_callback.ts)
+restarts the gate. Since 2027-01-02 the [payee name comparison](../../core/supabase/functions/api/wire_callback.ts)
+runs for every outbound wire when it is prepared, before the gate: the name is
+compared with Treasury's sanctions lists, and a wire with no clear comparison on
+record cannot receive a limit exception approval, second approval or confirmation
+([database guard](../../core/supabase/migrations/20270102000000_screen_every_wire.sql)).
+The comparison is not repeated at release. The same file's beneficiary check
 prevents release of a profiled or personally prepared wire to a new or changed
 payee until operations attach [a filed call](../../core/supabase/migrations/20261226020200_beneficiary_callback.sql)
 to a contact verified before the wire. The record is the operator's attestation
