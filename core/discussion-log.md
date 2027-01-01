@@ -1509,3 +1509,9 @@ Lorenzo: "Yeah, remove the edited rows. For the dates, they should all be TBD. A
 ## 2027-01-01: corrected wording of the two meta-prompt lines confirmed (Claude Code)
 
 - Asked whether to keep Claude's two corrections to the lines he had approved, Lorenzo answered: "Keep them". The wording committed in `b3c3e5ca` (first made as `0bb4f837`, then replayed on the latest main) stands.
+
+## 2027-01-01: pre-push run found four codes missing from two provisional-vocabulary bullets; fixed (Claude Code)
+
+- Lorenzo: "push to main then". The full run on the candidate included, for the first time in this work, the checks `core-ci` runs that the rebuild does not. `check_vocab_drift.py --check` failed: the redrafts of `compliance` and `internal-controls` still cite four unregistered codes through their rows (`training.curriculum_version`, `exception.scope`, `exception.approver_id`, `exception.expires_at`) but had stopped listing them in the "Engineering vocabulary is provisional" bullet, where the published policies listed them.
+- Fix, by hand, Claude's decision: the four codes are back in those two bullets. No row, requirement or other sentence changed; both status files say so. The baseline was not touched. The check now passes (12 omissions against a baseline of 23; the improvement is not banked).
+- Why earlier runs missed it: they ran the rebuild and the policy gates, not the whole `core-ci` list. The pre-push run now includes it.

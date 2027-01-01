@@ -204,7 +204,7 @@ BD means business day.
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** The following code used in this policy is not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `product.description`. No new object prefixes or actions were coined.
+- **Engineering vocabulary is provisional.** The following codes used in this policy are not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `product.description`, `training.curriculum_version`. No new object prefixes or actions were coined.
 - **Eight published rows have no trigger code.** They are the Board review of the report (CM-01), new or amended law (CM-02), department role change (CM-03), risk assessment to the Board (CM-04), session delivery (CM-05), and the draft, Board-report, and closure steps of the audit (CM-07). The audit-draft row also has no input codes. The rows are kept as published; until codes are assigned, systems cannot detect these triggers automatically.
 - **Named approver versus Board approval.** The only approver supplied is the policy's own owner, yet this policy requires Board approval. The Board's approval, signatory, version number, and effective date must be supplied before the policy takes effect.
 - **Charter type is not stated.** 12 CFR §701.4 and §717.90 are written for federal credit unions. If Pynthia is state-chartered, those citations stand only as adopted internal standards, and the California Credit Union Law and the FTC's Red Flags Rule need to be added.

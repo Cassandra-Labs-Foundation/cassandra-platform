@@ -1,14 +1,14 @@
 {
   "meta": {
     "parser_version": "0.1.0",
-    "parsed_at": "2026-12-31T09:32:19+00:00",
+    "parsed_at": "2027-01-01T11:10:32+00:00",
     "repo": "cassandra-platform"
   },
   "stats": {
     "policies_scanned": 27,
     "files_scanned": 29,
-    "unique_tokens": 2470,
-    "total_occurrences": 7221
+    "unique_tokens": 2474,
+    "total_occurrences": 7225
   },
   "entities": {
     "aan": {
@@ -1512,12 +1512,15 @@
       ]
     },
     "exception": {
-      "token_count": 4,
+      "token_count": 7,
       "tokens": [
+        "exception.approver_id",
+        "exception.expires_at",
         "exception.expiring",
         "exception.expiry.timer",
         "exception.registered",
-        "exception.reverted"
+        "exception.reverted",
+        "exception.scope"
       ]
     },
     "exercise": {
@@ -3545,7 +3548,7 @@
       ]
     },
     "training": {
-      "token_count": 37,
+      "token_count": 38,
       "tokens": [
         "training.annual.assigned",
         "training.annual_cycle.opened",
@@ -3568,6 +3571,7 @@
         "training.content_version",
         "training.coverage_pct",
         "training.curriculum_id",
+        "training.curriculum_version",
         "training.hire_date",
         "training.initial.completed",
         "training.lapsed",
@@ -23068,6 +23072,34 @@
         }
       ]
     },
+    "exception.approver_id": {
+      "entity": "exception",
+      "field": "approver_id",
+      "count": 1,
+      "policies": [
+        "internal-controls"
+      ],
+      "occurrences": [
+        {
+          "file": "compliance/policies/internal-controls/internal-controls.md",
+          "line": 245
+        }
+      ]
+    },
+    "exception.expires_at": {
+      "entity": "exception",
+      "field": "expires_at",
+      "count": 1,
+      "policies": [
+        "internal-controls"
+      ],
+      "occurrences": [
+        {
+          "file": "compliance/policies/internal-controls/internal-controls.md",
+          "line": 245
+        }
+      ]
+    },
     "exception.expiring": {
       "entity": "exception",
       "field": "expiring",
@@ -23133,6 +23165,20 @@
         {
           "file": "compliance/policies/internal-controls/internal-controls.md",
           "line": 158
+        }
+      ]
+    },
+    "exception.scope": {
+      "entity": "exception",
+      "field": "scope",
+      "count": 1,
+      "policies": [
+        "internal-controls"
+      ],
+      "occurrences": [
+        {
+          "file": "compliance/policies/internal-controls/internal-controls.md",
+          "line": 245
         }
       ]
     },
@@ -58873,6 +58919,20 @@
         {
           "file": "compliance/policies/truth-in-savings/truth-in-savings.md",
           "line": 174
+        }
+      ]
+    },
+    "training.curriculum_version": {
+      "entity": "training",
+      "field": "curriculum_version",
+      "count": 1,
+      "policies": [
+        "compliance"
+      ],
+      "occurrences": [
+        {
+          "file": "compliance/policies/compliance/compliance.md",
+          "line": 207
         }
       ]
     },

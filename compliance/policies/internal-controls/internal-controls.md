@@ -242,7 +242,7 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** The following codes used in this policy are not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `control.id`, `transaction.type`.
+- **Engineering vocabulary is provisional.** The following codes used in this policy are not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `control.id`, `transaction.type`, `exception.scope`, `exception.approver_id`, `exception.expires_at`.
 - **The owner is also the only approver.** One person owns and approves a policy whose central rule is that no one approves their own work. Confirm whether the board, or another officer, must approve it.
 - **Version and dates are placeholders.** No version, effective date or approval date was supplied. Set them when the policy is approved.
 - **Charter type is not stated.** The policy assumes a federally chartered, federally insured credit union. If Pynthia is state-chartered, confirm which of the cited federal credit union provisions apply through its insurance rules and which state rules apply.
