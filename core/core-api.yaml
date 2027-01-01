@@ -14044,18 +14044,18 @@ paths:
         in beneficiary.name, which must contain Latin letters or digits; a missing or unusable name is a 400 and nothing is
         saved. Every wire's payee name is then compared with Treasury's current SDN names and aliases before anything is held.
         A match rejects the wire with 422 beneficiary_review_required, and the comparison is kept on the wire. If Treasury's
-        lists cannot be fetched, or are more than 30 days old, the wire is rejected with 503 and the detail says which. A
-        refusal is the answer to its Idempotency-Key, so a later attempt needs a new key. The approved business profile and
-        a personally prepared wire also take only the payee name, country US, a nine digit routing number and an account number,
-        and need a completed callback before approval and release to a new or changed payee, even after a limit exception.
-        Once the bank has activated an administrator or approver on the business, only an active administrator's personal
-        session can prepare, on that business's account. A partner or staff token is refused with personal_session_required.
-        The wire records the person, role, session and time. A business with neither role keeps the partner flow. An approved
-        payment claim counts as such a role, through a wire_prepare session. When operating cannot give the amount above the
-        signed sweep target, whole placements are held for the wire, newest first, and operating keeps its target. No money
-        moves before release, and no two requests can hold the same money. 503 means the ledger did not confirm. Send the
-        same request again after a minute, or cancel the wire. If the ledger had taken the hold, the repeat finds it under
-        the wire's own reference and uses it, and never sets money aside twice.
+        lists cannot be fetched, or are more than 30 days old, the wire is rejected with 503 and the detail names Treasury's
+        lists. A payee refusal, that 503 included, is the saved answer to its Idempotency-Key, so a later attempt needs a
+        new key. The approved business profile and a personally prepared wire also take only the payee name, country US, a
+        nine digit routing number and an account number, and need a completed callback before approval and release to a new
+        or changed payee, even after a limit exception. Once the bank has activated an administrator or approver on the business,
+        only an active administrator's personal session can prepare, on that business's account. A partner or staff token
+        is refused with personal_session_required. The wire records the person, role, session and time. A business with neither
+        role keeps the partner flow. An approved payment claim counts as such a role, through a wire_prepare session. When
+        operating cannot give the amount above the signed sweep target, whole placements are held for the wire, newest first,
+        and operating keeps its target. No money moves before release, and no two requests can hold the same money. Any other
+        503 means the ledger did not confirm. Send the same request again after a minute, or cancel the wire. If the ledger
+        had taken the hold, the repeat finds it under the wire's own reference and uses it, and never sets money aside twice.
       requestBody:
         x-generated-from: handler
         content:
@@ -14620,15 +14620,15 @@ paths:
       summary: The bank decides a held wire's limit exception; approval submits it for the client's second approver
       description: Step 2 of a limit exception (PAY-3), after the analyst's recommendation and by someone else. Decline rejects
         the wire. A wire held before every payee was screened has no sanctions comparison on record, so its approval is refused
-        with 409 beneficiary_screening_required and it can only be declined or canceled. Approve runs the money movement gate
-        again with `limit_exception` set, so the large-movement alert and the funds check still apply, then holds the funds
-        and submits the wire with dual control required, exactly as an under-limit wire. Approver, limit and reason are kept
-        as an event. If the money cannot be held, the wire goes back to in_review and stops counting toward the limit. The
-        approval stays on record. Any bank reviewer other than the wire's preparer and recommender can approve it again, and
-        a new approver or reason is kept as a further event. The bank can also decline, cancel or reject the wire, and a decline
-        after an approval is kept as its own event. Once the bank has started to cancel or decline it, an approval is refused
-        with 409 wire_closing. If the ledger took the hold but its answer was lost, approving again finds that hold and uses
-        it. While the ledger cannot say, the answer is 503 and nothing more is set aside.
+        with 409 beneficiary_screening_required and it can only be declined. Approve runs the money movement gate again with
+        `limit_exception` set, so the large-movement alert and the funds check still apply, then holds the funds and submits
+        the wire with dual control required, exactly as an under-limit wire. Approver, limit and reason are kept as an event.
+        If the money cannot be held, the wire goes back to in_review and stops counting toward the limit. The approval stays
+        on record. Any bank reviewer other than the wire's preparer and recommender can approve it again, and a new approver
+        or reason is kept as a further event. The bank can also decline, cancel or reject the wire, and a decline after an
+        approval is kept as its own event. Once the bank has started to cancel or decline it, an approval is refused with
+        409 wire_closing. If the ledger took the hold but its answer was lost, approving again finds that hold and uses it.
+        While the ledger cannot say, the answer is 503 and nothing more is set aside.
       operationId: post_wire_limit_exception_decision
       requestBody:
         x-generated-from: handler

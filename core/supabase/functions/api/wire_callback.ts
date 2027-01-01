@@ -69,7 +69,7 @@ export function releaseRefusal(row: GateRow & { beneficiary_screening?: Screenin
 
 /** The answer to a second approval or release that releaseRefusal stopped. */
 export function releaseRefused(
-  rule: NonNullable<ReturnType<typeof releaseRefusal>>, requestId: string, wireId: string, act: string,
+  rule: NonNullable<ReturnType<typeof releaseRefusal>>, requestId: string, wireId: string, act: string, close = "Cancel it",
 ): Response {
   if (rule === "callback_required") {
     return apiError(409, "callback_required", requestId, {
@@ -79,7 +79,7 @@ export function releaseRefused(
   return apiError(409, "beneficiary_screening_required", requestId, {
     title: "Payee Screening Required", resourceId: wireId,
     detail: "This wire has no clear sanctions screening of its payee on record, so it cannot go on to " +
-      `${act}. Cancel it and prepare it again.`,
+      `${act}. ${close} and prepare it again.`,
   });
 }
 

@@ -2067,7 +2067,7 @@ export async function postWireLimitExceptionDecision(
   // An approval sends the wire on to second approval. One held before every
   // payee was screened has no comparison on record, and can only be declined.
   if (parsed.value === "approve" && screeningMissing(wire)) {
-    return releaseRefused("screening_required", requestId, wireId, "approval");
+    return releaseRefused("screening_required", requestId, wireId, "approval", "Decline the exception");
   }
 
   // The decided event is written first: its id is unique, so it is the lock
