@@ -20,7 +20,7 @@ per obligation:
     given  <when the obligation applies>   then  <what must happen>
 
 in the same small grammar the gate rules use (scripts/gate_expr.py), over the
-gate's declared inputs and limits plus three outcome words: `refused`,
+gate's declared inputs and limits plus four outcome words: `refused`, `held`,
 `accepted`, `alerted`. An obligation the gate cannot express, because it lacks
 a fact (is this movement cash?) or because a person does it, is listed under
 `not_modelled` with the missing fact named. Nobody writes these by hand.
@@ -62,8 +62,12 @@ import spec_io  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 POLICIES = ROOT / "compliance" / "policies"
 SPEC = ROOT / "core" / "core-api.yaml"
-OUTCOMES = {"refused": "the movement was refused; nothing moved",
-            "accepted": "the movement was not refused",
+# The same four words scripts/check_gates.py proves with. `held` was added there
+# on 2026-12-08 and was missing here until 2027-01-02, so a policy sentence that
+# says "held" could only be compiled as "refused".
+OUTCOMES = {"refused": "the movement was turned away; nothing moved and nothing waits",
+            "held": "the movement was stopped and waits for a person's review; nothing moved",
+            "accepted": "the movement was neither refused nor held",
             "alerted": "at least one alert was opened for the BSA Officer"}
 
 INSTRUCTIONS = """\
@@ -106,6 +110,9 @@ Rules:
   open, it is not a requirement: leave it out.
 - If the text says an obligation applies to movements the institution accepts,
   put `accepted` in `given`.
+- `refused` and `held` are different outcomes. Write the one the text states.
+  If the text says only that the movement must not go through, without saying
+  whether it is turned away or waits for review, write `not accepted`.
 - Prefer several narrow requirements to one broad one.
 - Controls with nothing to say about a gate get no entries.
 
