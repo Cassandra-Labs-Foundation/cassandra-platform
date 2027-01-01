@@ -7,7 +7,7 @@
 // gate_diff.ts fails when the handler's behaviour differs from them.
 
 /** Fingerprint of the rule set below; stamped on every control_result a gate writes. */
-export const GATE_RULE_SET = "sha256:3be941905889932add13876a3563e54dd0b52b9a333ac28a8cc0d4d1e2edea66";
+export const GATE_RULE_SET = "sha256:ee6360061ec141194eb940990bb96a02ca40c1bf4187ce50abf0b82e1784eeb2";
 
 /** Money movement gate. Rules in the order the gate must evaluate them. */
 export const MONEY_MOVEMENT = {
@@ -149,7 +149,7 @@ export const WIRE_FUNDING = {
   },
 } as const;
 
-/** Business wire beneficiary screening and callback. Rules in the order the gate must evaluate them. */
+/** Wire payee screening and callback. Rules in the order the gate must evaluate them. */
 export const WIRE_BENEFICIARY = {
   limits: {
   },
@@ -165,7 +165,7 @@ export const WIRE_BENEFICIARY = {
   when: {
     /** Refuse second approval and release to a new or changed payee without a completed callback: profiled and releasing and not confirmed and not known_payee -> refuse */
     callback_required: (i: { profiled: boolean; releasing: boolean; confirmed: boolean; known_payee: boolean }): boolean => (i.profiled && i.releasing && !(i.confirmed) && !(i.known_payee)),
-    /** Refuse preparation without a clear name comparison: profiled and (not screened or matched) -> refuse */
-    screening_required: (i: { profiled: boolean; matched: boolean; screened: boolean }): boolean => (i.profiled && (!(i.screened) || i.matched)),
+    /** Refuse any wire without a clear name comparison: not screened or matched -> refuse */
+    screening_required: (i: { matched: boolean; screened: boolean }): boolean => (!(i.screened) || i.matched),
   },
 } as const;

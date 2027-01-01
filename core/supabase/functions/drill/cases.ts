@@ -51,6 +51,14 @@ const blnkPoor = (_env: Env) => _poor;
 const SIM = "sim" as const;
 /** The stored wire RAIL-05 and RAIL-06 share. */
 const AWAITING_WIRE = "00000000-0000-4000-8000-00000000d005";
+const UNSCREENED_WIRE = "00000000-0000-4000-8000-00000000d006";
+const UNSCREENED_APPROVED_WIRE = "00000000-0000-4000-8000-00000000d007";
+// The drill runs with a frozen clock and no network, so it cannot ask Treasury
+// to compare a name. A stored wire awaiting approval therefore carries the
+// stored result every prepared wire has. This is the row's state, written by
+// the drill and labelled as such. It is not a comparison: the live wire flow
+// and walks/screen-every-wire prepare wires that Treasury's lists really check.
+const STORED_SCREENING = { result: "clear", source: "drill fixture: stored row state, no Treasury comparison ran" };
 const R = (b?: unknown, hdrs: Record<string, string> = {}) =>
   new Request("https://drill/x", {
     method: "POST",
@@ -767,6 +775,7 @@ export const CASES: DrillCase[] = [
         originator: { account_id: "acct_2" }, beneficiary: { name: "B", country: "US" }, purpose: "drill",
         business_prior_cents: null, dual_control_status: "required", created_by: by, partner_id: ACTORS.preparer.ownerPartnerId,
         blnk_transaction_id: "txn_drill", blnk_reference: `wire_transfer:${id}`, created_at: at,
+        beneficiary_screening: STORED_SCREENING,
       });
       if (wire.error) throw new Error(`wire: ${wire.error.message}`);
       const approval = await env.db.schema("core").from("payment_approval").insert({
@@ -864,6 +873,63 @@ export const CASES: DrillCase[] = [
       if (card.error) throw new Error(`card: ${card.error.message}`);
       const res = await postCardExpire(R({}), id, env.db, blnk(env), "d", ACTORS.ops);
       return String((await body(res)).remaining_cents ?? "?");
+    },
+  },
+  {
+    id: "RAIL-12", controls: ["bsa:BSA-05"], kind: "negative",
+    what: "a wire that names no payee is refused before it consumes an idempotency key: every payee is screened",
+    expect: "validation_error:beneficiary.name",
+    run: async (env) => {
+      const res = await postWirePrepare(
+        R({ source_account_id: "acct_2", amount_cents: 10_000, beneficiary: { country: "US", routing_number: "021000021" } },
+           { "Idempotency-Key": "nameless" }),
+        env.db, blnk(env), "d", ACTORS.ops,
+      );
+      const b = await body(res);
+      const fields = ((b.errors ?? []) as { field: string }[]).map((e) => e.field).join(",");
+      return `${b.type ?? res.status}:${fields}`;
+    },
+  },
+  {
+    id: "RAIL-13", controls: ["bsa:BSA-05"], kind: "negative",
+    // Every wire prepared now is screened first. These two start from a wire
+    // stored as one submitted before that rule would be: no comparison on it.
+    what: "a submitted wire with no sanctions comparison of its payee on record cannot be given its second approval",
+    expect: "beneficiary_screening_required",
+    run: async (env) => {
+      const id = UNSCREENED_WIRE, at = new Date().toISOString();
+      const by = ACTORS.preparer.tokenId;
+      const wire = await env.db.schema("core").from("wire_transfer").insert({
+        id, amount: 20_000, currency: "USD", direction: "outbound", status: "submitted",
+        originator: { account_id: "acct_2" }, beneficiary: { name: "B", country: "US" }, purpose: "drill",
+        business_prior_cents: null, dual_control_status: "required", created_by: by, partner_id: ACTORS.preparer.ownerPartnerId,
+        blnk_transaction_id: "txn_drill", blnk_reference: `wire_transfer:${id}`, created_at: at,
+      });
+      if (wire.error) throw new Error(`wire: ${wire.error.message}`);
+      const approval = await env.db.schema("core").from("payment_approval").insert({
+        id: `appr_wire_transfer_${id}`, resource_type: "wire_transfer", resource_id: id, created_by: by, created_at: at,
+      });
+      if (approval.error) throw new Error(`approval: ${approval.error.message}`);
+      const res = await postPaymentApproval(R({}), "wire_transfer", id, env.db, "d", ACTORS.approver);
+      return String((await body(res)).type ?? `status=${res.status}`);
+    },
+  },
+  {
+    id: "RAIL-14", controls: ["bsa:BSA-05"], kind: "negative",
+    what: "a wire approved before every payee was screened cannot be released without a comparison on record",
+    expect: "beneficiary_screening_required",
+    run: async (env) => {
+      const id = UNSCREENED_APPROVED_WIRE, at = new Date().toISOString();
+      const wire = await env.db.schema("core").from("wire_transfer").insert({
+        id, amount: 20_000, currency: "USD", direction: "outbound", status: "submitted",
+        originator: { account_id: "acct_2" }, beneficiary: { name: "B", country: "US" }, purpose: "drill",
+        business_prior_cents: null, dual_control_status: "approved", created_by: ACTORS.preparer.tokenId,
+        partner_id: ACTORS.preparer.ownerPartnerId,
+        blnk_transaction_id: "txn_drill", blnk_reference: `wire_transfer:${id}`, created_at: at,
+      });
+      if (wire.error) throw new Error(`wire: ${wire.error.message}`);
+      const res = await postWireConfirm(R({}), id, env.db, blnk(env), "d", ACTORS.approver);
+      return String((await body(res)).type ?? `status=${res.status}`);
     },
   },
 

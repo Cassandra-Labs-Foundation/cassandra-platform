@@ -474,6 +474,10 @@ flow("wires: domestic only — SWIFT/BIC or a non-US country is refused before a
       ["amount_cents", { ...ok, amount_cents: 10.5 }],
       ["beneficiary", { ...ok, beneficiary: "Acme Corp" }],
       ["beneficiary", { ...ok, beneficiary: [US_BENEFICIARY] }],
+      // Every wire's payee is screened, so every wire names one the check can compare.
+      ["beneficiary.name", { ...ok, beneficiary: { country: "US", routing_number: "021000021" } }],
+      ["beneficiary.name", { ...ok, beneficiary: { ...US_BENEFICIARY, name: "   " } }],
+      ["beneficiary.name", { ...ok, beneficiary: { ...US_BENEFICIARY, name: "\u0418\u0432\u0430\u043d\u043e\u0432" } }],
     ];
     for (const [field, b] of bad) {
       const r = await api("POST", "/payments/wire/prepare", b, { key: partner });

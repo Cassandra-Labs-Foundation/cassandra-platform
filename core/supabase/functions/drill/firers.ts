@@ -23,6 +23,7 @@ import { openApproval, postPaymentApproval, putClientLimit, wireDualControl } fr
 import { postAttestation, postObservation, postWorkItem, postWorkItemClose, postWorkItemSweep, putThreshold } from "../api/primitives.ts";
 import { postAch } from "../api/ach.ts";
 import { postWirePrepare } from "../api/wires.ts";
+import { screenWire } from "../api/wire_callback.ts";
 import { postTransfer } from "../api/transfers.ts";
 import {
   postCloseIncident, postContainIncident, postDetermineReportability, postExternalComms,
@@ -3055,6 +3056,11 @@ async function runTailLifecycle(env: FireEnv): Promise<void> {
     id: wtEps1, partner_id: "ptnr_drill", amount: 300_000_00,
     beneficiary: { name: "Beneficiary Co" }, status: "pending_approval",
   }, { onConflict: "id" });
+  // No wire is approved without a sanctions comparison of its payee. This one
+  // is stored directly, so it is screened here the way prepare screens: by the
+  // same function, against Treasury's real lists. The hermetic tier's frozen
+  // clock makes those lists unusable, so there the approval below is refused.
+  await screenWire(env.db, wtEps1, { name: "Beneficiary Co" }, false, "d");
   await openApproval(env.db, {
     resourceType: "wire_transfer", resourceId: wtEps1, createdBy: "tok_ops_1",
     decision: wireDualControl(), scope: "core", ctx: ops,

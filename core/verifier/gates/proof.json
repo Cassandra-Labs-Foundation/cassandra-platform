@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:3be941905889932add13876a3563e54dd0b52b9a333ac28a8cc0d4d1e2edea66",
+ "rule_set": "sha256:ee6360061ec141194eb940990bb96a02ca40c1bf4187ce50abf0b82e1784eeb2",
  "gates": {
   "money_movement": {
    "behaviours": 16,
@@ -1592,8 +1592,23 @@
      "verdict": "proven"
     },
     {
-     "id": "legacy_policy",
-     "statement": "Accounts without the bank profile retain their ordinary payment checks.",
+     "id": "every_wire_screened",
+     "statement": "No wire is prepared, approved or released without a clear name comparison.",
+     "verdict": "proven"
+    },
+    {
+     "id": "matched_payee_refused",
+     "statement": "A wire whose payee matches a sanctions name is refused, never held or let through.",
+     "verdict": "proven"
+    },
+    {
+     "id": "unscreened_wire_refused",
+     "statement": "A wire whose payee could not be compared is refused.",
+     "verdict": "proven"
+    },
+    {
+     "id": "callback_only_with_profile",
+     "statement": "A wire outside the bank profile with a clear name comparison needs no callback.",
      "verdict": "proven"
     }
    ],
@@ -1671,7 +1686,7 @@
     },
     {
      "inputs": {
-      "profiled": true,
+      "profiled": false,
       "screened": false,
       "matched": false,
       "confirmed": false,
@@ -1688,7 +1703,7 @@
     {
      "inputs": {
       "profiled": false,
-      "screened": false,
+      "screened": true,
       "matched": false,
       "confirmed": false,
       "known_payee": false,

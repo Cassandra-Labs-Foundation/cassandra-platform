@@ -10,7 +10,7 @@ import {
   apiError, internalErrorResponse, isUuid, jsonResponse, notFoundResponse, pageEnvelope, paginate,
   parseJsonBody, parsePageParams, serviceUnavailableResponse, sha256Hex, validationError,
 } from "./lib.ts";
-import { screenSender as screenName } from "./sdn.ts";
+import { screenSender as screenName, searchable, StaleList } from "./sdn.ts";
 import { blnkConfigFromEnv } from "../_shared/blnk.ts";
 import { releaseDeclinedWire } from "./wire_funding.ts";
 
@@ -31,32 +31,98 @@ export function beneficiaryDecision(input: Inputs) {
   };
 }
 
-// Read payee_check with these columns. The database computes it from the calls.
-export function callbackRequired(row: {
+type Screening = { result?: string } | null | undefined;
+type GateRow = {
   business_prior_cents?: number | null; prepared_by_person?: string | null; payee_check?: string | null;
-}) {
+};
+const profiledWire = (row: GateRow) => row.business_prior_cents !== null || !!row.prepared_by_person;
+
+// Read payee_check with these columns. The database computes it from the calls.
+export function callbackRequired(row: GateRow) {
   // The G1 snapshot is immutable. A waiver of a limit does not remove it.
   return G.when.callback_required({
-    profiled: row.business_prior_cents !== null || !!row.prepared_by_person, releasing: true,
+    profiled: profiledWire(row), releasing: true,
     confirmed: row.payee_check === "confirmed", known_payee: row.payee_check === "known_payee",
   });
 }
 
-// Run after the reservation trigger has determined the actual profile, but
-// before opening approvals or holding any funds. Conditional writes preserve
-// the original evidence on retries. Refusals free the volume reservation.
-export async function screenBusinessWire(
-  db: SupabaseClient, wireId: string, beneficiary: Record<string, unknown>, requestId: string,
+/** Is there no clear comparison of this wire's payee on its record? */
+export function screeningMissing(row: { beneficiary_screening?: Screening }) {
+  const s = row.beneficiary_screening;
+  return G.when.screening_required({ screened: !!s, matched: !!s && s.result !== "clear" });
+}
+
+/**
+ * The rule that stops a second approval or a release of this wire, or null.
+ * Read beneficiary_screening with the columns above. A wire with no saved
+ * comparison was prepared before every payee was screened, and stops here.
+ */
+export function releaseRefusal(row: GateRow & { beneficiary_screening?: Screening }) {
+  const s = row.beneficiary_screening;
+  const decision = beneficiaryDecision({
+    profiled: profiledWire(row), releasing: true,
+    confirmed: row.payee_check === "confirmed", known_payee: row.payee_check === "known_payee",
+    screened: !!s, matched: !!s && s.result !== "clear",
+  });
+  return decision.refused ? decision.fires[0] : null;
+}
+
+/** The answer to a second approval or release that releaseRefusal stopped. */
+export function releaseRefused(
+  rule: NonNullable<ReturnType<typeof releaseRefusal>>, requestId: string, wireId: string, act: string,
+): Response {
+  if (rule === "callback_required") {
+    return apiError(409, "callback_required", requestId, {
+      detail: `Independent beneficiary confirmation is required before ${act}.`,
+    });
+  }
+  return apiError(409, "beneficiary_screening_required", requestId, {
+    title: "Payee Screening Required", resourceId: wireId,
+    detail: "This wire has no clear sanctions screening of its payee on record, so it cannot go on to " +
+      `${act}. Cancel it and prepare it again.`,
+  });
+}
+
+/** What is wrong with a payee name, or null. Every wire names a payee the check can compare. */
+export function payeeNameProblem(name: unknown): { type: string; message: string } | null {
+  if (typeof name !== "string" || !name.trim()) {
+    return { type: "missing_field", message: "the payee's name is required: every wire's payee is screened" };
+  }
+  if (name.length > 256) return { type: "invalid_value", message: "the payee's name must be at most 256 characters" };
+  if (!searchable(name)) {
+    return {
+      type: "invalid_value",
+      message: "the payee's name must contain Latin letters or digits: the sanctions screening cannot compare this name",
+    };
+  }
+  return null;
+}
+
+// Run for every wire, after the reservation trigger has determined the actual
+// profile, but before opening approvals or holding any funds. Conditional
+// writes preserve the original evidence on retries. Refusals free the volume
+// reservation. A wire under the bank profile takes only the exact US payee
+// details its callback compares. Any other wire needs a name to compare.
+export async function screenWire(
+  db: SupabaseClient, wireId: string, beneficiary: Record<string, unknown>, profiled: boolean, requestId: string,
 ): Promise<Response | null> {
   const { name, country, routing_number, account_number } = beneficiary;
-  const valid = typeof name === "string" && name.trim() && name.length <= 256 &&
+  const named = payeeNameProblem(name) === null;
+  const valid = named && (!profiled ||
     country === "US" && typeof routing_number === "string" && /^\d{9}$/.test(routing_number) &&
     typeof account_number === "string" && /^\d{1,17}$/.test(account_number) &&
-    Object.keys(beneficiary).every((key) => ["name", "country", "routing_number", "account_number"].includes(key));
-  const result = valid ? await screenName(name).catch(() => null) : null;
+    Object.keys(beneficiary).every((key) => ["name", "country", "routing_number", "account_number"].includes(key)));
+  let stale = false;
+  const result = valid
+    ? await screenName(name as string).catch((err) => {
+      stale = err instanceof StaleList;
+      console.error(`[${requestId}] payee screening of ${wireId}: ${err instanceof Error ? err.message : "failed"}`);
+      return null;
+    })
+    : null;
   const matched = !!result?.matches.length;
   const decision = beneficiaryDecision({
-    profiled: true, releasing: false, confirmed: false, known_payee: false, matched, screened: !!result,
+    profiled, releasing: false, confirmed: false, known_payee: false, matched, screened: !!result,
   });
   const screening = result ? {
     ...result,
@@ -70,11 +136,25 @@ export async function screenBusinessWire(
     .select("id").maybeSingle();
   if (error || !data) return internalErrorResponse(requestId, error);
   if (!valid) return validationError(requestId, [{
-    type: "invalid_value", field: "beneficiary",
-    message: "Supply only the payee name, US country, routing number and account number.",
+    type: "invalid_value", field: named ? "beneficiary" : "beneficiary.name",
+    message: named
+      ? "Supply only the payee name, US country, routing number and account number."
+      : payeeNameProblem(name)!.message,
   }]);
-  if (!result) return serviceUnavailableResponse(requestId, "A current Treasury name and alias check is required.");
-  if (decision.refused) return apiError(422, "beneficiary_review_required", requestId, { resourceId: wireId });
+  if (!result) {
+    return serviceUnavailableResponse(requestId, stale
+      ? "Treasury's sanctions lists are out of date (more than 30 days old), so the payee could not be screened. " +
+        "The wire is rejected. Prepare it again, with a new Idempotency-Key, once Treasury publishes."
+      : "Treasury's sanctions lists could not be fetched, so the payee could not be screened. " +
+        "A current Treasury name and alias check is required. The wire is rejected. Prepare it again shortly, " +
+        "with a new Idempotency-Key.");
+  }
+  if (decision.refused) {
+    return apiError(422, "beneficiary_review_required", requestId, {
+      title: "Payee Matches A Sanctions Name", resourceId: wireId,
+      detail: "The payee's name matches a name or alias on Treasury's sanctions lists. The wire is rejected.",
+    });
+  }
   return null;
 }
 

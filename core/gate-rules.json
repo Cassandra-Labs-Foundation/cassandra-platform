@@ -1,5 +1,5 @@
 {
- "rule_set": "sha256:3be941905889932add13876a3563e54dd0b52b9a333ac28a8cc0d4d1e2edea66",
+ "rule_set": "sha256:ee6360061ec141194eb940990bb96a02ca40c1bf4187ce50abf0b82e1784eeb2",
  "source": "core/core-api.yaml x-gates",
  "gates": {
   "money_movement": {
@@ -569,9 +569,9 @@
    ]
   },
   "wire_beneficiary": {
-   "title": "Business wire beneficiary screening and callback",
+   "title": "Wire payee screening and callback",
    "handler": "wire_callback.beneficiaryDecision",
-   "description": "Applies to each wire under a bank-approved business limit and to each wire a client prepared personally. Second approval and release need a completed callback to a contact verified before the wire existed, for this exact payee, routing number and account number. A repeat payment by the same business to a payee already confirmed and paid is not new. A later call that did not confirm the details ends that exemption.",
+   "description": "Every outgoing wire names its payee, and that name is compared with Treasury's current sanctions names and aliases when the wire is prepared. A wire whose payee matches, or whose payee could not be compared, is rejected, and no wire is approved or released without a clear comparison on its record. In addition, each wire under a bank-approved business limit and each wire a client prepared personally needs a completed callback before second approval and release, to a contact verified before the wire existed, for this exact payee, routing number and account number. A repeat payment by the same business to a payee already confirmed and paid is not new. A later call that did not confirm the details ends that exemption.",
    "limits": {},
    "inputs": {
     "profiled": {
@@ -580,7 +580,7 @@
     },
     "screened": {
      "type": "bool",
-     "meaning": "Current Treasury primary and alternate names both checked"
+     "meaning": "The payee is named and current Treasury primary and alternate names were both checked"
     },
     "matched": {
      "type": "bool",
@@ -611,8 +611,8 @@
     },
     {
      "id": "screening_required",
-     "name": "Refuse preparation without a clear name comparison",
-     "when": "profiled and (not screened or matched)",
+     "name": "Refuse any wire without a clear name comparison",
+     "when": "not screened or matched",
      "effect": "refuse",
      "records": [
       "CG-OFAC-01"
@@ -628,9 +628,30 @@
      "expect": "holds"
     },
     {
-     "id": "legacy_policy",
-     "statement": "Accounts without the bank profile retain their ordinary payment checks.",
-     "given": "not profiled",
+     "id": "every_wire_screened",
+     "statement": "No wire is prepared, approved or released without a clear name comparison.",
+     "given": "accepted",
+     "then": "screened and not matched",
+     "expect": "holds"
+    },
+    {
+     "id": "matched_payee_refused",
+     "statement": "A wire whose payee matches a sanctions name is refused, never held or let through.",
+     "given": "matched",
+     "then": "refused",
+     "expect": "holds"
+    },
+    {
+     "id": "unscreened_wire_refused",
+     "statement": "A wire whose payee could not be compared is refused.",
+     "given": "not screened",
+     "then": "refused",
+     "expect": "holds"
+    },
+    {
+     "id": "callback_only_with_profile",
+     "statement": "A wire outside the bank profile with a clear name comparison needs no callback.",
+     "given": "not profiled and screened and not matched",
      "then": "accepted",
      "expect": "holds"
     }

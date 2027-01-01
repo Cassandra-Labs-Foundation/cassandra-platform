@@ -40,13 +40,13 @@ re-implemented in the fake and are exercised: `ck_eps_auth_lockout_stamped`, `ck
 
 | | |
 |---|---:|
-| cases | 60 |
-| `drill_passed` | 60 |
+| cases | 63 |
+| `drill_passed` | 63 |
 | `drill_failed` | 0 |
 | `drill_not_runnable` | 0 |
-| negative cases | 46 |
+| negative cases | 49 |
 | CHECK violations during the run | 0 |
-| distinct controls touched | 19 |
+| distinct controls touched | 20 |
 | policies touched | 12 |
 
 Deterministic: seed `20260719`, clock frozen at `2026-07-19T12:00:00.000Z`.
@@ -108,6 +108,9 @@ Two runs of the same code produce identical results, which is what makes
 | `RAIL-09` | pass | negative | `bsa:BSA-06` | an unauthorized ACH return (R10) raises a BSA alert; R01 does not |
 | `RAIL-10` | pass | negative | — | a card authorization cannot be captured beyond the held amount |
 | `RAIL-11` | pass | negative | — | an expired card auth reports zero remaining, not the full amount |
+| `RAIL-12` | pass | negative | `bsa:BSA-05` | a wire that names no payee is refused before it consumes an idempotency key: every payee is screened |
+| `RAIL-13` | pass | negative | `bsa:BSA-05` | a submitted wire with no sanctions comparison of its payee on record cannot be given its second approval |
+| `RAIL-14` | pass | negative | `bsa:BSA-05` | a wire approved before every payee was screened cannot be released without a comparison on record |
 | `ENT-01` | pass | negative | `bsa:BSA-03` | an OFAC hit on verification denies and raises an alert (CG-OFAC-01 floor) |
 | `ENT-02` | pass | negative | `bsa:BSA-03` | a full-trust partner attestation cannot bypass the OFAC floor |
 | `OWN-01` | pass | negative | — | a partner cannot read another partner's account (404, not 403) |

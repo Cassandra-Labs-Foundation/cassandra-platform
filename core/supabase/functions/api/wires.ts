@@ -27,7 +27,8 @@ import {
   idempotencyInProgressResponse,
 } from "./lib.ts";
 import {
-  administratorRequired, callbackRequired, clientWireRecord, ownsWireAccount, personalPayments, personNames, screenBusinessWire,
+  administratorRequired, callbackRequired, clientWireRecord, ownsWireAccount, payeeNameProblem, personalPayments, personNames,
+  releaseRefusal, releaseRefused, screeningMissing, screenWire,
 } from "./wire_callback.ts";
 import { finishRelease, fundingState, releaseWire, reserveWire, undoWire, wireCapacity, wirePayer, wireReservation } from "./wire_funding.ts";
 import {
@@ -90,6 +91,7 @@ export interface WireRow {
   business_prior_cents?: number | null;
   prepared_by_person?: string | null;
   payee_check?: string | null;
+  beneficiary_screening?: { result?: string } | null;
   hold_reason?: string | null;
   blnk_transaction_id: string | null;
   blnk_reference: string | null;
@@ -189,6 +191,11 @@ export async function postWirePrepare(
   }
   if (beneficiary === null || typeof beneficiary !== "object" || Array.isArray(beneficiary)) {
     errors.push({ type: "invalid_value", field: "beneficiary", message: "must be an object" });
+  } else {
+    // Every wire's payee is screened, so every wire names one. Refused here,
+    // before a key is claimed or a row exists.
+    const problem = payeeNameProblem((beneficiary as Record<string, unknown>).name);
+    if (problem) errors.push({ type: problem.type, field: "beneficiary.name", message: problem.message });
   }
   if (purpose !== undefined && typeof purpose !== "string") {
     errors.push({ type: "invalid_value", field: "purpose", message: "must be a string" });
@@ -343,8 +350,15 @@ export async function postWirePrepare(
     return internalErrorResponse(requestId, "Invalid business wire limit snapshot");
   }
 
-  if ((business || snapshot.prepared_by_person) && snapshot.beneficiary_screening?.result !== "clear") {
-    const refused = await screenBusinessWire(db, wireId, beneficiary as Record<string, unknown>, requestId);
+  // Every wire's payee is compared with Treasury's names before the gate runs
+  // or anything is held. The profile only decides which payee details it takes.
+  if (screeningMissing(snapshot)) {
+    // A hold without a screening belongs to a wire interrupted before every
+    // payee was screened. Rejecting it here would strand that hold.
+    if (own) return releaseRefused("screening_required", requestId, wireId, "approval");
+    const refused = await screenWire(
+      db, wireId, beneficiary as Record<string, unknown>, business || !!snapshot.prepared_by_person, requestId,
+    );
     if (refused) {
       if (refused.status !== 500) {
         await storeIdempotencyResponse(db, keyspace, idempotencyKey, refused.status, await refused.clone().json());
@@ -719,7 +733,7 @@ async function resolveInflight(
     // read undefined — an unconfirmable wire, approved or not. The fake
     // returns whole rows regardless of select list, so only live traffic
     // could catch this.
-    .select(`id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, prepared_by_person, payee_check, hold_reason, blnk_transaction_id, blnk_reference, created_at, ${CLOSING_COLS}, ${RELEASE_COLS}`)
+    .select(`id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, business_prior_cents, prepared_by_person, payee_check, beneficiary_screening, hold_reason, blnk_transaction_id, blnk_reference, created_at, ${CLOSING_COLS}, ${RELEASE_COLS}`)
     .eq("id", wireId).eq("partner_id", ctx.ownerPartnerId).maybeSingle();
   if (selErr) return internalErrorResponse(requestId, selErr);
   if (!wire) return notFoundResponse(requestId, "wire_transfer", wireId);
@@ -891,9 +905,8 @@ async function resolveInflight(
  * this again in the database.
  */
 function approvalMissing(wire: WireRow, requestId: string): Response | null {
-  if (callbackRequired(wire)) return apiError(409, "callback_required", requestId, {
-    detail: "Independent beneficiary confirmation is required before sending.",
-  });
+  const stop = releaseRefusal(wire);
+  if (stop) return releaseRefused(stop, requestId, wire.id, "sending");
   const dcs = (wire as unknown as Record<string, unknown>).dual_control_status;
   if (dcs === "rejected") {
     return apiError(409, "dual_control_rejected", requestId, {
@@ -1889,7 +1902,7 @@ async function closeUnsubmitted(
 
 const LIMIT_SELECT =
   "id, amount, status, beneficiary, purpose, imad, originator, dual_control_status, created_by, blnk_transaction_id, blnk_reference, created_at, limit_cents, hold_reason, " +
-  CLOSING_COLS;
+  "beneficiary_screening, " + CLOSING_COLS;
 
 /** `unfinished` also accepts one whose decision is recorded but was not carried out. */
 async function heldWire(db: SupabaseClient, wireId: string, requestId: string, ctx: PartnerContext, unfinished = false) {
@@ -2049,6 +2062,12 @@ export async function postWireLimitExceptionDecision(
       title: "Dual Control Violation",
       detail: "the bank's decision must come from someone other than the analyst who recommended it",
     });
+  }
+
+  // An approval sends the wire on to second approval. One held before every
+  // payee was screened has no comparison on record, and can only be declined.
+  if (parsed.value === "approve" && screeningMissing(wire)) {
+    return releaseRefused("screening_required", requestId, wireId, "approval");
   }
 
   // The decided event is written first: its id is unique, so it is the lock

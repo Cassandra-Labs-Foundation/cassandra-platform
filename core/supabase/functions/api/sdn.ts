@@ -6,6 +6,15 @@ function normalize(name: string) {
   return name.normalize("NFKD").replace(/\p{M}/gu, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/** Does this name leave anything to compare? One with no Latin letters or digits does not. */
+export function searchable(name: string): boolean {
+  return !!normalize(name);
+}
+
+/** Treasury answered, but its lists are older than this check accepts. */
+export class StaleList extends Error {}
+const MAX_AGE_MS = 30 * 86400000;
+
 async function download(file: "SDN.CSV" | "ALT.CSV") {
   const url = SLS + file;
   const response = await fetch(url, { signal: AbortSignal.timeout(14000), headers: { "Cache-Control": "no-cache" } });
@@ -15,10 +24,13 @@ async function download(file: "SDN.CSV" | "ALT.CSV") {
   if (!response.ok || response.status !== 200 || source.protocol !== "https:" ||
     !["sanctionslistservice.ofac.treas.gov", "wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com"]
       .includes(source.hostname) || !response.headers.get("content-type")?.startsWith("text/csv") ||
-    !Number.isFinite(published) || published > Date.now() || Date.now() - published > 30 * 86400000 ||
-    length < 100000 || length > 16000000) {
+    !Number.isFinite(published) || published > Date.now() || length < 100000 || length > 16000000) {
     await response.body?.cancel();
     throw new Error("unusable publication metadata");
+  }
+  if (Date.now() - published > MAX_AGE_MS) {
+    await response.body?.cancel();
+    throw new StaleList(`publication of ${new Date(published).toISOString()} is too old`);
   }
   const bytes = await response.arrayBuffer();
   const csv = new TextDecoder("utf-8", { fatal: true }).decode(bytes);

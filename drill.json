@@ -7,13 +7,13 @@
     "what_this_is_not": "A DRILL IS NOT COVERAGE. These results describe machinery exercised against a SYNTHETIC institution that supplied its own configuration. A real institution has supplied none of it. Nothing here may be read as a control being satisfied. Regulatory coverage lives in CROSSWALK.md and is measured in reachable/completable."
   },
   "summary": {
-    "cases": 60,
-    "drill_passed": 60,
+    "cases": 63,
+    "drill_passed": 63,
     "drill_failed": 0,
     "drill_not_runnable": 0,
-    "negatives": 46,
+    "negatives": 49,
     "constraint_violations": 0,
-    "distinct_controls_touched": 19,
+    "distinct_controls_touched": 20,
     "policies_touched": 12
   },
   "fidelity": {
@@ -658,6 +658,39 @@
       "status": "drill_passed",
       "expected": "0",
       "actual": "0"
+    },
+    {
+      "id": "RAIL-12",
+      "controls": [
+        "bsa:BSA-05"
+      ],
+      "kind": "negative",
+      "what": "a wire that names no payee is refused before it consumes an idempotency key: every payee is screened",
+      "status": "drill_passed",
+      "expected": "validation_error:beneficiary.name",
+      "actual": "validation_error:beneficiary.name"
+    },
+    {
+      "id": "RAIL-13",
+      "controls": [
+        "bsa:BSA-05"
+      ],
+      "kind": "negative",
+      "what": "a submitted wire with no sanctions comparison of its payee on record cannot be given its second approval",
+      "status": "drill_passed",
+      "expected": "beneficiary_screening_required",
+      "actual": "beneficiary_screening_required"
+    },
+    {
+      "id": "RAIL-14",
+      "controls": [
+        "bsa:BSA-05"
+      ],
+      "kind": "negative",
+      "what": "a wire approved before every payee was screened cannot be released without a comparison on record",
+      "status": "drill_passed",
+      "expected": "beneficiary_screening_required",
+      "actual": "beneficiary_screening_required"
     },
     {
       "id": "ENT-01",

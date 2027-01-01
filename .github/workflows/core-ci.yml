@@ -146,4 +146,5 @@ jobs:
             core/supabase/tests/06_summit.test.sql \
             core/supabase/tests/06_identity_release.test.sql \
             core/supabase/tests/07_cash_view.test.sql \
-            core/supabase/tests/08_person_inquiries.test.sql
+            core/supabase/tests/08_person_inquiries.test.sql \
+            core/supabase/tests/09_screen_every_wire.test.sql
