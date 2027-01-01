@@ -708,7 +708,7 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 
 **Vocabulary and event coverage**
 
-* **Engineering vocabulary is provisional.** These codes used in this policy are not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `employee.role`, `escalation.regulatory_assessment`, `mi.amount`, `mi.instrument_type`. No new object prefixes or actions were coined.
+* **Engineering vocabulary is provisional.** These codes used in this policy are not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `employee.role`, `escalation.regulatory_assessment`, `mi.amount`, `mi.instrument_type`, `pep.status`, `pep.subject_role`. No new object prefixes or actions were coined.
 * **Uncoded rows.** Several locked EVENTS rows have no trigger code. Each is described in plain language and needs a registered trigger before automation:
   * BSA-02 Board report;
   * BSA-03 CIP discrepancy;
