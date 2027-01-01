@@ -7607,12 +7607,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json BC-01 (business-continuity-plan) \u2014 Governance and Roles",
+      "source": "controls.json BC-01 (business-continuity-plan) \u2014 Program Governance, Plan Maintenance and IMT Roster",
       "floor": false,
       "payload": {
         "control_id": "BC-01",
         "policy": "business-continuity-plan",
-        "title": "Governance and Roles",
+        "title": "Program Governance, Plan Maintenance and IMT Roster",
         "testable_events": []
       }
     },
@@ -7626,12 +7626,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json BC-02 (business-continuity-plan) \u2014 Risk Assessment (Hazards by Region)",
+      "source": "controls.json BC-02 (business-continuity-plan) \u2014 Regional Threat Register and Risk Assessment",
       "floor": false,
       "payload": {
         "control_id": "BC-02",
         "policy": "business-continuity-plan",
-        "title": "Risk Assessment (Hazards by Region)",
+        "title": "Regional Threat Register and Risk Assessment",
         "testable_events": []
       }
     },
@@ -7645,12 +7645,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json BC-03 (business-continuity-plan) \u2014 Business Impact Analysis (BIA)",
+      "source": "controls.json BC-03 (business-continuity-plan) \u2014 Business Impact Analysis and Recovery Objectives",
       "floor": false,
       "payload": {
         "control_id": "BC-03",
         "policy": "business-continuity-plan",
-        "title": "Business Impact Analysis (BIA)",
+        "title": "Business Impact Analysis and Recovery Objectives",
         "testable_events": []
       }
     },
@@ -7664,12 +7664,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json BC-04 (business-continuity-plan) \u2014 Training, Testing, and Exercises",
+      "source": "controls.json BC-04 (business-continuity-plan) \u2014 Training, Testing and Exercises",
       "floor": false,
       "payload": {
         "control_id": "BC-04",
         "policy": "business-continuity-plan",
-        "title": "Training, Testing, and Exercises",
+        "title": "Training, Testing and Exercises",
         "testable_events": []
       }
     },
@@ -7683,12 +7683,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BC-05 (business-continuity-plan) \u2014 Monitoring, Detection, and Severity",
+      "source": "controls.json BC-05 (business-continuity-plan) \u2014 Monitoring, Detection and Severity Classification",
       "floor": false,
       "payload": {
         "control_id": "BC-05",
         "policy": "business-continuity-plan",
-        "title": "Monitoring, Detection, and Severity",
+        "title": "Monitoring, Detection and Severity Classification",
         "testable_events": [
           {
             "trigger": "incident.signal.received",
@@ -7697,6 +7697,17 @@
               "incident.severity.assigned"
             ],
             "within": "Immediately upon detection",
+            "subject": "incident",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "incident.severity.assigned",
+            "outputs": [
+              "incident.classified"
+            ],
+            "within": "Immediately upon reassessment",
             "subject": "incident",
             "inducer": {
               "via": "emitted_trigger"
@@ -7726,17 +7737,6 @@
             "inducer": {
               "via": "emitted_trigger"
             }
-          },
-          {
-            "trigger": "incident.severity.assigned",
-            "outputs": [
-              "incident.classified"
-            ],
-            "within": "Immediately upon reassessment",
-            "subject": "incident",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
           }
         ]
       }
@@ -7751,12 +7751,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BC-06 (business-continuity-plan) \u2014 Incident Declaration and Initial Actions",
+      "source": "controls.json BC-06 (business-continuity-plan) \u2014 Incident Declaration and First-Hour Actions",
       "floor": false,
       "payload": {
         "control_id": "BC-06",
         "policy": "business-continuity-plan",
-        "title": "Incident Declaration and Initial Actions",
+        "title": "Incident Declaration and First-Hour Actions",
         "testable_events": [
           {
             "trigger": "incident.declared",
@@ -7794,12 +7794,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BC-07 (business-continuity-plan) \u2014 Data Backup, Restore, and RTO/RPO",
+      "source": "controls.json BC-07 (business-continuity-plan) \u2014 Data Backup and Restore Testing",
       "floor": false,
       "payload": {
         "control_id": "BC-07",
         "policy": "business-continuity-plan",
-        "title": "Data Backup, Restore, and RTO/RPO",
+        "title": "Data Backup and Restore Testing",
         "testable_events": [
           {
             "trigger": "backup.cycle.completed",
@@ -7813,19 +7813,6 @@
             }
           },
           {
-            "trigger": "backup.restore.test.due",
-            "outputs": [
-              "restore.test.completed",
-              "restore.point.validated"
-            ],
-            "within": "Quarterly per tier (enforced by)",
-            "subject": "backup",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/ops_security.ts"
-            }
-          },
-          {
             "trigger": "backup.job.failed",
             "outputs": [
               "backup.job.remediated"
@@ -7834,6 +7821,19 @@
             "subject": "backup",
             "inducer": {
               "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "backup.restore.test.due",
+            "outputs": [
+              "restore.point.validated",
+              "restore.test.completed"
+            ],
+            "within": "Quarterly per tier (enforced by)",
+            "subject": "backup",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/ops_security.ts"
             }
           }
         ]
@@ -7921,8 +7921,8 @@
           {
             "trigger": "incident.declared",
             "outputs": [
-              "comms.internal_alert.issued",
-              "comms.initial_timer"
+              "comms.initial_timer",
+              "comms.internal_alert.issued"
             ],
             "within": "15 minutes after declaration (enforced by)",
             "subject": "incident",
@@ -7931,11 +7931,11 @@
             }
           },
           {
-            "trigger": "comms.platform.failed",
+            "trigger": "comms.media_inquiry.received",
             "outputs": [
-              "comms.backup.activated"
+              "comms.media_response.logged"
             ],
-            "within": "Immediately upon detection",
+            "within": "Within 1 hour of inquiry receipt",
             "subject": "comms",
             "inducer": {
               "via": "routed_outputs",
@@ -7943,11 +7943,11 @@
             }
           },
           {
-            "trigger": "comms.media_inquiry.received",
+            "trigger": "comms.platform.failed",
             "outputs": [
-              "comms.media_response.logged"
+              "comms.backup.activated"
             ],
-            "within": "Within 1 hour of inquiry receipt",
+            "within": "Immediately upon detection",
             "subject": "comms",
             "inducer": {
               "via": "routed_outputs",
@@ -7967,12 +7967,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json BC-12 (business-continuity-plan) \u2014 People Continuity and Pandemic",
+      "source": "controls.json BC-12 (business-continuity-plan) \u2014 People Continuity and Pandemic Staffing",
       "floor": false,
       "payload": {
         "control_id": "BC-12",
         "policy": "business-continuity-plan",
-        "title": "People Continuity and Pandemic",
+        "title": "People Continuity and Pandemic Staffing",
         "testable_events": []
       }
     },
@@ -7986,12 +7986,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BC-13 (business-continuity-plan) \u2014 Post-Incident Review (PIR)",
+      "source": "controls.json BC-13 (business-continuity-plan) \u2014 Post-Incident Review and Corrective Action",
       "floor": false,
       "payload": {
         "control_id": "BC-13",
         "policy": "business-continuity-plan",
-        "title": "Post-Incident Review (PIR)",
+        "title": "Post-Incident Review and Corrective Action",
         "testable_events": [
           {
             "trigger": "incident.closed",
@@ -8007,8 +8007,8 @@
           {
             "trigger": "pir.drafted",
             "outputs": [
-              "cap.item.created",
-              "cap.approval.timer"
+              "cap.approval.timer",
+              "cap.item.created"
             ],
             "within": "10 business days after incident closure (enforced by)",
             "subject": "pir",
@@ -8059,12 +8059,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BC-15 (business-continuity-plan) \u2014 Security/Privacy Incident Containment, Legal Consult & Vendor Coordination",
+      "source": "controls.json BC-15 (business-continuity-plan) \u2014 Security and Privacy Incident Containment, Legal Consult and Vendor Coordination",
       "floor": false,
       "payload": {
         "control_id": "BC-15",
         "policy": "business-continuity-plan",
-        "title": "Security/Privacy Incident Containment, Legal Consult & Vendor Coordination",
+        "title": "Security and Privacy Incident Containment, Legal Consult and Vendor Coordination",
         "testable_events": [
           {
             "trigger": "incident.created",
@@ -8081,8 +8081,8 @@
           {
             "trigger": "incident.containment.started",
             "outputs": [
-              "legal.consulted",
-              "legal.consult_timer"
+              "legal.consult_timer",
+              "legal.consulted"
             ],
             "within": "24 hours after incident creation (enforced by)",
             "subject": "incident",
@@ -8916,16 +8916,14 @@
         "title": "Governance and Delegation",
         "testable_events": [
           {
-            "trigger": "policy.board_review.started",
+            "trigger": "cash.exception.logged",
             "outputs": [
-              "policy.board.approved",
-              "policy.revision.published"
+              "cash.exception_register"
             ],
-            "within": "Annual (enforced by)",
-            "subject": "policy",
+            "within": "Same day as exception identified",
+            "subject": "cash",
             "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/cash_ops.ts"
+              "via": "emitted_trigger"
             }
           },
           {
@@ -8945,7 +8943,7 @@
             "outputs": [
               "cash.kri.published"
             ],
-            "within": "15 calendar days after month end (enforced by)",
+            "within": "15 calendar days after month end",
             "subject": "cash",
             "inducer": {
               "via": "routed_outputs",
@@ -8953,14 +8951,16 @@
             }
           },
           {
-            "trigger": "cash.exception.logged",
+            "trigger": "policy.board_review.started",
             "outputs": [
-              "cash.exception_register"
+              "policy.board.approved",
+              "policy.revision.published"
             ],
-            "within": "Same day as exception identified",
-            "subject": "cash",
+            "within": "Annual",
+            "subject": "policy",
             "inducer": {
-              "via": "emitted_trigger"
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/cash_ops.ts"
             }
           }
         ]
@@ -9003,12 +9003,12 @@
         "title": "Enterprise Cash Limit",
         "testable_events": [
           {
-            "trigger": "cash.enterprise_position.posted",
+            "trigger": "cash.enterprise_limit.breached",
             "outputs": [
-              "cash.enterprise_limit.breached",
-              "cash.enterprise_limit.warning"
+              "cash.enterprise_limit.remediated",
+              "cash.enterprise_limit.remediation.due_at"
             ],
-            "within": "Daily (end of business)",
+            "within": "Same business day",
             "subject": "cash",
             "inducer": {
               "via": "emitted_trigger"
@@ -9026,12 +9026,12 @@
             }
           },
           {
-            "trigger": "cash.enterprise_limit.breached",
+            "trigger": "cash.enterprise_position.posted",
             "outputs": [
-              "cash.enterprise_limit.remediated",
-              "cash.enterprise_limit.remediation.due_at"
+              "cash.enterprise_limit.breached",
+              "cash.enterprise_limit.warning"
             ],
-            "within": "Same business day",
+            "within": "Daily (end of business)",
             "subject": "cash",
             "inducer": {
               "via": "emitted_trigger"
@@ -9058,12 +9058,11 @@
         "title": "Location and Device Cash Limits",
         "testable_events": [
           {
-            "trigger": "cash.load.requested",
+            "trigger": "cash.dual_control.initiated",
             "outputs": [
-              "cash.load.decided",
-              "cash.limit_block.alerted"
+              "cash.dual_control.completed"
             ],
-            "within": "Real-time",
+            "within": "Real-time (before funds move)",
             "subject": "cash",
             "inducer": {
               "via": "routed_outputs",
@@ -9082,11 +9081,12 @@
             }
           },
           {
-            "trigger": "cash.dual_control.initiated",
+            "trigger": "cash.load.requested",
             "outputs": [
-              "cash.dual_control.completed"
+              "cash.limit_block.alerted",
+              "cash.load.decided"
             ],
-            "within": "Real-time (before funds move)",
+            "within": "Real-time",
             "subject": "cash",
             "inducer": {
               "via": "routed_outputs",
@@ -9106,23 +9106,24 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json CA-05 (cash) \u2014 Dual Control, Keys, and Combinations",
+      "source": "controls.json CA-05 (cash) \u2014 Dual Control, Keys and Combinations",
       "floor": false,
       "payload": {
         "control_id": "CA-05",
         "policy": "cash",
-        "title": "Dual Control, Keys, and Combinations",
+        "title": "Dual Control, Keys and Combinations",
         "testable_events": [
           {
-            "trigger": "employee.separated",
+            "trigger": "cash.coverage_change.requested",
             "outputs": [
-              "cash.custody.revoked",
+              "cash.coverage.attestation.due_at",
               "cash.coverage.updated"
             ],
-            "within": "Immediately (before last working hour); enforced by",
-            "subject": "employee",
+            "within": "Before change takes effect",
+            "subject": "cash",
             "inducer": {
-              "via": "emitted_trigger"
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/cash_ops.ts"
             }
           },
           {
@@ -9131,6 +9132,17 @@
               "cash.coverage.attested"
             ],
             "within": "\u2264 90 days from last rotation",
+            "subject": "cash",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "cash.dual_control.completed",
+            "outputs": [
+              "cash.evidence.created"
+            ],
+            "within": "Real-time",
             "subject": "cash",
             "inducer": {
               "via": "emitted_trigger"
@@ -9149,27 +9161,15 @@
             }
           },
           {
-            "trigger": "cash.dual_control.completed",
-            "outputs": [
-              "cash.evidence.created"
-            ],
-            "within": "Real-time",
-            "subject": "cash",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "cash.coverage_change.requested",
+            "trigger": "employee.separated",
             "outputs": [
               "cash.coverage.updated",
-              "cash.coverage.attestation.due_at"
+              "cash.custody.revoked"
             ],
-            "within": "Before change takes effect",
-            "subject": "cash",
+            "within": "Immediately (before last working hour); enforced by",
+            "subject": "employee",
             "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/cash_ops.ts"
+              "via": "emitted_trigger"
             }
           }
         ]
@@ -9193,6 +9193,17 @@
         "title": "Reconciliation and GL Controls",
         "testable_events": [
           {
+            "trigger": "cash.recon.variance_found",
+            "outputs": [
+              "gl.cash_suspense.posted"
+            ],
+            "within": "Same business day",
+            "subject": "cash",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
             "trigger": "cash.recon_day.closed",
             "outputs": [
               "cash.recon.completed",
@@ -9206,22 +9217,11 @@
             }
           },
           {
-            "trigger": "cash.recon.variance_found",
-            "outputs": [
-              "gl.cash_suspense.posted"
-            ],
-            "within": "Same business day",
-            "subject": "cash",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "gl.cash_suspense.aged",
             "outputs": [
               "gl.cash_suspense.escalated"
             ],
-            "within": "Per aging schedule (enforced by)",
+            "within": "Per aging schedule",
             "subject": "gl",
             "inducer": {
               "via": "emitted_trigger"
@@ -9248,10 +9248,22 @@
         "title": "Over/Short Monitoring",
         "testable_events": [
           {
+            "trigger": "cash.kri_month.closed",
+            "outputs": [
+              "cash.overshort_report.issued"
+            ],
+            "within": "15 calendar days after month end",
+            "subject": "cash",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/cash_ops.ts"
+            }
+          },
+          {
             "trigger": "cash.overshort.recorded",
             "outputs": [
-              "cash.overshort.posted",
-              "cash.overshort.investigation.due_at"
+              "cash.overshort.investigation.due_at",
+              "cash.overshort.posted"
             ],
             "within": "Same business day (posting); investigation within 1 business day",
             "subject": "cash",
@@ -9269,18 +9281,6 @@
             "inducer": {
               "via": "emitted_trigger"
             }
-          },
-          {
-            "trigger": "cash.kri_month.closed",
-            "outputs": [
-              "cash.overshort_report.issued"
-            ],
-            "within": "15 calendar days after month end",
-            "subject": "cash",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/cash_ops.ts"
-            }
           }
         ]
       }
@@ -9295,12 +9295,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json CA-08 (cash) \u2014 ATM/ITM, Night-Drop, and Shipments",
+      "source": "controls.json CA-08 (cash) \u2014 ATM/ITM, Night-Drop and Shipments",
       "floor": false,
       "payload": {
         "control_id": "CA-08",
         "policy": "cash",
-        "title": "ATM/ITM, Night-Drop, and Shipments",
+        "title": "ATM/ITM, Night-Drop and Shipments",
         "testable_events": [
           {
             "trigger": "cash.dual_control.initiated",
@@ -9329,10 +9329,21 @@
             }
           },
           {
+            "trigger": "cash.seal.mismatch",
+            "outputs": [
+              "incident.created"
+            ],
+            "within": "Immediately",
+            "subject": "cash",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
             "trigger": "cash.shipment.received",
             "outputs": [
-              "cash.shipment.verified",
-              "cash.shipment.verification.due_at"
+              "cash.shipment.verification.due_at",
+              "cash.shipment.verified"
             ],
             "within": "Same business day",
             "subject": "cash",
@@ -9346,17 +9357,6 @@
               "cmir.reportable.identified"
             ],
             "within": "Same business day",
-            "subject": "cash",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "cash.seal.mismatch",
-            "outputs": [
-              "incident.created"
-            ],
-            "within": "Immediately",
             "subject": "cash",
             "inducer": {
               "via": "emitted_trigger"
@@ -9426,6 +9426,19 @@
         "title": "Seasonal Deviations and Exceptions",
         "testable_events": [
           {
+            "trigger": "cash.deviation.approved",
+            "outputs": [
+              "cash.limits_schedule.updated",
+              "cash.limits_whitelist.activated"
+            ],
+            "within": "Before effective date",
+            "subject": "cash",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/cash_ops.ts"
+            }
+          },
+          {
             "trigger": "cash.deviation.requested",
             "outputs": [
               "cash.deviation_board.decided"
@@ -9434,19 +9447,6 @@
             "subject": "cash",
             "inducer": {
               "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "cash.deviation.approved",
-            "outputs": [
-              "cash.limits_whitelist.activated",
-              "cash.limits_schedule.updated"
-            ],
-            "within": "Before effective date",
-            "subject": "cash",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/cash_ops.ts"
             }
           }
         ]
@@ -9481,24 +9481,23 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json CA-12 (cash) \u2014 Monitoring, Reporting, and Recordkeeping",
+      "source": "controls.json CA-12 (cash) \u2014 Monitoring, Reporting and Recordkeeping",
       "floor": false,
       "payload": {
         "control_id": "CA-12",
         "policy": "cash",
-        "title": "Monitoring, Reporting, and Recordkeeping",
+        "title": "Monitoring, Reporting and Recordkeeping",
         "testable_events": [
           {
-            "trigger": "cash.kri_month.closed",
+            "trigger": "cash.evidence.created",
             "outputs": [
-              "cash.kri.published",
-              "cash.kri.publish.due_at"
+              "record.retention.expires_at",
+              "record.retention_clock_set"
             ],
-            "within": "15 calendar days after month end",
+            "within": "Real-time (at time of event)",
             "subject": "cash",
             "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/cash_ops.ts"
+              "via": "emitted_trigger"
             }
           },
           {
@@ -9513,22 +9512,23 @@
             }
           },
           {
-            "trigger": "cash.evidence.created",
+            "trigger": "cash.kri_month.closed",
             "outputs": [
-              "record.retention_clock_set",
-              "record.retention.expires_at"
+              "cash.kri.publish.due_at",
+              "cash.kri.published"
             ],
-            "within": "Real-time (at time of event)",
+            "within": "15 calendar days after month end",
             "subject": "cash",
             "inducer": {
-              "via": "emitted_trigger"
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/cash_ops.ts"
             }
           },
           {
             "trigger": "exam.export.requested",
             "outputs": [
-              "records_package.completed",
-              "exam.export.delivered"
+              "exam.export.delivered",
+              "records_package.completed"
             ],
             "within": "On demand (target: within 1 business day of request)",
             "subject": "exam",
@@ -12292,12 +12292,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json FL-01 (fair-lending) \u2014 Prohibition & Protected Bases",
+      "source": "controls.json FL-01 (fair-lending) \u2014 Prohibited Bases and Discouragement",
       "floor": false,
       "payload": {
         "control_id": "FL-01",
         "policy": "fair-lending",
-        "title": "Prohibition & Protected Bases",
+        "title": "Prohibited Bases and Discouragement",
         "testable_events": []
       }
     },
@@ -12330,12 +12330,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json FL-03 (fair-lending) \u2014 Evaluation & Pricing Rules",
+      "source": "controls.json FL-03 (fair-lending) \u2014 Evaluation and Pricing",
       "floor": false,
       "payload": {
         "control_id": "FL-03",
         "policy": "fair-lending",
-        "title": "Evaluation & Pricing Rules",
+        "title": "Evaluation and Pricing",
         "testable_events": []
       }
     },
@@ -12349,12 +12349,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json FL-04 (fair-lending) \u2014 Appraisal Independence & ROV",
+      "source": "controls.json FL-04 (fair-lending) \u2014 Appraisal Independence and ROV",
       "floor": false,
       "payload": {
         "control_id": "FL-04",
         "policy": "fair-lending",
-        "title": "Appraisal Independence & ROV",
+        "title": "Appraisal Independence and ROV",
         "testable_events": [
           {
             "trigger": "application.first_lien.created",
@@ -12412,12 +12412,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "no_api_inducer",
-      "source": "controls.json FL-06 (fair-lending) \u2014 Government Monitoring (GMI/HMDA)",
+      "source": "controls.json FL-06 (fair-lending) \u2014 Government Monitoring and HMDA",
       "floor": false,
       "payload": {
         "control_id": "FL-06",
         "policy": "fair-lending",
-        "title": "Government Monitoring (GMI/HMDA)",
+        "title": "Government Monitoring and HMDA",
         "testable_events": []
       }
     },
@@ -12431,12 +12431,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json FL-07 (fair-lending) \u2014 Advertising & Fair Housing",
+      "source": "controls.json FL-07 (fair-lending) \u2014 Advertising, Accessibility and Marketing Reach",
       "floor": false,
       "payload": {
         "control_id": "FL-07",
         "policy": "fair-lending",
-        "title": "Advertising & Fair Housing",
+        "title": "Advertising, Accessibility and Marketing Reach",
         "testable_events": []
       }
     },
@@ -12450,12 +12450,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json FL-08 (fair-lending) \u2014 LO Compensation & Anti-Steering",
+      "source": "controls.json FL-08 (fair-lending) \u2014 LO Compensation and Anti-Steering",
       "floor": false,
       "payload": {
         "control_id": "FL-08",
         "policy": "fair-lending",
-        "title": "LO Compensation & Anti-Steering",
+        "title": "LO Compensation and Anti-Steering",
         "testable_events": [
           {
             "trigger": "steering_review.completed",
@@ -12501,12 +12501,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json FL-10 (fair-lending) \u2014 Monitoring & Disparity Reviews",
+      "source": "controls.json FL-10 (fair-lending) \u2014 Monitoring, Disparity and Redlining Reviews",
       "floor": false,
       "payload": {
         "control_id": "FL-10",
         "policy": "fair-lending",
-        "title": "Monitoring & Disparity Reviews",
+        "title": "Monitoring, Disparity and Redlining Reviews",
         "testable_events": [
           {
             "trigger": "analytics.threshold.breached",
@@ -12563,12 +12563,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json FL-12 (fair-lending) \u2014 Record Retention",
+      "source": "controls.json FL-12 (fair-lending) \u2014 Fair-Lending Record Retention",
       "floor": false,
       "payload": {
         "control_id": "FL-12",
         "policy": "fair-lending",
-        "title": "Record Retention",
+        "title": "Fair-Lending Record Retention",
         "testable_events": [
           {
             "trigger": "loan_application.decisioned",
@@ -12596,13 +12596,24 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json FL-13 (fair-lending) \u2014 Complaint Monitoring",
+      "source": "controls.json FL-13 (fair-lending) \u2014 Fair-Lending Complaint Monitoring",
       "floor": false,
       "payload": {
         "control_id": "FL-13",
         "policy": "fair-lending",
-        "title": "Complaint Monitoring",
+        "title": "Fair-Lending Complaint Monitoring",
         "testable_events": [
+          {
+            "trigger": "complaint.logged",
+            "outputs": [
+              "complaint.regulator.received"
+            ],
+            "within": "Within 3 business days of logging",
+            "subject": "complaint",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
           {
             "trigger": "complaint.received",
             "outputs": [
@@ -12616,21 +12627,10 @@
             }
           },
           {
-            "trigger": "complaint.logged",
-            "outputs": [
-              "complaint.regulator.received"
-            ],
-            "within": "Within 3 business days of logging",
-            "subject": "complaint",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "complaint.trend.reported",
             "outputs": [
-              "analytics.cap.opened",
-              "fair_lending.remediation.opened"
+              "fair_lending.remediation.opened",
+              "analytics.cap.opened"
             ],
             "within": "Within 30 days of quarter close; CAP within 30 days of pattern identification",
             "subject": "complaint",
@@ -14454,12 +14454,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json LQ-01 (liquidity) \u2014 Policy Scope & Risk Appetite",
+      "source": "controls.json LQ-01 (liquidity) \u2014 Policy Scope, Risk Appetite and Limit Registry",
       "floor": false,
       "payload": {
         "control_id": "LQ-01",
         "policy": "liquidity",
-        "title": "Policy Scope & Risk Appetite",
+        "title": "Policy Scope, Risk Appetite and Limit Registry",
         "testable_events": []
       }
     },
@@ -14527,6 +14527,18 @@
         "title": "Liquid Assets Ratio Bands",
         "testable_events": [
           {
+            "trigger": "lar.band.changed",
+            "outputs": [
+              "alert.lar_band_change"
+            ],
+            "within": "Immediate (real-time)",
+            "subject": "lar",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/liquidity.ts"
+            }
+          },
+          {
             "trigger": "liquidity.eod.posted",
             "outputs": [
               "lar.computed",
@@ -14535,18 +14547,6 @@
             ],
             "within": "Daily by 16:00 (enforced by)",
             "subject": "liquidity",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/liquidity.ts"
-            }
-          },
-          {
-            "trigger": "lar.band.changed",
-            "outputs": [
-              "alert.lar_band_change"
-            ],
-            "within": "Immediate (real-time)",
-            "subject": "lar",
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/liquidity.ts"
@@ -14565,13 +14565,25 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LQ-04 (liquidity) \u2014 Survival Horizon & Coverage Days",
+      "source": "controls.json LQ-04 (liquidity) \u2014 Survival Horizon and Coverage Days",
       "floor": false,
       "payload": {
         "control_id": "LQ-04",
         "policy": "liquidity",
-        "title": "Survival Horizon & Coverage Days",
+        "title": "Survival Horizon and Coverage Days",
         "testable_events": [
+          {
+            "trigger": "ewi.spike.flagged",
+            "outputs": [
+              "survival.adhoc_computed"
+            ],
+            "within": "+2 BD (enforced by)",
+            "subject": "ewi",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/liquidity.ts"
+            }
+          },
           {
             "trigger": "stress.quarter_open",
             "outputs": [
@@ -14580,18 +14592,6 @@
             ],
             "within": "Quarterly (enforced by)",
             "subject": "stress",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/liquidity.ts"
-            }
-          },
-          {
-            "trigger": "ewi.spike.flagged",
-            "outputs": [
-              "survival.adhoc_computed"
-            ],
-            "within": "+2 BD (enforced by)",
-            "subject": "ewi",
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/liquidity.ts"
@@ -14618,18 +14618,6 @@
         "title": "Stress Testing",
         "testable_events": [
           {
-            "trigger": "stress.quarter_open",
-            "outputs": [
-              "stress.pack.issued"
-            ],
-            "within": "Quarterly (enforced by)",
-            "subject": "stress",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/liquidity.ts"
-            }
-          },
-          {
             "trigger": "ewi.major_event.flagged",
             "outputs": [
               "stress.adhoc_rerun.issued"
@@ -14652,6 +14640,18 @@
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/liquidity.ts"
             }
+          },
+          {
+            "trigger": "stress.quarter_open",
+            "outputs": [
+              "stress.pack.issued"
+            ],
+            "within": "Quarterly (enforced by)",
+            "subject": "stress",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/liquidity.ts"
+            }
           }
         ]
       }
@@ -14666,13 +14666,24 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LQ-06 (liquidity) \u2014 Funding Concentration & Counterparty Limits",
+      "source": "controls.json LQ-06 (liquidity) \u2014 Funding Concentration and Counterparty Limits",
       "floor": false,
       "payload": {
         "control_id": "LQ-06",
         "policy": "liquidity",
-        "title": "Funding Concentration & Counterparty Limits",
+        "title": "Funding Concentration and Counterparty Limits",
         "testable_events": [
+          {
+            "trigger": "liquidity.concentration.breached",
+            "outputs": [
+              "concentration.waiver.decided"
+            ],
+            "within": "+2 BD (enforced by)",
+            "subject": "liquidity",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
           {
             "trigger": "liquidity.depositor_file.posted",
             "outputs": [
@@ -14683,17 +14694,6 @@
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/liquidity.ts"
-            }
-          },
-          {
-            "trigger": "liquidity.concentration.breached",
-            "outputs": [
-              "concentration.waiver.decided"
-            ],
-            "within": "+2 BD (enforced by)",
-            "subject": "liquidity",
-            "inducer": {
-              "via": "emitted_trigger"
             }
           }
         ]
@@ -14753,13 +14753,24 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LQ-08 (liquidity) \u2014 Data Quality & Model Governance",
+      "source": "controls.json LQ-08 (liquidity) \u2014 Data Quality and Model Governance",
       "floor": false,
       "payload": {
         "control_id": "LQ-08",
         "policy": "liquidity",
-        "title": "Data Quality & Model Governance",
+        "title": "Data Quality and Model Governance",
         "testable_events": [
+          {
+            "trigger": "dq.variance.detected",
+            "outputs": [
+              "dq.tieout.completed"
+            ],
+            "within": "Same day for investigation open; resolution per severity",
+            "subject": "dq",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
           {
             "trigger": "gl.eod.closed",
             "outputs": [
@@ -14770,17 +14781,6 @@
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/liquidity.ts"
-            }
-          },
-          {
-            "trigger": "dq.variance.detected",
-            "outputs": [
-              "dq.tieout.completed"
-            ],
-            "within": "Same day for investigation open; resolution per severity",
-            "subject": "dq",
-            "inducer": {
-              "via": "emitted_trigger"
             }
           },
           {
@@ -14808,12 +14808,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LQ-09 (liquidity) \u2014 Contingent Federal Liquidity Access",
+      "source": "controls.json LQ-09 (liquidity) \u2014 Collateral, Encumbrance and Federal Facility Readiness",
       "floor": false,
       "payload": {
         "control_id": "LQ-09",
         "policy": "liquidity",
-        "title": "Contingent Federal Liquidity Access",
+        "title": "Collateral, Encumbrance and Federal Facility Readiness",
         "testable_events": [
           {
             "trigger": "collateral.file.posted",
@@ -14865,12 +14865,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json LQ-10 (liquidity) \u2014 CFP Activation & Escalation Ladder",
+      "source": "controls.json LQ-10 (liquidity) \u2014 CFP Activation, Escalation and Draw Order",
       "floor": false,
       "payload": {
         "control_id": "LQ-10",
         "policy": "liquidity",
-        "title": "CFP Activation & Escalation Ladder",
+        "title": "CFP Activation, Escalation and Draw Order",
         "testable_events": []
       }
     },
@@ -14884,20 +14884,19 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LQ-11 (liquidity) \u2014 Regulatory Notification",
+      "source": "controls.json LQ-11 (liquidity) \u2014 NCUA Notification",
       "floor": false,
       "payload": {
         "control_id": "LQ-11",
         "policy": "liquidity",
-        "title": "Regulatory Notification",
+        "title": "NCUA Notification",
         "testable_events": [
           {
-            "trigger": "ncua.notification_required",
+            "trigger": "ncua.ack.received",
             "outputs": [
-              "ncua.notification.sent",
               "ncua.ack.logged"
             ],
-            "within": "24 hours (enforced by); after-hours by 10:00 next calendar day",
+            "within": "Upon receipt",
             "subject": "ncua",
             "inducer": {
               "via": "routed_outputs",
@@ -14905,11 +14904,12 @@
             }
           },
           {
-            "trigger": "ncua.ack.received",
+            "trigger": "ncua.notification_required",
             "outputs": [
+              "ncua.notification.sent",
               "ncua.ack.logged"
             ],
-            "within": "Upon receipt",
+            "within": "24 hours; after-hours by 10:00 next calendar day (enforced by)",
             "subject": "ncua",
             "inducer": {
               "via": "routed_outputs",
@@ -14929,12 +14929,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json LQ-12 (liquidity) \u2014 External Communications & Stakeholder Matrix",
+      "source": "controls.json LQ-12 (liquidity) \u2014 External Communications and Stakeholders",
       "floor": false,
       "payload": {
         "control_id": "LQ-12",
         "policy": "liquidity",
-        "title": "External Communications & Stakeholder Matrix",
+        "title": "External Communications and Stakeholders",
         "testable_events": []
       }
     },
@@ -14948,24 +14948,13 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LQ-13 (liquidity) \u2014 Regulator Liaison Protocols",
+      "source": "controls.json LQ-13 (liquidity) \u2014 Regulator Liaison",
       "floor": false,
       "payload": {
         "control_id": "LQ-13",
         "policy": "liquidity",
-        "title": "Regulator Liaison Protocols",
+        "title": "Regulator Liaison",
         "testable_events": [
-          {
-            "trigger": "regulator.request.received",
-            "outputs": [
-              "regulator.response.sent"
-            ],
-            "within": "1 BD unless otherwise directed (enforced by)",
-            "subject": "regulator",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
           {
             "trigger": "regulator.contact.verification.due",
             "outputs": [
@@ -14976,6 +14965,17 @@
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/liquidity.ts"
+            }
+          },
+          {
+            "trigger": "regulator.request.received",
+            "outputs": [
+              "regulator.response.sent"
+            ],
+            "within": "1 BD unless otherwise directed (enforced by)",
+            "subject": "regulator",
+            "inducer": {
+              "via": "emitted_trigger"
             }
           }
         ]
@@ -14991,12 +14991,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json LQ-14 (liquidity) \u2014 Liquidity Drills & After-Action Reviews",
+      "source": "controls.json LQ-14 (liquidity) \u2014 Liquidity Drills and After-Action Reviews",
       "floor": false,
       "payload": {
         "control_id": "LQ-14",
         "policy": "liquidity",
-        "title": "Liquidity Drills & After-Action Reviews",
+        "title": "Liquidity Drills and After-Action Reviews",
         "testable_events": []
       }
     },
@@ -15010,12 +15010,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json LQ-15 (liquidity) \u2014 Documentation & Retention",
+      "source": "controls.json LQ-15 (liquidity) \u2014 Documentation and Retention",
       "floor": false,
       "payload": {
         "control_id": "LQ-15",
         "policy": "liquidity",
-        "title": "Documentation & Retention",
+        "title": "Documentation and Retention",
         "testable_events": []
       }
     },
@@ -15029,12 +15029,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json LQ-16 (liquidity) \u2014 Definitions & Ratios Catalogue",
+      "source": "controls.json LQ-16 (liquidity) \u2014 Definitions and Ratios Catalogue",
       "floor": false,
       "payload": {
         "control_id": "LQ-16",
         "policy": "liquidity",
-        "title": "Definitions & Ratios Catalogue",
+        "title": "Definitions and Ratios Catalogue",
         "testable_events": []
       }
     },
@@ -15048,12 +15048,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json LQ-17 (liquidity) \u2014 Wholesale / Listing-Service Deposits Guardrails",
+      "source": "controls.json LQ-17 (liquidity) \u2014 Wholesale and Listing-Service Deposit Guardrails",
       "floor": false,
       "payload": {
         "control_id": "LQ-17",
         "policy": "liquidity",
-        "title": "Wholesale / Listing-Service Deposits Guardrails",
+        "title": "Wholesale and Listing-Service Deposit Guardrails",
         "testable_events": [
           {
             "trigger": "wholesale.exposure.posted",
@@ -17066,12 +17066,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json RS-02 (resolution) \u2014 Early-Warning Indicators",
+      "source": "controls.json RS-02 (resolution) \u2014 Early-Warning Indicators and Resolution Posture",
       "floor": false,
       "payload": {
         "control_id": "RS-02",
         "policy": "resolution",
-        "title": "Early-Warning Indicators",
+        "title": "Early-Warning Indicators and Resolution Posture",
         "testable_events": [
           {
             "trigger": "ewi.sweep.completed",
@@ -17116,23 +17116,11 @@
         "title": "Safe-Mode Transaction Controls",
         "testable_events": [
           {
-            "trigger": "safe_mode.triggered",
-            "outputs": [
-              "safe_mode.activated"
-            ],
-            "within": "60 min of trigger (enforced by)",
-            "subject": "safe_mode",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/member_protection.ts"
-            }
-          },
-          {
             "trigger": "safe_mode.activated",
             "outputs": [
               "safe_mode.processor.confirmed"
             ],
-            "within": "30 min of core change (enforced by)",
+            "within": "30 min of core change",
             "subject": "safe_mode",
             "inducer": {
               "via": "emitted_trigger"
@@ -17144,6 +17132,18 @@
               "safe_mode.deactivated"
             ],
             "within": "Immediate upon authorization",
+            "subject": "safe_mode",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/member_protection.ts"
+            }
+          },
+          {
+            "trigger": "safe_mode.triggered",
+            "outputs": [
+              "safe_mode.activated"
+            ],
+            "within": "60 min of trigger",
             "subject": "safe_mode",
             "inducer": {
               "via": "routed_outputs",
@@ -17175,7 +17175,7 @@
             "outputs": [
               "account_freeze.applied"
             ],
-            "within": "30 min of approval (enforced by)",
+            "within": "30 min of approval",
             "subject": "account_freeze",
             "inducer": {
               "via": "routed_outputs",
@@ -17239,25 +17239,12 @@
         "title": "Institution-Wide Freeze",
         "testable_events": [
           {
-            "trigger": "institution_freeze.ordered",
-            "outputs": [
-              "institution_freeze.activated",
-              "institution_freeze.activation_evidence"
-            ],
-            "within": "60 min of triggering document (enforced by)",
-            "subject": "institution_freeze",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/resolution.ts"
-            }
-          },
-          {
             "trigger": "institution_freeze.activated",
             "outputs": [
               "institution_freeze.notice.published",
               "institution_freeze.notice_record"
             ],
-            "within": "2 h of activation (enforced by)",
+            "within": "2 h of activation",
             "subject": "institution_freeze",
             "inducer": {
               "via": "emitted_trigger"
@@ -17272,6 +17259,19 @@
             "subject": "institution_freeze",
             "inducer": {
               "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "institution_freeze.ordered",
+            "outputs": [
+              "institution_freeze.activated",
+              "institution_freeze.activation_evidence"
+            ],
+            "within": "60 min of triggering document",
+            "subject": "institution_freeze",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/resolution.ts"
             }
           }
         ]
@@ -17300,7 +17300,7 @@
               "member_portal.readonly.activated",
               "member_portal.snapshot_served"
             ],
-            "within": "By next local business open (enforced by)",
+            "within": "By next local business open",
             "subject": "institution_freeze",
             "inducer": {
               "via": "emitted_trigger"
@@ -17319,12 +17319,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json RS-07 (resolution) \u2014 Trustee/Conservator Handover",
+      "source": "controls.json RS-07 (resolution) \u2014 Trustee and Conservator Handover",
       "floor": false,
       "payload": {
         "control_id": "RS-07",
         "policy": "resolution",
-        "title": "Trustee/Conservator Handover",
+        "title": "Trustee and Conservator Handover",
         "testable_events": []
       }
     },
@@ -17338,12 +17338,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "degenerate_output",
-      "source": "controls.json RS-08 (resolution) \u2014 Records Preservation for Resolution",
+      "source": "controls.json RS-08 (resolution) \u2014 Resolution Records Preservation",
       "floor": false,
       "payload": {
         "control_id": "RS-08",
         "policy": "resolution",
-        "title": "Records Preservation for Resolution",
+        "title": "Resolution Records Preservation",
         "testable_events": []
       }
     },
@@ -17376,12 +17376,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json RS-10 (resolution) \u2014 Governance and Review Cadence",
+      "source": "controls.json RS-10 (resolution) \u2014 Governance, Exceptions and Review Cadence",
       "floor": false,
       "payload": {
         "control_id": "RS-10",
         "policy": "resolution",
-        "title": "Governance and Review Cadence",
+        "title": "Governance, Exceptions and Review Cadence",
         "testable_events": []
       }
     },

@@ -355,9 +355,9 @@ not the reachable one, when estimating what is buildable.
 | `BSA-12` | bsa | CMIR (Cross-Border Currency) | `cmir.reportable.identified` | **no** | `retention.purge.executed` |
 | `BSA-18` | bsa | PEP Screening & EDD | `pep.designated`, `pep.hit`, `pep.refresh.completed`, `verification.created` | yes | — |
 | `BSA-21` | bsa | Record Retention | `account.closed` | yes | — |
-| `BC-06` | business-continuity-plan | Incident Declaration and Initial Actions | `incident.contained`, `incident.declared`, `incident.first_hour.completed`, `sitrep.issued` | **no** | `sitrep.v1_timer` |
+| `BC-06` | business-continuity-plan | Incident Declaration and First-Hour Actions | `incident.contained`, `incident.declared`, `incident.first_hour.completed`, `sitrep.issued` | **no** | `sitrep.v1_timer` |
+| `BC-13` | business-continuity-plan | Post-Incident Review and Corrective Action | `cap.approved`, `cap.retest.verified`, `incident.closed`, `pir.drafted` | yes | — |
 | `SC-01` | business-continuity-plan | NCUA Reportable Cyber-Incident & Member Notification | `incident.member_impact.confirmed`, `incident.reportability_determination` | yes | — |
-| `BC-13` | business-continuity-plan | Post-Incident Review (PIR) | `cap.approved`, `cap.retest.verified`, `incident.closed`, `pir.drafted` | yes | — |
 | `CP-01` | capitalization | Capital Adequacy Targets | `capital.ratios.verified`, `capital.targets.approved` | yes | — |
 | `CP-02` | capitalization | Capital Components and Measurement | `capital.ratios.verified` | yes | — |
 | `CP-03` | capitalization | PCA Thresholds and Internal Triggers | `capital.internal_trigger.breached`, `capital.pca_response.recorded`, `capital.pca_threshold.breached` | yes | — |
@@ -414,9 +414,9 @@ not the reachable one, when estimating what is buildable.
 | `RR-07` | record-retention | BSA-AML Anonymization and Extended Analytical Retention | `record.retention.expired` | **no** | `record.retained` |
 | `RR-08` | record-retention | CDD Refresh Cycle and Stale-Record Disposition | `cdd.profile.refreshed`, `cdd.refresh.due` | yes | — |
 | `RR-12` | record-retention | Responsibility and Administration | `records.board_report.filed`, `records.contact_vacated`, `records.contacts.assigned` | yes | — |
-| `RS-02` | resolution | Early-Warning Indicators | `ewi.ceo_summary.sent`, `ewi.sweep.completed`, `ewi.threshold.breached` | yes | — |
+| `RS-02` | resolution | Early-Warning Indicators and Resolution Posture | `ewi.ceo_summary.sent`, `ewi.sweep.completed`, `ewi.threshold.breached` | yes | — |
 | `RS-06` | resolution | Next-Business-Day Member Availability | `institution_freeze.activated`, `member_portal.access.logged` | yes | — |
-| `RS-08` | resolution | Records Preservation for Resolution | `records_package.build.started`, `records_package.completed`, `records_package.snapshot.completed`, `records_package.verification.failed` | yes | — |
+| `RS-08` | resolution | Resolution Records Preservation | `records_package.build.started`, `records_package.completed`, `records_package.snapshot.completed`, `records_package.verification.failed` | yes | — |
 | `TIS-01` | truth-in-savings | Disclosure Standards | `disclosure.template.published`, `privacy.esign_consent.recorded` | **no** | `disclosure.recorded` |
 | `TIS-09` | truth-in-savings | Recordkeeping | `record.hold.placed`, `record.retention.expired` | yes | — |
 

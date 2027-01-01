@@ -1,7 +1,7 @@
 {
   "meta": {
     "generator": "scripts/build_control_vocabulary.py",
-    "generated_at": "2026-12-31T09:32:19+00:00",
+    "generated_at": "2027-01-01T12:24:33+00:00",
     "source": "controls.json",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
@@ -10,15 +10,15 @@
       "fields": 3071,
       "entities": 309
     },
-    "controls_generated_at": "2026-12-31T09:32:13+00:00"
+    "controls_generated_at": "2027-01-01T12:24:27+00:00"
   },
   "stats": {
-    "entities": 264,
-    "unique_codes": 2863,
-    "registered_events": 1217,
+    "entities": 265,
+    "unique_codes": 2864,
+    "registered_events": 1218,
     "registered_fields": 1618,
     "unregistered_codes": 28,
-    "statuses": 10
+    "statuses": 8
   },
   "entities": {
     "aan": {
@@ -2832,11 +2832,13 @@
             "required": false,
             "description": null
           },
-          "ref_count": 1,
+          "ref_count": 2,
           "controls": [
+            "FL-10",
             "LP-13"
           ],
           "policies": [
+            "fair-lending",
             "lending"
           ]
         },
@@ -15730,11 +15732,13 @@
             "required": false,
             "description": null
           },
-          "ref_count": 1,
+          "ref_count": 2,
           "controls": [
+            "FL-10",
             "LP-13"
           ],
           "policies": [
+            "fair-lending",
             "lending"
           ]
         },
@@ -24207,11 +24211,13 @@
             "required": false,
             "description": null
           },
-          "ref_count": 1,
+          "ref_count": 2,
           "controls": [
+            "FL-13",
             "LP-13"
           ],
           "policies": [
+            "fair-lending",
             "lending"
           ]
         },
@@ -24243,12 +24249,14 @@
             "required": false,
             "description": null
           },
-          "ref_count": 2,
+          "ref_count": 3,
           "controls": [
+            "FL-13",
             "LP-12",
             "LP-13"
           ],
           "policies": [
+            "fair-lending",
             "lending"
           ]
         }
@@ -30043,9 +30051,10 @@
             "entity": "lar",
             "description": "canonical event_type: `breached`"
           },
-          "ref_count": 1,
+          "ref_count": 2,
           "controls": [
-            "LQ-03"
+            "LQ-03",
+            "LQ-11"
           ],
           "policies": [
             "liquidity"
@@ -47311,6 +47320,33 @@
         }
       ]
     },
+    "task": {
+      "entity": "task",
+      "code_count": 1,
+      "registered_events": 1,
+      "registered_fields": 0,
+      "unregistered": 0,
+      "codes": [
+        {
+          "code": "task.overdue",
+          "status": "event",
+          "spec": {
+            "entity": "task",
+            "description": "canonical event_type: `overdue`"
+          },
+          "ref_count": 3,
+          "controls": [
+            "CA-05",
+            "RS-01",
+            "RS-10"
+          ],
+          "policies": [
+            "cash",
+            "resolution"
+          ]
+        }
+      ]
+    },
     "taxonomy": {
       "entity": "taxonomy",
       "code_count": 7,
@@ -52972,16 +53008,6 @@
   },
   "statuses": [
     {
-      "value": "account_freeze",
-      "ref_count": 1,
-      "controls": [
-        "RS-04"
-      ],
-      "policies": [
-        "resolution"
-      ]
-    },
-    {
       "value": "approved",
       "ref_count": 2,
       "controls": [
@@ -53050,16 +53076,6 @@
       ],
       "policies": [
         "bsa"
-      ]
-    },
-    {
-      "value": "scope_registry",
-      "ref_count": 1,
-      "controls": [
-        "CA-02"
-      ],
-      "policies": [
-        "cash"
       ]
     },
     {

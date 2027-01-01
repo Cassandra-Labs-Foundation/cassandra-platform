@@ -24319,8 +24319,9 @@ components:
         assessment_area:
           type: string
           x-bound-controls:
+          - FL-10
           - LP-13
-          description: Evidences control LP-13.
+          description: Evidences controls FL-10, LP-13.
         board_pack_inputs:
           type: object
         breach_detail:
@@ -28006,8 +28007,9 @@ components:
         disparity_thresholds:
           type: string
           x-bound-controls:
+          - FL-10
           - LP-13
-          description: Evidences control LP-13.
+          description: Evidences controls FL-10, LP-13.
         officer_vacancy:
           type: string
           x-bound-controls:
@@ -30265,8 +30267,9 @@ components:
         finding_id:
           type: string
           x-bound-controls:
+          - FL-13
           - LP-13
-          description: Evidences control LP-13.
+          description: Evidences controls FL-13, LP-13.
         assessment_due:
           type: string
           format: date
@@ -30274,9 +30277,10 @@ components:
           type: string
           format: date-time
           x-bound-controls:
+          - FL-13
           - LP-12
           - LP-13
-          description: Evidences controls LP-12, LP-13.
+          description: Evidences controls FL-13, LP-12, LP-13.
         next_assessment_at:
           type: string
           format: date-time
@@ -61535,7 +61539,7 @@ x-control-rules:
     marker: due_at
     canonical: ncua.notification.due_at
     conforms: false
-  deadline_text: 24 hours ; after-hours by 10:00 next calendar day
+  deadline_text: 24 hours; after-hours by 10:00 next calendar day
 - control_id: LQ-12
   policy: liquidity
   trigger_event: cfp.level.changed

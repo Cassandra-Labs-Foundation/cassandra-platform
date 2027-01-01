@@ -9,7 +9,7 @@ loop exposes more of the API). Do not edit by hand.
 - `control:IP-10` — controls.json IP-10 (investment) — Valuation, Accounting, and Fair-Value Measurement
 - `control:IP-12` — controls.json IP-12 (investment) — Ongoing Monitoring, Reporting, and Stress Testing
 - `control:PR-17` — controls.json PR-17 (privacy) — Children's Data
-- `control:RS-08` — controls.json RS-08 (resolution) — Records Preservation for Resolution
+- `control:RS-08` — controls.json RS-08 (resolution) — Resolution Records Preservation
 
 ## control — no_api_inducer  (25)
 - `control:CO-01` — controls.json CO-01 (collections) — Collections Governance & Scope
@@ -22,9 +22,9 @@ loop exposes more of the API). Do not edit by hand.
 - `control:CO-10` — controls.json CO-10 (collections) — Overdraft Collections and Fee Waiver Practices
 - `control:DF-05` — controls.json DF-05 (director-fiduciary-duties) — Insider Transactions
 - `control:FL-02` — controls.json FL-02 (fair-lending) — Permissible Inquiries
-- `control:FL-03` — controls.json FL-03 (fair-lending) — Evaluation & Pricing Rules
+- `control:FL-03` — controls.json FL-03 (fair-lending) — Evaluation and Pricing
 - `control:FL-05` — controls.json FL-05 (fair-lending) — Action-Taken Notices
-- `control:FL-06` — controls.json FL-06 (fair-lending) — Government Monitoring (GMI/HMDA)
+- `control:FL-06` — controls.json FL-06 (fair-lending) — Government Monitoring and HMDA
 - `control:IP-15` — controls.json IP-15 (investment) — Recordkeeping and Documentation Retention
 - `control:LP-02` — controls.json LP-02 (lending) — Product Eligibility and Prohibited Practices
 - `control:LP-03` — controls.json LP-03 (lending) — Applications, Acceptance and Denial Standards
@@ -49,12 +49,12 @@ loop exposes more of the API). Do not edit by hand.
 - `control:AU-08` — controls.json AU-08 (audit) — Management Response and Risk Acceptance
 - `control:AU-09` — controls.json AU-09 (audit) — Follow-Up Audits
 - `control:AU-10` — controls.json AU-10 (audit) — Work Paper Retention and Physical Control
-- `control:BC-01` — controls.json BC-01 (business-continuity-plan) — Governance and Roles
-- `control:BC-02` — controls.json BC-02 (business-continuity-plan) — Risk Assessment (Hazards by Region)
-- `control:BC-03` — controls.json BC-03 (business-continuity-plan) — Business Impact Analysis (BIA)
-- `control:BC-04` — controls.json BC-04 (business-continuity-plan) — Training, Testing, and Exercises
+- `control:BC-01` — controls.json BC-01 (business-continuity-plan) — Program Governance, Plan Maintenance and IMT Roster
+- `control:BC-02` — controls.json BC-02 (business-continuity-plan) — Regional Threat Register and Risk Assessment
+- `control:BC-03` — controls.json BC-03 (business-continuity-plan) — Business Impact Analysis and Recovery Objectives
+- `control:BC-04` — controls.json BC-04 (business-continuity-plan) — Training, Testing and Exercises
 - `control:BC-08` — controls.json BC-08 (business-continuity-plan) — Alternate Site and Remote Operations
-- `control:BC-12` — controls.json BC-12 (business-continuity-plan) — People Continuity and Pandemic
+- `control:BC-12` — controls.json BC-12 (business-continuity-plan) — People Continuity and Pandemic Staffing
 - `control:BC-14` — controls.json BC-14 (business-continuity-plan) — Vendor Contingency Management
 - `control:BSA-01` — controls.json BSA-01 (bsa) — Governance & Delegation
 - `control:BSA-02` — controls.json BSA-02 (bsa) — Enterprise BSA/AML Risk Assessment
@@ -92,8 +92,8 @@ loop exposes more of the API). Do not edit by hand.
 - `control:ERM-04` — controls.json ERM-04 (enterprise-risk-management) — Risk Assessment and Register Maintenance
 - `control:ERM-05` — controls.json ERM-05 (enterprise-risk-management) — Key Risk Indicators and Thresholds
 - `control:ERM-08` — controls.json ERM-08 (enterprise-risk-management) — Risk Reporting and Governance Oversight
-- `control:FL-01` — controls.json FL-01 (fair-lending) — Prohibition & Protected Bases
-- `control:FL-07` — controls.json FL-07 (fair-lending) — Advertising & Fair Housing
+- `control:FL-01` — controls.json FL-01 (fair-lending) — Prohibited Bases and Discouragement
+- `control:FL-07` — controls.json FL-07 (fair-lending) — Advertising, Accessibility and Marketing Reach
 - `control:FL-09` — controls.json FL-09 (fair-lending) — Third-Party Fair-Lending Oversight
 - `control:FL-11` — controls.json FL-11 (fair-lending) — Training
 - `control:IC-01` — controls.json IC-01 (internal-controls) — Control Environment and Governance
@@ -113,12 +113,12 @@ loop exposes more of the API). Do not edit by hand.
 - `control:IS-17` — controls.json IS-17 (information-security) — Training, Awareness & Testing
 - `control:IS-18` — controls.json IS-18 (information-security) — Security Records Retention
 - `control:LP-01` — controls.json LP-01 (lending) — Governance, Roles and Program Scope
-- `control:LQ-01` — controls.json LQ-01 (liquidity) — Policy Scope & Risk Appetite
-- `control:LQ-10` — controls.json LQ-10 (liquidity) — CFP Activation & Escalation Ladder
-- `control:LQ-12` — controls.json LQ-12 (liquidity) — External Communications & Stakeholder Matrix
-- `control:LQ-14` — controls.json LQ-14 (liquidity) — Liquidity Drills & After-Action Reviews
-- `control:LQ-15` — controls.json LQ-15 (liquidity) — Documentation & Retention
-- `control:LQ-16` — controls.json LQ-16 (liquidity) — Definitions & Ratios Catalogue
+- `control:LQ-01` — controls.json LQ-01 (liquidity) — Policy Scope, Risk Appetite and Limit Registry
+- `control:LQ-10` — controls.json LQ-10 (liquidity) — CFP Activation, Escalation and Draw Order
+- `control:LQ-12` — controls.json LQ-12 (liquidity) — External Communications and Stakeholders
+- `control:LQ-14` — controls.json LQ-14 (liquidity) — Liquidity Drills and After-Action Reviews
+- `control:LQ-15` — controls.json LQ-15 (liquidity) — Documentation and Retention
+- `control:LQ-16` — controls.json LQ-16 (liquidity) — Definitions and Ratios Catalogue
 - `control:PR-06` — controls.json PR-06 (privacy) — Employee Access Minimization and Training
 - `control:PR-07` — controls.json PR-07 (privacy) — Third-Party Oversight and Contracts
 - `control:RII-01` — controls.json RII-01 (reimbursement-insurance-indemnification) — Business Expense Reimbursement
@@ -132,9 +132,9 @@ loop exposes more of the API). Do not edit by hand.
 - `control:RII-09` — controls.json RII-09 (reimbursement-insurance-indemnification) — Recordkeeping
 - `control:RR-10` — controls.json RR-10 (record-retention) — Record Retention Training
 - `control:RS-01` — controls.json RS-01 (resolution) — Policy Scope Registry
-- `control:RS-07` — controls.json RS-07 (resolution) — Trustee/Conservator Handover
+- `control:RS-07` — controls.json RS-07 (resolution) — Trustee and Conservator Handover
 - `control:RS-09` — controls.json RS-09 (resolution) — Testing and Validation
-- `control:RS-10` — controls.json RS-10 (resolution) — Governance and Review Cadence
+- `control:RS-10` — controls.json RS-10 (resolution) — Governance, Exceptions and Review Cadence
 - `control:TIS-07` — controls.json TIS-07 (truth-in-savings) — Advertising Review
 - `control:TIS-10` — controls.json TIS-10 (truth-in-savings) — Training, Monitoring, and Error Escalation
 - `control:TR-01` — controls.json TR-01 (third-party-risk) — Governance & Accountability

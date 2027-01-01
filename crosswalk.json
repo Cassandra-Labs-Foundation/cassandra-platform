@@ -2,7 +2,7 @@
   "meta": {
     "generator": "scripts/build_crosswalk.py",
     "controls_source": "controls.json",
-    "controls_generated_at": "2026-12-31T09:32:13+00:00",
+    "controls_generated_at": "2027-01-01T12:24:27+00:00",
     "mappings_source": "crosswalk-mappings.json",
     "emitted_source": "crosswalk-emitted-events.json",
     "under_claim_policy": "'discharges' asserts no further work is needed and is enforced to carry zero gaps. Claims are proposals until reviewed_by is set."
@@ -1640,7 +1640,7 @@
     {
       "control_id": "BC-01",
       "policy": "business-continuity-plan",
-      "title": "Governance and Roles",
+      "title": "Program Governance, Plan Maintenance and IMT Roster",
       "reachability": "unreachable",
       "triggers_total": 4,
       "triggers_firable": [],
@@ -1665,7 +1665,7 @@
     {
       "control_id": "BC-02",
       "policy": "business-continuity-plan",
-      "title": "Risk Assessment (Hazards by Region)",
+      "title": "Regional Threat Register and Risk Assessment",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -1689,7 +1689,7 @@
     {
       "control_id": "BC-03",
       "policy": "business-continuity-plan",
-      "title": "Business Impact Analysis (BIA)",
+      "title": "Business Impact Analysis and Recovery Objectives",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -1711,7 +1711,7 @@
     {
       "control_id": "BC-04",
       "policy": "business-continuity-plan",
-      "title": "Training, Testing, and Exercises",
+      "title": "Training, Testing and Exercises",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -1740,7 +1740,7 @@
     {
       "control_id": "BC-05",
       "policy": "business-continuity-plan",
-      "title": "Monitoring, Detection, and Severity",
+      "title": "Monitoring, Detection and Severity Classification",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -1768,7 +1768,7 @@
     {
       "control_id": "BC-06",
       "policy": "business-continuity-plan",
-      "title": "Incident Declaration and Initial Actions",
+      "title": "Incident Declaration and First-Hour Actions",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -1795,7 +1795,7 @@
     {
       "control_id": "BC-07",
       "policy": "business-continuity-plan",
-      "title": "Data Backup, Restore, and RTO/RPO",
+      "title": "Data Backup and Restore Testing",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -1871,51 +1871,6 @@
       "note": null
     },
     {
-      "control_id": "SC-01",
-      "policy": "business-continuity-plan",
-      "title": "NCUA Reportable Cyber-Incident & Member Notification",
-      "reachability": "reachable",
-      "triggers_total": 2,
-      "triggers_firable": [
-        "incident.member_impact.confirmed",
-        "incident.reportability_determination"
-      ],
-      "triggers_missing": [],
-      "produced_total": 2,
-      "produced_firable": [
-        "incident.member_notices.sent",
-        "incident.ncua.notified"
-      ],
-      "produced_missing": [],
-      "completable": true,
-      "note": null
-    },
-    {
-      "control_id": "BC-15",
-      "policy": "business-continuity-plan",
-      "title": "Security/Privacy Incident Containment, Legal Consult & Vendor Coordination",
-      "reachability": "partially_reachable",
-      "triggers_total": 3,
-      "triggers_firable": [
-        "incident.containment.started",
-        "incident.created"
-      ],
-      "triggers_missing": [
-        "vendor.incident.logged"
-      ],
-      "produced_total": 5,
-      "produced_firable": [
-        "incident.containment.started",
-        "incident.containment_timer",
-        "legal.consult_timer",
-        "legal.consulted",
-        "vendor.incident_tracks_dispatched"
-      ],
-      "produced_missing": [],
-      "completable": false,
-      "note": null
-    },
-    {
       "control_id": "BC-11",
       "policy": "business-continuity-plan",
       "title": "Communications and Notification Tree",
@@ -1945,7 +1900,7 @@
     {
       "control_id": "BC-12",
       "policy": "business-continuity-plan",
-      "title": "People Continuity and Pandemic",
+      "title": "People Continuity and Pandemic Staffing",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -1965,7 +1920,7 @@
     {
       "control_id": "BC-13",
       "policy": "business-continuity-plan",
-      "title": "Post-Incident Review (PIR)",
+      "title": "Post-Incident Review and Corrective Action",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -2013,6 +1968,51 @@
         "vendor.migration_evidence"
       ],
       "completable": false,
+      "note": null
+    },
+    {
+      "control_id": "BC-15",
+      "policy": "business-continuity-plan",
+      "title": "Security and Privacy Incident Containment, Legal Consult and Vendor Coordination",
+      "reachability": "partially_reachable",
+      "triggers_total": 3,
+      "triggers_firable": [
+        "incident.containment.started",
+        "incident.created"
+      ],
+      "triggers_missing": [
+        "vendor.incident.logged"
+      ],
+      "produced_total": 5,
+      "produced_firable": [
+        "incident.containment.started",
+        "incident.containment_timer",
+        "legal.consult_timer",
+        "legal.consulted",
+        "vendor.incident_tracks_dispatched"
+      ],
+      "produced_missing": [],
+      "completable": false,
+      "note": null
+    },
+    {
+      "control_id": "SC-01",
+      "policy": "business-continuity-plan",
+      "title": "NCUA Reportable Cyber-Incident & Member Notification",
+      "reachability": "reachable",
+      "triggers_total": 2,
+      "triggers_firable": [
+        "incident.member_impact.confirmed",
+        "incident.reportability_determination"
+      ],
+      "triggers_missing": [],
+      "produced_total": 2,
+      "produced_firable": [
+        "incident.member_notices.sent",
+        "incident.ncua.notified"
+      ],
+      "produced_missing": [],
+      "completable": true,
       "note": null
     },
     {
@@ -2339,7 +2339,7 @@
     {
       "control_id": "CA-05",
       "policy": "cash",
-      "title": "Dual Control, Keys, and Combinations",
+      "title": "Dual Control, Keys and Combinations",
       "reachability": "partially_reachable",
       "triggers_total": 5,
       "triggers_firable": [
@@ -2421,7 +2421,7 @@
     {
       "control_id": "CA-08",
       "policy": "cash",
-      "title": "ATM/ITM, Night-Drop, and Shipments",
+      "title": "ATM/ITM, Night-Drop and Shipments",
       "reachability": "partially_reachable",
       "triggers_total": 5,
       "triggers_firable": [
@@ -2529,7 +2529,7 @@
     {
       "control_id": "CA-12",
       "policy": "cash",
-      "title": "Monitoring, Reporting, and Recordkeeping",
+      "title": "Monitoring, Reporting and Recordkeeping",
       "reachability": "partially_reachable",
       "triggers_total": 5,
       "triggers_firable": [
@@ -4385,7 +4385,7 @@
     {
       "control_id": "FL-01",
       "policy": "fair-lending",
-      "title": "Prohibition & Protected Bases",
+      "title": "Prohibited Bases and Discouragement",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -4430,7 +4430,7 @@
     {
       "control_id": "FL-03",
       "policy": "fair-lending",
-      "title": "Evaluation & Pricing Rules",
+      "title": "Evaluation and Pricing",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -4455,7 +4455,7 @@
     {
       "control_id": "FL-04",
       "policy": "fair-lending",
-      "title": "Appraisal Independence & ROV",
+      "title": "Appraisal Independence and ROV",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -4506,7 +4506,7 @@
     {
       "control_id": "FL-06",
       "policy": "fair-lending",
-      "title": "Government Monitoring (GMI/HMDA)",
+      "title": "Government Monitoring and HMDA",
       "reachability": "unreachable",
       "triggers_total": 4,
       "triggers_firable": [],
@@ -4533,7 +4533,7 @@
     {
       "control_id": "FL-07",
       "policy": "fair-lending",
-      "title": "Advertising & Fair Housing",
+      "title": "Advertising, Accessibility and Marketing Reach",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -4558,7 +4558,7 @@
     {
       "control_id": "FL-08",
       "policy": "fair-lending",
-      "title": "LO Compensation & Anti-Steering",
+      "title": "LO Compensation and Anti-Steering",
       "reachability": "unreachable",
       "triggers_total": 5,
       "triggers_firable": [],
@@ -4611,7 +4611,7 @@
     {
       "control_id": "FL-10",
       "policy": "fair-lending",
-      "title": "Monitoring & Disparity Reviews",
+      "title": "Monitoring, Disparity and Redlining Reviews",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -4663,7 +4663,7 @@
     {
       "control_id": "FL-12",
       "policy": "fair-lending",
-      "title": "Record Retention",
+      "title": "Fair-Lending Record Retention",
       "reachability": "unreachable",
       "triggers_total": 1,
       "triggers_firable": [],
@@ -4682,7 +4682,7 @@
     {
       "control_id": "FL-13",
       "policy": "fair-lending",
-      "title": "Complaint Monitoring",
+      "title": "Fair-Lending Complaint Monitoring",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -6130,7 +6130,7 @@
     {
       "control_id": "LQ-01",
       "policy": "liquidity",
-      "title": "Policy Scope & Risk Appetite",
+      "title": "Policy Scope, Risk Appetite and Limit Registry",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -6198,7 +6198,7 @@
     {
       "control_id": "LQ-04",
       "policy": "liquidity",
-      "title": "Survival Horizon & Coverage Days",
+      "title": "Survival Horizon and Coverage Days",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -6241,7 +6241,7 @@
     {
       "control_id": "LQ-06",
       "policy": "liquidity",
-      "title": "Funding Concentration & Counterparty Limits",
+      "title": "Funding Concentration and Counterparty Limits",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -6287,7 +6287,7 @@
     {
       "control_id": "LQ-08",
       "policy": "liquidity",
-      "title": "Data Quality & Model Governance",
+      "title": "Data Quality and Model Governance",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -6313,7 +6313,7 @@
     {
       "control_id": "LQ-09",
       "policy": "liquidity",
-      "title": "Contingent Federal Liquidity Access",
+      "title": "Collateral, Encumbrance and Federal Facility Readiness",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -6336,7 +6336,7 @@
     {
       "control_id": "LQ-10",
       "policy": "liquidity",
-      "title": "CFP Activation & Escalation Ladder",
+      "title": "CFP Activation, Escalation and Draw Order",
       "reachability": "partially_reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -6363,7 +6363,7 @@
     {
       "control_id": "LQ-11",
       "policy": "liquidity",
-      "title": "Regulatory Notification",
+      "title": "NCUA Notification",
       "reachability": "unreachable",
       "triggers_total": 2,
       "triggers_firable": [],
@@ -6383,7 +6383,7 @@
     {
       "control_id": "LQ-12",
       "policy": "liquidity",
-      "title": "External Communications & Stakeholder Matrix",
+      "title": "External Communications and Stakeholders",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -6407,7 +6407,7 @@
     {
       "control_id": "LQ-13",
       "policy": "liquidity",
-      "title": "Regulator Liaison Protocols",
+      "title": "Regulator Liaison",
       "reachability": "partially_reachable",
       "triggers_total": 2,
       "triggers_firable": [
@@ -6430,7 +6430,7 @@
     {
       "control_id": "LQ-14",
       "policy": "liquidity",
-      "title": "Liquidity Drills & After-Action Reviews",
+      "title": "Liquidity Drills and After-Action Reviews",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -6453,7 +6453,7 @@
     {
       "control_id": "LQ-15",
       "policy": "liquidity",
-      "title": "Documentation & Retention",
+      "title": "Documentation and Retention",
       "reachability": "unreachable",
       "triggers_total": 0,
       "triggers_firable": [],
@@ -6471,7 +6471,7 @@
     {
       "control_id": "LQ-16",
       "policy": "liquidity",
-      "title": "Definitions & Ratios Catalogue",
+      "title": "Definitions and Ratios Catalogue",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -6493,7 +6493,7 @@
     {
       "control_id": "LQ-17",
       "policy": "liquidity",
-      "title": "Wholesale / Listing-Service Deposits Guardrails",
+      "title": "Wholesale and Listing-Service Deposit Guardrails",
       "reachability": "partially_reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -7702,7 +7702,7 @@
     {
       "control_id": "RS-02",
       "policy": "resolution",
-      "title": "Early-Warning Indicators",
+      "title": "Early-Warning Indicators and Resolution Posture",
       "reachability": "reachable",
       "triggers_total": 3,
       "triggers_firable": [
@@ -7824,7 +7824,7 @@
     {
       "control_id": "RS-07",
       "policy": "resolution",
-      "title": "Trustee/Conservator Handover",
+      "title": "Trustee and Conservator Handover",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -7846,7 +7846,7 @@
     {
       "control_id": "RS-08",
       "policy": "resolution",
-      "title": "Records Preservation for Resolution",
+      "title": "Resolution Records Preservation",
       "reachability": "reachable",
       "triggers_total": 4,
       "triggers_firable": [
@@ -7896,7 +7896,7 @@
     {
       "control_id": "RS-10",
       "policy": "resolution",
-      "title": "Governance and Review Cadence",
+      "title": "Governance, Exceptions and Review Cadence",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
