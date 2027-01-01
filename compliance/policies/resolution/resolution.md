@@ -1,160 +1,245 @@
-```yaml
 ---
 title: Resolution Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
 version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Resolution, Safe-Mode, Conservatorship, NCUA, Part-741, Part-748, Part-749, Part-709, FCUA]
+tags: [Compliance, Resolution, Conservatorship, Liquidation, Safe Mode, Account Freeze, Trustee Handover, Records Preservation]
 ---
-```
+
+# Resolution Policy
 
 ## General Policy Statement
 
-Pynthia Credit Union maintains a minimal, testable resolution framework to protect member funds and ensure orderly continuity, handover, or wind-down under stress. The institution monitors leading indicators of deterioration, can place itself into a controlled "safe mode" that throttles outflows while preserving critical inbound credits, can freeze individual accounts or the entire institution on regulatory directive, and can hand a clean, reproducible operating environment to an NCUA-appointed conservator or liquidating agent. Member-facing read access is restored by the next local business open following any freeze or handover where feasible. This policy applies to all products, channels, partners, and systems enumerated in the scope registry and integrates with the Business Continuity, Information Security, and BSA/AML programs. Governance is centralized with the Chief Compliance Officer; the Board, CEO, Risk Engineering, IT/DevOps, Communications, and BSA/AML Officer are required participants; Internal Audit tests effectiveness.
+Pynthia Credit Union keeps a minimal, testable resolution framework. Its purpose is to protect member funds and to give NCUA, or an appointed conservator or liquidating agent, a clean and reproducible operating environment. Under stress the Credit Union will:
 
----
+- detect deterioration early;
+- move into a controlled safe mode that slows outflows without cutting members off;
+- freeze individual accounts or the whole institution when directed;
+- hand over to a trustee or conservator with full records;
+- restore read-only member services by the next business open wherever feasible.
+
+The policy covers every product, channel, critical vendor and critical system listed in the scope registry. It integrates with the Business Continuity, Information Security and BSA/AML programs. It does not restate those programs.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Scope registry material change | Change detected → `scope_registry.change.detected` | 5 BD to update; 24 h to publish | Products, channels, vendors, systems, RTO/RPO | [RS-01](#rs-01-policy-scope-registry) |
-| EWI threshold breach (2-interval confirmed) | Consecutive breach → `ewi.threshold.breached` (×2) | Next evaluation cycle (≤1 h business hours; ≤24 h after hours) | Posture shift to Prepared or Elevated | [RS-02](#rs-02-early-warning-indicators) |
-| Safe-mode trigger | EWI posture escalation → `safe_mode.triggered` | Applied within 60 min; propagated to processors within 30 min of core change | Daily/per-tx caps, channel allowlist, onboarding block | [RS-03](#rs-03-safe-mode-transaction-controls) |
-| Targeted account freeze approved | Compliance/legal approval → `account_freeze.approved` | Applied within 30 min | Debit block, regulator-approved credits, garnishment precedence | [RS-04](#rs-04-targeted-account-freeze) |
-| Institution-wide freeze ordered | Board resolution or NCUA directive → `institution_freeze.ordered` | FROZEN state within 60 min; public/member notice within 2 h; regulator confirmation same day | Global transaction halt | [RS-05](#rs-05-institution-wide-freeze) |
-| Freeze or handover — member portal | Freeze/handover event | Next local business open | Balance inquiry, statement download, claims instructions, contact routing | [RS-06](#rs-06-next-business-day-member-availability) |
-| NCUA conservator/liquidating agent appointed | Appointment notice received → `handover.appointment.received` | Initial packet within 4 h; full delivery within 24 h | Standardized handover packet + scoped trustee access | [RS-07](#rs-07-trustee-conservator-handover) |
-| Resolution records package — start | Freeze or appointment → `records_package.build.started` | Start within 2 h; complete within 24 h | Member/share/loan ledgers, ACH/card, GL, governance, contracts, BSA logs | [RS-08](#rs-08-records-preservation-for-resolution) |
-| Monthly snapshot | Calendar schedule | Monthly | Encrypted archive with signed checksums | [RS-08](#rs-08-records-preservation-for-resolution) |
-| Semiannual failover drill | Calendar schedule → `resolution_test.scheduled` | Report within 10 BD post-test; high-risk remediation within 30 days | Drill AAR, findings, remediation plan | [RS-09](#rs-09-testing-and-validation) |
-| Quarterly restore test | Calendar schedule | Report within 10 BD post-test | Restore verification results | [RS-09](#rs-09-testing-and-validation) |
-| Annual trustee tabletop | Calendar schedule | Report within 10 BD post-test | Tabletop scenario results | [RS-09](#rs-09-testing-and-validation) |
-| Quarterly operational review | Quarter close | By day 20 of following month | RACI, exception register, posture review | [RS-10](#rs-10-governance-and-review-cadence) |
-| Policy material change | Change identified → `resolution_policy.updated` | Within 30 days | Updated policy version | [RS-10](#rs-10-governance-and-review-cadence) |
+| Material scope change | Product, channel, vendor or system change → `scope_registry.change.detected` | 5 BD | Updated registry entry with RTO/RPO | [RS-01](#rs-01-policy-scope-registry) |
+| Registry publication | Registry version approved → `scope_registry.version.approved` | 24 h of approval | Published registry for control engines | [RS-01](#rs-01-policy-scope-registry) |
+| Indicator evaluation | Evaluation schedule → `ewi.sweep.completed` | Hourly (business hours); daily (after hours) | Indicator values against thresholds | [RS-02](#rs-02-early-warning-indicators-and-resolution-posture) |
+| Posture change | Threshold breached → `ewi.threshold.breached` | Within next evaluation cycle | New resolution posture | [RS-02](#rs-02-early-warning-indicators-and-resolution-posture) |
+| CEO summary | Weekly cutoff → `ewi.ceo_summary.sent` | Weekly | Indicator history, trend, posture | [RS-02](#rs-02-early-warning-indicators-and-resolution-posture) |
+| Safe-mode activation | Safe-mode trigger → `safe_mode.triggered` | 60 min of trigger | Cap profile applied in core | [RS-03](#rs-03-safe-mode-transaction-controls) |
+| Safe-mode propagation | Core change → `safe_mode.activated` | 30 min of core change | Processor confirmations | [RS-03](#rs-03-safe-mode-transaction-controls) |
+| Targeted account freeze | Freeze approved → `account_freeze.approved` | 30 min of approval | Debit block on named accounts | [RS-04](#rs-04-targeted-account-freeze) |
+| Institution-wide freeze | Board emergency resolution or NCUA directive → `institution_freeze.ordered` | 60 min of triggering document | Global FROZEN state and activation evidence | [RS-05](#rs-05-institution-wide-freeze) |
+| Public and member notice | Freeze active → `institution_freeze.activated` | 2 h of activation | Approved notice template | [RS-05](#rs-05-institution-wide-freeze) |
+| Regulator confirmation | Notice published → `institution_freeze.notice.published` | Same business day | Confirmation to NCUA | [RS-05](#rs-05-institution-wide-freeze) |
+| In-flight items | Freeze activation | Within 24 h of freeze activation | Reconciled and settled in-flight items | [RS-05](#rs-05-institution-wide-freeze) |
+| Read-only member portal | Freeze active → `institution_freeze.activated` | By next local business open | Balances, statements, claims instructions, contact routing | [RS-06](#rs-06-next-business-day-member-availability) |
+| Initial handover packet | NCUA appointment notice → `handover.appointment.received` | 4 h of appointment notice | Personnel roster, posture, registry version | [RS-07](#rs-07-trustee-and-conservator-handover) |
+| Full handover packet | NCUA appointment notice → `handover.appointment.received` | 24 h of appointment notice | Records package with checksum chain | [RS-07](#rs-07-trustee-and-conservator-handover) |
+| Records package start | Triggering event → `records_package.build.started` | 2 h of triggering event | Manifest and snapshot point | [RS-08](#rs-08-resolution-records-preservation) |
+| Records package complete | Build finishes → `records_package.completed` | 24 h of triggering event | Signed, encrypted package | [RS-08](#rs-08-resolution-records-preservation) |
+| Package rebuild | Verification fails → `records_package.verification.failed` | 4 h of failure detection | Rebuilt package | [RS-08](#rs-08-resolution-records-preservation) |
+| Monthly snapshot | Snapshot schedule → `records_package.snapshot.completed` | Monthly | Retained snapshot | [RS-08](#rs-08-resolution-records-preservation) |
+| Test report | Test concludes → `resolution_test.report.published` | 10 BD of test completion | After-action report | [RS-09](#rs-09-testing-and-validation) |
+| High-risk remediation | AAR published → `resolution_test.finding.closed` | 30 days of AAR publication | Closed finding | [RS-09](#rs-09-testing-and-validation) |
+| Exception decision | Exception requested → `resolution_exception.decided` | CCO decides within 5 BD | Exception register entry | [RS-10](#rs-10-governance-exceptions-and-review-cadence) |
+| Exception expiry warning | Exception nearing expiry | 30 days before expiry | Warning to owner | [RS-10](#rs-10-governance-exceptions-and-review-cadence) |
+| Quarterly operational review | Quarter close → `resolution_review.completed` | By day 20 of following month | Review record | [RS-10](#rs-10-governance-exceptions-and-review-cadence) |
+| Policy update | Material change identified → `resolution_policy.updated` | 30 days of change identification | Revised policy | [RS-10](#rs-10-governance-exceptions-and-review-cadence) |
 
 ---
 
 ## RS-01 — Policy Scope Registry {#rs-01-policy-scope-registry}
 
-**WHY (Reg cite):** [12 CFR Part 741](https://www.ecfr.gov/current/title-12/part-741) (safety-and-soundness requirements for insured credit unions) and [12 CFR §§748.0–748.2](https://www.ecfr.gov/current/title-12/part-748) (security program and related requirements) require insured credit unions to maintain documented, current inventories of critical systems and controls. A machine-readable scope registry ensures that freeze logic, outflow caps, and export routines apply deterministically to every in-scope product, channel, vendor, and system.
+**WHY (Reg cite):**
+- Federally insured credit unions must meet NCUA's insurance criteria for sound operations ([12 CFR §741.3](https://www.ecfr.gov/current/title-12/section-741.3)).
+- They must maintain a security program that protects member records and critical systems ([12 CFR §748.0](https://www.ecfr.gov/current/title-12/section-748.0)).
+- A deterministic inventory of covered products and systems is the precondition for applying freezes, limits and exports consistently.
 
-**SYSTEM BEHAVIOR:** The scope registry is a versioned, machine-readable artifact enumerating all in-scope products, channels, critical vendors, and critical systems, each tagged with RTO and RPO targets. Any material change (new product, channel, vendor, or system; change to RTO/RPO; decommission) must be reflected in the registry within 5 business days of the change event and published to all control engines within 24 hours of approval. The registry version ID is the authoritative reference for freeze, limit, and export logic; control engines reject stale version references. Write access to the registry is restricted to Risk Engineering with CCO approval; read access is granted to all control engines and Internal Audit.
+**SYSTEM BEHAVIOR:**
+- The scope registry is machine-readable. It lists in-scope products, channels, critical vendors and critical systems, each with RTO and RPO targets.
+- Safe mode ([RS-03](#rs-03-safe-mode-transaction-controls)), freezes ([RS-04](#rs-04-targeted-account-freeze), [RS-05](#rs-05-institution-wide-freeze)) and records exports ([RS-08](#rs-08-resolution-records-preservation)) read only the published, approved version. They never read a draft.
+- A material change must be reflected within 5 business days. An approved version must reach control engines within 24 hours.
+- Periodic attestation that the registry is current is tracked by `scope_registry.attestation.due`.
+- A system, vendor or channel missing from the registry is out of the control engines' reach. It is logged as a finding under [RS-10](#rs-10-governance-exceptions-and-review-cadence), not silently included.
+- Access: registry writes are restricted to Risk Engineering. Version approval is recorded by the registry approver.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Material change to products, channels, vendors, or systems detected (`scope_registry.change.detected`) | Change description (`policy_event.change_description` `from scope_registry`), affected item with RTO/RPO (`policy_resource.recovery_objectives` `from scope_registry/rto`, `policy_resource.recovery_objectives` `from scope_registry/rpo`), approver identity (`policy_party.approver_id` `from scope_registry`) | Updated registry entry + `scope_registry.entry.updated` | 5 BD (enforced by `scope_registry.update.due_at`) |
-| Registry update approved (`scope_registry.version.approved`) | Approved version ID (`policy_evidence.revision` `from scope_registry`), approver identity (`policy_party.approver_id` `from scope_registry`) | Published registry version + `scope_registry.published` | 24 h of approval (enforced by `scope_registry.publish.due_at`) |
-| Periodic attestation cycle opens | Current registry version (`policy_evidence.revision` `from scope_registry`), attestation due date (`policy_obligation.deadline_on` `from scope_registry`) | Signed attestation record + `scope_registry.attested` | Per attestation schedule |
+| Scheduled registry attestation comes due | Attestation due date (`policy_obligation.deadline_on` `from scope_registry`); registry version under attestation (`policy_evidence.revision` `from scope_registry`) | Owner attestation that the registry is current (`scope_registry.attested`) | Per attestation schedule |
+| Material change to an in-scope product, channel, vendor or system detected (`scope_registry.change.detected`) | Registry approver (`policy_party.approver_id` `from scope_registry`); change description (`policy_event.change_description` `from scope_registry`); RPO target (`policy_resource.recovery_objectives` `from scope_registry/rpo`); RTO target (`policy_resource.recovery_objectives` `from scope_registry/rto`) | Updated registry entry (`scope_registry.entry.updated`) | 5 BD `scope_registry.update.due_at` |
+| Registry version approved (`scope_registry.version.approved`) | Approver (`policy_party.approver_id` `from scope_registry`); approved version (`policy_evidence.revision` `from scope_registry`) | Registry published to control engines (`scope_registry.published`) | 24 h of approval `scope_registry.publish.due_at` |
 
-**ALERTS/METRICS:** Alert if `scope_registry.publish.due_at` is breached (registry approved but not published within 24 h). Alert if any control engine references a registry version older than the current approved version. Target: zero stale-version references in production at any point in time.
+**ALERTS/METRICS:**
+- Target: zero open `scope_registry.change.detected` items past `scope_registry.update.due_at`, and zero approved versions unpublished past `scope_registry.publish.due_at`.
+- Alert on any `task.overdue` tied to `scope_registry.attestation.due`.
 
 ---
 
-## RS-02 — Early-Warning Indicators {#rs-02-early-warning-indicators}
+## RS-02 — Early-Warning Indicators and Resolution Posture {#rs-02-early-warning-indicators-and-resolution-posture}
 
-**WHY (Reg cite):** [12 USC §§1786–1787](https://www.law.cornell.edu/uscode/text/12/1786) (Federal Credit Union Act — supervisory powers and liquidation) and [12 CFR Part 741](https://www.ecfr.gov/current/title-12/part-741) require insured credit unions to operate in a safe and sound manner and to respond promptly to deteriorating conditions. A calibrated early-warning ruleset enables the institution to detect stress before it becomes a regulatory event and to shift posture in a controlled, documented manner.
+**WHY (Reg cite):**
+- NCUA may take enforcement action and appoint a conservator when a credit union's condition deteriorates ([12 U.S.C. §1786(h)](https://www.law.cornell.edu/uscode/text/12/1786#h)).
+- NCUA may place the credit union into liquidation ([12 U.S.C. §1787](https://www.law.cornell.edu/uscode/text/12/1787)).
+- Insurance criteria require ongoing monitoring of financial condition ([12 CFR §741.3](https://www.ecfr.gov/current/title-12/section-741.3)).
 
-**SYSTEM BEHAVIOR:** The EWI engine maintains a ruleset of threshold-based indicators covering liquidity ratios, net outflow rates, capital/PCA proxies, payment-failure rates, and CAMELS-proxy metrics. The engine evaluates all indicators hourly during business hours and once daily after hours. A posture shift (Normal → Prepared, Prepared → Elevated, or any step-down) is triggered only after two consecutive evaluation intervals confirm the breach — the two-consecutive-interval damping rule prevents false positives from transient spikes. When a posture shift is confirmed, the engine emits `resolution_posture.changed` and notifies the CCO and CEO. Step-down from Elevated or Prepared requires two consecutive intervals of threshold recovery. The EWI ruleset and threshold values are write-restricted to Risk Engineering with CCO sign-off; threshold history is immutable once written. Pre-resolution liquidity triggers and PCA capital tiers that drive when resolution planning activates are governed by the Liquidity Policy and Capitalization Policy respectively and are out of scope here.
+**SYSTEM BEHAVIOR:**
+- A ruleset evaluates liquidity, net-outflow, capital/PCA, payment-failure and CAMELS-proxy indicators. It runs hourly during business hours and daily after hours.
+- The ruleset moves the institution between Normal, Prepared and Elevated posture.
+- Threshold values and indicator definitions are owned by the Liquidity and Capitalization Policies; this control only consumes them.
+- A two-consecutive-interval rule damps noise. A posture change requires both confirmation of the prior posture and evidence that the breach held across consecutive intervals. A single breached reading does not change posture by itself.
+- A recovered indicator steps posture down on the same cycle rule.
+- A weekly CEO summary reports indicator history, trend and current posture as of the weekly cutoff.
+- Access: ruleset thresholds are write-restricted to Risk Engineering under CCO approval. Posture is read-only to all other functions.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Scheduled EWI sweep completes (`ewi.sweep.completed`) | All indicator values (`policy_resource.indicator` `from ewi`), threshold definitions (`policy_evidence.thresholds` `from ewi`), prior breach state (`ewi.prior_breach_state`), evaluation schedule (`policy_evidence.schedule` `from ewi`) | Sweep result record + `ewi.sweep.completed`; if second consecutive breach: `ewi.threshold.breached` | Hourly (business hours); daily (after hours) — enforced by `ewi.sweep.due_at` |
-| Second consecutive breach confirmed → posture shift (`ewi.threshold.breached`) | Indicator ID (`ewi.indicator_id`), breach value (`policy_resource.indicator` `from ewi`), prior posture (`resolution_posture.current`), two-interval confirmation flag | Posture change record + `resolution_posture.changed`; CEO/CCO notification | Within next evaluation cycle |
-| Threshold recovery confirmed (two consecutive intervals) | Indicator ID (`ewi.indicator_id`), recovered value (`policy_resource.indicator` `from ewi`), threshold recovered flag (`ewi.threshold.recovered`) | Posture step-down record + `resolution_posture.changed` | Within next evaluation cycle |
-| Weekly EWI summary due (`ewi.ceo_summary.sent`) | Trend data (`policy_evidence.trend` `from ewi`), history (`policy_evidence.history` `from ewi`), current posture (`resolution_posture.current`) | CEO summary report + `ewi.ceo_summary.sent` | Weekly — enforced by `ewi.summary_due_at` |
+| A previously breached indicator returns inside its threshold | Indicator identifier (`ewi.indicator_id`); recovery flag (`ewi.threshold.recovered`); indicator value (`policy_resource.indicator` `from ewi`) | Posture stepped down (`resolution_posture.changed`) | Within next evaluation cycle |
+| Weekly CEO summary cutoff (`ewi.ceo_summary.sent`) | Indicator history (`policy_evidence.history` `from ewi`); indicator trend (`policy_evidence.trend` `from ewi`); current posture (`resolution_posture.current`) | CEO summary delivered (`ewi.ceo_summary.sent`) | Weekly — enforced by `ewi.summary_due_at` |
+| Scheduled indicator sweep runs (`ewi.sweep.completed`) | Evaluation schedule (`policy_evidence.schedule` `from ewi`); prior breach state (`ewi.prior_breach_state`); thresholds (`policy_evidence.thresholds` `from ewi`); indicator value (`policy_resource.indicator` `from ewi`) | Sweep record (`ewi.sweep.completed`); breach flag where the two-interval rule is met (`ewi.threshold.breached`) | Hourly (business hours); daily (after hours) — enforced by `ewi.sweep.due_at` |
+| Indicator threshold breached (`ewi.threshold.breached`) | Indicator identifier (`ewi.indicator_id`); indicator value (`policy_resource.indicator` `from ewi`); current posture (`resolution_posture.current`) | Posture raised to Prepared or Elevated (`resolution_posture.changed`) | Within next evaluation cycle |
 <!-- policy-api:start -->
 **Action checks**
 
 Keep the original deadlines, alerts and independent approval. Review status alone never authorizes action.
 
+- **Before ewi.ceo_summary.sent** Prepare weekly summary. Verify posture at weekly cutoff.
 - **Before ewi.sweep.completed** Keep the opening prerequisite in place. Verify indicator and interval at sweep.
 - **Before resolution_posture.changed** Investigate breach. Verify prior posture and consecutive intervals.
-- **Before ewi.ceo_summary.sent** Prepare weekly summary. Verify posture at weekly cutoff.
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert if any EWI sweep is missed (gap > 65 minutes during business hours; gap > 25 hours after hours). Alert if posture is Elevated for more than 48 hours without a Board notification on record. Target: zero missed sweeps; posture transitions logged within 5 minutes of confirmation.
+**ALERTS/METRICS:**
+- Target: zero missed sweeps against `ewi.sweep.due_at`, and zero CEO summaries late against `ewi.summary_due_at`.
+- Track the count of `ewi.threshold.breached` events that did not produce a posture change (damped), and alert on any `resolution_posture.changed` to Elevated.
 
 ---
 
 ## RS-03 — Safe-Mode Transaction Controls {#rs-03-safe-mode-transaction-controls}
 
-**WHY (Reg cite):** [12 CFR Part 748](https://www.ecfr.gov/current/title-12/part-748) (security program requirements) and [12 USC §1786](https://www.law.cornell.edu/uscode/text/12/1786) (supervisory authority) support the institution's obligation to protect member assets and maintain operational integrity under stress. Safe-mode controls throttle outbound flows and restrict new onboarding while preserving critical inbound credits, reducing the risk of asset dissipation before regulatory intervention.
+**WHY (Reg cite):**
+- The security program must protect member assets and the integrity of operations ([12 CFR §748.0](https://www.ecfr.gov/current/title-12/section-748.0)).
+- Safe-and-sound operation is a condition of insurance ([12 CFR §741.3](https://www.ecfr.gov/current/title-12/section-741.3)).
+- Throttling outflows under stress preserves the estate that [12 U.S.C. §1787](https://www.law.cornell.edu/uscode/text/12/1787) protects for members.
 
-**SYSTEM BEHAVIOR:** Safe mode is a binary flag on the core system that, when activated, simultaneously sets: (a) daily aggregate outbound caps per the active cap profile, (b) per-transaction outbound limits, (c) a channel allowlist restricting outbound-capable channels to those enumerated in the scope registry, and (d) a new-account/new-product onboarding block. Read-only access (balance inquiry, statement view, claims routing) is preserved for all members regardless of safe-mode state. Critical inbound credits — payroll ACH, government benefits, and other credits designated in the cap profile — are explicitly exempted from all outbound caps and pass through without restriction. Safe mode must be applied to the core system within 60 minutes of the triggering posture event and propagated to all downstream processors within 30 minutes of the core change. Deactivation requires explicit CCO authorization and is logged as a separate event. The safe-mode flag and cap profile are write-restricted to Risk Engineering with CCO approval; processor propagation status is monitored by IT/DevOps.
+**SYSTEM BEHAVIOR:**
+- When triggered, safe mode applies a cap profile (`safe_mode.cap_profile_id`) within 60 minutes. The profile sets:
+  - daily and per-transaction outbound caps;
+  - channel allowlists;
+  - onboarding controls.
+- Read-only access stays available. Critical inbound credits (payroll, benefits) remain open.
+- Processors listed in the published scope registry must confirm the change within 30 minutes of the core change.
+- Each outbound transaction is decided synchronously against the cap profile and the running daily outflow total. A transaction that would exceed a cap is declined. It is not queued.
+- Safe mode ends only on recorded deactivation authorization, evaluated against current posture.
+- Access: the safe-mode trigger and the cap profile are write-restricted to the CCO and the CEO. Risk Engineering operates the toggle.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EWI posture reaches Elevated (or manual CCO trigger) → safe mode triggered (`safe_mode.triggered`) | Trigger basis (`policy_decision.grounds` `from safe_mode`), cap profile ID (`safe_mode.cap_profile_id`), current posture (`resolution_posture.current`) | Safe-mode flag set on core + `safe_mode.activated` | 60 min of trigger (enforced by `safe_mode.activation.due_at`) |
-| Core safe-mode flag set (`safe_mode.activated`) | Cap profile ID (`safe_mode.cap_profile_id`), processor list from scope registry (`policy_evidence.revision` `from scope_registry`) | Propagation task issued to all processors + `safe_mode.processor.confirmed` (per processor) | 30 min of core change (enforced by `safe_mode.propagation.due_at`) |
-| Outbound transaction evaluated under safe mode (`safe_mode.transaction.decided`) | Transaction amount (`policy_event.amount` `from transaction`), transaction type (`transaction.type`), daily outflow total (`policy_resource.total` `from safe_mode`), cap profile limits | Decision record (allow/block) + `safe_mode.transaction.decided` | Real-time (synchronous) |
-| CCO authorizes safe-mode deactivation (`safe_mode.deactivation.authorized`) | CCO identity, authorization basis, current posture (`resolution_posture.current`) | Deactivation record + `safe_mode.deactivated` | Immediate upon authorization |
+| Safe mode active in core (`safe_mode.activated`) | Cap profile (`safe_mode.cap_profile_id`); published registry version identifying processors (`policy_evidence.revision` `from scope_registry`) | Processor confirmation of propagated caps (`safe_mode.processor.confirmed`) | 30 min of core change `safe_mode.propagation.due_at` |
+| Deactivation authorized (`safe_mode.deactivation.authorized`) | Current posture (`resolution_posture.current`) | Safe mode lifted (`safe_mode.deactivated`) | Immediate upon authorization |
+| Outbound transaction evaluated while in safe mode (`safe_mode.transaction.decided`) | Daily outflow total (`policy_resource.total` `from safe_mode`); transaction amount (`policy_event.amount` `from transaction`); transaction type (`transaction.type`) | Approve/decline decision (`safe_mode.transaction.decided`) | Real-time (synchronous) |
+| Safe mode triggered (`safe_mode.triggered`) | Current posture (`resolution_posture.current`); cap profile (`safe_mode.cap_profile_id`); trigger basis (`policy_decision.grounds` `from safe_mode`) | Caps applied in core (`safe_mode.activated`) | 60 min of trigger `safe_mode.activation.due_at` |
 
-**ALERTS/METRICS:** Alert if any processor has not confirmed propagation within 35 minutes of core activation. Alert if daily outflow total (`safe_mode.daily_outflow_total`) approaches 90% of the cap profile limit. Alert if a critical inbound credit is incorrectly blocked (target: zero). Target: 100% processor propagation confirmation within 30 minutes.
+**ALERTS/METRICS:**
+- Alert when `safe_mode.activation.due_at` or `safe_mode.propagation.due_at` passes without `safe_mode.activated` or without every in-scope `safe_mode.processor.confirmed`.
+- Report the p95 decision latency of `safe_mode.transaction.decided`, and the count of declined critical inbound credits (target zero).
 
 ---
 
 ## RS-04 — Targeted Account Freeze {#rs-04-targeted-account-freeze}
 
-**WHY (Reg cite):** [12 USC §1787](https://www.law.cornell.edu/uscode/text/12/1787) (FCUA — liquidating agent powers, including authority over member accounts) and [12 CFR Part 748](https://www.ecfr.gov/current/title-12/part-748) authorize the institution to restrict account activity on regulatory or legal direction. Targeted freezes protect specific member funds or comply with legal process without triggering institution-wide controls.
+**WHY (Reg cite):**
+- A conservator or liquidating agent must be able to preserve member and institution assets ([12 U.S.C. §1787(b)](https://www.law.cornell.edu/uscode/text/12/1787#b)).
+- Freezes must be executed within the security program ([12 CFR §748.0](https://www.ecfr.gov/current/title-12/section-748.0)).
+- Garnishment handling must respect protected federal benefit payments ([31 CFR Part 212](https://www.ecfr.gov/current/title-31/part-212)).
 
-**SYSTEM BEHAVIOR:** A targeted account freeze blocks all debit transactions on the specified account(s) or entity(ies) while allowing regulator-approved credits to post. The freeze is applied within 30 minutes of documented approval (internal Compliance/legal sign-off or receipt of a legal order). The system checks for and honors legal garnishment precedence: if a valid garnishment order predates the freeze order, the garnishment is processed before the freeze is applied to remaining funds. Joint accounts are frozen at the account level; fiduciary accounts (trust, estate, POA) require a separate legal review before freeze application, and the freeze record notes the fiduciary relationship. The freeze order reference and legal process reference are stored immutably on the `account_freeze` record. Release requires a separate documented approval. Write access to freeze records is restricted to Compliance and Legal; read access is available to Internal Audit and the CCO.
+**SYSTEM BEHAVIOR:**
+- Within 30 minutes of approval, a targeted freeze blocks debits on the named member accounts or entities. Each freeze carries its authorizing order and any legal-process reference.
+- Regulator-approved credits post in real time.
+- Where a garnishment, levy, joint-owner or fiduciary instrument conflicts with the freeze, the freeze is held. Precedence is resolved before any debit is released.
+- Protected federal benefit deposits follow 31 CFR Part 212.
+- Release happens only against a recorded release authority.
+- Access: applying and releasing freezes is restricted to Deposit Operations acting on CCO-recorded approval. The BSA/AML Officer is notified of every freeze.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Freeze approved by Compliance/Legal or legal order received (`account_freeze.approved`) | Account/entity IDs, order reference (`policy_evidence.order_ref` `from account_freeze`), legal process reference (`policy_evidence.matter_ref` `from account_freeze`), approver identity | Freeze applied to account(s) + `account_freeze.applied` | 30 min of approval (enforced by `account_freeze.application_due_at`) |
-| Regulator-approved credit presented to frozen account (`account_freeze.credit.presented`) | Credit amount, originator, regulatory approval reference | Credit posted to account + `account_freeze.credit.posted` | Real-time |
-| Legal conflict detected (garnishment or competing order) (`account_freeze.legal_conflict.detected`) | Conflicting order reference, garnishment details, account balance | Precedence resolution record + `account_freeze.precedence.resolved`; Legal notified | Immediate; freeze held pending resolution |
-| Freeze release approved (`account_freeze.release.approved`) | Release reference (`policy_decision.release_authority` `from account_freeze`), approver identity | Freeze lifted + `account_freeze.released` | Immediate upon approval |
+| Account freeze approved (`account_freeze.approved`) | Legal-process reference (`policy_evidence.matter_ref` `from account_freeze`); authorizing order (`policy_evidence.order_ref` `from account_freeze`) | Debit block applied (`account_freeze.applied`) | 30 min of approval `account_freeze.application_due_at` |
+| Credit presented to a frozen account (`account_freeze.credit.presented`) | The presented credit and its regulator-approved status | Credit posted (`account_freeze.credit.posted`) | Real-time |
+| Conflicting garnishment, levy, joint-owner or fiduciary claim detected (`account_freeze.legal_conflict.detected`) | The conflicting legal instrument and the account ownership structure | Precedence determination (`account_freeze.precedence.resolved`) | Immediate; freeze held pending resolution |
+| Freeze release approved (`account_freeze.release.approved`) | Release authority (`policy_decision.release_authority` `from account_freeze`) | Freeze lifted (`account_freeze.released`) | Immediate upon approval |
 
-**ALERTS/METRICS:** Alert if `account_freeze.application_due_at` is breached (freeze not applied within 30 minutes of approval). Alert if any debit transaction posts to a frozen account (target: zero). Monitor count of open targeted freezes daily; escalate to CCO if any freeze is unresolved for more than 30 days without documented extension.
+**ALERTS/METRICS:**
+- Target: zero freezes applied after `account_freeze.application_due_at`.
+- Alert on any `account_freeze.legal_conflict.detected` open past one business day, and on any debit posted to an account with an active freeze (target zero).
 
 ---
 
 ## RS-05 — Institution-Wide Freeze {#rs-05-institution-wide-freeze}
 
-**WHY (Reg cite):** [12 USC §§1786–1787](https://www.law.cornell.edu/uscode/text/12/1787) (FCUA — NCUA supervisory and liquidation powers) authorize NCUA to direct an insured credit union to cease operations or to appoint a conservator/liquidating agent. The institution must be able to execute a global FROZEN state rapidly and reliably on Board emergency resolution or NCUA directive, and must notify members and confirm to the regulator within prescribed windows.
+**WHY (Reg cite):**
+- NCUA may appoint a conservator ([12 U.S.C. §1786(h)](https://www.law.cornell.edu/uscode/text/12/1786#h)) or place the credit union into liquidation ([12 U.S.C. §1787(a)](https://www.law.cornell.edu/uscode/text/12/1787#a)).
+- An institution-wide freeze on Board emergency resolution or NCUA directive preserves assets for that process.
 
-**SYSTEM BEHAVIOR:** An institution-wide freeze sets a global FROZEN state on the core system, halting all outbound and new-account transactions across every product, channel, and processor enumerated in the scope registry. The FROZEN state is distinct from safe mode: it is absolute and does not preserve outbound transaction capability. Read-only member access (balance inquiry, statement download, claims routing) is preserved per RS-06. The freeze is triggered by a Board emergency resolution (documented in board minutes with a resolution ID) or a written NCUA directive. The FROZEN state must be active within 60 minutes of the triggering document. Public and member notice must be issued within 2 hours of activation. Confirmation to NCUA must be sent the same business day. The institution-wide freeze record stores the order reference and activation evidence immutably. Only the Board (via resolution) or NCUA (via directive) can authorize activation; the CCO coordinates execution. Deactivation requires NCUA written authorization.
+**SYSTEM BEHAVIOR:**
+- The institution enters a global FROZEN state within 60 minutes of the triggering document. The trigger is a Board emergency resolution or an NCUA directive, captured as the order reference. Activation evidence is recorded.
+- Public and member notice follows within 2 hours, using the approved template. The notice record is retained. Confirmation goes to NCUA the same business day.
+- In-flight items are reconciled and settled within 24 hours of activation.
+- Activation also starts the read-only member service in [RS-06](#rs-06-next-business-day-member-availability).
+- Access: activation is restricted to the CEO and the CCO acting on the recorded order. Communications owns the notice template. The CCO owns regulator confirmation.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Board emergency resolution passed or NCUA directive received → freeze ordered (`institution_freeze.ordered`) | Order reference (`policy_evidence.order_ref` `from institution_freeze`), authorizing body (Board resolution ID or NCUA directive reference), CCO acknowledgment | FROZEN state set on core + `institution_freeze.activated`; activation evidence logged (`institution_freeze.activation_evidence`) | 60 min of triggering document (enforced by `institution_freeze.activation.due_at`) |
-| FROZEN state activated (`institution_freeze.activated`) | Notice template ID (`policy_evidence.template_id` `from institution_freeze`), member contact list from scope registry | Public/member notice issued + `institution_freeze.notice.published`; notice record stored (`institution_freeze.notice_record`) | 2 h of activation (enforced by `institution_freeze.notice.due_at`) |
-| Notice issued (`institution_freeze.notice.published`) | NCUA contact from regulator registry, notice record reference | Regulator confirmation sent + `institution_freeze.regulator.confirmed` | Same business day |
-| In-flight transactions at time of freeze | Transaction IDs, amounts, counterparties | In-flight reconciliation record + `institution_freeze.inflight.reconciled`; settled or returned per processor rules + `institution_freeze.inflight.settled` | Within 24 h of freeze activation |
+| Items in flight at the moment of freeze | In-flight payment and settlement items across in-scope rails | In-flight items reconciled (`institution_freeze.inflight.reconciled`) and settled (`institution_freeze.inflight.settled`) | Within 24 h of freeze activation |
+| Global freeze active (`institution_freeze.activated`) | Approved notice template (`policy_evidence.template_id` `from institution_freeze`) | Public/member notice (`institution_freeze.notice.published`); notice record (`institution_freeze.notice_record`) | 2 h of activation `institution_freeze.notice.due_at` |
+| Notice published (`institution_freeze.notice.published`) | Published notice and the NCUA contact of record | Confirmation to NCUA (`institution_freeze.regulator.confirmed`) | Same business day |
+| Board emergency resolution or NCUA directive received (`institution_freeze.ordered`) | Order reference (`policy_evidence.order_ref` `from institution_freeze`) | FROZEN state (`institution_freeze.activated`); activation evidence (`institution_freeze.activation_evidence`) | 60 min of triggering document `institution_freeze.activation.due_at` |
 
-**ALERTS/METRICS:** Alert if FROZEN state is not confirmed active within 65 minutes of the triggering document. Alert if member notice is not issued within 2 hours and 5 minutes of activation. Alert if regulator confirmation is not sent by end of the same business day. Target: zero missed deadlines on any institution-wide freeze event.
+**ALERTS/METRICS:**
+- Alert when `institution_freeze.activation.due_at` or `institution_freeze.notice.due_at` passes without the corresponding event.
+- Target: zero unreconciled in-flight items at 24 hours, and zero freezes without `institution_freeze.regulator.confirmed` by close of business.
 
 ---
 
 ## RS-06 — Next-Business-Day Member Availability {#rs-06-next-business-day-member-availability}
 
-**WHY (Reg cite):** [12 CFR Part 741](https://www.ecfr.gov/current/title-12/part-741) (safety-and-soundness) and [12 USC §1787](https://www.law.cornell.edu/uscode/text/12/1787) (share insurance payout mechanics and member access during resolution) require that members retain access to information about their insured funds and can initiate claims. Maintaining read-only portal availability by the next business open minimizes member harm and supports orderly resolution.
+**WHY (Reg cite):**
+- Members' insured shares are paid and protected under [12 U.S.C. §1787(d)](https://www.law.cornell.edu/uscode/text/12/1787#d) and the share insurance rules in [12 CFR Part 745](https://www.ecfr.gov/current/title-12/part-745).
+- Members need timely access to balances and claims instructions to exercise those rights. [12 CFR Part 741](https://www.ecfr.gov/current/title-12/part-741) conditions insurance on sound member-facing operations.
 
-**SYSTEM BEHAVIOR:** Following any institution-wide freeze, targeted freeze affecting a significant portion of accounts, or conservator/liquidating agent handover, the member portal and API must support the following in read-only mode by the next local business open: (a) balance inquiry, (b) statement download (up to 24 months), (c) claims instructions (linked to the active claims template), and (d) contact routing to the CCO or conservator communications team. If the core system is unavailable, the portal serves a cached snapshot of balances and statements as of the freeze timestamp. The portal's read-only mode is activated automatically on `institution_freeze.activated` or `handover.appointment.received` and requires explicit CCO authorization to deactivate. Write access to the claims template and contact routing configuration is restricted to Compliance and Communications.
+**SYSTEM BEHAVIOR:**
+- After an institution-wide freeze, the member portal and API are available by the next local business open, read-only if necessary. They provide:
+  - balance inquiry;
+  - statement download;
+  - claims instructions from the approved template;
+  - contact routing.
+- If the core is unavailable, the portal serves a snapshot.
+- Snapshots and personalized content are served only to an authenticated member. Every access is logged in real time.
+- The same next-business-open standard applies after a conservator or liquidating-agent appointment (`handover.appointment.received`, handled in [RS-07](#rs-07-trustee-and-conservator-handover)). Today the activation row is keyed to the freeze event only; see [Assumptions & Gaps](#assumptions).
+- Access: portal mode changes are restricted to IT/DevOps under CCO direction. Communications owns the claims template.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Institution-wide freeze activated or handover appointment received (`institution_freeze.activated` or `handover.appointment.received`) | Freeze/handover timestamp, claims template ID (`policy_evidence.template_id` `from member_portal`), core availability status (`member_portal.core_unavailable`) | Read-only mode activated + `member_portal.readonly.activated`; snapshot served if core unavailable (`member_portal.snapshot_served`) | By next local business open (enforced by `member_portal.readonly_due_at`) |
-| Member accesses portal in read-only mode (`member_portal.access.logged`) | Member ID (`policy_party.party_id` `from member`), access type (balance/statement/claims/contact), session timestamp | Access log entry + `member_portal.access.logged` | Real-time |
-| Claims template or contact routing updated | Updated template ID (`policy_evidence.template_id` `from member_portal`), CCO authorization | Updated configuration + `member_portal.access.logged` (configuration change) | Immediate upon authorization |
+| Authenticated member requests claims instructions or contact routing | Approved claims-instructions template (`policy_evidence.template_id` `from member_portal`) | Access record (`member_portal.access.logged`) | Immediate upon authorization |
+| Global freeze active (`institution_freeze.activated`) | Approved claims-instructions template (`policy_evidence.template_id` `from member_portal`); core availability status (`member_portal.core_unavailable`) | Read-only mode live (`member_portal.readonly.activated`); snapshot service enabled (`member_portal.snapshot_served`) | By next local business open `member_portal.readonly_due_at` |
+| Member portal access (`member_portal.access.logged`) | Member identity (`policy_party.party_id` `from member`) | Access record (`member_portal.access.logged`) | Real-time |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -164,25 +249,36 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert if read-only mode is not confirmed active by the next local business open following a freeze or handover event. Monitor portal availability (target: 99.9% uptime in read-only mode during resolution events). Alert if the claims template is more than 90 days old without a review on record.
+**ALERTS/METRICS:**
+- Alert when `member_portal.readonly_due_at` passes without `member_portal.readonly.activated`.
+- Track portal availability during frozen state (target ≥ 99.5% of business hours), and keep the count of unauthenticated snapshot responses at zero.
 
 ---
 
-## RS-07 — Trustee/Conservator Handover {#rs-07-trustee-conservator-handover}
+## RS-07 — Trustee and Conservator Handover {#rs-07-trustee-and-conservator-handover}
 
-**WHY (Reg cite):** [12 USC §§1786(h), 1787](https://www.law.cornell.edu/uscode/text/12/1786) (FCUA — conservatorship and liquidating agent appointment and powers) and [12 CFR Part 709](https://www.ecfr.gov/current/title-12/part-709) (involuntary liquidation of federal credit unions) require the institution to cooperate fully with an appointed conservator or liquidating agent, including providing complete and accurate records and operational access. A standardized handover packet and scoped access provisioning enable the conservator to assume operations without delay.
+**WHY (Reg cite):**
+- On appointment, the conservator ([12 U.S.C. §1786(h)](https://www.law.cornell.edu/uscode/text/12/1786#h)) or liquidating agent ([12 U.S.C. §1787(a)–(b)](https://www.law.cornell.edu/uscode/text/12/1787)) succeeds to the credit union's books, records and assets.
+- Involuntary liquidation and payout proceed under [12 CFR Part 709](https://www.ecfr.gov/current/title-12/part-709).
+- An emergency merger under [12 CFR Part 708b](https://www.ecfr.gov/current/title-12/part-708b) requires the same handover readiness.
 
-**SYSTEM BEHAVIOR:** Upon receipt of an NCUA appointment notice (conservator or liquidating agent), the institution initiates handover procedures immediately. An initial handover packet — containing the scope registry, current posture state, safe-mode and freeze status, key personnel roster, and system access map — must be delivered within 4 hours. The full handover packet — adding complete records per RS-08, vendor contracts, regulatory correspondence, and a system runbook — must be delivered within 24 hours. Simultaneously, scoped trustee/conservator access is provisioned to the core system, member portal, and records repository with the minimum permissions required for the conservator's mandate; access is logged and time-bounded. The handover record stores the appointment reference, trustee identity, credential ID, and access grant ID immutably. The CCO coordinates handover; IT/DevOps provisions access; Legal reviews access scope. Trustee access provisioning is write-restricted to IT/DevOps with CCO and Legal sign-off.
+**SYSTEM BEHAVIOR:**
+- On receipt of an NCUA appointment notice, the appointment is registered immediately with its reference, authority status, and trustee contact and identity.
+- Within 4 hours, an initial packet is delivered. It contains the personnel roster, current resolution posture and the published scope-registry version. Delivery depends on confirming that the posture is current.
+- Trustee access is provisioned concurrently with the initial packet. It is scoped, credentialed and set to expire on a fixed date.
+- Within 24 hours, a full packet is delivered. It contains the records package from [RS-08](#rs-08-resolution-records-preservation) with its checksum chain.
+- Every trustee action is logged in real time.
+- Access: trustee credentials are provisioned by IT/DevOps within the recorded access scope. No other privileged access is granted to the trustee without a new scope record.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| NCUA appointment notice received (`handover.appointment.received`) | Appointment reference (`handover.appointment_reference`), trustee identity (`policy_party.identity` `from handover`), trustee contact (`policy_party.contact` `from handover`), appointment status (`policy_decision.authority_status` `from handover`) | Handover process initiated; initial packet assembly started | Immediate |
-| Initial packet assembled | Scope registry version (`policy_evidence.revision` `from scope_registry`), posture state (`resolution_posture.current`), personnel roster (`handover.personnel_roster`), system access map | Initial packet delivered + `handover.initial_packet.delivered` | 4 h of appointment notice (enforced by `handover.initial_due_at`) |
-| Full packet assembled (records package complete per RS-08) | Records package artifact ID (`policy_evidence.artifact_id` `from records_package`), checksum chain (`records_package.checksum_chain`), vendor contracts, regulatory correspondence, system runbook | Full packet delivered + `handover.full_packet.delivered` | 24 h of appointment notice (enforced by `handover.full_due_at`) |
-| Trustee access provisioned (`handover.access.updated`) | Trustee credential ID (`policy_party.credential_id` `from handover`), access scope (`policy_resource.access_scope` `from handover`), access grant ID (`handover.trustee_access_grant_id`), access expiry (`policy_obligation.deadline_on` `from handover`) | Access provisioned + `handover.trustee_action.logged` | Concurrent with initial packet delivery |
-| Trustee action logged during conservatorship (`handover.trustee_action.logged`) | Trustee identity, action type, timestamp, affected resource | Immutable action log entry + `handover.trustee_action.logged` | Real-time |
+| Full handover packet assembled after appointment notice | Records package artifact (`policy_evidence.artifact_id` `from records_package`); checksum chain (`records_package.checksum_chain`) | Full packet delivered (`handover.full_packet.delivered`) | 24 h of appointment notice `handover.full_due_at` |
+| Initial handover packet assembled after appointment notice | Personnel roster (`handover.personnel_roster`); current posture (`resolution_posture.current`); published registry version (`policy_evidence.revision` `from scope_registry`) | Initial packet delivered (`handover.initial_packet.delivered`) | 4 h of appointment notice `handover.initial_due_at` |
+| Trustee access updated (`handover.access.updated`) | Access expiry date (`policy_obligation.deadline_on` `from handover`); access scope (`policy_resource.access_scope` `from handover`); access grant (`handover.trustee_access_grant_id`); trustee credential (`policy_party.credential_id` `from handover`) | Trustee access action record (`handover.trustee_action.logged`) | Concurrent with initial packet delivery |
+| NCUA appointment notice received (`handover.appointment.received`) | Appointment reference (`handover.appointment_reference`); appointment status (`policy_decision.authority_status` `from handover`); trustee contact (`policy_party.contact` `from handover`); trustee identity (`policy_party.identity` `from handover`) | Appointment registered and handover clocks opened | Immediate |
+| Trustee acts in a Credit Union system (`handover.trustee_action.logged`) | The trustee session and the action taken | Trustee action record (`handover.trustee_action.logged`) | Real-time |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -192,63 +288,111 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert if initial packet delivery is not confirmed within 4 hours and 15 minutes of appointment notice. Alert if full packet delivery is not confirmed within 24 hours and 30 minutes. Alert if trustee access is not provisioned within 4 hours of appointment notice. Monitor trustee access expiry (`handover.access.expiry.due`) and alert 24 hours before expiry if conservatorship is ongoing.
+**ALERTS/METRICS:**
+- Alert when `handover.initial_due_at` or `handover.full_due_at` passes without delivery.
+- Alert on any trustee access still active past its expiry date (target zero).
+- Report time from `handover.appointment.received` to `handover.initial_packet.delivered`.
 
 ---
 
-## RS-08 — Records Preservation for Resolution {#rs-08-records-preservation-for-resolution}
+## RS-08 — Resolution Records Preservation {#rs-08-resolution-records-preservation}
 
-**WHY (Reg cite):** [12 CFR Part 749](https://www.ecfr.gov/current/title-12/part-749) (records preservation program for credit unions) requires insured credit unions to maintain a records preservation program ensuring that vital records are available for reconstruction of the institution's affairs. [12 CFR Part 709](https://www.ecfr.gov/current/title-12/part-709) and [12 USC §1787](https://www.law.cornell.edu/uscode/text/12/1787) require complete and accurate records to be available to the liquidating agent. Signed checksums and encrypted archives ensure integrity and confidentiality of the resolution records package.
+**WHY (Reg cite):**
+- Credit unions must maintain a vital records preservation program so that records can be reconstructed after a disaster or resolution event ([12 CFR §749.2](https://www.ecfr.gov/current/title-12/section-749.2); [Part 749](https://www.ecfr.gov/current/title-12/part-749)).
+- The liquidating agent relies on those records for claims and payout ([12 CFR Part 709](https://www.ecfr.gov/current/title-12/part-709); [12 U.S.C. §1787(b)](https://www.law.cornell.edu/uscode/text/12/1787#b)).
 
-**SYSTEM BEHAVIOR:** The resolution records package is a Part 749-compliant archive containing: member/share/loan ledgers, ACH and card transaction histories, general ledger (GL) trial balance and balance sheet snapshot, governance minutes, material contracts, BSA/AML logs (excluding SAR narratives, which are governed by the BSA Policy), and regulatory correspondence. The package is assembled as a reproducible, versioned artifact with a signed checksum chain and encrypted at rest. Package assembly must start within 2 hours of a freeze or NCUA appointment event and complete within 24 hours. In addition, a monthly snapshot of the same record set is generated automatically on a scheduled basis and retained per the Record Retention Policy (retention schedules are out of scope here). Each snapshot and on-demand package is assigned a manifest ID and snapshot ID for traceability. Write access to the records package configuration is restricted to Compliance and IT/DevOps; the package itself is write-once after sealing.
+**SYSTEM BEHAVIOR:**
+- A resolution records package is started within 2 hours and completed within 24 hours of a triggering event. The triggering events are an institution-wide freeze or an appointment notice. The package contains:
+  - member, share and loan ledgers;
+  - ACH and card histories;
+  - the general ledger;
+  - governance minutes;
+  - contracts;
+  - BSA logs.
+- Each package has a manifest, a snapshot point, signed checksums and an encrypted archive.
+- Monthly snapshots are retained on schedule.
+- A package that fails verification is rebuilt within 4 hours. A failed package is never delivered.
+- Retention periods come from the Record Retention Policy. BSA log handling follows the BSA Policy.
+- Access: package build and decryption keys are restricted to IT/DevOps and the CCO. Package contents are read-only once sealed.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Freeze or NCUA appointment event triggers package build (`records_package.build.started`) | Trigger event reference, snapshot as-of timestamp (`records_package.snapshot_as_of`), manifest ID (`policy_evidence.manifest_id` `from records_package`) | Package build initiated + `records_package.build.started` | 2 h of triggering event (enforced by `records_package.start_due_at`) |
-| Package assembly complete (`records_package.completed`) | Artifact ID (`policy_evidence.artifact_id` `from records_package`), checksum chain (`records_package.checksum_chain`), manifest ID (`policy_evidence.manifest_id` `from records_package`), snapshot ID (`policy_evidence.record_id` `from records_package`) | Sealed, encrypted package + `records_package.completed`; package delivered to handover process | 24 h of triggering event (enforced by `records_package.complete_due_at`) |
-| Package verification fails (`records_package.verification.failed`) | Failure reason (`policy_finding.failure_reason` `from records_package`), manifest ID | Failure alert issued; rebuild initiated + `records_package.verification.failed` | Immediate; rebuild must complete within 4 h of failure detection |
-| Monthly scheduled snapshot (`records_package.snapshot.completed`) | Snapshot schedule (`policy_evidence.schedule` `from records_package`), snapshot as-of date | Monthly snapshot sealed and archived + `records_package.snapshot.completed` | Monthly — enforced by `records_package.snapshot_due` |
+| Package build starts (`records_package.build.started`) | Package manifest (`policy_evidence.manifest_id` `from records_package`); snapshot point (`records_package.snapshot_as_of`) | Build start record (`records_package.build.started`) | 2 h of triggering event `records_package.start_due_at` |
+| Package build finishes (`records_package.completed`) | Package artifact (`policy_evidence.artifact_id` `from records_package`); checksum chain (`records_package.checksum_chain`); manifest (`policy_evidence.manifest_id` `from records_package`); snapshot record (`policy_evidence.record_id` `from records_package`) | Sealed, encrypted package (`records_package.completed`) | 24 h of triggering event `records_package.complete_due_at` |
+| Monthly snapshot runs (`records_package.snapshot.completed`) | Snapshot schedule (`policy_evidence.schedule` `from records_package`) | Retained snapshot (`records_package.snapshot.completed`) | Monthly — enforced by `records_package.snapshot_due` |
+| Package fails verification (`records_package.verification.failed`) | Failure reason (`policy_finding.failure_reason` `from records_package`) | Failure record and rebuild start (`records_package.verification.failed`) | Immediate; rebuild must complete within 4 h of failure detection |
 
-**ALERTS/METRICS:** Alert if package build is not started within 2 hours and 15 minutes of a triggering event. Alert if package is not completed within 24 hours and 30 minutes. Alert if checksum verification fails on any snapshot (target: zero integrity failures). Monitor monthly snapshot cadence; alert if any month is missed.
+**ALERTS/METRICS:**
+- Target: zero missed monthly snapshots against `records_package.snapshot_due`, and zero packages past `records_package.complete_due_at`.
+- Alert on every `records_package.verification.failed`, and track rebuild time against the 4-hour limit.
 
 ---
 
 ## RS-09 — Testing and Validation {#rs-09-testing-and-validation}
 
-**WHY (Reg cite):** [12 CFR §§748.0–748.2](https://www.ecfr.gov/current/title-12/part-748) (security program, including testing requirements) and safety-and-soundness expectations under [12 CFR Part 741](https://www.ecfr.gov/current/title-12/part-741) require insured credit unions to test and validate their operational controls. Semiannual failover drills, quarterly restore tests, and an annual trustee tabletop confirm that resolution mechanics work as designed and that findings are remediated promptly.
+**WHY (Reg cite):**
+- The security program must be effective, which requires testing its response capabilities ([12 CFR §748.0](https://www.ecfr.gov/current/title-12/section-748.0)).
+- Vital records must be recoverable ([12 CFR §749.2](https://www.ecfr.gov/current/title-12/section-749.2)).
+- Examiners assess exercises and remediation against the [FFIEC IT Handbook — Business Continuity Management](https://ithandbook.ffiec.gov/it-booklets/business-continuity-management/).
 
-**SYSTEM BEHAVIOR:** The resolution testing program comprises three test types: (a) semiannual failover drills — full end-to-end simulation of safe-mode activation, account freeze, institution-wide freeze, and member portal read-only mode in an isolated sandbox environment; (b) quarterly restore tests — validation that the records package can be fully restored and verified from the most recent monthly snapshot; and (c) annual trustee tabletop — a structured scenario exercise with the CCO, CEO, IT/DevOps, Legal, and Communications simulating an NCUA conservator appointment and handover. Each test produces an after-action report (AAR) published within 10 business days of test completion. High-risk findings (severity = high) must have a remediation plan assigned and remediation completed within 30 days of the report publication date. All test results, findings, and remediation records are retained per the Record Retention Policy. Internal Audit reviews test results and validates remediation closure. The resolution test schedule is write-restricted to Compliance; test execution is coordinated by IT/DevOps and Risk Engineering.
+**SYSTEM BEHAVIOR:**
+- The annual test calendar includes:
+  - semiannual failover drills covering safe mode and freezes;
+  - quarterly restore tests of the records package;
+  - an annual trustee tabletop covering handover.
+- Each test names its plan, sandbox baseline and type.
+- Findings are recorded at test conclusion with severity. The after-action report publishes within 10 business days. Findings open with a remediation due date when the report publishes.
+- High-risk findings are closed within 30 days of publication.
+- Internal Audit independently tests the effectiveness of these controls.
+- Access: test results and findings are write-restricted to Risk Engineering. Closure evidence is reviewed by the CCO.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Resolution test scheduled (`resolution_test.scheduled`) | Test type (`policy_decision.review_type` `from resolution_test`), plan ID (`policy_evidence.plan_id` `from resolution_test`), sandbox baseline (`policy_resource.environment` `from resolution_test`), scheduled date | Test scheduled + `resolution_test.scheduled` | Per annual test calendar |
-| Test completed (`resolution_test.completed`) | Test type, plan ID, pass/fail results, finding IDs (`policy_finding.finding_id` `from resolution_test`), finding severity (`policy_finding.severity` `from resolution_test`) | Test completion record + `resolution_test.completed` | Immediate upon test conclusion |
-| AAR published (`resolution_test.report.published`) | Test results, findings, remediation owner (`policy_party.owner` `from resolution_test`), report due date (`policy_obligation.deadline_at` `from resolution_test/report`) | Published AAR + `resolution_test.report.published` | 10 BD of test completion (enforced by `resolution_test.report.due_at`) |
-| High-risk finding opened (`resolution_test.finding.opened`) | Finding ID, severity = high, remediation owner, remediation due date (`policy_obligation.deadline_at` `from resolution_test/remediation`) | Finding record + `resolution_test.finding.opened` | Immediate upon AAR publication |
-| High-risk finding remediated and closed (`resolution_test.finding.closed`) | Finding ID, remediation evidence, Internal Audit sign-off | Closure record + `resolution_test.finding.closed` | 30 days of AAR publication (enforced by `resolution_test.remediation.due_at`) |
+| Test concludes (`resolution_test.completed`) | Finding identifiers (`policy_finding.finding_id` `from resolution_test`); finding severity (`policy_finding.severity` `from resolution_test`) | Test completion record (`resolution_test.completed`) | Immediate upon test conclusion |
+| Finding remediated (`resolution_test.finding.closed`) | Remediation evidence for the finding | Closed finding (`resolution_test.finding.closed`) | 30 days of AAR publication `resolution_test.remediation.due_at` |
+| Finding opened from the after-action report (`resolution_test.finding.opened`) | Remediation due date (`policy_obligation.deadline_at` `from resolution_test/remediation`) | Open finding (`resolution_test.finding.opened`) | Immediate upon AAR publication |
+| After-action report published (`resolution_test.report.published`) | Remediation owner (`policy_party.owner` `from resolution_test`); report due date (`policy_obligation.deadline_at` `from resolution_test/report`) | Published report (`resolution_test.report.published`) | 10 BD of test completion `resolution_test.report.due_at` |
+| Test scheduled (`resolution_test.scheduled`) | Test plan (`policy_evidence.plan_id` `from resolution_test`); sandbox baseline (`policy_resource.environment` `from resolution_test`); test type (`policy_decision.review_type` `from resolution_test`) | Scheduled test (`resolution_test.scheduled`) | Per annual test calendar |
 
-**ALERTS/METRICS:** Alert if any scheduled test is not completed within 5 business days of its scheduled date. Alert if AAR is not published within 10 business days of test completion. Alert if any high-risk finding is not closed within 30 days of AAR publication. Target: 100% of high-risk findings closed on time; zero overdue AARs.
+**ALERTS/METRICS:**
+- Target: 100% of calendar tests executed.
+- Target: zero reports past `resolution_test.report.due_at`, and zero high-risk findings past `resolution_test.remediation.due_at`.
+- Report finding aging by severity each quarter.
 
 ---
 
-## RS-10 — Governance and Review Cadence {#rs-10-governance-and-review-cadence}
+## RS-10 — Governance, Exceptions and Review Cadence {#rs-10-governance-exceptions-and-review-cadence}
 
-**WHY (Reg cite):** [12 USC §§1786–1787](https://www.law.cornell.edu/uscode/text/12/1786) (FCUA — supervisory and governance obligations), [12 CFR Part 741](https://www.ecfr.gov/current/title-12/part-741) (safety-and-soundness), and [12 CFR §748.2](https://www.ecfr.gov/current/title-12/part-748) (security program governance) require insured credit unions to maintain documented governance structures, assign clear responsibilities, and review and update policies in response to material changes. A resolution RACI, exception register, and quarterly review cadence ensure accountability and continuous improvement.
+**WHY (Reg cite):**
+- Board-level oversight of safety and soundness is a condition of insurance ([12 CFR Part 741](https://www.ecfr.gov/current/title-12/part-741); [§741.3](https://www.ecfr.gov/current/title-12/section-741.3)).
+- The security program must be kept current ([12 CFR §748.0](https://www.ecfr.gov/current/title-12/section-748.0)).
+- BSA compliance procedures require the BSA Officer's participation ([12 CFR §748.2](https://www.ecfr.gov/current/title-12/section-748.2)).
+- Federal credit union directors' duties are set out in [12 CFR §701.4](https://www.ecfr.gov/current/title-12/section-701.4).
 
-**SYSTEM BEHAVIOR:** The CCO owns the resolution RACI, which assigns Responsible, Accountable, Consulted, and Informed roles for each control in this policy. The exception register records all approved deviations from policy requirements, including the deviation description, risk acceptance rationale, approver, and expiry date. A quarterly operational review is conducted by the CCO (with participation from the Board Risk Committee, CEO, Risk Engineering, IT/DevOps, Communications, and BSA/AML Officer) and must be completed by day 20 of the month following each quarter close. The review covers: posture history, EWI threshold performance, test results and open findings, exception register status, and scope registry currency. The policy must be updated within 30 days of any material change (regulatory amendment, significant operational change, or material finding from testing). Policy updates are approved by the CCO and noted in the Board minutes. The RACI and exception register are write-restricted to Compliance; the Board Risk Committee receives the quarterly review report.
+**SYSTEM BEHAVIOR:**
+- The CCO maintains a resolution RACI and an exception register.
+- Each exception carries a description and a fixed expiry. The CCO decides requested exceptions within 5 business days. Owners are warned 30 days before expiry.
+- A quarterly operational review is completed by day 20 of the month after quarter end. It covers:
+  - posture history;
+  - open exceptions;
+  - current posture;
+  - the published registry version.
+- Quarterly sign-off depends on reconciling the posture history, not merely on the review being scheduled.
+- The policy is updated within 30 days of any identified material change.
+- Access: the exception register and policy text are write-restricted to the CCO. The Board, CEO, Risk Engineering, IT/DevOps, Communications and the BSA/AML Officer have read access.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter closes → quarterly review due (`resolution_review.completed`) | Posture history (`resolution_posture.current`), EWI sweep history (`policy_evidence.history` `from ewi`), open findings from RS-09, exception register (`policy_finding.description` `from resolution_exception`, `policy_obligation.expires_at` `from resolution_exception`), scope registry version (`policy_evidence.revision` `from scope_registry`) | Quarterly review report + `resolution_review.completed`; Board Risk Committee notified | By day 20 of following month (enforced by `resolution_review.due`) |
-| Material change identified → policy update required (`resolution_policy.updated`) | Change description (`policy_event.change_description` `from resolution_policy`), change identified date (`policy_finding.identified` `from resolution_policy`), CCO approval | Updated policy version published + `resolution_policy.updated` | 30 days of change identification (enforced by `resolution_policy.update.due_at`) |
-| Exception requested (`resolution_exception.decided`) | Exception description (`policy_finding.description` `from resolution_exception`), risk acceptance rationale, approver identity, expiry date (`policy_obligation.expires_at` `from resolution_exception`) | Exception register entry + `resolution_exception.decided` | Immediate upon request; CCO must decide within 5 BD |
-| Exception expiry approaching | Exception ID, expiry date (`policy_obligation.expires_at` `from resolution_exception`) | Expiry alert issued; CCO notified for renewal or closure | 30 days before expiry |
+| Exception approaches expiry | Exception expiry (`policy_obligation.expires_at` `from resolution_exception`) | Expiry warning to the exception owner and CCO | 30 days before expiry |
+| Exception requested and decided (`resolution_exception.decided`) | Exception description (`policy_finding.description` `from resolution_exception`); exception expiry (`policy_obligation.expires_at` `from resolution_exception`) | Exception decision in the register (`resolution_exception.decided`) | Immediate upon request; CCO must decide within 5 BD |
+| Policy revised after a material change (`resolution_policy.updated`) | Change identification (`policy_finding.identified` `from resolution_policy`); change description (`policy_event.change_description` `from resolution_policy`) | Revised policy (`resolution_policy.updated`) | 30 days of change identification `resolution_policy.update.due_at` |
+| Quarterly operational review completed (`resolution_review.completed`) | Indicator history (`policy_evidence.history` `from ewi`); exception descriptions (`policy_finding.description` `from resolution_exception`); exception expiries (`policy_obligation.expires_at` `from resolution_exception`); current posture (`resolution_posture.current`); published registry version (`policy_evidence.revision` `from scope_registry`) | Quarterly review record (`resolution_review.completed`) | By day 20 of following month `resolution_review.due` |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -258,53 +402,57 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert if quarterly review is not completed by day 20 of the following month. Alert if any policy material change is not reflected in an updated policy version within 30 days. Alert if any exception in the register has expired without a renewal or closure decision. Target: zero overdue quarterly reviews; zero lapsed exceptions.
+**ALERTS/METRICS:**
+- Target: zero expired exceptions still in force.
+- Target: zero reviews past `resolution_review.due`, and zero policy revisions past `resolution_policy.update.due_at`.
+- Alert on any `task.overdue` in this control.
 
 ---
 
 ## Governance & Sign-Off {#governance}
 
-| Role | Responsibility |
-|---|---|
-| **Patrick Wilson, CCO** | Policy owner; approves all controls, exceptions, and policy updates; chairs quarterly review |
-| **Board of Directors** | Authorizes institution-wide freeze (emergency resolution); receives quarterly review report; approves policy annually |
-| **CEO** | Receives EWI weekly summary; participates in quarterly review and annual tabletop |
-| **Risk Engineering** | Maintains EWI ruleset, scope registry, and safe-mode cap profiles; executes failover drills |
-| **IT/DevOps** | Provisions trustee access; executes safe-mode propagation; coordinates restore tests |
-| **Communications** | Drafts and issues member/public notices on freeze or handover events |
-| **BSA/AML Officer** | Ensures BSA logs are included in records package; coordinates with BSA Policy on SAR preservation |
-| **Internal Audit** | Tests control effectiveness; validates remediation closure; reviews test AARs |
-| **Legal** | Reviews targeted freeze orders; approves trustee access scope; advises on garnishment precedence |
+- **Owner:** Patrick Wilson, Chief Compliance Officer. The Owner is accountable for every control in this policy.
+- **Approvers:** Patrick Wilson, Chief Compliance Officer.
+- **Required participants:** Board of Directors, CEO, Risk Engineering, IT/DevOps, Communications, BSA/AML Officer.
+- **Independent assurance:** Internal Audit tests control effectiveness, as described in [RS-09](#rs-09-testing-and-validation).
+- **Review cadence:**
+  - Full policy review every 12 months.
+  - Quarterly operational review and material-change updates under [RS-10](#rs-10-governance-exceptions-and-review-cadence).
+- **Cross-references (out of scope here):**
+  - Liquidity Policy: early-warning thresholds, contingency funding, "less than well-capitalized" liquidity triggers.
+  - Capitalization Policy: PCA capital tiers.
+  - Business Continuity Plan: going-concern disruptions.
+  - Record Retention Policy: retention schedules.
+  - BSA Policy: SAR/CTR preservation.
+  - Third-Party Risk Policy: vendor continuity through receivership.
 
-**Review cadence:** Annual policy review (or within 30 days of any material change). Quarterly operational review by day 20 of the following month. Semiannual failover drills; quarterly restore tests; annual trustee tabletop.
-
-**Cross-references:** Business Continuity Plan (going-concern operational continuity); Liquidity Policy (pre-resolution EWI triggers and contingency funding); Capitalization Policy (PCA tiers); Record Retention Policy (retention schedules for resolution records); BSA Policy (SAR/CTR preservation mechanics); Third-Party Risk Policy (vendor contract continuity through receivership).
-
-**Approval:**
-
-| Approver | Title | Date |
-|---|---|---|
-| Patrick Wilson | Chief Compliance Officer | __________ |
-
----
+| Role | Name | Signature | Date |
+|---|---|---|---|
+| Owner | Patrick Wilson, Chief Compliance Officer | | |
+| Approver | Patrick Wilson, Chief Compliance Officer | | |
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional for resolution-domain fields.** The following codes used in this policy's control overlays are drawn from registered objects and events in `core-vocabulary.json` (e.g., `scope_registry`, `safe_mode`, `account_freeze`, `institution_freeze`, `handover`, `records_package`, `ewi`, `resolution_posture`, `resolution_test`, `resolution_policy`, `resolution_review`, `resolution_exception`, `member_portal`) and are confirmed registered. No new objects were coined. However, several field-level codes used in the EVENTS tables are provisional spellings not yet confirmed as registered fields on their parent objects — specifically: `ewi.prior_breach_state`, `ewi.evaluation_schedule`, `ewi.indicator_id`, `resolution_posture.current` (used as a field reference), `safe_mode.trigger_basis`, `safe_mode.cap_profile_id`, `safe_mode.daily_outflow_total`, `handover.appointment_status`, `handover.personnel_roster`, `handover.access.expiry.due`, `member_portal.core_unavailable`, `member_portal.snapshot_served`, `records_package.failure_reason`, `resolution_exception.description`, `resolution_exception.expires_at`, `resolution_exception.requested`, `resolution_policy.change_description`, `resolution_policy.change.identified`, and `resolution_review.due`. These follow the Composition grammar and reuse registered objects; engineering must confirm field registration before the next review.
-
-- **EWI threshold values are not defined in this policy.** The specific numeric thresholds for liquidity ratios, net-outflow rates, capital/PCA proxies, payment-failure rates, and CAMELS-proxy metrics that trigger posture shifts are maintained in the EWI ruleset (owned by Risk Engineering, approved by CCO). This policy defines the evaluation cadence and damping rule but not the threshold values. Threshold values must be documented in the EWI ruleset and reviewed at least annually.
-
-- **Cap profile parameters for safe mode are not defined in this policy.** The specific daily aggregate outbound caps, per-transaction limits, channel allowlist, and critical inbound credit exemption list are maintained in the safe-mode cap profile (owned by Risk Engineering, approved by CCO). This policy defines the activation mechanics and timing but not the cap values. Cap profiles must be documented, version-controlled, and reviewed at least annually.
-
-- **NCUA Part 708b (emergency assisted mergers) is not addressed.** The AUTHORITY_HINTS reference 12 CFR Part 708b as a resolution contingency. This policy does not address the mechanics of an emergency assisted merger, which would be a distinct resolution path. If the institution's resolution strategy includes an assisted merger option, a separate control or policy addendum should address Part 708b requirements.
-
-- **Share insurance payout mechanics (12 USC §§1781–1790d, §1787) are not separately controlled.** Member share insurance coverage and payout mechanics during resolution are governed by NCUA's share insurance program and administered by NCUA directly upon appointment as liquidating agent. This policy ensures member portal access and records availability to support claims (RS-06, RS-08) but does not replicate NCUA's payout procedures. If the institution wishes to document its role in facilitating NCUA payouts, a separate procedure should be developed.
-
-- **Trustee access expiry duration is not specified.** RS-07 requires that trustee access be time-bounded, but the specific duration is not defined in this policy. The CCO and Legal must agree on an appropriate access window (e.g., 90 days, renewable) at the time of conservator appointment and document it in the handover record.
-
-- **"Material change" definition for scope registry and policy updates.** This policy uses "material change" as the trigger for scope registry updates (RS-01) and policy updates (RS-10) but does not define materiality thresholds. Risk Engineering and Compliance should document a materiality definition (e.g., any new product, channel, or critical vendor; any change to RTO/RPO by more than 20%; any regulatory amendment affecting resolution obligations) in the resolution RACI or a supporting procedure.
-
-- **BSA log inclusion in records package.** RS-08 includes BSA/AML logs in the resolution records package but excludes SAR narratives (governed by the BSA Policy). The boundary between includable BSA logs (e.g., CTR filings, alert dispositions) and excluded SAR content must be confirmed with the BSA/AML Officer and documented in the records package configuration before the first drill.
-
-- **Reference policy (Bank of America / FDIC Resolutions Handbook) not used.** The REFERENCE_POLICY provided is a large-bank Dodd-Frank §165(d) resolution plan and the FDIC's Resolutions Handbook — both designed for FDIC-regulated institutions subject to receivership under the FDI Act. Pynthia Credit Union is an NCUA-regulated federal credit union subject to the FCUA (§§1786–1787) and NCUA Parts 709, 741, 748, and 749. No content from the reference policy was incorporated; all controls are synthesized from PATRICK_NOTES and the applicable NCUA/FCUA authority framework.
-```
+- **Engineering vocabulary is provisional.** `transaction.type` is not yet registered in `core-vocabulary.json`. It uses the agreed provisional spelling and must be confirmed by engineering before the next review. No new object prefixes or actions were coined.
+- **Uncoded rows.** Several inherited EVENTS rows have no trigger, input or output codes. Engineering needs to register the missing evidence for each:
+  - RS-01: attestation trigger.
+  - RS-02: recovery trigger.
+  - RS-04: presented-credit and legal-conflict inputs.
+  - RS-05: in-flight trigger and inputs; regulator-confirmation inputs.
+  - RS-06: member claims-access trigger.
+  - RS-07: packet triggers, appointment-registration output, trustee-action inputs.
+  - RS-09: closure-evidence input.
+  - RS-10: expiry-warning trigger and output.
+- **Charter type.** The Credit Union is assumed to be federally insured by NCUA, so 12 U.S.C. §1786/§1787 and Parts 709, 741, 745, 748 and 749 apply. If it is state-chartered, §701.4 applies only as an internal standard. The state supervisory authority's role in conservatorship and liquidation also needs to be added.
+- **Scope overlap on early-warning indicators.** PATRICK_NOTES place pre-resolution early-warning indicators in the Liquidity Policy but also require control (b). RS-02 therefore consumes thresholds owned by the Liquidity and Capitalization Policies and owns only the posture mechanics.
+- **Handover-triggered portal availability.** The requirement covers "a freeze or handover", but the only RS-06 activation row is keyed to an institution-wide freeze. A handover without a prior freeze has no activation row. Adding one requires a policy revision.
+- **Institution-wide freeze release.** No EVENTS row governs lifting a global freeze, although the vocabulary supports that event. The release authority and timing need to be defined.
+- **Safe-mode carve-outs.** Channel allowlists, onboarding controls and the inbound-credit carve-out (payroll, benefits) have no dedicated evidence in the inherited rows. Today they are enforced only through the cap profile.
+- **Garnishment and fiduciary precedence.** Precedence rules for garnishments, levies, joint owners and fiduciaries depend on state law and 31 CFR Part 212. Legal must confirm the precedence matrix.
+- **Triggering events for the records package.** RS-08 assumes the "triggering event" is an institution-wide freeze or an NCUA appointment notice.
+- **Remediation severity.** The 30-day remediation deadline is applied to high-risk findings, as PATRICK_NOTES state. Deadlines for other severities are owner-set and undefined.
+- **Quarterly review timing.** "Day 20 of following month" is read as the month after each calendar quarter end.
+- **Single approver.** The Owner is also the sole Approver. Given the resolution powers involved, Board or Board-committee approval of this policy is recommended.
+- **Part 748 numbering.** AUTHORITY_HINTS cite §748.0–§748.3. Only §748.0–§748.2 are cited here; confirm whether a §748.3 is intended.
+- **Reference material.** The reference documents are a bank holding company resolution plan and the FDIC Resolutions Handbook. Only transferable practices were used: next-business-day reopening, custody of records at closing, and claims notice. FDIC and Dodd-Frank §165(d) authorities do not apply to the Credit Union and are not cited.
+- **Dates.** The effective and next-review dates are TBD pending approval.
