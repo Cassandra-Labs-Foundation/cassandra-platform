@@ -285,4 +285,4 @@ Lorenzo: "Build the check". Built in `scripts/policy_inventory.py`, uncommitted.
 1. **The six large policies** (bsa, business-continuity-plan, cash, fair-lending, liquidity, resolution). They need the workflow's direct model call, which needs this work on main first.
 2. **Privacy's SC-01.** The shared file or privacy's variant.
 3. **The review of the 70 codes.** Owed, no date set.
-4. **Push.** Committed 2027-01-01 on branch `claude/policy-regen-1e0f3f` in the session checkout on Lorenzo's instruction ("commit it"). Not pushed and not on main; a push needs the pre-push review first.
+4. **Push.** Done 2027-01-01 on Lorenzo's instruction ("push to main then"): main is at `03b5a127`, hosted runs green. The six large policies can now go through the workflow, on his go.

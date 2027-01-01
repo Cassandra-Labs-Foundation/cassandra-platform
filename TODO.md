@@ -921,12 +921,12 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       lists it in `policy-retired-codes.json`; the drafting inputs list those codes per control.
       It compares codes, not meaning.
 - [ ] 19 of the 25 enabled policies redrafted 2026-12-31 with the new wording applied to
-      `meta-prompt.md`; committed 2027-01-01 on branch `claude/policy-regen-1e0f3f`, not pushed and
-      not on main. On Lorenzo's instruction the 16 rows the redrafts added were removed and dates
-      set to TBD by hand, and two lines now tell the next draft to add no rows and write no dates
-      (untried on a model draft). Still open: the push, which needs the pre-push review; the six
-      policies whose prompts are too large for a local agent (bsa, business-continuity-plan, cash,
-      fair-lending, liquidity, resolution). `core/policy-regeneration-proposal.md`.
+      `meta-prompt.md`; on main since 2027-01-01 (`03b5a127`, hosted runs green). On Lorenzo's
+      instruction the 16 rows the redrafts added were removed and dates set to TBD by hand, and
+      two lines now tell the next draft to add no rows and write no dates (untried on a model
+      draft). Still open: the six policies whose prompts are too large for a local agent (bsa,
+      business-continuity-plan, cash, fair-lending, liquidity, resolution), which need a workflow
+      dispatch on Lorenzo's go. `core/policy-regeneration-proposal.md`.
 - [x] Fourteen prompts tell the model to copy a shared-control block verbatim from a file the
       drafting pipeline never put in the prompt: 10 batch drafts with a rewritten block passed the
       whole rebuild. Fixed 2026-12-31 (uncommitted): the block is in the drafting inputs and a
