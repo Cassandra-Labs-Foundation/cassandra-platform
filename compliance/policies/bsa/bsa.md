@@ -1,110 +1,147 @@
-```yaml
 ---
 title: BSA Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
-version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+version: 1.0
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, BSA, AML, CFT, OFAC, CIP, CDD, FinCEN, NCUA]
+tags: [Compliance, BSA, AML, CFT, OFAC, CIP, CDD, EDD, SAR, CTR, PEP, Sanctions]
 ---
-```
+
+# BSA Policy
 
 ## General Policy Statement
 
-Pynthia Credit Union maintains a risk-based, Board-approved BSA/AML/CFT/OFAC/CIP program that satisfies [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) for federally insured credit unions and applicable Treasury regulations under [31 CFR Chapter X](https://www.ecfr.gov/current/title-31/chapter-X). The program verifies member identities; establishes and maintains customer due diligence and enhanced due diligence profiles (including beneficial ownership for legal entities); monitors transactions and reports suspicious activity; files required reports (CTR, SAR, CMIR, FBAR); screens against OFAC sanctions lists; identifies politically exposed persons; operationalizes FinCEN special measures and Geographic Targeting Orders; and escalates breaches. It applies to all members, accounts, transactions, channels, and third parties of the credit union. This policy consolidates the formerly separate AML/CFT, OFAC, and Customer Due Diligence programs. Out-of-scope items include information-system safeguards (see Information Security Policy), general third-party onboarding (see Third-Party Risk Policy), member privacy (see Privacy Policy), general records management (see Record Retention Policy), payment-rail operational controls (see Electronic Payment Systems Policy), and IRS/FinCEN Form 8300 (not applicable to Pynthia as a financial institution).
+Pynthia Credit Union, a federally insured credit union, maintains one risk-based, Board-approved BSA/AML/CFT/OFAC/CIP program. The program meets [12 CFR §748.2](https://www.ecfr.gov/current/title-12/section-748.2) and the Treasury regulations in 31 CFR Chapter X. It replaces the separate AML/CFT, OFAC and Customer Due Diligence programs. The program does the following:
 
----
+* verifies member identities;
+* understands the nature and purpose of each relationship and applies enhanced due diligence where risk warrants it;
+* monitors activity and reports suspicious and reportable activity on time;
+* files required reports (CTR, SAR, CMIR, FBAR);
+* keeps required records;
+* screens against OFAC sanctions lists;
+* identifies politically exposed persons;
+* escalates breaches.
+
+It applies to all members, accounts, transactions, channels and third parties. The credit union relies on vendors for some screening. That reliance never transfers accountability, so vendor governance and independent testing of vendor performance are part of the program.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Board policy approval | Annual cycle opens → `governance.board_cycle.opened` | Annual; interim within 30 days of material change | Board minutes + signed policy | [BSA-01](#bsa-01-governance--delegation) |
-| Risk assessment review | Material change or calendar trigger → `risk.assessment.completed` | Every 12–18 months or on material change | Risk catalog + residual scores | [BSA-02](#bsa-02-enterprise-bsaaml-risk-assessment) |
-| CIP verification before account opening | Onboarding submitted → `application.submitted` | Before account activation | CIP verification record | [BSA-03](#bsa-03-customer-identification-program-cip) |
-| CDD profile created | KYC/CIP complete → `cdd.profile.created` | At account opening | CDD profile + risk tier | [BSA-04](#bsa-04-customer-due-diligence--enhanced-due-diligence) |
-| EDD opened on trigger | High-risk signal → `risk.trigger_edd` | Same business day | EDD file | [BSA-04](#bsa-04-customer-due-diligence--enhanced-due-diligence) |
-| OFAC screening — onboarding | Member/counterparty submitted → `verification.created` | Pre-account activation | OFAC result + hold if matched | [BSA-05](#bsa-05-ofac-screening--holds) |
-| OFAC screening — pre-payment | Wire/ACH prepared → `wire_transfer.submitted` | Pre-execution | OFAC result + hold if matched | [BSA-05](#bsa-05-ofac-screening--holds) |
-| OFAC block/reject report to OFAC | Block or reject placed → `ofac.blocked` / `ofac.rejected` | 10 business days | OFAC report filed | [BSA-05](#bsa-05-ofac-screening--holds) |
-| OFAC annual blocked-property report | Scheduler → `ofac.annual.report.due` | September 30 (for assets blocked as of June 30) | Annual OFAC report | [BSA-05](#bsa-05-ofac-screening--holds) |
-| BSA alert triage | Alert generated → `bsa_alert.created` | 2 business days | Alert disposition record | [BSA-06](#bsa-06-transaction-monitoring--case-management) |
-| SAR decision | Case investigation complete → `case.investigation_complete` | 30 days from detection (suspect known); 60 days (no suspect) | SAR workpaper + filing | [BSA-07](#bsa-07-sar-filing--confidentiality) |
-| Continuing SAR | 90-day review due → `sar.continuing_timer` | 30 days after 90-day review | Continuing SAR filing | [BSA-07](#bsa-07-sar-filing--confidentiality) |
-| CTR filing | Cash threshold reached → `ctr.threshold.reached` | 15 calendar days after transaction date | CTR e-filed with FinCEN | [BSA-08](#bsa-08-currency-transaction-reporting-ctr) |
-| CTR exemption (DOEP) filing | First exempt transaction → `ctr.exemption.designated` | 30 days after first exempt transaction | DOEP filed with FinCEN | [BSA-08](#bsa-08-currency-transaction-reporting-ctr) |
-| CTR annual exemption review | Scheduler → `ctr.exemption.review.due` | Annually | Exemption review record | [BSA-08](#bsa-08-currency-transaction-reporting-ctr) |
-| Monetary instrument log consolidation | Month-end → `mi.consolidation.timer` | 15th of following month | Central MI log updated | [BSA-09](#bsa-09-monetary-instruments-log) |
-| Wire Travel Rule validation | Wire prepared → `wire_transfer.submitted` | Pre-release | Wire record with originator/beneficiary data | [BSA-10](#bsa-10-travel-rule-wires-3000) |
-| 314(a) response | FinCEN SISS request received → `filing.fincen_314a` | 14 calendar days | Match/no-match response to FinCEN | [BSA-11](#bsa-11-information-sharing-314a314b) |
-| CMIR filing | Reportable shipment identified → `cmir.reportable.identified` | 15 days after receipt (or by mailing/shipping date if not accompanying a person) | Form 105 e-filed | [BSA-12](#bsa-12-cmir-cross-border-currency) |
-| FBAR filing | Foreign account inventory updated → `fbar.inventory.updated` | April 15 (auto-extension to October 15) | FinCEN Form 114 e-filed | [BSA-13](#bsa-13-fbar) |
-| Escalation acknowledgment | Breach/issue reported → `escalation.created` | 1 business day | Internal acknowledgment | [BSA-14](#bsa-14-escalation-pathway) |
-| Escalation action plan | Escalation acknowledged → `escalation.acknowledged` | 5 business days | Action plan published | [BSA-14](#bsa-14-escalation-pathway) |
-| New-hire BSA training | Employee hired → `employee.hired` | 30 days of hire date | Training completion record | [BSA-15](#bsa-15-training) |
-| Annual BSA training | Annual cycle opens → `training.annual_cycle.opened` | By policy anniversary | Training completion record | [BSA-15](#bsa-15-training) |
-| Independent program testing | Cycle timer → `audit.cycle_timer` | Every 12–18 months | Audit report + remediation tracker | [BSA-16](#bsa-16-independent-testing) |
-| High-risk category EDD refresh | Annual scheduler or event trigger → `edd.refresh.due` | At least annually | EDD file refreshed | [BSA-17](#bsa-17-high-risk-categories-msb-correspondent-private-banking) |
-| PEP screening at onboarding | Applicant submitted → `pep.hit` | Before account activation (high-risk PEP) | PEP EDD file | [BSA-18](#bsa-18-pep-screening--edd) |
-| Special measure / GTO operationalization | BSA Officer receives order → `regulatory.correspondence.received` | Circulate within 1 BD; implement by GTO deadline | GTO compliance record | [BSA-19](#bsa-19-fincen-special-measures--gtos) |
-| Vendor due-diligence annual review | Scheduler → `vendor.annual.review.due` | Annually | Vendor review report | [BSA-20](#bsa-20-prepaid-access--third-party-vendors) |
-| Record retention — BSA baseline | Account closed → `account.closed` | 5 years after closure / 5 years after record made | Retained record with timer set | [BSA-21](#bsa-21-record-retention) |
-| Record retention — OFAC | Block/reject unblocked → `ofac.cleared` | 10 years after unblocking | Retained OFAC record | [BSA-21](#bsa-21-record-retention) |
+| Annual program approval | Board cycle opens → `governance.board_cycle.opened` | Annual | Approved policy; BSA Officer designation | [BSA-01](#bsa-01-governance-delegation) |
+| Interim approval | Material change flagged → `policy.material_change.flagged` | 30 days | Interim Board approval; targeted risk reassessment | [BSA-01](#bsa-01-governance-delegation), [BSA-02](#bsa-02-enterprise-risk-assessment) |
+| Board BSA pack | Pack falls due → `reporting.board_pack_due` | Monthly | BSA, OFAC, SAR-count and training metrics | [BSA-01](#bsa-01-governance-delegation) |
+| Enterprise risk assessment | Reassessment due → `risk.assessment.due_at` | 12–18 months | Scored risk catalog; Board report | [BSA-02](#bsa-02-enterprise-risk-assessment) |
+| CIP verification | Application submitted → `application.submitted` | Before activation | Identity verification and OFAC result | [BSA-03](#bsa-03-customer-identification-program) |
+| Beneficial ownership | Business application submitted → `application.submitted` | Before activation | BO certification; BO OFAC screening | [BSA-04](#bsa-04-cdd-edd-beneficial-ownership) |
+| EDD on risk trigger | Residual-risk trigger → `risk.trigger_edd` | Same BD open; 5 BD complete | EDD file and approval | [BSA-04](#bsa-04-cdd-edd-beneficial-ownership) |
+| OFAC block/reject report | True match confirmed | 10 BD | Blocked or rejected transaction report | [BSA-05](#bsa-05-ofac-screening-holds) |
+| OFAC annual report | Annual report due → `ofac.annual.report.due` | Sep 30 | Blocked property held as of June 30 | [BSA-05](#bsa-05-ofac-screening-holds) |
+| Outgoing wire screening | Wire submitted → `wire_transfer.submitted` | Pre-execution | Payee/originator screening result | [BSA-05](#bsa-05-ofac-screening-holds) |
+| Alert triage | Alert created → `bsa_alert.created` | 2 BD | Triage disposition | [BSA-06](#bsa-06-transaction-monitoring-case-management) |
+| SAR filing | Investigation complete → `case.investigation_complete` | 30 days (60 no suspect) | SAR or documented no-file decision | [BSA-07](#bsa-07-sar-filing-confidentiality) |
+| Continuing SAR | 90-day review → `sar.continuing_timer` | 30 days after review | Continuing SAR | [BSA-07](#bsa-07-sar-filing-confidentiality) |
+| SAR disclosure request | Subpoena or request → `sar.disclosure_request.received` | Immediately | Declination; FinCEN/NCUA notice | [BSA-07](#bsa-07-sar-filing-confidentiality) |
+| CTR filing | Cash over $10,000 aggregated → `ctr.threshold.reached` | 15 calendar days | FinCEN CTR | [BSA-08](#bsa-08-ctr-filing-exemptions) |
+| Exemption designation | First exempt transaction | 30 days | DOEP (FinCEN Form 110) | [BSA-08](#bsa-08-ctr-filing-exemptions) |
+| MI log consolidation | Monthly timer → `mi.consolidation.timer` | 15th of following month | Central monetary-instrument log | [BSA-09](#bsa-09-monetary-instruments-log) |
+| Travel Rule | Wire ≥ $3,000 submitted → `wire_transfer.submitted` | Pre-release | Validated originator/beneficiary record | [BSA-10](#bsa-10-travel-rule-funds-transfer-records) |
+| 314(a) request | FinCEN request → `regulator.request.received` | 14 days | Search record; match report | [BSA-11](#bsa-11-information-sharing) |
+| CMIR | Reportable shipment identified → `cmir.reportable.identified` | 15 days / ship date | FinCEN Form 105 | [BSA-12](#bsa-12-cmir) |
+| FBAR | Filing timer → `fbar.filing.timer` | Apr 15 (Oct 15 ext.) | FinCEN Form 114 or nil determination | [BSA-13](#bsa-13-fbar) |
+| Breach escalation | Escalation raised → `escalation.created` | Ack 1 BD; plan 5 BD | Acknowledgment; action plan | [BSA-14](#bsa-14-escalation-pathway) |
+| New-hire training | Hire → `employee.hired` | 30 days | Completed role curriculum | [BSA-15](#bsa-15-training) |
+| Independent test | Cycle timer → `audit.cycle_timer` | 12–18 months | Test report; tracked findings | [BSA-16](#bsa-16-independent-testing) |
+| High-risk category onboarding | Application submitted → `application.submitted` | Before activation | Category EDD file | [BSA-17](#bsa-17-high-risk-categories) |
+| PEP hit | PEP match → `pep.hit` | Same BD open | PEP EDD; elevated approval | [BSA-18](#bsa-18-pep-screening-edd) |
+| Special measure / GTO | FinCEN correspondence → `regulatory.correspondence.received` | 1 BD; order deadline | Impact analysis; implementation record | [BSA-19](#bsa-19-special-measures-gtos) |
+| Vendor critical alert | Vendor alert → `vendor.critical.alert` | Real-time; 1 BD triage | Logged vendor incident | [BSA-20](#bsa-20-prepaid-access-third-parties) |
+| Legal hold | Litigation or subpoena → `legal_hold.created` | Immediately | Hold placed; disposal suspended | [SC-02](#sc-02-record-retention-lifecycle-mechanics) |
 
----
+## BSA-01 — Governance & Delegation {#bsa-01-governance-delegation}
 
-## BSA-01 — Governance & Delegation {#bsa-01-governance--delegation}
+**WHY (Reg cite):** [12 CFR §748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires a written BSA compliance program that the board approves and records in its minutes. [§748.2(c)](https://www.ecfr.gov/current/title-12/section-748.2#p-748.2(c)) requires a designated individual responsible for day-to-day compliance. [31 CFR §1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) sets the AML program elements the program must contain.
 
-**WHY (Reg cite):** [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires a Board-approved, written BSA/AML program with a designated BSA Officer, internal controls, independent testing, and training. [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires an ongoing AML program administered by a qualified individual.
-
-**SYSTEM BEHAVIOR:** The Board approves the BSA policy at least annually and designates the BSA Officer by resolution. A RACI registry (`governance.raci_registry`) defines roles and segregation of duties across Compliance, BSA Operations, Vendor Management, Payments Operations, HR, and Internal Audit. The BSA Officer submits a monthly Board report covering CTR/SAR counts, exemption status, cash-activity changes, regulatory updates, law-enforcement requests, OFAC hits, wire activity, training status, and monetary-instrument log reviews. Interim policy review is required within 30 days of a material change (regulatory amendment, new product line, or significant risk-profile shift). The `policy_doc` object stores the current BSA Officer designation (`policy_doc.bsa_officer_id`), RACI registry (`policy_doc.raci_registry`), and version (`policy_doc.version`). The `governance` object tracks the board cycle (`governance.board_cycle`) and policy review due date (`governance.policy.review.due`). Write access to the policy artifact is restricted to the BSA Officer; the Board and examiners have read access.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Annual board cycle opens (`governance.board_cycle.opened`) | Current policy draft (`policy_evidence.document_id` `from policy/draft`), RACI registry (`policy_evidence.register` `from governance`), BSA Officer designation (`policy_party.authority_id` `from governance`) | Board-approved policy version + minutes (`governance.policy.approved`); BSA Officer designation recorded (`governance.bsa_officer.designated`) | Annual; enforced by `governance.policy.review.due` |
-| Material change identified (`policy.material_change.flagged`) | Change description (`policy_event.change_description` `from policy`), change rationale (`policy_decision.change_reason` `from policy`) | Interim board ratification (`governance.policy.approved`) | 30 days of material change |
-| Monthly Board report due (`reporting.board_pack_due`) | CTR count (`policy_evidence.measurement` `from reporting/bsa`), SAR count (`policy_event.count` `from reporting`), OFAC metrics (`policy_evidence.measurement` `from reporting/ofac`), training metrics (`policy_evidence.measurement` `from reporting/training`) | Board pack submitted (`reporting.board_pack.submitted`) | Monthly; enforced by `reporting.board_pack_due` |
-
-**ALERTS/METRICS:** Alert if `governance.policy.review.due` is within 30 days and no approval event has fired. Alert if monthly Board report is not submitted within 5 business days of month-end. Track open RACI vacancies as a KRI.
-
----
-
-## BSA-02 — Enterprise BSA/AML Risk Assessment {#bsa-02-enterprise-bsaaml-risk-assessment}
-
-**WHY (Reg cite):** [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires internal controls calibrated to the credit union's risk profile. [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires risk-based AML procedures. FFIEC BSA/AML Examination Manual defines examiner expectations for risk-assessment scope (products, services, customers, geographies) and documentation.
-
-**SYSTEM BEHAVIOR:** The BSA Officer maintains a product/partner/channel/geography risk catalog (`risk_catalog_entry`) that scores inherent risk and residual risk after controls. The catalog drives EDD triggers and monitoring intensity. The assessment is reviewed every 12–18 months or upon a material change (new product, new geography, significant customer-base shift, or regulatory change). Results are reported to the Board. The `risk` object tracks `risk.assessment.due_at`, `risk.inherent_score`, `risk.residual_rating`, and `risk.geography_factors`. The `risk_catalog_entry` object captures `risk_catalog_entry.inherent_score`, `risk_catalog_entry.geography_factors`, and `risk_catalog_entry.partner_dependency`. Write access is restricted to the BSA Officer and Compliance; the Board and Internal Audit have read access.
+**SYSTEM BEHAVIOR:**
+* The Board administers the program on the governance calendar (`governance.board_cycle`).
+* In each cycle the Board:
+  * designates the BSA Officer, recorded in `policy_doc.bsa_officer_id`;
+  * approves the current policy edition (`policy_doc.version`);
+  * confirms roles and segregation of duties in the RACI registry (`policy_doc.raci_registry`).
+* A material change reopens approval on the interim clock. Material changes include a new product, partner, channel or geography, or a regulatory change.
+* The BSA Officer delivers a monthly Board pack with BSA, OFAC, SAR-count and training metrics.
+  * SAR information in the pack is limited to counts and non-identifying summaries.
+  * If a director is a SAR subject, only directors who are not subjects receive SAR detail.
+* Write access to the RACI registry and the policy edition is restricted to the BSA Officer. Board minutes are the system of record for approvals.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Assessment cycle due (`risk.assessment.due_at`) | Product/service catalog (`risk_catalog_entry`), customer-base data (`policy_party.risk_tier` `from cdd/risk_tier`), geography factors (`risk.geography_factors`), partner dependencies (`risk_catalog_entry.partner_dependency`) | Completed risk assessment (`risk.assessment.completed`); catalog entry created/updated (`risk.catalog_entry.created`) | Every 12–18 months; enforced by `risk.assessment.due_at` |
-| Material change detected (`policy.material_change.flagged`) | Description of change (`policy_event.change_description` `from policy`), affected products/channels | Reassessment triggered (`risk.assessment.completed`) | Within 30 days of material change |
-| Assessment results delivered to Board | Completed assessment artifact | Board report delivered (`governance.board_report.delivered`) | At next scheduled Board meeting after assessment completion |
+| Board governance cycle opens (`governance.board_cycle.opened`) | Designated BSA Officer (`policy_party.authority_id` `from governance`), RACI registry (`policy_evidence.register` `from governance`), draft policy edition (`policy_evidence.document_id` `from policy/draft`) | BSA Officer designation and Board-approved policy (`governance.bsa_officer.designated`, `governance.policy.approved`) | Annual; enforced by `governance.policy.review.due` |
+| Material change to products, partners, channels, geography or regulation flagged (`policy.material_change.flagged`) | Change description (`policy_event.change_description` `from policy`), rationale (`policy_decision.change_reason` `from policy`) | Interim Board approval of revised policy (`governance.policy.approved`) | 30 days of material change |
+| Monthly Board pack falls due (`reporting.board_pack_due`) | BSA metrics (`policy_evidence.measurement` `from reporting/bsa`), OFAC metrics (`policy_evidence.measurement` `from reporting/ofac`), SAR count (`policy_event.count` `from reporting`), training metrics (`policy_evidence.measurement` `from reporting/training`) | Board BSA pack delivered (`reporting.board_pack.submitted`) | Monthly; enforced by `reporting.board_pack_due` |
 
-**ALERTS/METRICS:** Alert if `risk.assessment.due_at` is breached without a completed assessment event. Track residual-risk score distribution across catalog entries; flag any entry where residual rating exceeds appetite threshold.
+**ALERTS/METRICS:**
+* Alert 30 days before the annual approval lapses. Target: zero lapsed approvals.
+* Alert when an interim approval has been open for more than 20 days.
+* Target: 100% of monthly Board packs delivered on schedule.
 
----
+## BSA-02 — Enterprise BSA/AML Risk Assessment {#bsa-02-enterprise-risk-assessment}
 
-## BSA-03 — Customer Identification Program (CIP) {#bsa-03-customer-identification-program-cip}
+**WHY (Reg cite):** [12 CFR §748.2](https://www.ecfr.gov/current/title-12/section-748.2) and [31 CFR §1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) require internal controls and a program that is risk-based. The [FFIEC BSA/AML Examination Manual](https://bsaaml.ffiec.gov/manual) expects a documented, periodically refreshed risk assessment covering products, services, customers and geographies.
 
-**WHY (Reg cite):** [31 CFR § 1020.220](https://www.ecfr.gov/current/title-31/section-1020.220) (USA PATRIOT Act § 326) requires identity verification before or promptly after account opening, recordkeeping of verification methods and results, and government-list comparison. [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) incorporates CIP into the BSA program.
-
-**SYSTEM BEHAVIOR:** Before account activation, the system collects required identity data for individuals (legal name via `entity.name`, date of birth via `entity.date_of_birth`, address via `entity.address`, TIN via `entity.tin`) and for entities (legal name, address, EIN/TIN). Verification is performed by documentary methods (unexpired government-issued photo ID) or non-documentary methods (credit bureau, public databases). The `verification` object tracks the result (`verification.status`, `verification.provider_result`, `verification.trust_level`). Account activation is blocked until `verification.status = approved`. If initial verification fails and additional CDD does not resolve identity, the BSA Officer may close the account. Non-US persons require officer approval and alternative government-issued document numbers. A 45-day pending period applies for missing authorized-signer TINs; exceptions apply for newborns/minors with proof of TIN application. Identity records are retained 5 years after account closure; verification records (methods, results, discrepancy resolution) are retained 5 years after the record is made. Write access to verification outcomes is restricted to trained reviewers; overrides require dual control.
+**SYSTEM BEHAVIOR:**
+* The risk catalog has one entry per product, partner, channel and geography.
+* Each catalog entry carries an inherent score (`risk_catalog_entry.inherent_score`) built from geography factors (`risk_catalog_entry.geography_factors`) and partner dependency.
+* Entries roll into the enterprise register:
+  * inherent score: `risk.inherent_score`;
+  * residual rating after controls: `risk.residual_rating`.
+* Residual ratings set the EDD triggers that [BSA-04](#bsa-04-cdd-edd-beneficial-ownership) consumes.
+* OFAC sanctions risk is assessed in the same cycle.
+* Results go to the Board at its next meeting.
+* Catalog entries are write-restricted to Compliance. Residual ratings are final only when the BSA Officer signs them.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Onboarding application submitted (`application.submitted`) | Legal name (`policy_party.name` `from entity`), DOB (`entity.date_of_birth`), address (`entity.address`), TIN (`policy_party.tax_id` `from entity`), ID document type and number (`policy_decision.review_type` `from verification`, `policy_decision.check_result` `from verification`) | Verification created (`verification.created`); OFAC screened (`ofac.cleared` or `ofac.hold.placed`) | Before account activation |
-| Verification provider returns result (`verification.completed`) | Provider result (`policy_decision.check_result` `from verification`), match status (`verification.match_status`), trust level (`verification.trust_level`) | Verification approved (`verification.completed`) or denied (`verification.denied`); account activation blocked if denied | Immediately on provider response |
-| Verification fails and manual review required | Discrepancy details, additional documents | Manual review case opened (`case.opened`); dual-control override recorded if applicable | Within reasonable time; account not activated until resolved |
-| Account closed (`account.closed`) | Member ID (`policy_party.party_id` `from member`), closure date | Retention timer set for CIP records (`record.retention_clock_set`); retention anchor = closure date + 5 years | At account closure; enforced by `record.retention.expires_at` |
+| Risk assessment completed and ready for Board presentation | Assessment results, residual ratings and recommended EDD-trigger changes | Board risk-assessment report (`governance.board_report.delivered`) | At next scheduled Board meeting after assessment completion |
+| Material change flagged (`policy.material_change.flagged`) | Change description (`policy_event.change_description` `from policy`) | Targeted reassessment of affected catalog entries (`risk.assessment.completed`) | Within 30 days of material change |
+| Scheduled reassessment falls due (`risk.assessment.due_at`) | Member risk-tier distribution (`policy_party.risk_tier` `from cdd/risk_tier`), geography factors (`risk.geography_factors`), partner dependency (`risk_catalog_entry.partner_dependency`) | Scored assessment and catalog entries (`risk.assessment.completed`, `risk.catalog_entry.created`) | Every 12–18 months; enforced by `risk.assessment.due_at` |
+
+**ALERTS/METRICS:**
+* Alert 60 days before the 18-month outer limit.
+* Target: 100% of products, partners and channels carry a current residual rating.
+* Track the number of residual ratings that changed per cycle.
+
+## BSA-03 — Customer Identification Program (CIP) {#bsa-03-customer-identification-program}
+
+**WHY (Reg cite):** [12 CFR §748.2(b)](https://www.ecfr.gov/current/title-12/section-748.2#p-748.2(b)) requires a CIP that meets [31 CFR §1020.220](https://www.ecfr.gov/current/title-31/section-1020.220). That rule covers identifying information, risk-based documentary and non-documentary verification, government-list comparison, member notice and recordkeeping ([§1020.220(a)(3)](https://www.ecfr.gov/current/title-31/section-1020.220#p-1020.220(a)(3))).
+
+**SYSTEM BEHAVIOR:**
+* **Data collected:** legal name, date of birth, address and TIN for every applicant, signer and beneficial owner.
+* **Checks:** documentary or non-documentary verification through the identity provider, with OFAC screening run alongside.
+* **Notice:** the CIP notice is shown before the account is opened.
+* **Activation:** a record may exist once `account.created` fires, but the account stays inactive until all three of these are in place:
+  * an authenticated provider response;
+  * a match of that response to the applicant's data;
+  * an OFAC clear.
+* `verification.status` alone never activates an account. A provider match with verification still pending does not authorize activation.
+* **Failures:** a substantive discrepancy, or identity that cannot be verified, opens a case. If the case does not resolve within a reasonable time, the account is not activated, or is closed if already opened.
+* **Retention:** identifying information is kept under [BSA-21](#bsa-21-bsa-record-retention). Its clock starts at account closure.
+* **Access:** only trained CIP reviewers may disposition discrepancy cases.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Identity cannot be verified or a substantive discrepancy is found | Verification attempt history and discrepancy detail | CIP discrepancy case (`case.opened`) | Within reasonable time; account not activated until resolved |
+| Member account closed (`account.closed`) | Member identity (`policy_party.party_id` `from member`) | CIP retention clock started (`record.retention_clock_set`) | At account closure; enforced by `record.retention.expires_at` |
+| Application submitted (`application.submitted`) | Address (`entity.address`), date of birth (`entity.date_of_birth`), legal name (`policy_party.name` `from entity`), TIN (`policy_party.tax_id` `from entity`), provider result (`policy_decision.check_result` `from verification`), verification method (`policy_decision.review_type` `from verification`) | Verification started; OFAC clear or hold (`verification.created`, `ofac.cleared`, `ofac.hold.placed`) | Before account activation |
+| Provider response received (`verification.completed`) | Match status (`verification.match_status`), provider result (`policy_decision.check_result` `from verification`), trust level (`verification.trust_level`) | Verification outcome recorded (`verification.completed`, `verification.denied`) | Immediately on provider response |
 <!-- policy-api:start -->
 **Action checks**
 
@@ -115,337 +152,515 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert on any account that reaches `account.created` state without a corresponding `verification.completed` (approved) event. Track manual-review queue aging; target zero accounts open >7 days without resolved verification. Monitor false-positive rate from non-documentary verification providers.
+**ALERTS/METRICS:**
+* Target: zero accounts activated without an authenticated, matched verification and an OFAC clear.
+* Alert on discrepancy cases open for more than 5 BD.
+* Monitor provider error and timeout rates daily.
 
----
+## BSA-04 — CDD, EDD & Beneficial Ownership {#bsa-04-cdd-edd-beneficial-ownership}
 
-## BSA-04 — Customer Due Diligence & Enhanced Due Diligence {#bsa-04-customer-due-diligence--enhanced-due-diligence}
+**WHY (Reg cite):** [31 CFR §1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires risk-based ongoing customer due diligence. This means understanding the nature and purpose of each relationship, keeping risk profiles, and updating member information. [31 CFR §1010.230](https://www.ecfr.gov/current/title-31/section-1010.230) requires identifying and verifying the beneficial owners of legal-entity members: each owner of 25% or more, plus one control person.
 
-**WHY (Reg cite):** [31 CFR § 1010.230](https://www.ecfr.gov/current/title-31/section-1010.230) requires collection and verification of beneficial ownership (natural persons owning ≥25% plus one control person) for legal-entity customers. [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires ongoing CDD including understanding the nature and purpose of relationships and maintaining/updating customer information. FFIEC BSA/AML Examination Manual defines risk-rating factors and EDD documentation standards.
-
-**SYSTEM BEHAVIOR:** At account opening, a CDD profile is created capturing expected activity (`cdd.expected_activity`), source of funds (`cdd.source_of_funds`), industry code (`cdd.industry_code`), and risk tier (`cdd.risk_tier`). For legal-entity customers, beneficial ownership is collected via a certification form: all natural persons owning ≥25% (ownership prong) and one control person (control prong) are identified and verified using CIP-equivalent procedures (`cdd.control_person`). Exemptions from BO collection apply to regulated entities listed in 31 CFR § 1010.230 (e.g., federally regulated financial institutions, listed companies, government entities); exemption rationale is documented. High-risk playbooks (EDD checklists) are maintained per risk category. EDD is opened within one business day of a trigger and completed within five business days (or extension documented). EDD refresh cadence is set by risk tier and triggered by event-driven changes (ownership change, adverse media, SAR filing). The `edd` object tracks `edd.approver_id`, `edd.category_checklist`, `edd.source_of_wealth`, `edd.site_visit_report`, and `edd.refresh.due`. Senior Compliance approval is required for EDD decisions; dual control applies to exits.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| CIP verification approved for individual (`verification.completed`) | Expected activity (`cdd_profile.expected_activity` `from cdd/expected_activity`), source of funds (`cdd_profile.source_of_funds` `from cdd/source_of_funds`), industry code (`policy_evidence.category_code` `from cdd`) | CDD profile created (`cdd.profile.created`) with initial risk tier | At account opening |
-| Business account application submitted (`application.submitted`) | BO certification form, BO list (`cdd.control_person`), ownership percentages, CIP data for each BO | BO certified (`cdd.bo.certified`); BO OFAC screened (`ofac.cleared` or `ofac.hold.placed`) | Before business account activation |
-| High-risk trigger fires (`risk.trigger_edd`) | Trigger type (industry, geography, PEP, adverse media, behavior, volume), source of wealth (`edd.source_of_wealth`), additional documents (`policy_evidence.checklist` `from edd`) | EDD opened (`edd.pep.opened` or `edd.completed`); senior approval recorded (`edd.category.approved`) | EDD opened same business day; completed within 5 BD; enforced by `edd.refresh.due` |
-| Periodic refresh due (`cdd.refresh.due`) | Updated expected activity, source of funds, BO re-check, adverse media rescan | CDD profile refreshed (`cdd.profile.refreshed`); EDD refresh completed (`edd.refresh.completed`) if applicable | Per risk tier (high: annually; medium: 24 months; low: 36 months); enforced by `cdd.refresh.due` |
-| Ownership change detected (`entity.updated`) | New BO data, updated ownership percentages | BO re-certification triggered; `cdd.profile.refreshed` | Within 30 days of change |
-
-**ALERTS/METRICS:** Alert if EDD is not opened within 1 business day of a `risk.trigger_edd` event. Alert if `cdd.refresh.due` is breached without a `cdd.profile.refreshed` event. Track % of legal-entity accounts with complete BO certification; target 100%.
-
----
-
-## BSA-05 — OFAC Screening & Holds {#bsa-05-ofac-screening--holds}
-
-**WHY (Reg cite):** [31 CFR Part 501](https://www.ecfr.gov/current/title-31/part-501) (OFAC reporting, procedures, and penalties) and applicable sanctions program regulations (e.g., [31 CFR Part 594](https://www.ecfr.gov/current/title-31/part-594)) require blocking or rejecting transactions and accounts involving SDNs and sanctioned countries, reporting blocked/rejected transactions within 10 business days, and filing annual blocked-property reports. OFAC record retention is 10 years effective March 12, 2025.
-
-**SYSTEM BEHAVIOR:** All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements). The 50% rule is applied: entities 50% or more owned by a blocked person are treated as blocked regardless of list appearance. On a potential match, the system places an automatic hold (`ofac.hold.placed`) and routes to a Sanctions Analyst for adjudication within 1 business day. If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license. Rejected transactions are reported to OFAC within 10 business days via the OFAC Reporting System. Annual blocked-property reports are filed by September 30 for assets blocked as of June 30. False positives are cleared with documented rationale (`ofac.hotline_record` if OFAC hotline was consulted). Licenses and license applications are tracked. The `ofac` object tracks `ofac.blocked_property`, `ofac.hotline_record`, `ofac.list_version`, `ofac.annual.report.due`, and `ofac.report.timer`. OFAC records are retained 10 years after unblocking. Only Sanctions Analysts may adjudicate hits; the BSA Officer is notified of all confirmed blocks/rejects.
+**SYSTEM BEHAVIOR:**
+* **At opening:** capture expected activity, source of funds and industry code, then assign `cdd.risk_tier`.
+* **Legal entities:** the entity certifies its beneficial owners. Each owner is verified under [BSA-03](#bsa-03-customer-identification-program) and screened against OFAC before the business account activates.
+* **Refresh:** profiles refresh on the tier cadence and on event-driven changes, such as an ownership change or unexplained activity.
+* **EDD:** residual-risk triggers from [BSA-02](#bsa-02-enterprise-risk-assessment) open EDD. EDD captures:
+  * source of wealth;
+  * the category checklist;
+  * a site visit where the checklist requires one (`edd.site_visit_report`);
+  * approval by a designated senior Compliance approver (`edd.approver_id`).
+* **Other playbooks:** PEP EDD is in [BSA-18](#bsa-18-pep-screening-edd). MSB, correspondent and private-banking EDD is in [BSA-17](#bsa-17-high-risk-categories).
+* **Access:** CDD profile edits are limited to Onboarding Operations and Compliance. EDD approval is limited to designated senior Compliance approvers.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| New member/BO/counterparty submitted (`verification.created`) | Subject identifiers (`policy_party.name` `from entity`, `policy_party.tax_id` `from entity`, `entity.date_of_birth`, `entity.address`), list version (`policy_evidence.revision` `from ofac`) | OFAC screened; cleared (`ofac.cleared`) or hold placed (`ofac.hold.placed`) | Pre-account activation |
-| Wire/ACH/payment prepared (`wire_transfer.submitted`) | Originator and beneficiary identifiers (`policy_party.name` `from originator`, `policy_party.routing_number` `from originator`, `policy_party.name` `from beneficiary`, `policy_party.routing_number` `from beneficiary`), amount (`policy_event.amount` `from wire_transfer`) | OFAC screened; cleared or hold placed (`ofac.hold.placed`); blocked (`ofac.blocked`) or rejected (`ofac.rejected`) if confirmed | Pre-execution |
-| OFAC hit confirmed as true match | Hit details, OFAC hotline record (`ofac.hotline_record`), approver decision | Block or reject executed (`ofac.blocked` / `ofac.rejected`); OFAC report filed (`ofac.report.filed`) | Report to OFAC within 10 business days; enforced by `ofac.report.timer` |
-| Annual blocked-property report due (`ofac.annual.report.due`) | All blocked assets as of June 30 (`ofac.blocked_property`) | Annual OFAC report filed (`ofac.annual_report.filed`) | September 30 annually; enforced by `ofac.annual.report.due` |
-| OFAC list updated by Treasury | New list version | Re-screen triggered for existing members (`ofac.rescreen.completed`) | Within 1 business day of list update |
+| Business application submitted (`application.submitted`) | Control person (`cdd.control_person`) | BO certification; BO OFAC clear or hold (`cdd.bo.certified`, `ofac.cleared`, `ofac.hold.placed`) | Before business account activation |
+| Tier-based CDD refresh falls due (`cdd.refresh.due`) | Current CDD profile, risk tier and activity since last review | Refreshed profile and EDD refresh (`cdd.profile.refreshed`, `edd.refresh.completed`) | Per risk tier (high: annually; medium: 24 months; low: 36 months); enforced by `cdd.refresh.due` |
+| Member or entity data changes, including ownership (`entity.updated`) | Changed entity data and prior CDD profile | Refreshed profile (`cdd.profile.refreshed`) | Within 30 days of change |
+| Residual-risk trigger fires (`risk.trigger_edd`) | Category checklist (`policy_evidence.checklist` `from edd`), source of wealth (`edd.source_of_wealth`) | EDD approval and completion; PEP EDD opened where applicable (`edd.category.approved`, `edd.completed`, `edd.pep.opened`) | EDD opened same business day; completed within 5 BD; enforced by `edd.refresh.due` |
+| Identity verification completed (`verification.completed`) | Expected activity (`cdd_profile.expected_activity` `from cdd/expected_activity`), industry code (`policy_evidence.category_code` `from cdd`), source of funds (`cdd_profile.source_of_funds` `from cdd/source_of_funds`) | CDD profile created (`cdd.profile.created`) | At account opening |
 
-**ALERTS/METRICS:** Alert if any `ofac.hold.placed` event is not adjudicated within 1 business day. Alert if `ofac.report.timer` fires without a corresponding `ofac.report.filed`. Track confirmed-match rate and false-positive rate monthly.
+**ALERTS/METRICS:**
+* Target: 100% of legal-entity accounts with a certified BO record before activation.
+* Alert on EDD open longer than 5 BD.
+* Report the refresh-overdue count by tier each month.
 
----
+## BSA-05 — OFAC Screening & Holds {#bsa-05-ofac-screening-holds}
 
-## BSA-06 — Transaction Monitoring & Case Management {#bsa-06-transaction-monitoring--case-management}
+**WHY (Reg cite):** [31 CFR Part 501](https://www.ecfr.gov/current/title-31/part-501) sets the reporting and recordkeeping duties:
+* reports of blocked property and the annual report: [§501.603](https://www.ecfr.gov/current/title-31/section-501.603);
+* reports of rejected transactions within 10 business days: [§501.604](https://www.ecfr.gov/current/title-31/section-501.604);
+* records retained for 10 years, effective March 12, 2025: [§501.601](https://www.ecfr.gov/current/title-31/section-501.601).
 
-**WHY (Reg cite):** [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires ongoing monitoring to identify and report suspicious transactions. [31 CFR § 1020.320](https://www.ecfr.gov/current/title-31/section-1020.320) sets SAR filing deadlines anchored to initial detection. FFIEC BSA/AML Examination Manual defines alert-management, case-documentation, and SAR-decision standards.
+Program regulations such as [31 CFR Part 594](https://www.ecfr.gov/current/title-31/part-594) prohibit dealings with blocked persons.
 
-**SYSTEM BEHAVIOR:** Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`). Each alert is triaged within 2 business days of creation (`bsa_alert.triage.timer`). Alerts that cannot be resolved at triage are escalated to a case (`case.opened`). Cases are managed through investigation to a SAR/no-SAR decision within 30 days of initial detection (or 60 days if no suspect). The `case` object tracks `case.type`, `case.summary`, `case.evidence[]`, `case.sar.decision.timer`, and `case.status`. A SAR committee (BSA Officer, Compliance, and legal counsel as needed) makes the filing decision. Do-not-file decisions are documented and retained. The BSA Officer reports all SAR filings to the Board at the next scheduled meeting. Investigations role is required to open or close cases; the BSA Officer has write access to SAR decisions.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Monitoring system generates alert (`bsa_alert.created`) | Alert type (`policy_finding.alert_type` `from bsa_alert`), entity hash (`bsa_alert.entity_hash`), event ID (`policy_event.source_id` `from bsa_alert`), lookback flag (`bsa_alert.requires_lookback`) | Alert record created; triage timer started (`bsa_alert.triage.timer`) | Alert created immediately; triage within 2 BD; enforced by `bsa_alert.triage.timer` |
-| Alert escalated to case | Alert details, member transaction history, CDD profile (`cdd.profile`) | Case opened (`case.opened`); SAR decision timer started (`case.sar.decision.timer`) | Same business day as escalation decision |
-| Case investigation complete (`case.investigation_complete`) | Case summary (`policy_finding.narrative` `from case`), evidence (`case.evidence[]`), SAR decision | SAR filed (`sar.filed`) or do-not-file recorded (`sar.decision_no_file`); Board notified at next meeting | 30 days from initial detection (suspect known); 60 days (no suspect); enforced by `case.sar.decision.timer` |
-
-**ALERTS/METRICS:** Alert if any `bsa_alert` remains in open status beyond 2 business days without a triage disposition. Alert if any case exceeds 28 days without a SAR decision event (early warning before 30-day deadline). Track alert-to-SAR conversion rate and case aging distribution monthly.
-
----
-
-## BSA-07 — SAR Filing & Confidentiality {#bsa-07-sar-filing--confidentiality}
-
-**WHY (Reg cite):** [31 CFR § 1020.320](https://www.ecfr.gov/current/title-31/section-1020.320) requires SAR filing within 30 calendar days of initial detection (60 days if no suspect identified), continuing SARs every 90 days for ongoing activity, 5-year retention of SARs and supporting documents, and strict confidentiality (no tipping off). Safe harbor from civil liability applies to all SAR filings.
-
-**SYSTEM BEHAVIOR:** SARs are filed electronically via FinCEN's BSA E-Filing System. The SAR narrative (`sar.narrative`) includes only information directly relevant to the suspicious activity; the receipt of law-enforcement inquiries (grand jury subpoenas, NSLs, 314(a) requests) is not referenced in the narrative. Continuing SARs are filed at least every 90 days for ongoing activity; the 90-day review window is tracked by `sar.continuing_timer` and the filing must occur within 30 days of the review. SAR records and all supporting documentation are retained 5 years from the filing date (`sar.filing.timer`). SAR visibility is restricted: only the BSA Officer, designated Compliance staff, and legal counsel may access SAR records. The Board receives monthly summaries (counts and brief descriptions, no subject names). If subpoenaed for a SAR, the credit union declines to produce it and notifies FinCEN and NCUA. The SAR committee reviews accounts prior to filing to determine whether to restrict or close the relationship; a "Do Not Re-Open" notation is applied when a relationship is terminated for BSA risk. The `sar` object tracks `sar.narrative`, `sar.prior_filing_id`, `sar.filing.timer`, `sar.continuing_timer`, and `sar.decision_file`. SAR data is write-restricted to the BSA Officer and designated Compliance staff.
+**SYSTEM BEHAVIOR:**
+* **Who is screened:** members, signers and beneficial owners, at onboarding and against the current list version. The full base is rescreened on each list update.
+* **Outgoing wires:** every payee and originator is screened before the wire can be approved. A potential match never goes through by default.
+  * A potential match places a hold and the wire does not proceed.
+  * An outgoing wire to a matched payee is rejected.
+  * Property of a blocked person is blocked into a segregated, interest-bearing account.
+  * Matching includes entities owned 50% or more, in aggregate, by blocked persons (OFAC's 50 Percent Rule).
+* **Incoming credits:** a credit from a matched sender is held (`inbound_wire.held`). It is not credited (`inbound_wire.credited`) until a sanctions analyst clears it.
+* **False positives:** cleared with documented rationale. Any OFAC hotline consultation is recorded.
+* **Blocked funds:** released only under an OFAC license.
+* **Access:** only sanctions analysts may clear a potential match. Only the BSA Officer may release blocked property against a license.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| SAR decision made to file (`case.investigation_complete`) | SAR narrative (`policy_finding.narrative` `from sar`), prior filing ID if continuing (`policy_evidence.filing_id` `from sar/prior`), supporting evidence (`case.evidence[]`) | SAR filed (`sar.filed`); filing timer set (`sar.filing.timer`) | 30 days from initial detection (suspect known); 60 days (no suspect); enforced by `sar.filing.timer` |
-| 90-day continuing review due (`sar.continuing_timer`) | Review of ongoing activity, updated narrative | Continuing SAR filed (`sar.continuing.filed`) | Within 30 days of 90-day review; enforced by `sar.continuing_timer` |
-| Subpoena or disclosure request received for SAR (`sar.disclosure_request.received`) | Request details, requester identity | Disclosure declined (`sar.disclosure.declined`); FinCEN and NCUA notified | Immediately upon receipt |
-| SAR retention period expires | Filing date + 5 years (`policy_obligation.timer` `from sar`) | Retention purge executed (`retention.purge.executed`) | 5 years from filing date |
+| Potential match confirmed as a true match after analyst review | OFAC hotline record (`ofac.hotline_record`) | Property blocked or transaction rejected; OFAC report filed (`ofac.blocked`, `ofac.rejected`, `ofac.report.filed`) | Report to OFAC within 10 business days; enforced by `ofac.report.timer` |
+| OFAC publishes a sanctions-list update | Updated list and the full member, signer and beneficial-owner base | Base rescreen completed (`ofac.rescreen.completed`) | Within 1 business day of list update |
+| Annual blocked-property report falls due (`ofac.annual.report.due`) | Blocked property held as of June 30 (`ofac.blocked_property`) | Annual report filed (`ofac.annual_report.filed`) | September 30 annually; enforced by `ofac.annual.report.due` |
+| Verification record created for applicant, signer or owner (`verification.created`) | Address (`entity.address`), date of birth (`entity.date_of_birth`), name (`policy_party.name` `from entity`), TIN (`policy_party.tax_id` `from entity`), list version (`policy_evidence.revision` `from ofac`) | Screening clear or hold (`ofac.cleared`, `ofac.hold.placed`) | Pre-account activation |
+| Outgoing wire submitted (`wire_transfer.submitted`) | Beneficiary name (`policy_party.name` `from beneficiary`), beneficiary routing (`policy_party.routing_number` `from beneficiary`), originator name (`policy_party.name` `from originator`), originator routing (`policy_party.routing_number` `from originator`), amount (`policy_event.amount` `from wire_transfer`) | Hold, block or rejection on potential/true match (`ofac.blocked`, `ofac.hold.placed`, `ofac.rejected`) | Pre-execution |
 
-**ALERTS/METRICS:** Alert if `sar.filing.timer` fires without a `sar.filed` event. Alert if `sar.continuing_timer` fires without a `sar.continuing.filed` event. Track SAR filing timeliness rate (target 100% on-time). Monitor SAR access log for unauthorized access attempts.
+**ALERTS/METRICS:**
+* Alert on any potential match unresolved after 1 BD.
+* Target: zero wires released or credits posted while a hold is open.
+* Target: 100% of blocked and rejected reports filed within 10 BD.
+* Track rescreen latency after each list update.
 
----
+## BSA-06 — Transaction Monitoring & Case Management {#bsa-06-transaction-monitoring-case-management}
 
-## BSA-08 — Currency Transaction Reporting (CTR) {#bsa-08-currency-transaction-reporting-ctr}
+**WHY (Reg cite):** [31 CFR §1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires ongoing monitoring to identify and report suspicious transactions. [31 CFR §1020.320](https://www.ecfr.gov/current/title-31/section-1020.320) requires reporting of suspicious activity, with the filing clock running from initial detection.
 
-**WHY (Reg cite):** [31 CFR § 1010.311](https://www.ecfr.gov/current/title-31/section-1010.311) requires filing a CTR for each currency transaction exceeding $10,000. [31 CFR § 1010.306](https://www.ecfr.gov/current/title-31/section-1010.306) sets the 15-calendar-day filing deadline. Exemption procedures (Phase I and Phase II) are governed by [31 CFR § 1020.315](https://www.ecfr.gov/current/title-31/section-1020.315); FinCEN Form 110 (Designation of Exempt Person) is required for non-Phase-I exemptions.
-
-**SYSTEM BEHAVIOR:** The system auto-aggregates cash-in and cash-out transactions per person per business day (`ctr.cash_in_total`, `ctr.cash_out_total`). When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`). Phase I exemptions (banks, government entities, listed companies and their subsidiaries) do not require a DOEP filing. Phase II exemptions (eligible non-listed businesses and payroll customers) require a DOEP (FinCEN Form 110) filed within 30 days of the first exempt transaction and annual renewal. Ineligible business types (as defined in 31 CFR § 1020.315) are excluded from Phase II. Annual exemption reviews confirm continued eligibility (`ctr.exemption.review.due`). Exemption does not relieve the credit union of SAR obligations or monetary-instrument recordkeeping. CTR backfilling is coordinated with the FinCEN Help Line. The `ctr` object tracks `ctr.cash_in_total`, `ctr.cash_out_total`, `ctr.exemption_basis`, `ctr.filing.timer`, `ctr.exemption.review.due`, and `ctr.exemption.review.timer`. CTR records are retained 5 years from the date of the report.
+**SYSTEM BEHAVIOR:**
+* **Alerts:** rules and models compare activity to the CDD profile. Each alert carries its typology and supporting detail (`bsa_alert.details`) and moves through `bsa_alert.status`.
+* **Triage:** must be completed within the triage window.
+* **Cases:** an escalated alert opens an investigation case (`case.type`), tracked through `case.status`. The SAR decision clock runs from initial detection.
+* **Decisions:** no-file decisions are documented with the reason.
+* **Vendor alerts:** critical alerts from [BSA-20](#bsa-20-prepaid-access-third-parties) enter the same queue.
+* **Access:** alert and case records are restricted to BSA Operations investigators and the BSA Officer.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Daily cash aggregate exceeds $10,000 (`ctr.threshold.reached`) | Aggregated cash-in (`ctr.cash_in_total`), cash-out (`ctr.cash_out_total`), person identity (`policy_party.name` `from entity`, `policy_party.tax_id` `from entity`), transaction details | CTR e-filed with FinCEN (`ctr.filed`); filing timer set (`ctr.filing.timer`) | 15 calendar days after transaction date; enforced by `ctr.filing.timer` |
-| First exempt transaction for Phase II customer | Customer eligibility documentation, exemption basis (`policy_decision.grounds` `from ctr`) | DOEP filed (`ctr.doep.filed`); exemption designated (`ctr.exemption.designated`) | Within 30 days of first exempt transaction |
-| Annual exemption review due (`ctr.exemption.review.due`) | Eligibility documentation (annual reports, stock quotes, business records), account cash-flow review | Exemption reviewed (`ctr.exemption.reviewed`); revocation initiated if ineligible | Annually; enforced by `ctr.exemption.review.timer` |
+| Triaged alert escalated for investigation | Member CDD profile (`cdd.profile`) | Investigation case and SAR decision clock (`case.opened`, `case.sar.decision.timer`) | Same business day as escalation decision |
+| Rule or model generates an alert (`bsa_alert.created`) | Alert type (`policy_finding.alert_type` `from bsa_alert`), subject hash (`bsa_alert.entity_hash`), source event (`policy_event.source_id` `from bsa_alert`), lookback flag (`bsa_alert.requires_lookback`) | Triage clock started (`bsa_alert.triage.timer`) | Alert created immediately; triage within 2 BD; enforced by `bsa_alert.triage.timer` |
+| Investigation completed (`case.investigation_complete`) | Case evidence (`case.evidence`), case narrative (`policy_finding.narrative` `from case`) | SAR filed or no-file decision (`sar.decision_no_file`, `sar.filed`) | 30 days from initial detection (suspect known); 60 days (no suspect); enforced by `case.sar.decision.timer` |
 
-**ALERTS/METRICS:** Alert if `ctr.filing.timer` fires without a `ctr.filed` event. Alert if any exemption review is overdue. Track CTR filing timeliness rate (target 100%). Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).
+**ALERTS/METRICS:**
+* Alert on alerts untriaged at 2 BD.
+* Alert on cases reaching day 25 without a decision.
+* Track alert-to-case and case-to-SAR conversion by rule for tuning.
 
----
+## BSA-07 — SAR Filing & Confidentiality {#bsa-07-sar-filing-confidentiality}
+
+**WHY (Reg cite):** The SAR rule, [31 CFR §1020.320](https://www.ecfr.gov/current/title-31/section-1020.320), sets three duties:
+* file within 30 days of initial detection, or 60 days if no suspect is identified ([§1020.320(b)(3)](https://www.ecfr.gov/current/title-31/section-1020.320#p-1020.320(b)(3)));
+* retain SARs and supporting documents for 5 years ([§1020.320(d)](https://www.ecfr.gov/current/title-31/section-1020.320#p-1020.320(d)));
+* keep SARs confidential ([§1020.320(e)](https://www.ecfr.gov/current/title-31/section-1020.320#p-1020.320(e)); [31 U.S.C. §5318(g)(2)](https://www.law.cornell.edu/uscode/text/31/5318)).
+
+[12 CFR §748.1](https://www.ecfr.gov/current/title-12/section-748.1) applies the SAR duty to federally insured credit unions.
+
+**SYSTEM BEHAVIOR:**
+* **Decision record:** each filing decision is documented (`sar.decision_file`). SARs are e-filed through the BSA E-Filing System.
+* **Continuing activity:** reviewed at 90 days, with the continuing SAR filed within 30 days of that review.
+* **Urgent cases:** ongoing violations that need immediate attention also get an immediate call to law enforcement, in addition to the timely filing.
+* **Who may see a SAR:** the BSA Officer, assigned investigators, and the Board through counts-only summaries in the monthly pack ([BSA-01](#bsa-01-governance-delegation)). A SAR is never disclosed to any person involved in the activity.
+* **Subpoenas and other requests:** the credit union declines to produce a SAR or confirm one exists, and notifies FinCEN and NCUA of the request.
+* **Access:** SAR records are write- and read-restricted to the BSA Officer and designated investigators.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| SAR retention period elapses | SAR retention timer (`policy_obligation.timer` `from sar`) | SAR and supporting file purged (`retention.purge.executed`) | 5 years from filing date |
+| Investigation completed with decision to file (`case.investigation_complete`) | Case evidence (`case.evidence`), SAR narrative (`policy_finding.narrative` `from sar`), prior filing reference (`policy_evidence.filing_id` `from sar/prior`) | SAR filed; filing clock recorded (`sar.filed`, `sar.filing.timer`) | 30 days from initial detection (suspect known); 60 days (no suspect); enforced by `sar.filing.timer` |
+| 90-day continuing-activity review falls due (`sar.continuing_timer`) | Activity since prior filing and the prior SAR | Continuing SAR filed (`sar.continuing.filed`) | Within 30 days of 90-day review; enforced by `sar.continuing_timer` |
+| Subpoena or other request for a SAR received (`sar.disclosure_request.received`) | Request document and requester identity | Disclosure declined (`sar.disclosure.declined`) | Immediately upon receipt |
+
+**ALERTS/METRICS:**
+* Target: 100% of SARs filed within the regulatory deadline.
+* Alert on any SAR record accessed by a role outside the permitted set. Target: zero.
+* Alert on continuing reviews past 90 days.
+
+## BSA-08 — CTR Filing & Exemptions {#bsa-08-ctr-filing-exemptions}
+
+**WHY (Reg cite):** Cash transactions over $10,000 must be reported ([31 CFR §1010.311](https://www.ecfr.gov/current/title-31/section-1010.311)). Multiple transactions are aggregated under [§1010.313](https://www.ecfr.gov/current/title-31/section-1010.313). The report is due within 15 days ([§1010.306(a)(1)](https://www.ecfr.gov/current/title-31/section-1010.306#p-1010.306(a)(1))). Exempt-person designation and annual review follow [31 CFR §1020.315](https://www.ecfr.gov/current/title-31/section-1020.315).
+
+**SYSTEM BEHAVIOR:**
+* **Aggregation:** the core sums cash-in and cash-out separately, per person, per business day, across all branches and channels. A total over $10,000 starts filing.
+* **Exemption checks:** the exempt-person list is checked before filing.
+* **Designation:**
+  * Phase I listed entities and their subsidiaries, and Phase II non-listed businesses and payroll customers, are designated on a DOEP (FinCEN Form 110).
+  * Banks and government entities are exempt without a DOEP.
+  * Businesses engaged in ineligible activities are excluded.
+* **Annual review:** eligibility is reviewed annually.
+* **SAR duties continue:** exemption never suspends SAR monitoring.
+* **Access:** exemption designation and revocation are restricted to the BSA Officer.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Member approved for Phase I or Phase II exemption | Exemption basis (`policy_decision.grounds` `from ctr`) | DOEP filed and exemption designated (`ctr.doep.filed`, `ctr.exemption.designated`) | Within 30 days of first exempt transaction |
+| Annual exemption review falls due (`ctr.exemption.review.due`) | Exempt member's eligibility evidence and cash-activity history | Exemption reviewed (`ctr.exemption.reviewed`) | Annually; enforced by `ctr.exemption.review.timer` |
+| Aggregated cash crosses the threshold (`ctr.threshold.reached`) | Cash-in total (`ctr.cash_in_total`), cash-out total (`ctr.cash_out_total`), name (`policy_party.name` `from entity`), TIN (`policy_party.tax_id` `from entity`) | CTR filed; filing clock recorded (`ctr.filed`, `ctr.filing.timer`) | 15 calendar days after transaction date; enforced by `ctr.filing.timer` |
+
+**ALERTS/METRICS:**
+* Alert at day 10 for any unfiled CTR. Target: zero late CTRs.
+* Target: 100% of exemptions reviewed on schedule.
+* Track the FinCEN rejection rate of filed CTRs.
 
 ## BSA-09 — Monetary Instruments Log {#bsa-09-monetary-instruments-log}
 
-**WHY (Reg cite):** [31 CFR § 1010.415](https://www.ecfr.gov/current/title-31/section-1010.415) requires recordkeeping for cash purchases of monetary instruments (cashier's checks, bank drafts) in amounts from $3,000 to $10,000 inclusive, including purchaser identity, instrument type, serial numbers, and dollar amounts. Records must be retained 5 years.
+**WHY (Reg cite):** [31 CFR §1010.415](https://www.ecfr.gov/current/title-31/section-1010.415) requires verifying the purchaser's identity and keeping records for currency purchases of bank checks, drafts, cashier's checks, money orders and traveler's checks of $3,000–$10,000 inclusive.
 
-**SYSTEM BEHAVIOR:** At the point of sale, the teller captures purchaser identity (verified against account records or acceptable photo ID), instrument type (`mi.instrument_type`), serial number(s), and purchase amount (`mi.amount`) in the `mi_central_log`. Simultaneous purchases of the same or different instrument types totaling $3,000 or more are treated as one purchase. Indirect currency purchases (where currency is deposited first then used to purchase an instrument) are subject to the same recordkeeping. If the purchaser cannot be identified, the transaction is refused. Branch-level logs are consolidated to the central MI log by the 15th of the following month (`mi.consolidation.timer`). The BSA Officer reviews the Official Document Report periodically for completeness. Records are retained 5 years. The `mi_central_log` object tracks `mi_central_log.amount`, `mi_central_log.instrument_type`, and `mi_central_log.purchaser_id_number`. Write access is restricted to teller staff at point of sale and BSA Operations for consolidation.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Monetary instrument purchased for cash $3,000–$10,000 (`monetary_instrument.purchased`) | Purchaser name (`policy_party.name` `from entity`), purchaser ID number (`mi_central_log.purchaser_id_number`), instrument type (`policy_resource.instrument_type` `from mi_central_log`), serial number(s), amount (`policy_event.amount` `from mi_central_log`), date of purchase | MI log entry created (`mi.log_entry.created`) | At point of sale |
-| Month-end consolidation due (`mi.consolidation.timer`) | All branch-level MI log entries for the month | Central MI log updated (`mi.central_log.updated`) | By 15th of following month; enforced by `mi.consolidation.timer` |
-| Retention period expires | Log entry date + 5 years | Retention purge executed (`retention.purge.executed`) | 5 years from date of record |
-
-**ALERTS/METRICS:** Alert if `mi.consolidation.timer` fires without a `mi.central_log.updated` event. Alert if any MI log entry is missing required fields (purchaser ID, serial number, amount). Track completeness rate of MI log entries monthly (target 100%).
-
----
-
-## BSA-10 — Travel Rule (Wires ≥$3,000) {#bsa-10-travel-rule-wires-3000}
-
-**WHY (Reg cite):** [31 CFR § 1010.410(e) and (f)](https://www.ecfr.gov/current/title-31/section-1010.410) (the "Travel Rule") requires originating financial institutions to include and transmit originator and beneficiary information with funds transfers of $3,000 or more, and requires beneficiary institutions to retain the original or reproduction of the payment order. Records must be retained 5 years.
-
-**SYSTEM BEHAVIOR:** For outgoing wires ≥$3,000, the system requires and validates originator name and address (`originator.name`), originator account number or reference (`originator.reference`), originator routing number (`originator.routing_number`), amount (`wire_transfer.amount`), date, beneficiary's financial institution identity (`beneficiary.bank_name`, `beneficiary.routing_number`), and as many beneficiary identifiers as provided (`beneficiary.name`, `beneficiary.account_number`). The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated). For incoming wires ≥$3,000, the original or reproduction of the payment order is retained (`wire_transfer.record.retained`). Recordkeeping exemptions apply when both originator and beneficiary are the same person at the same domestic institution, or when both are domestic banks, government entities, or their subsidiaries. Records are retrievable by originator name/account number and beneficiary name/account number. The `wire_transfer` object tracks `wire_transfer.amount`, `wire_transfer.originator`, `wire_transfer.beneficiary`, `wire_transfer.record.retained`, and `wire_transfer.status`. Wire release requires second approval for high-value or international wires per the Electronic Payment Systems Policy.
+**SYSTEM BEHAVIOR:**
+* **At sale:** the system requires a verified purchaser identity, then captures:
+  * purchaser name and identity number;
+  * instrument type (`mi.instrument_type`);
+  * serial number;
+  * amount (`mi.amount`);
+  * date and branch.
+* **Aggregation:** same-day purchases known to the credit union are aggregated.
+* **Refusal:** the sale is refused if identity cannot be verified.
+* **Consolidation:** branch entries consolidate into the central log monthly.
+* **Over $10,000:** currency purchases above $10,000 fall under [BSA-08](#bsa-08-ctr-filing-exemptions).
+* **Access:** log entries are append-only. Corrections require BSA Operations.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Wire transfer prepared (`wire_transfer.submitted`) | Originator name/address/account (`policy_party.name` `from originator`, `originator.reference`, `policy_party.routing_number` `from originator`), beneficiary identifiers (`policy_party.name` `from beneficiary`, `beneficiary.account_number`, `policy_party.routing_number` `from beneficiary`, `beneficiary.bank_name`), amount (`policy_event.amount` `from wire_transfer`) | Wire validated and released (`wire_transfer.created`); record retained (`wire_transfer.record.retained`) | Pre-release; wire blocked until all required fields validated |
-| Incoming wire received | Original payment order or reproduction | Record retained (`wire_transfer.record.retained`) | At receipt |
-| Retention period expires | Wire record date + 5 years | Retention purge executed (`retention.purge.executed`) | 5 years from date of record |
+| Log-entry retention period elapses | Log entries past their retention date | Entries purged (`retention.purge.executed`) | 5 years from date of record |
+| Monthly consolidation falls due (`mi.consolidation.timer`) | Branch log entries for the prior month | Central log updated (`mi.central_log.updated`) | By 15th of following month; enforced by `mi.consolidation.timer` |
+| Instrument purchased with currency in range (`monetary_instrument.purchased`) | Purchaser name (`policy_party.name` `from entity`), amount (`policy_event.amount` `from mi_central_log`), instrument type (`policy_resource.instrument_type` `from mi_central_log`), purchaser ID number (`mi_central_log.purchaser_id_number`) | Log entry created (`mi.log_entry.created`) | At point of sale |
 
-**ALERTS/METRICS:** Alert if any wire ≥$3,000 reaches `wire_transfer.submitted` state with missing required Travel Rule fields. Track % of wires with complete originator/beneficiary data (target 100%). Monitor for wires to/from high-risk jurisdictions as a transaction-monitoring input.
+**ALERTS/METRICS:**
+* Target: zero in-range sales without a log entry.
+* Alert if consolidation is incomplete on the 15th.
+* Track same-day aggregation hits as a structuring indicator feeding [BSA-06](#bsa-06-transaction-monitoring-case-management).
 
----
+## BSA-10 — Travel Rule & Funds-Transfer Records {#bsa-10-travel-rule-funds-transfer-records}
 
-## BSA-11 — Information Sharing (314(a)/314(b)) {#bsa-11-information-sharing-314a314b}
+**WHY (Reg cite):** For funds transfers of $3,000 or more:
+* [31 CFR §1020.410(a)](https://www.ecfr.gov/current/title-31/section-1020.410) and [§1010.410(e)](https://www.ecfr.gov/current/title-31/section-1010.410) require records;
+* [§1010.410(f)](https://www.ecfr.gov/current/title-31/section-1010.410#p-1010.410(f)) requires that originator and beneficiary information travel with the transmittal order.
 
-**WHY (Reg cite):** [31 CFR § 1010.520](https://www.ecfr.gov/current/title-31/section-1010.520) (Section 314(a)) requires financial institutions to search records and respond to FinCEN requests within 14 calendar days. [31 CFR § 1010.540](https://www.ecfr.gov/current/title-31/section-1010.540) (Section 314(b)) establishes a voluntary safe harbor for FI-to-FI information sharing among registered institutions.
-
-**SYSTEM BEHAVIOR:** The BSA Officer and designated staff receive 314(a) requests via FinCEN's Secure Information Sharing System (SISS). Upon receipt, the system searches deposit records, funds-transfer records (originators and recipients for the preceding 12 months for account-linked transactions; 6 months for non-account-linked), monetary-instrument sales records (remitters), loan records, and safe-deposit records. Only a match/no-match response is provided to FinCEN; no additional details are shared. A negative response is not required. All requests and search results are documented and retained until after the most current NCUA BSA examination. If a match is found, the SAR committee reviews whether a SAR should be filed. 314(a) request information is not referenced in SAR narratives. For 314(b), the credit union maintains current FinCEN registration and verifies counterpart registration before sharing. Annual renewal of 314(b) certification is required. The `filing` object tracks `filing.fincen_314a` and `filing.status`. Access to 314(a) request files is restricted to the BSA Officer and Board-approved staff.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| 314(a) request received via SISS (`regulator.request.received`) | Named subjects (`policy_resource.data_scope` `from fincen314a_data`), lookback windows (12 months account-linked; 6 months non-account-linked) | Search completed; match/no-match response filed (`filing.fincen_314a` → `filing.status = submitted`); supporting documents retained | 14 calendar days of request; enforced by `regulator.response.due_at` |
-| 314(b) certification renewal due | Current FinCEN registration status, counterpart registration (`fincen314a_data.counterpart_registration`) | 314(b) certification renewed; registration confirmed | Annually |
-| Match found on 314(a) search | Match details, member account/transaction records | SAR committee review triggered (`case.opened` if warranted) | Concurrent with 314(a) response |
-
-**ALERTS/METRICS:** Alert if `regulator.response.due_at` fires without a submitted 314(a) response. Alert if 314(b) certification lapses. Track 314(a) response timeliness rate (target 100% within 14 days).
-
----
-
-## BSA-12 — CMIR (Cross-Border Currency) {#bsa-12-cmir-cross-border-currency}
-
-**WHY (Reg cite):** [31 CFR § 1010.340](https://www.ecfr.gov/current/title-31/section-1010.340) requires filing FinCEN Form 105 (CMIR) for the international transportation of currency or monetary instruments exceeding $10,000 by, through, or to the United States. Records are retained 5 years.
-
-**SYSTEM BEHAVIOR:** The BSA Officer identifies reportable cross-border currency shipments or receipts involving credit union personnel or on behalf of the credit union. When a reportable event is identified, FinCEN Form 105 is e-filed within 15 days after receipt of the currency or monetary instruments (or by the mailing/shipping date if not accompanying a person). The `cmir` object tracks `cmir.filing.timer`. The `cmir_data` object captures `cmir_data.amount`, `cmir_data.counterparty`, `cmir_data.direction`, and `cmir_data.shipment_manifest`. Filing confirmations are stored and retained 5 years.
+**SYSTEM BEHAVIOR:**
+* **Before release:** for outgoing transfers of $3,000 or more, `wire_transfer.originator` and `wire_transfer.beneficiary` must carry the required identifiers:
+  * names and addresses;
+  * account numbers;
+  * the receiving financial institution.
+* Release is blocked, and `wire_transfer.status` does not advance, until validation passes.
+* **Incoming orders:** retained on receipt.
+* **Intermediary role:** when acting as intermediary, the credit union passes through all information it received.
+* **Retrieval:** records can be retrieved by originator or beneficiary name or account.
+* **Exclusions:** EFTA-governed transfers, ACH, ATM and POS transfers are excluded.
+* **Access:** only Payments Operations may edit wire party data before release.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Reportable cross-border currency shipment/receipt identified (`cmir.reportable.identified`) | Amount (`policy_event.amount` `from cmir_data`), direction (`cmir_data.direction`), counterparty (`policy_party.other_party` `from cmir_data`), shipment manifest (`cmir_data.shipment_manifest`) | CMIR filed (`cmir.filed`); filing timer set (`cmir.filing.timer`) | 15 days after receipt (or by mailing/shipping date if not accompanying a person); enforced by `cmir.filing.timer` |
-| Retention period expires | Filing date + 5 years | Retention purge executed (`retention.purge.executed`) | 5 years from filing date |
+| Funds-transfer record retention elapses | Transfer records past their retention date | Records purged (`retention.purge.executed`) | 5 years from date of record |
+| Incoming payment order of $3,000 or more received | Received payment order as transmitted | Payment order retained (`wire_transfer.record.retained`) | At receipt |
+| Outgoing wire submitted (`wire_transfer.submitted`) | Beneficiary account (`beneficiary.account_number`), beneficiary bank (`beneficiary.bank_name`), beneficiary name (`policy_party.name` `from beneficiary`), beneficiary routing (`policy_party.routing_number` `from beneficiary`), originator name (`policy_party.name` `from originator`), originator reference (`originator.reference`), originator routing (`policy_party.routing_number` `from originator`), amount (`policy_event.amount` `from wire_transfer`) | Validated wire and retained record (`wire_transfer.created`, `wire_transfer.record.retained`) | Pre-release; wire blocked until all required fields validated |
 
-**ALERTS/METRICS:** Alert if `cmir.filing.timer` fires without a `cmir.filed` event. Track all CMIR filings in the annual BSA activity report to the Board.
+**ALERTS/METRICS:**
+* Target: zero wires of $3,000 or more released with missing Travel Rule fields.
+* Alert on any incoming payment order without a retained record.
 
----
+## BSA-11 — Information Sharing (314(a)/(b)) {#bsa-11-information-sharing}
+
+**WHY (Reg cite):** [31 CFR §1010.520](https://www.ecfr.gov/current/title-31/section-1010.520) requires searching records and reporting matches to FinCEN within 14 days of a 314(a) request. [31 CFR §1010.540](https://www.ecfr.gov/current/title-31/section-1010.540) gives a safe harbor for voluntary 314(b) sharing. The safe harbor requires annual certification and confirming that the counterpart institution is registered.
+
+**SYSTEM BEHAVIOR:**
+* **Who receives requests:** the BSA Officer and Board-designated staff, through FinCEN's SISS.
+* **Search scope,** unless the request specifies otherwise:
+  * current accounts;
+  * accounts maintained in the prior 12 months;
+  * transactions in the prior 6 months.
+* **Reporting:** only matches are reported. Search completion is tracked in `filing.status`.
+* **Matches:** a match opens a review case. The request is never the sole basis for a SAR or an account decision, and its existence is not disclosed.
+* **314(b):** certification is renewed annually, and a counterpart's registration is confirmed before any sharing.
+* **Access:** 314 records are restricted to designated 314 contacts.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| 314(b) certification renewal falls due | Counterpart registration status (`fincen314a_data.counterpart_registration`) | 314(b) certification renewed with FinCEN and counterpart registrations confirmed | Annually |
+| 314(a) search returns a match | Matched subject and related account history | Review case (`case.opened`) | Concurrent with 314(a) response |
+| FinCEN 314(a) request received (`regulator.request.received`) | Request scope (`policy_resource.data_scope` `from fincen314a_data`) | Search record and match response (`filing.fincen_314a`) | 14 calendar days of request; enforced by `regulator.response.due_at` |
+
+**ALERTS/METRICS:**
+* Alert at day 10 for open 314(a) requests. Target: zero late responses.
+* Alert 30 days before 314(b) certification lapses.
+
+## BSA-12 — CMIR (Cross-Border Currency) {#bsa-12-cmir}
+
+**WHY (Reg cite):** [31 CFR §1010.340](https://www.ecfr.gov/current/title-31/section-1010.340) requires reporting physical transport of currency or monetary instruments over $10,000 into or out of the United States, subject to the exemptions in [§1010.340(c)](https://www.ecfr.gov/current/title-31/section-1010.340#p-1010.340(c)). The timing is set by [§1010.306(b)](https://www.ecfr.gov/current/title-31/section-1010.306#p-1010.306(b)).
+
+**SYSTEM BEHAVIOR:**
+* Shipments and receipts made on the credit union's own behalf are checked against the threshold and exemptions.
+* Reportable items are filed on FinCEN Form 105, and the filing confirmation is stored.
+* **Access:** CMIR filings are restricted to BSA Operations.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| CMIR record retention elapses | Filed CMIRs past their retention date | Records purged (`retention.purge.executed`) | 5 years from filing date |
+| Reportable shipment or receipt identified (`cmir.reportable.identified`) | Amount (`policy_event.amount` `from cmir_data`), counterparty (`policy_party.other_party` `from cmir_data`), direction (`cmir_data.direction`), shipment manifest (`cmir_data.shipment_manifest`) | Form 105 filed; filing clock recorded (`cmir.filed`, `cmir.filing.timer`) | 15 days after receipt (or by mailing/shipping date if not accompanying a person); enforced by `cmir.filing.timer` |
+
+**ALERTS/METRICS:**
+* Target: zero reportable shipments without a filed Form 105.
+* Alert at day 10 after receipt.
 
 ## BSA-13 — FBAR {#bsa-13-fbar}
 
-**WHY (Reg cite):** [31 CFR § 1010.350](https://www.ecfr.gov/current/title-31/section-1010.350) requires U.S. persons with financial interest in or signature authority over foreign financial accounts exceeding $10,000 aggregate to file FinCEN Form 114 (FBAR) annually. The deadline is April 15 with an automatic extension to October 15.
+**WHY (Reg cite):** [31 CFR §1010.350](https://www.ecfr.gov/current/title-31/section-1010.350) requires reporting foreign financial accounts whose aggregate value exceeds $10,000. [§1010.306(c)](https://www.ecfr.gov/current/title-31/section-1010.306#p-1010.306(c)) makes the report due April 15, with an automatic extension to October 15.
 
-**SYSTEM BEHAVIOR:** The BSA Officer maintains an inventory of foreign financial accounts (`fbar_data.account_record`) for which the credit union has a filing obligation. The annual filing calendar is maintained with the April 15 deadline and automatic October 15 extension. FBARs are e-filed via the BSA E-Filing System. The `fbar` object tracks `fbar.filing.timer`. If no reportable accounts exist, a nil determination is documented (`fbar.nil.determined`). Filing confirmations are retained.
+**SYSTEM BEHAVIOR:**
+* Compliance keeps an inventory of foreign accounts in which the credit union has a financial interest or signature authority.
+* **Filing:** if the aggregate exceeded $10,000 at any time in the year, FinCEN Form 114 is e-filed through the BSA E-Filing System.
+* **No reportable accounts:** a nil determination is recorded instead.
+* **Access:** inventory edits are restricted to Compliance.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Foreign account inventory updated (`fbar.inventory.updated`) | Account records (`fbar_data.account_record`), authority type (`fbar_data.authority_type`), aggregate balance | FBAR account added to inventory (`fbar.account.added`) | At account identification |
-| Annual FBAR filing due (`fbar.filing.timer`) | Complete foreign account inventory (`fbar_data.account_record`) | FBAR e-filed (`fbar.filed`) or nil determination recorded (`fbar.nil.determined`) | April 15 (auto-extension to October 15); enforced by `fbar.filing.timer` |
+| Annual FBAR deadline approaches (`fbar.filing.timer`) | Foreign-account records (`fbar_data.account_record`) | FBAR filed or nil determination (`fbar.filed`, `fbar.nil.determined`) | April 15 (auto-extension to October 15); enforced by `fbar.filing.timer` |
+| Foreign account inventory updated (`fbar.inventory.updated`) | Account record (`fbar_data.account_record`), authority type (`fbar_data.authority_type`) | Account added to inventory (`fbar.account.added`) | At account identification |
 
-**ALERTS/METRICS:** Alert if `fbar.filing.timer` fires without a `fbar.filed` or `fbar.nil.determined` event. Track foreign account inventory completeness annually.
-
----
+**ALERTS/METRICS:**
+* Alert 30 days before April 15 if no filing or nil determination exists.
+* Target: zero late filings.
 
 ## BSA-14 — Escalation Pathway {#bsa-14-escalation-pathway}
 
-**WHY (Reg cite):** [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires internal controls that ensure timely escalation of compliance breaches. [31 CFR § 1020.320](https://www.ecfr.gov/current/title-31/section-1020.320) requires immediate law-enforcement notification (by telephone) for violations requiring urgent attention, in addition to timely SAR filing.
+**WHY (Reg cite):** [12 CFR §748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires internal controls that assure ongoing compliance. [31 CFR §1020.320(b)(3)](https://www.ecfr.gov/current/title-31/section-1020.320#p-1020.320(b)(3)) requires immediate notice to law enforcement for violations that need immediate attention. [12 CFR §748.1](https://www.ecfr.gov/current/title-12/section-748.1) sets NCUA reporting duties.
 
-**SYSTEM BEHAVIOR:** Any employee may initiate a one-click breach/emergent-issue escalation to the BSA Officer and General Counsel via the `escalation` object. The escalation captures `escalation.severity`, `escalation.facts`, `escalation.reporter_id`, and `escalation.regulatory_assessment`. The BSA Officer acknowledges internally within 1 business day (`escalation.ack_timer`) and publishes an action plan within 5 business days (`escalation.plan.timer`). For violations requiring immediate attention (ongoing reportable violations), law enforcement is notified by telephone and NCUA is notified as applicable, in addition to filing a timely SAR. Regulator notifications are documented. The `escalation` object is write-restricted to the reporter at creation; the BSA Officer and General Counsel have write access for acknowledgment and action plan.
+**SYSTEM BEHAVIOR:**
+* **Raising:** any employee raises a breach or emerging issue from a single in-app escalation intake. The intake captures facts, severity and the reporter's regulatory assessment.
+* **Routing:** immediate, to the BSA Officer and General Counsel.
+* **Response:** acknowledgment and a published action plan follow on the clocks below. The plan includes any regulator notifications.
+* **Separation from SAR work:** escalation does not replace the SAR workflow in [BSA-06](#bsa-06-transaction-monitoring-case-management). Cyber incidents route under the Information Security Policy.
+* **Access:** only the BSA Officer and General Counsel may close an escalation.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Breach or emergent issue identified (`escalation.created`) | Severity (`policy_finding.severity` `from escalation`), facts (`policy_finding.observed_condition` `from escalation`), reporter ID (`policy_party.actor_id` `from escalation`), regulatory assessment (`escalation.regulatory_assessment`) | Escalation created and routed (`escalation.routed`) to BSA Officer and General Counsel | Immediately |
-| BSA Officer acknowledges escalation (`escalation.acknowledged`) | Acknowledgment details | Internal acknowledgment recorded (`escalation.acknowledged`) | 1 business day of escalation creation; enforced by `escalation.ack_timer` |
-| Action plan published (`escalation.action_plan.published`) | Remediation steps, responsible parties, regulator notification status | Action plan published (`escalation.action_plan.published`) | 5 business days of acknowledgment; enforced by `escalation.plan.timer` |
+| Escalation acknowledged by BSA Officer or General Counsel (`escalation.acknowledged`) | Routed escalation record and assigned owner | Acknowledgment logged (`escalation.acknowledged`) | 1 business day of escalation creation; enforced by `escalation.ack_timer` |
+| Action plan published (`escalation.action_plan.published`) | Acknowledged escalation, remediation steps and any regulator-notification decision | Action plan logged (`escalation.action_plan.published`) | 5 business days of acknowledgment; enforced by `escalation.plan.timer` |
+| Employee raises an escalation (`escalation.created`) | Facts (`policy_finding.observed_condition` `from escalation`), regulatory assessment (`escalation.regulatory_assessment`), reporter (`policy_party.actor_id` `from escalation`), severity (`policy_finding.severity` `from escalation`) | Escalation routed (`escalation.routed`) | Immediately |
 
-**ALERTS/METRICS:** Alert if `escalation.ack_timer` fires without an `escalation.acknowledged` event. Alert if `escalation.plan.timer` fires without an `escalation.action_plan.published` event. Track open escalations by severity and age weekly.
-
----
+**ALERTS/METRICS:**
+* Alert on escalations unacknowledged at 1 BD, or without a plan at 5 BD.
+* Track escalation volume by severity and time to closure.
 
 ## BSA-15 — Training {#bsa-15-training}
 
-**WHY (Reg cite):** [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires periodic training of appropriate personnel. [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires training as a pillar of the AML program. FFIEC BSA/AML Examination Manual defines training adequacy standards including comprehensiveness, accuracy, scheduling, and attendance tracking.
+**WHY (Reg cite):** [12 CFR §748.2(c)](https://www.ecfr.gov/current/title-12/section-748.2#p-748.2(c)) requires training for appropriate personnel as a required element of the BSA program.
 
-**SYSTEM BEHAVIOR:** Role-based BSA curricula are maintained in `training.role_curriculum` and `training.board_curriculum`. New employees complete initial BSA training within 30 days of hire (`training.newhire_due_at`). All employees complete annual refresher training by the policy anniversary (`training.annual_due_at`). Board and committee members receive annual training tracked separately (`training.board_curriculum`). The BSA Officer and designated BSA staff attend at least one external training session per year relevant to regulatory changes or the BSA risk profile. Training records (`training.completion_status`, `training.assignee_id`, `training.curriculum_id`, `training.hire_date`) are maintained and reported to the Board. The `training` object tracks `training.new_hire_timer`, `training.annual_timer`, `training.board_curriculum`, `training.role_curriculum`, and `training.completion.due_at`. HR provides hire-date data to trigger new-hire assignments.
+**SYSTEM BEHAVIOR:**
+* **Assignment:** each person (`training.assignee_id`) receives the curriculum mapped to their role (`training.curriculum_id`). Progress is tracked in `training.completion_status` against `training.completion.due_at`.
+* **New hires:** complete within 30 days of hire.
+* **Annual refresh:** all staff complete by the policy anniversary.
+* **Board and committee:** training is tracked separately, on its own curriculum and sessions.
+* **BSA Officer:** completes external training annually.
+* **Access:** curricula are maintained by Compliance. HR supplies hire data.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Employee hired (`employee.hired`) | Hire date (`policy_party.hired_on` `from training`), role (`employee.role`), assigned curriculum (`policy_evidence.curriculum` `from training/role`) | Training assignment created (`training.assignment.created`); new-hire timer started (`training.new_hire_timer`) | Assignment within 1 business day of hire |
-| New-hire training due (`training.newhire_due_at`) | Completed training modules, assessment score (`policy_decision.score` `from training`) | Training completion recorded (`training.completion.recorded`) | 30 days of hire date; enforced by `training.newhire_due_at` |
-| Annual training cycle opens (`training.annual_cycle.opened`) | Role-based curriculum (`policy_evidence.curriculum` `from training/role`), Board curriculum (`policy_evidence.curriculum` `from training/board`) | Annual training assigned (`training.annual.assigned`); annual timer started (`training.annual_timer`) | At policy anniversary |
-| Annual training due (`training.annual_due_at`) | Completed modules, assessment score | Training completion recorded (`training.completion.recorded`); Board session scheduled (`training.board_session.scheduled`) | By policy anniversary; enforced by `training.annual_due_at` |
+| Employee hired (`employee.hired`) | Role (`employee.role`), hire date (`policy_party.hired_on` `from training`), role curriculum (`policy_evidence.curriculum` `from training/role`) | Training assignment and new-hire clock (`training.assignment.created`, `training.new_hire_timer`) | Assignment within 1 business day of hire |
+| Annual training cycle opens (`training.annual_cycle.opened`) | Board curriculum (`policy_evidence.curriculum` `from training/board`), role curriculum (`policy_evidence.curriculum` `from training/role`) | Annual assignments and clock (`training.annual.assigned`, `training.annual_timer`) | At policy anniversary |
+| Annual training falls due (`training.annual_due_at`) | Open assignments and Board calendar | Board session scheduled; completions recorded (`training.board_session.scheduled`, `training.completion.recorded`) | By policy anniversary; enforced by `training.annual_due_at` |
+| New-hire training falls due (`training.newhire_due_at`) | Assessment score (`policy_decision.score` `from training`) | Completion recorded (`training.completion.recorded`) | 30 days of hire date; enforced by `training.newhire_due_at` |
 
-**ALERTS/METRICS:** Alert if `training.newhire_due_at` fires without a `training.completion.recorded` event for the employee. Alert if `training.annual_due_at` fires with incomplete coverage. Track training completion rate by role (target 100% before deadline). Report training activity to Board monthly.
-
----
+**ALERTS/METRICS:**
+* Alert on any assignment overdue by 1 day.
+* Target: 100% of staff and directors complete annual training by the anniversary.
+* Report completion to the Board monthly through [BSA-01](#bsa-01-governance-delegation).
 
 ## BSA-16 — Independent Testing {#bsa-16-independent-testing}
 
-**WHY (Reg cite):** [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires independent testing of the BSA program. [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires independent testing as a program pillar. FFIEC BSA/AML Examination Manual defines the scope of independent testing (program integrity, risk assessment, reporting/recordkeeping, CIP, CDD, transaction testing, training, SAR process, monitoring systems, MIS, prior-finding remediation).
+**WHY (Reg cite):** [12 CFR §748.2(c)](https://www.ecfr.gov/current/title-12/section-748.2#p-748.2(c)) requires independent testing of BSA compliance by credit union personnel or an outside party.
 
-**SYSTEM BEHAVIOR:** An independent, qualified auditor (internal audit function or qualified external auditor) conducts a risk-based BSA program evaluation every 12–18 months. The audit scope is mapped to all BSA controls in this policy. Auditors report directly to the Board or Audit Committee. Findings are tracked to closure in a remediation register (`deficiency.severity`, `deficiency.owner_id`, `deficiency.plan.timer`). The BSA Officer provides all examination and audit reports to the Compliance Committee, including responses and corrective actions. The `audit` object tracks `audit.cycle_timer`, `audit.engagement_scope`, `audit.report_id`, `audit.remediation.due`, and `audit.findings_routed_to_board`. Internal BSA Officer reviews of specific areas supplement but do not replace independent testing. Auditors have read access to all BSA records; write access to audit findings is restricted to the audit function.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Independent testing cycle due (`audit.cycle_timer`) | Engagement scope (`policy_obligation.scope` `from audit`), prior findings (`audit.records`), FFIEC examination manual guidelines | Audit engagement started (`audit.engagement.started`); fieldwork completed (`audit.fieldwork.completed`) | Every 12–18 months; enforced by `audit.cycle_timer` |
-| Audit report issued (`audit.report.issued`) | Findings, ratings, management responses | Report issued to Board/Audit Committee (`audit.report.issued`); findings routed to Board (`audit.findings_routed_to_board`) | Within agreed engagement timeline |
-| Finding remediation due (`audit.remediation.due`) | Corrective action plan, evidence of remediation | Finding closed (`audit.finding.closed`) or reopened if insufficient | Per finding-specific deadline; enforced by `audit.remediation.timer` |
-
-**ALERTS/METRICS:** Alert if `audit.cycle_timer` fires without an `audit.engagement.started` event. Track % of findings closed by target date (target ≥90%). Alert on any critical finding open beyond 90 days.
-
----
-
-## BSA-17 — High-Risk Categories (MSB, Correspondent, Private Banking) {#bsa-17-high-risk-categories-msb-correspondent-private-banking}
-
-**WHY (Reg cite):** [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires risk-based CDD calibrated to customer risk. FFIEC BSA/AML Examination Manual provides specific examination procedures for MSBs (FinCEN registration verification, state licensing, agent status), foreign correspondent accounts, and private banking accounts for non-US persons. [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires controls appropriate to the credit union's risk profile.
-
-**SYSTEM BEHAVIOR:** High-risk category playbooks (EDD checklists) are maintained for MSBs, non-bank financial institutions, cash-intensive businesses, professional service providers, NGOs/charities, nonresident aliens, foreign individuals, and brokered deposits. For MSBs, the system verifies FinCEN registration (`edd.msb_registration_number`) and applicable state licenses before account opening and at each annual EDD refresh. Site visits are documented (`edd.site_visit_report`) for applicable categories. EDD is refreshed at least annually for all high-risk category accounts. The `edd_file` object tracks `edd_file.category_checklist`, `edd_file.msb_registration_number`, `edd_file.site_visit_report`, `edd_file.source_of_wealth`, and `edd_file.approver_id`. Senior management approval is required for establishing relationships with high-risk category customers. The credit union does not open accounts for entities on the prohibited list (e.g., unlawful internet gambling, marijuana-related businesses, virtual currency exchangers) per internal risk appetite.
+**SYSTEM BEHAVIOR:**
+* **Who tests:** a qualified party independent of the BSA function, every 12–18 months.
+* **Scope:** mapped to controls [BSA-01](#bsa-01-governance-delegation) through [BSA-21](#bsa-21-bsa-record-retention) and [SC-02](#sc-02-record-retention-lifecycle-mechanics). It includes:
+  * transaction testing;
+  * SAR quality;
+  * efficacy and tuning of vendor screening.
+* **Reporting:** the report (`audit.report_id`) goes to the Board or Supervisory Committee.
+* **Findings:** each finding becomes a deficiency with a severity (`deficiency.severity`), an owner (`deficiency.owner_id`) and a remediation plan clock (`deficiency.plan.timer`). It is tracked to closure.
+* **Access:** testers have read-only access to BSA systems.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| High-risk category account application submitted (`application.submitted`) | Category checklist (`policy_evidence.checklist` `from edd`), MSB registration number if applicable (`edd.msb_registration_number`), state license verification, site visit report (`policy_evidence.report` `from edd`), source of wealth (`edd.source_of_wealth`), senior approval (`policy_party.approver_id` `from edd`) | EDD completed (`edd.completed`); category approved (`edd.category.approved`) | Before account activation |
-| Annual EDD refresh due (`edd.refresh.due`) | Updated category checklist, re-verified MSB registration/licenses, updated site visit if applicable | EDD refresh completed (`edd.refresh.completed`) | Annually; enforced by `edd.refresh.due` |
-| MSB registration or license lapse detected | Registration/license status check | EDD refresh triggered; account restriction considered | Within 5 business days of detection |
+| Testing cycle falls due (`audit.cycle_timer`) | Engagement scope (`policy_obligation.scope` `from audit`), program records (`audit.records`) | Engagement started; fieldwork completed (`audit.engagement.started`, `audit.fieldwork.completed`) | Every 12–18 months; enforced by `audit.cycle_timer` |
+| Finding remediation falls due (`audit.remediation.due`) | Remediation evidence for the finding | Finding closed (`audit.finding.closed`) | Per finding-specific deadline; enforced by `audit.remediation.timer` |
+| Test report issued (`audit.report.issued`) | Final report and management responses | Report issued; findings routed to Board (`audit.findings_routed_to_board`, `audit.report.issued`) | Within agreed engagement timeline |
 
-**ALERTS/METRICS:** Alert if any high-risk category account reaches its `edd.refresh.due` date without a completed `edd.refresh.completed` event. Track % of MSB accounts with verified FinCEN registration (target 100%). Alert on any site-visit requirement overdue.
+**ALERTS/METRICS:**
+* Alert 60 days before the 18-month limit.
+* Alert on findings past their remediation date.
+* Report open findings by severity to the Board.
 
----
+## BSA-17 — High-Risk Categories (MSB, Correspondent, Private Banking) {#bsa-17-high-risk-categories}
 
-## BSA-18 — PEP Screening & EDD {#bsa-18-pep-screening--edd}
+**WHY (Reg cite):** [31 CFR §1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires risk-based due diligence. [31 CFR §1022.380](https://www.ecfr.gov/current/title-31/section-1022.380) requires MSBs to register with FinCEN. [31 CFR §1010.610](https://www.ecfr.gov/current/title-31/section-1010.610) and [§1010.620](https://www.ecfr.gov/current/title-31/section-1010.620) impose due diligence on foreign correspondent and private banking accounts.
 
-**WHY (Reg cite):** [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires risk-based EDD for higher-risk customers. FFIEC BSA/AML Examination Manual identifies politically exposed persons (current or former senior foreign political figures, their immediate family, and close associates) as a high-risk category requiring EDD, senior management approval, source-of-wealth determination, and enhanced monitoring. There is no categorical prohibition on PEP relationships; risk-based assessment governs.
-
-**SYSTEM BEHAVIOR:** All applicants, beneficial owners, and authorized signers are screened against PEP datasets at onboarding and at each periodic refresh. PEP hits are routed to EDD (`edd.pep.opened`) with elevated approval requirements (senior management sign-off, `edd.approver_id`). For high-risk PEPs, EDD must be completed before account activation. The EDD file captures PEP status (`pep.status`, `pep.subject_role`), source of wealth (`edd.source_of_wealth`), source of funds (`cdd.source_of_funds`), countries of residence and corruption-risk assessment, purpose and expected volume of account activity, and enhanced monitoring cadence. The `pep` object tracks `pep.status`, `pep.subject_role`, and `pep.refresh.completed`. Monitoring is adjusted upward for confirmed PEP relationships. The `verification` object tracks `verification.pep` result. PEP data is restricted to Compliance and the BSA Officer.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Applicant/BO/signer submitted for screening (`verification.created`) | Subject identifiers (`policy_party.name` `from entity`, `entity.date_of_birth`, `entity.address`), PEP dataset version | PEP screened; hit detected (`pep.hit`) or cleared | Pre-account activation |
-| PEP hit detected (`pep.hit`) | PEP status (`policy_party.screening_status` `from pep/status`), subject role (`policy_party.role` `from pep/subject_role`), source of wealth (`edd.source_of_wealth`), countries of residence, corruption-risk assessment | EDD opened (`edd.pep.opened`); senior approval required (`edd.approver_id`) | EDD opened same business day; completed before activation for high-risk PEPs |
-| PEP designated and EDD approved (`pep.designated`) | Completed EDD file, monitoring cadence set | EDD completed (`edd.pep.completed`); enhanced monitoring activated | Before account activation for high-risk PEPs |
-| Periodic PEP refresh due (`pep.refresh.completed`) | Updated PEP dataset screen, refreshed source-of-wealth and activity review | PEP refresh completed (`pep.refresh.completed`); EDD refresh if status changed | Per risk tier; at minimum annually for confirmed PEPs |
-
-**ALERTS/METRICS:** Alert if any `pep.hit` event is not followed by an `edd.pep.opened` event within 1 business day. Alert if a high-risk PEP account is activated without a completed `edd.pep.completed` event. Track PEP refresh compliance rate annually.
-
----
-
-## BSA-19 — FinCEN Special Measures & GTOs {#bsa-19-fincen-special-measures--gtos}
-
-**WHY (Reg cite):** USA PATRIOT Act § 311 (codified at [31 USC § 5318A](https://www.law.cornell.edu/uscode/text/31/5318A)) authorizes the Secretary of the Treasury to impose special measures on jurisdictions, financial institutions, or transactions of primary money-laundering concern. Geographic Targeting Orders (GTOs) are issued under [31 USC § 5326](https://www.law.cornell.edu/uscode/text/31/5326). Both impose recordkeeping and/or reporting obligations with specific deadlines. [31 CFR § 1010.430](https://www.ecfr.gov/current/title-31/section-1010.430) sets the 5-year baseline retention for GTO compliance records.
-
-**SYSTEM BEHAVIOR:** The BSA Officer is the designated intake owner for all FinCEN special measures and GTOs. Upon receipt, the BSA Officer assesses applicability and circulates to affected business lines within 1 business day (`regulatory.correspondence.received`). Required recordkeeping or reporting is implemented by the GTO-specified deadline. GTO compliance records are retained 5 years. The `regulatory` object tracks `regulatory.change.identified`, `regulatory.change_analysis`, `regulatory.change_required`, `regulatory.change_implemented`, and `regulatory.analysis.due_at`. The `record` object tracks retention for GTO compliance records (`record.retention.expires_at`). The BSA Officer maintains a documented process for receiving, assessing, and operationalizing special measures and GTOs. Write access to the GTO compliance process is restricted to the BSA Officer and Compliance.
+**SYSTEM BEHAVIOR:**
+* **Before activation,** each high-risk-category applicant receives category EDD:
+  * category checklist (`edd_file.category_checklist`);
+  * MSB registration number (`edd_file.msb_registration_number`), verified against FinCEN's MSB registrant search and state licenses;
+  * site visit (`edd_file.site_visit_report`);
+  * source of wealth (`edd_file.source_of_wealth`);
+  * senior approver (`edd_file.approver_id`).
+* **Refresh:** category EDD refreshes at least annually.
+* **Lapses:** a lapsed registration or license is reviewed promptly.
+* **Access:** category EDD approval is restricted to senior Compliance approvers.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| FinCEN special measure or GTO received (`regulatory.correspondence.received`) | Order text, applicability assessment (`policy_decision.change_analysis` `from regulatory`), affected business lines | Change identified (`regulatory.change.identified`); circulated to affected business lines | Within 1 business day of receipt; enforced by `regulatory.analysis.due_at` |
-| GTO implementation required (`regulatory.change_required`) | Required recordkeeping/reporting specifications, GTO deadline | Change implemented (`regulatory.change_implemented`); compliance records created (`record.created`) | By GTO-specified deadline |
-| GTO compliance record retention expires | Record creation date + 5 years | Retention purge executed (`retention.purge.executed`) | 5 years from record creation; enforced by `record.retention.expires_at` |
+| Lapsed MSB registration, lapsed state license or other checklist failure detected on an existing relationship | Registration and license status and the current EDD file | Category EDD review and relationship decision documented | Within 5 business days of detection |
+| High-risk-category application submitted (`application.submitted`) | Approver (`policy_party.approver_id` `from edd`), category checklist (`policy_evidence.checklist` `from edd`), MSB registration (`edd.msb_registration_number`), site visit report (`policy_evidence.report` `from edd`), source of wealth (`edd.source_of_wealth`) | Category EDD approved and completed (`edd.category.approved`, `edd.completed`) | Before account activation |
+| Annual category EDD refresh falls due (`edd.refresh.due`) | Current EDD file and activity since last refresh | EDD refreshed (`edd.refresh.completed`) | Annually; enforced by `edd.refresh.due` |
 
-**ALERTS/METRICS:** Alert if a received GTO is not circulated to affected business lines within 1 business day. Alert if GTO implementation deadline is within 3 business days without a `regulatory.change_implemented` event. Track all active special measures and GTOs in the BSA risk register.
+**ALERTS/METRICS:**
+* Target: zero high-risk-category accounts active without approved EDD.
+* Alert on refreshes past the anniversary.
+* Alert on lapsed registrations unreviewed at 5 BD.
 
----
+## BSA-18 — PEP Screening & EDD {#bsa-18-pep-screening-edd}
 
-## BSA-20 — Prepaid Access & Third-Party Vendors {#bsa-20-prepaid-access--third-party-vendors}
+**WHY (Reg cite):** [31 CFR §1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires risk-based CDD. [31 CFR §1010.620](https://www.ecfr.gov/current/title-31/section-1010.620) requires enhanced scrutiny of senior foreign political figures in private banking. The [FFIEC BSA/AML Examination Manual](https://bsaaml.ffiec.gov/manual) expects risk-based EDD for PEPs, with no categorical prohibition.
 
-**WHY (Reg cite):** [12 CFR § 748.2](https://www.ecfr.gov/current/title-12/section-748.2) requires the credit union to retain accountability for BSA functions performed by third parties. Interagency Third-Party Risk Management guidance defines life-cycle controls (planning, due diligence, contracting, ongoing monitoring, termination). [31 CFR § 1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) requires that outsourced AML/CFT screening functions meet the same standards as internally performed functions.
-
-**SYSTEM BEHAVIOR:** All vendors performing BSA-relevant functions (AML/CFT screening, CIP/KYC, sanctions screening, prepaid access program management) are subject to a vendor due-diligence package (`vendor.dd_package`) before engagement and annual review (`vendor.annual.review.due`). Contracts must include clauses for data access, audit rights, sanctions compliance, and incident notification compatible with regulatory timelines (`vendor.contract_clauses`). System program limits for prepaid access products are set and monitored. Real-time critical vendor alerts are integrated into transaction monitoring (`vendor.monitoring.alert`). The `vendor` object tracks `vendor.bsa_role_flag`, `vendor.bsa_function_scope`, `vendor.bsa_responsibility_split`, `vendor.contract_clauses`, `vendor.annual.review.due`, and `vendor.monitoring.alert`. Vendor Management edits the vendor register; Compliance and the Board have read access. The BSA Officer approves all BSA-function vendor engagements.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| New BSA-function vendor proposed (`vendor.proposed`) | Due-diligence package (`vendor.dd_package`), contract clauses (`vendor.contract_clauses`), BSA function scope (`policy_evidence.operating_scope` `from vendor/bsa`), responsibility split (`vendor.bsa_responsibility_split`) | Vendor due diligence completed (`vendor.diligence.completed`); BSA role flagged (`vendor.bsa_role.flagged`); contract submitted (`vendor.contract.submitted`) | Before vendor go-live |
-| Annual vendor review due (`vendor.annual.review.due`) | Updated due-diligence package, performance metrics, contract clause review, efficacy results (`vendor_review.efficacy_results`) | Annual vendor review completed (`vendor.review.completed`); board report delivered if material issues | Annually; enforced by `vendor.annual.review.due` |
-| Critical vendor alert received (`vendor.critical.alert`) | Alert details (`vendor_alert.alert_details`), impact scope (`policy_finding.impact_scope` `from vendor_alert`) | Alert routed to transaction monitoring; incident opened if warranted (`vendor.incident.logged`) | Real-time; triage within 1 business day |
-
-**ALERTS/METRICS:** Alert if `vendor.annual.review.due` fires without a `vendor.review.completed` event. Alert on any critical vendor alert not triaged within 1 business day. Track % of BSA-function vendors with current due-diligence packages (target 100%).
-
----
-
-## BSA-21 — Record Retention {#bsa-21-record-retention}
-
-**WHY (Reg cite):** [31 CFR § 1010.430](https://www.ecfr.gov/current/title-31/section-1010.430) sets a 5-year baseline retention for BSA records. [31 CFR § 1020.220](https://www.ecfr.gov/current/title-31/section-1020.220) requires CIP identity records to be retained 5 years after account closure and verification records 5 years after made. [31 CFR § 1010.230](https://www.ecfr.gov/current/title-31/section-1010.230) requires BO records to be retained 5 years after account closure. OFAC record retention is 10 years effective March 12, 2025 (blocked property: 10 years after unblocking; rejected transactions: 10 years after the transaction). SAR records are retained 5 years from filing date per [31 CFR § 1020.320](https://www.ecfr.gov/current/title-31/section-1020.320).
-
-**SYSTEM BEHAVIOR:** The `record` object manages retention for all BSA record types using `record.retention_anchor`, `record.retention_class`, and `record.retention.expires_at`. Retention schedules by record type: CIP identity records — 5 years after account closure; CIP verification records — 5 years after made; BO records — 5 years after account closure; CTR records — 5 years from report date; SAR records and supporting documents — 5 years from filing date; MI log records — 5 years; wire transfer records — 5 years; CMIR records — 5 years; OFAC blocked/rejected records — 10 years after unblocking/transaction date. Records are stored in immutable, searchable storage indexed to member ID and retrievable by originator/beneficiary name or account number for wire records. Write access to retention schedules is restricted to Compliance and Records Management. Hold/destruction lifecycle mechanics after clock-setting are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics) embedded in this policy.
+**SYSTEM BEHAVIOR:**
+* **Screening:** applicants, beneficial owners and signers are screened against PEP datasets at onboarding and at each refresh. The result is held in `verification.pep`.
+* **Hits:** route to EDD. EDD documents:
+  * source of funds (`cdd.source_of_funds`) and source of wealth;
+  * elevated approval;
+  * adjusted monitoring thresholds.
+* **High-risk PEPs:** EDD must be completed before activation.
+* **Access:** PEP designation and clearance are restricted to senior Compliance approvers.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Account closed (`account.closed`) | Member ID (`policy_party.party_id` `from member`), closure date, CIP and BO record references | Retention timer set for CIP identity records (5 years post-closure) and BO records (5 years post-closure) (`record.retention_clock_set`) | At account closure |
-| BSA record created (CTR filed, SAR filed, MI log entry, wire record, CMIR filed) | Record type, creation/filing date | Retention timer set per schedule (`record.retention_clock_set`); retention anchor recorded (`record.retention_anchor`) | At record creation |
+| Subject designated a PEP (`pep.designated`) | PEP EDD file and approval | PEP EDD completed (`edd.pep.completed`) | Before account activation for high-risk PEPs |
+| PEP dataset returns a hit (`pep.hit`) | Source of wealth (`edd.source_of_wealth`), PEP status (`policy_party.screening_status` `from pep/status`), subject role (`policy_party.role` `from pep/subject_role`) | PEP EDD opened with elevated approver (`edd.approver_id`, `edd.pep.opened`) | EDD opened same business day; completed before activation for high-risk PEPs |
+| PEP refresh completed (`pep.refresh.completed`) | Refreshed PEP status and EDD file | Refresh logged (`pep.refresh.completed`) | Per risk tier; at minimum annually for confirmed PEPs |
+| Verification record created (`verification.created`) | Address (`entity.address`), date of birth (`entity.date_of_birth`), name (`policy_party.name` `from entity`) | PEP screening hit where matched (`pep.hit`) | Pre-account activation |
 
-**ALERTS/METRICS:** Track retrieval success rate for examiner requests (target: 100% within 1 business day of request). Hold, destruction, and permanent-record alerts are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
+**ALERTS/METRICS:**
+* Target: zero high-risk PEPs activated before EDD completion.
+* Alert on PEP hits not opened the same BD.
+* Alert on confirmed-PEP refreshes past 12 months.
 
----
+## BSA-19 — FinCEN Special Measures & GTOs {#bsa-19-special-measures-gtos}
+
+**WHY (Reg cite):** Section 311 special measures are authorized by [31 U.S.C. §5318A](https://www.law.cornell.edu/uscode/text/31/5318A) and implemented in [31 CFR Part 1010, Subpart F](https://www.ecfr.gov/current/title-31/part-1010/subpart-F). Geographic Targeting Orders are issued under [31 U.S.C. §5326](https://www.law.cornell.edu/uscode/text/31/5326) and [31 CFR §1010.370](https://www.ecfr.gov/current/title-31/section-1010.370).
+
+**SYSTEM BEHAVIOR:**
+* **Ownership:** the BSA Officer owns intake of special-measure rules and orders and of GTOs that apply to the credit union or its sector.
+* **Analysis:** each item is analyzed and circulated to affected business lines within 1 business day.
+* **Implementation:** required recordkeeping or reporting is implemented by the order's deadline.
+* **Retention:** compliance records are retained under [BSA-21](#bsa-21-bsa-record-retention).
+* **Access:** intake analysis is restricted to Compliance.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| GTO or special-measure compliance record reaches retention end | Compliance records past their retention date | Records purged (`retention.purge.executed`) | 5 years from record creation; enforced by `record.retention.expires_at` |
+| Analysis concludes implementation is required (`regulatory.change_required`) | Order requirements and affected processes | Compliance record created; implementation logged (`record.created`, `regulatory.change_implemented`) | By GTO-specified deadline |
+| FinCEN special measure or GTO received (`regulatory.correspondence.received`) | Impact analysis (`policy_decision.change_analysis` `from regulatory`) | Change identified and circulated (`regulatory.change.identified`) | Within 1 business day of receipt; enforced by `regulatory.analysis.due_at` |
+
+**ALERTS/METRICS:**
+* Alert on any order not analyzed within 1 BD.
+* Target: zero orders implemented after their deadline.
+
+## BSA-20 — Prepaid Access & Third Parties {#bsa-20-prepaid-access-third-parties}
+
+**WHY (Reg cite):** [12 CFR §748.2](https://www.ecfr.gov/current/title-12/section-748.2) and [31 CFR §1020.210](https://www.ecfr.gov/current/title-31/section-1020.210) leave the credit union responsible for its BSA program when vendors perform BSA functions or run prepaid access programs.
+
+**SYSTEM BEHAVIOR:**
+* **Flagging:** vendors performing BSA functions (screening, monitoring, prepaid program management) are flagged (`vendor.bsa_role_flag`).
+* **Before go-live,** flagged vendors must have:
+  * a due-diligence package;
+  * a documented responsibility split;
+  * contract clauses for data access, audit rights and sanctions compliance.
+* **Prepaid programs:** carry system program limits on loads, aggregate value, cash access and geography.
+* **Vendor alerts:** critical vendor monitoring alerts (`vendor.monitoring.alert`) flow in real time into [BSA-06](#bsa-06-transaction-monitoring-case-management).
+* **Annual review:** screening and monitoring efficacy is reviewed annually.
+* **Scope split:** general vendor lifecycle is governed by the Third-Party Risk Policy.
+* **Access:** BSA-role flags are set by Compliance; Vendor Management may not clear them.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Annual vendor review falls due (`vendor.annual.review.due`) | Efficacy results (`vendor_review.efficacy_results`) | Vendor review completed (`vendor.review.completed`) | Annually; enforced by `vendor.annual.review.due` |
+| Vendor raises a critical alert (`vendor.critical.alert`) | Alert details (`vendor_alert.alert_details`), impact scope (`policy_finding.impact_scope` `from vendor_alert`) | Vendor incident logged (`vendor.incident.logged`) | Real-time; triage within 1 business day |
+| BSA-function vendor proposed (`vendor.proposed`) | BSA function scope (`policy_evidence.operating_scope` `from vendor/bsa`), responsibility split (`vendor.bsa_responsibility_split`), contract clauses (`vendor.contract_clauses`), due-diligence package (`vendor.dd_package`) | BSA role flagged; contract submitted; diligence completed (`vendor.bsa_role.flagged`, `vendor.contract.submitted`, `vendor.diligence.completed`) | Before vendor go-live |
+
+**ALERTS/METRICS:**
+* Target: zero BSA-function vendors live without completed diligence.
+* Alert on critical vendor alerts untriaged at 1 BD.
+* Track the screening false-negative rate found in testing.
+
+## BSA-21 — BSA Record Retention {#bsa-21-bsa-record-retention}
+
+**WHY (Reg cite):** Retention periods come from these rules:
+* 5-year BSA baseline: [31 CFR §1010.430(d)](https://www.ecfr.gov/current/title-31/section-1010.430#p-1010.430(d));
+* CIP records: [§1020.220(a)(3)](https://www.ecfr.gov/current/title-31/section-1020.220#p-1020.220(a)(3));
+* beneficial-ownership records: [§1010.230](https://www.ecfr.gov/current/title-31/section-1010.230);
+* SARs: [§1020.320(d)](https://www.ecfr.gov/current/title-31/section-1020.320#p-1020.320(d));
+* OFAC records (10 years): [31 CFR §501.601](https://www.ecfr.gov/current/title-31/section-501.601).
+
+**SYSTEM BEHAVIOR:**
+* Every BSA record carries a retention class (`record.retention_class`) and an anchor date. The clock is set at creation or at account closure, and the expiry is held in `record.retention.expires_at`.
+* Records are stored in immutable, write-once storage, indexed to member and subject, and kept retrievable for examination.
+* Legal holds, disposal and permanent-record protection are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
+* **Access:** retention classes are write-restricted to Compliance.
+
+| Record class | Retention | Clock anchor |
+|---|---|---|
+| CIP identifying information | 5 years | Account closure |
+| CIP verification records | 5 years | Record made |
+| Beneficial-ownership identification / verification | 5 years / 5 years | Account closure / record made |
+| SAR and supporting documentation | 5 years | Filing date |
+| CTR, DOEP | 5 years | Filing date |
+| Monetary-instrument log | 5 years | Record date |
+| Funds-transfer records | 5 years | Record date |
+| CMIR, FBAR | 5 years | Filing date |
+| 314(a)/(b) records; GTO and special-measure records | 5 years | Record creation |
+| OFAC rejected transactions | 10 years | Transaction date |
+| OFAC blocked property | Blocking period + 10 years | Date unblocked |
+| Risk assessment, training, independent-testing records | 5 years | Record creation |
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| BSA record created | Record class and anchor date for the new record | Anchor recorded; retention clock set (`record.retention_anchor`, `record.retention_clock_set`) | At record creation |
+| Member account closed (`account.closed`) | Member identity (`policy_party.party_id` `from member`) | Closure-anchored clocks set (`record.retention_clock_set`) | At account closure |
+
+**ALERTS/METRICS:**
+* Target: zero BSA records without a retention class.
+* Target: 100% retrieval success in examiner and test pulls.
+* Alert on any write to immutable storage outside the ingest path.
 
 ## SC-02 — Record-Retention Lifecycle Mechanics {#sc-02-record-retention-lifecycle-mechanics}
 
@@ -472,44 +687,66 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
-**ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
----
+**ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
 ## Governance & Sign-Off {#governance}
 
-- **Owner:** Patrick Wilson, Chief Compliance Officer
-- **Approvers:** Patrick Wilson, Chief Compliance Officer
-- **Review Cadence:** Annual Board approval; interim review within 30 days of a material change (regulatory amendment, new product/channel, or significant risk-profile shift).
-- **Reporting:** Monthly BSA activity report to the Board (CTR/SAR counts, exemption status, cash-activity changes, regulatory updates, law-enforcement requests, OFAC hits, wire activity, training status, MI log review). Annual risk assessment results to the Board.
-- **Cross-References:**
-  - Information Security Policy (cyber incident response, system safeguards)
-  - Third-Party Risk Policy (general vendor onboarding and oversight)
-  - Privacy Policy (member data handling)
-  - Record Retention Policy (general records management schedules)
-  - Electronic Payment Systems Policy (payment-rail operational controls)
-  - NCUA Examination Manual and FFIEC BSA/AML Examination Manual (supervisory guidance)
-
----
+* **Owner:** Patrick Wilson, Chief Compliance Officer (designated BSA Officer).
+* **Approvals:** Patrick Wilson, Chief Compliance Officer. Board of Directors approval and interim-approval timing are set in [BSA-01](#bsa-01-governance-delegation).
+* **Required participants:** Compliance, BSA Operations, Vendor Management, Payments Operations, HR, Internal Audit.
+* **Review cadence:** see [BSA-01](#bsa-01-governance-delegation). Independent testing is in [BSA-16](#bsa-16-independent-testing).
+* **Cross-references (out of scope here):**
+  * Information Security Policy: system safeguards and cyber incident response.
+  * Third-Party Risk Policy: general vendor onboarding and oversight.
+  * Privacy Policy: member privacy and data handling.
+  * Record Retention Policy: non-BSA schedules.
+  * Electronic Payment Systems Policy: operational detection within payment rails.
+* **Form 8300:** IRS/FinCEN Form 8300 does not apply. Equivalent cash reporting is handled by CTRs in [BSA-08](#bsa-08-ctr-filing-exemptions).
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional.** Several field and event codes referenced throughout this policy are not yet confirmed as registered in `core-vocabulary.json` for the BSA/lending domain. Codes used follow the Composition grammar (registered object + registered property + registered action) and the provisional-code list where applicable. Specific provisional codes used include: `cmir.amount`, `cmir.counterparty`, `cmir.direction`, `cmir.shipment_manifest`, `fbar.account_record`, `fbar.authority_type`, `fincen.counterpart_registration`, `fincen.request_scope`, `mi.amount`, `mi.central_log`, `mi.instrument_type`, `mi.purchaser_id_number`, `pep.status`, `pep.subject_role`, `edd.file`, `sar.filing_id`, `escalation.description`, `escalation.owner_id`, `escalation.regulatory_assessment`. All codes will be confirmed with engineering before the next policy review.
+**Vocabulary and event coverage**
 
-- **Risk tier refresh frequencies.** The specific refresh cadences for CDD profiles by risk tier (assumed: high = 12 months, medium = 24 months, low = 36 months) are placeholders pending Board approval of the risk appetite statement. These must be confirmed and documented in the risk assessment.
+* **Engineering vocabulary is provisional.** These codes used in this policy are not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `employee.role`, `escalation.regulatory_assessment`, `mi.amount`, `mi.instrument_type`. No new object prefixes or actions were coined.
+* **Uncoded rows.** Several locked EVENTS rows have no trigger code. Each is described in plain language and needs a registered trigger before automation:
+  * BSA-02 Board report;
+  * BSA-03 CIP discrepancy;
+  * BSA-05 true-match determination and list update;
+  * BSA-06 case escalation;
+  * the retention-purge rows in BSA-07, 09, 10, 12 and 19;
+  * BSA-08 exemption designation;
+  * BSA-10 incoming payment order;
+  * BSA-11 314(b) renewal and 314(a) match;
+  * BSA-17 lapse detection;
+  * BSA-21 record creation.
+* **BSA-11 renewal output.** The 314(b) renewal row produces no coded output.
+* **BSA-17 lapse row.** It is fully uncoded and was interpreted as "lapsed MSB registration, lapsed state license or other checklist failure on an existing relationship." Confirm this reading.
+* **Incoming credits from matched senders.** Holding these pending analyst clearance is a stated requirement. It is described in BSA-05 SYSTEM BEHAVIOR but has no EVENTS row in the locked inventory. Add a row in the next revision.
+* **Other missing rows.** The locked inventory has no rows for:
+  * OFAC license management;
+  * notifying FinCEN and NCUA after declining a SAR disclosure request;
+  * immediate law-enforcement notice for ongoing violations;
+  * the Board's monthly SAR summary as a separate artifact (today it is carried only as a count in the BSA-01 pack).
 
-- **EDD trigger thresholds.** Specific volume/transaction thresholds that trigger EDD (e.g., rolling 30-day transaction volume) are not defined in this policy and must be set in the BSA risk assessment and monitoring system configuration. They are referenced as configurable parameters.
+**Regulatory interpretations**
 
-- **Prohibited account categories.** The list of account types the credit union will not open (e.g., marijuana-related businesses, virtual currency exchangers, unlawful internet gambling) is stated as a risk-appetite decision. The Board should formally ratify this list as part of the annual policy approval.
+* **DOEP "annual renewal."** The notes ask for annual renewal of FinCEN Form 110. Current rules require a one-time DOEP filing plus an annual eligibility review, with no annual re-filing. BSA-08 implements the annual review.
+* **CDD refresh cadence.** The cadence (high annually, medium 24 months, low 36 months) comes from the locked inventory. The notes were silent. Confirm against risk appetite.
+* **Correspondent and private banking.** Pynthia is assumed not to offer foreign correspondent or private banking accounts today. BSA-17 applies if either is launched.
+* **CMIR and FBAR.** No cross-border currency shipments or foreign accounts are assumed today.
+* **314 retention.** A 5-year retention period for 314(a)/(b) records and for risk-assessment, training and testing records is an internal standard, not a regulatory mandate.
+* **SAR rule citation.** The NCUA SAR requirement is cited at the section level of 12 CFR §748.1 because recent amendments for cyber-incident notification may have redesignated its paragraphs. Confirm the paragraph before the next review.
+* **Charter.** Pynthia is assumed to be a federally insured credit union subject to 12 CFR §748.2. If state chartered, state BSA requirements must be added.
+* **GTOs.** They historically target title insurers and MSBs. BSA-19 is assumed to be rarely triggered but is kept for sector-wide orders.
 
-- **HMDA reporter status.** This policy does not address HMDA reporting obligations. If Pynthia Credit Union is a HMDA reporter, a separate HMDA/Reg C control framework is required.
+**Shared-control caveats**
 
-- **Foreign correspondent and private banking accounts.** Patrick's notes indicate these are currently not offered. If the credit union begins offering these products, BSA-17 must be expanded with specific correspondent-account and private-banking EDD procedures per FFIEC guidance and 31 USC § 5318(i) and (j).
+* SC-02 is copied verbatim as a shared control. It cites 12 CFR Part 364, Appendix B, which is an FDIC rule. For a credit union the analogous safeguards standard is 12 CFR Part 748, Appendix A.
+* SC-02 also links to the Record Retention Policy by relative path rather than an in-page fragment.
+* Both points need correcting in the shared-control source, not locally.
 
-- **Prepaid access program specifics.** BSA-20 references prepaid access program limits and vendor controls generically. Specific program limits, velocity controls, and vendor names must be documented in the vendor register and system configuration before any prepaid product launch.
+**Governance**
 
-- **314(b) registration status.** The reference policy indicated the credit union was not registered for 314(b) at the time of drafting. BSA-11 assumes current registration. If not currently registered, the BSA Officer should assess whether registration is appropriate given the credit union's risk profile and implement procedures before activating 314(b) sharing.
-
-- **OFAC 10-year retention effective date.** The 10-year OFAC record retention requirement is stated as effective March 12, 2025. Records created before that date may be subject to the prior 5-year schedule. Legal counsel should confirm the transition rule and update the retention schedule accordingly.
-
-- **Board-only approver.** The OWNER & APPROVERS input lists only Patrick Wilson as both owner and approver. For segregation-of-duties purposes, the Board of Directors (not the BSA Officer) should be the formal approver of the BSA policy. This document reflects the BSA Officer as the policy owner/administrator; Board approval should be evidenced by Board resolution and minutes.
+* The owner is also the sole listed approver. 12 CFR §748.2 requires Board approval, which BSA-01 provides. A second management approver independent of the owner is recommended.
+* Version 1.0 is assumed. Effective and next-review dates are TBD pending Board approval.
