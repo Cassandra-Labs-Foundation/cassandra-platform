@@ -239,7 +239,31 @@ jobs:
               --model claude-opus-5-5 --effort high
           fi
 
+      - name: List this policy's outputs
+        # The pull-request step hands each path to `git add`, which stops on a
+        # path that matches nothing and then commits nothing. Only bsa has a
+        # requirements file, so on 2027-01-01 five accepted drafts were lost at
+        # that step. List only what exists.
+        id: outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="compliance/policies/${{ matrix.slug }}"
+          {
+            echo "paths<<PATHS_END"
+            echo "$dir/${{ matrix.slug }}.md"
+            echo "$dir/${{ matrix.slug }}.status.md"
+            if [ -f "$dir/${{ matrix.slug }}.requirements.json" ]; then
+              echo "$dir/${{ matrix.slug }}.requirements.json"
+            fi
+            if [ -n "$(git ls-files --others --modified --exclude-standard -- "$dir/references")" ]; then
+              echo "$dir/references/**"
+            fi
+            echo "PATHS_END"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Open pull request
+        id: pr
         uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "policy: regenerate ${{ matrix.slug }} from prompt.md change"
@@ -249,11 +273,7 @@ jobs:
           # refreshed reference sidecars. Scoping per-slug means parallel PRs
           # never touch a shared file (STATUS.md, __pycache__, etc.) and so
           # cannot conflict with each other.
-          add-paths: |
-            compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.md
-            compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.status.md
-            compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.requirements.json
-            compliance/policies/${{ matrix.slug }}/references/**
+          add-paths: ${{ steps.outputs.outputs.paths }}
           title: "Regenerate policy: ${{ matrix.slug }}"
           body: |
             Automated regeneration triggered by a change to
@@ -265,3 +285,18 @@ jobs:
 
             Review the diff before merging — these are regulator-facing compliance documents.
           delete-branch: true
+
+      - name: Keep the accepted draft if no pull request opened
+        # The draft passed the save gate and cost a model call. If a later
+        # step fails, keep it so it can be installed by hand instead of paid
+        # for again.
+        if: failure() && steps.outputs.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: accepted-draft-${{ matrix.slug }}
+          path: |
+            compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.md
+            compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.status.md
+            compliance/policies/${{ matrix.slug }}/${{ matrix.slug }}.requirements.json
+          if-no-files-found: ignore
+          retention-days: 14
