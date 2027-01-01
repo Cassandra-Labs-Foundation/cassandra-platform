@@ -1,313 +1,394 @@
-```yaml
 ---
 title: Liquidity Policy (Table-First, Design-Overlay v3)
 owner: Patrick Wilson, Chief Compliance Officer
 version: v1.0
-effective: 2025-07-01
-next_review: 2026-07-01
+effective: TBD
+next_review: TBD
 approvers:
   - Patrick Wilson, Chief Compliance Officer
-tags: [Compliance, Liquidity, CFP, NCUA, ALM, Stress-Testing, BaaS]
+tags: [Compliance, Liquidity, Contingency Funding Plan, CFP, NCUA, ALM, BaaS]
 ---
-```
+
+# Liquidity Policy
 
 ## General Policy Statement
 
-Pynthia Credit Union maintains a risk-based liquidity program that measures, limits, and reports cash-flow mismatch, funding concentration, and survival capacity under normal and stressed conditions, and a written Contingency Funding Plan (CFP) that defines how the credit union detects stress, escalates, and executes funding actions before a stress event becomes a crisis. This policy applies across all funding and balance-sheet activities, including Banking-as-a-Service (BaaS) partner flows, and is designed to satisfy [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12). Investment portfolio credit and valuation controls, capital adequacy, physical cash operations, enterprise risk appetite governance, and business continuity are governed by separate policies; liquidity-relevant characteristics of the investment portfolio (AFS marketability, haircut schedules, pledging restrictions) are governed jointly with the Investment Policy.
-
----
+Pynthia Credit Union maintains a risk-based liquidity program and a written Contingency Funding Plan (CFP). The program applies to all funding and balance-sheet activity, including BaaS partner flows. In normal conditions, the Liquidity Policy sets what the credit union measures, limits, and reports. These measures are cash-flow mismatch, the Liquid Assets Ratio (LAR), survival horizon, funding concentration, collateral headroom, and wholesale reliance. When indicators breach triggers, the CFP sets how the credit union detects stress, escalates, communicates, and executes funding actions. Pynthia is a proposed California state-chartered credit union that intends to carry private share insurance through American Share Insurance. It adopts NCUA liquidity standards, centered on [12 CFR §741.12](https://www.ecfr.gov/current/title-12/section-741.12), as a voluntary internal standard. OCC and FDIC liquidity materials are excluded. The posture is conservative: federal contingent access is kept ready, limits are enforced daily, and every breach leaves an auditable record.
 
 ## Timing Matrix {#timing-matrix}
 
 | Scenario | Trigger (human → event) | Deadline | Content Reference | Control |
 |---|---|---:|---|---|
-| Daily LAR compute | EOD GL posted (`lar.computed`) | **16:00 daily** | LAR value, band, breach alert | [LQ-03](#lq-03-liquid-assets-ratio-bands) |
-| Daily mismatch compute | EOD GL posted (`mismatch.gap_computed`) | **16:00 daily** | Cumulative gap by bucket | [LQ-02](#lq-02-maturity-mismatch-limits) |
-| Intraday mismatch recompute | Large unscheduled flow detected (`liquidity.large_flow.detected`) | **Immediate** | Updated gap schedule | [LQ-02](#lq-02-maturity-mismatch-limits) |
-| Daily ops pack | EOD compute complete (`report.daily_pack.published`) | **17:00 daily** | LAR, gaps, concentrations, facility headroom | [LQ-07](#lq-07-reporting-cadence) |
-| Weekly ALCO digest | Friday close (`report.weekly_digest.published`) | **Fri 12:00** | Trend deltas, EWI summary | [LQ-07](#lq-07-reporting-cadence) |
-| Quarterly Board deck | Quarter close (`report.board_deck.published`) | **+5 BD of quarter end** | Stress results, survival horizon, limit status | [LQ-07](#lq-07-reporting-cadence) |
-| Quarterly stress run | Quarter open (`stress.quarter_open`) | **Quarterly** | Idiosyncratic, systemic, combined, intraday, BaaS scenarios | [LQ-05](#lq-05-stress-testing) |
-| Ad-hoc stress rerun | Major EWI spike (`ewi.spike.flagged`) | **+5 BD** | Updated survival horizon and action deltas | [LQ-05](#lq-05-stress-testing) |
-| Quarterly survival model | Quarter open (`survival.quarterly_due_at`) | **Quarterly** | Survival days under idiosyncratic and combined stress | [LQ-04](#lq-04-survival-horizon--coverage-days) |
-| Ad-hoc survival rerun | EWI spike (`ewi.spike.flagged`) | **+2 BD** | Updated survival days | [LQ-04](#lq-04-survival-horizon--coverage-days) |
-| Concentration waiver | Limit breach detected (`concentration.limit_exceeded`) | **+2 BD** | Waiver decision and rationale | [LQ-06](#lq-06-funding-concentration--counterparty-limits) |
-| CFP Level 2/3 activation | LAR or survival threshold crossed (`cfp.level.changed`) | **Within 2 hours** | Playbook tasks, draw orders, crisis team convened | [LQ-10](#lq-10-cfp-activation--escalation-ladder) |
-| NCUA notification | Level 2/3 active, federal facility used, survival <15d combined, or LAR <6% (`ncua.notification_due_at`) | **24 hours** | Event memo, metrics snapshot | [LQ-11](#lq-11-regulatory-notification) |
-| External comms | Level 2/3 active (`comms.same_day_due_at`) | **Same day** | Scripted depositor/partner updates | [LQ-12](#lq-12-external-communications--stakeholder-matrix) |
-| Regulator request response | Request received (`regulator.response.due_at`) | **1 BD** | Response package | [LQ-13](#lq-13-regulator-liaison-protocols) |
-| Annual facility test | Annual test due (`facility.test.due_at`) | **Annual** | CLF/DW no-funds or funded test report | [LQ-09](#lq-09-contingent-federal-liquidity-access) |
-| Annual tabletop drill | Drill scheduled (`drill.aar_due_at`) | **Annual; AAR +10 BD** | After-action review with owners and dates | [LQ-14](#lq-14-liquidity-drills--after-action-reviews) |
-| Policy/limit annual review | Review due (`policy.review.due_at`) | **Annual; ad-hoc +10 BD after material change** | Updated policy and limit registry | [LQ-01](#lq-01-policy-scope--risk-appetite) |
-| Record indexing | Artifact finalized (`record.indexed`) | **+2 BD** | Indexed archive entry | [LQ-15](#lq-15-documentation--retention) |
+| Policy and limit review | Annual review due or material change → `policy.review.due_at` | Annual; ad-hoc within 10 BD | Board-approved revision; limit registry | [LQ-01](#lq-01-policy-scope-risk-appetite-and-limit-registry) |
+| Daily mismatch | EOD balances posted → `liquidity.eod.posted` | Daily by 16:00 | Cumulative gaps by bucket vs. limits | [LQ-02](#lq-02-maturity-mismatch-limits) |
+| Intraday mismatch | Large unscheduled flow → `liquidity.large_flow.detected` | Immediate | Intraday gap recomputation | [LQ-02](#lq-02-maturity-mismatch-limits) |
+| Daily LAR | EOD balances posted → `liquidity.eod.posted` | Daily by 16:00 | LAR value and band | [LQ-03](#lq-03-liquid-assets-ratio-bands) |
+| LAR band change | Band moves → `lar.band.changed` | Immediate (real-time) | Band-change alert | [LQ-03](#lq-03-liquid-assets-ratio-bands) |
+| Survival horizon (scheduled) | Quarter opens → `stress.quarter_open` | Quarterly | Survival days, idiosyncratic and combined | [LQ-04](#lq-04-survival-horizon-and-coverage-days) |
+| Survival horizon (ad hoc) | EWI spike → `ewi.spike.flagged` | +2 BD | Ad-hoc survival recomputation | [LQ-04](#lq-04-survival-horizon-and-coverage-days) |
+| Stress testing (scheduled) | Quarter opens → `stress.quarter_open` | Quarterly | Stress pack | [LQ-05](#lq-05-stress-testing) |
+| Stress re-run | Major EWI event → `ewi.major_event.flagged` | +5 BD | Ad-hoc re-run | [LQ-05](#lq-05-stress-testing) |
+| Concentration compute | Depositor file posted → `liquidity.depositor_file.posted` | Daily by 16:00 | Top-10 and single-provider reliance | [LQ-06](#lq-06-funding-concentration-and-counterparty-limits) |
+| Concentration waiver | Limit breached → `liquidity.concentration.breached` | +2 BD | Waiver decision | [LQ-06](#lq-06-funding-concentration-and-counterparty-limits) |
+| Daily ops pack | EOD balances posted → `liquidity.eod.posted` | 17:00 daily | Daily liquidity pack | [LQ-07](#lq-07-reporting-cadence) |
+| Weekly ALCO digest | Weekly cutoff → `report.weekly_digest.published` | Friday 12:00 | EWI summary and weekly deltas | [LQ-07](#lq-07-reporting-cadence) |
+| Quarterly Board deck | Quarter end → `report.board_due_at` | +5 BD | Board deck | [LQ-07](#lq-07-reporting-cadence) |
+| GL tie-out | GL closes → `gl.eod.closed` | Daily | Data-quality variance check | [LQ-08](#lq-08-data-quality-and-model-governance) |
+| Independent model review | Annual review due → `model.review.due_at` | Annual | Independent review report | [LQ-08](#lq-08-data-quality-and-model-governance) |
+| Collateral headroom | Collateral file posted → `collateral.file.posted` | Daily | Eligible and unencumbered headroom | [LQ-09](#lq-09-collateral-encumbrance-and-federal-facility-readiness) |
+| Federal facility test | Annual test due → `facility.test.due_at` | Annual | CLF / Discount Window test record | [LQ-09](#lq-09-collateral-encumbrance-and-federal-facility-readiness) |
+| Crisis team | LAR band change → `lar.band.changed` | Within 60 min | Crisis team convened | [LQ-10](#lq-10-cfp-activation-escalation-and-draw-order) |
+| CFP transition actions | Level changes → `cfp.level.changed` | Within 2 hours | Playbook transition started | [LQ-10](#lq-10-cfp-activation-escalation-and-draw-order) |
+| First-line external draw | Draw requested → `funding.external_draw.requested` | Within 2 hours of Level 2 | Dual-authorized draw | [LQ-10](#lq-10-cfp-activation-escalation-and-draw-order) |
+| NCUA notification | Notice criteria met → `ncua.notification_required` | 24 hours; after-hours by 10:00 next calendar day | Event memo and metrics snapshot | [LQ-11](#lq-11-ncua-notification) |
+| Stakeholder communications | Level 2/3 → `cfp.level.changed` | Same day | Scripted notices | [LQ-12](#lq-12-external-communications-and-stakeholders) |
+| Regulator request | Request received → `regulator.request.received` | 1 BD unless otherwise directed | Response | [LQ-13](#lq-13-regulator-liaison) |
+| After-action review | Drill or test completed → `drill.completed` | +10 BD | AAR with owners and dates | [LQ-14](#lq-14-liquidity-drills-and-after-action-reviews) |
+| Record indexing | Program artifact finalized | +2 BD | Indexed record; 10-year clock | [LQ-15](#lq-15-documentation-and-retention) |
+| Legal hold | Litigation or investigation → `legal_hold.created` | Immediately upon notice | Hold placed; disposal suspended | [SC-02](#sc-02-record-retention-lifecycle-mechanics) |
+| Catalogue sync | Daily sync due → `catalogue.sync_due_at` | Daily | Metric library synced to GL mapping | [LQ-16](#lq-16-definitions-and-ratios-catalogue) |
+| Wholesale exposure | Exposure posted → `wholesale.exposure.posted` | Daily; monthly ALCO review | Exposure, tenor ladder, pricing check | [LQ-17](#lq-17-wholesale-and-listing-service-deposit-guardrails) |
 
----
+## LQ-01 — Policy Scope, Risk Appetite and Limit Registry {#lq-01-policy-scope-risk-appetite-and-limit-registry}
 
-## LQ-01 — Policy Scope & Risk Appetite {#lq-01-policy-scope--risk-appetite}
+**WHY (Reg cite):** [12 CFR §741.12(a)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(a)) and [§741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) require a board-approved written liquidity policy and, at $50 million or more in assets, a written CFP. Pynthia adopts both as a voluntary internal standard.
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires a board-approved, written liquidity policy that establishes risk tolerance and is reviewed at least annually. A versioned policy and limit registry are the documentary evidence of that approval.
-
-**SYSTEM BEHAVIOR:** A single liquidity standard applies across all balance-sheet and BaaS partner flows in scope. The policy document and limit registry are version-controlled; each version carries an effective date and board-approval reference. The annual review cycle is triggered automatically; a material change (new product, new BaaS partner, significant balance-sheet shift, or regulatory change) triggers an ad-hoc review within 10 business days. Limit changes require CFO proposal and Board approval before taking effect. Policy document is write-restricted to Compliance; limit registry is write-restricted to CFO with Board approval required for changes.
+**SYSTEM BEHAVIOR:** One liquidity standard applies across every funding and balance-sheet activity in scope, including BaaS partner flows. No partner, product, or channel may run a separate limit set. The policy and every quantitative limit live in a single versioned registry. A limit takes effect only after its change is recorded in the registry; a pending request does not authorize operating against a new limit. The following count as material changes: a new BaaS partner, a new funding channel, a limit change, a regulatory change, or an AAR finding that affects policy. Each is flagged as `policy.material_change.flagged` and opens an ad-hoc review that must finish within 10 BD. Otherwise the policy is reviewed at least annually and re-approved by the Board. Write access to the limit registry is restricted to the CFO with CCO approval, and Board approval is required for policy revisions.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual review cycle opens or material change flagged (`policy.review.due_at` reached or `policy.material_change.flagged`) | Current policy version (`policy_evidence.revision` `from policy`), limit registry (`policy.limit_registry`), change rationale if ad-hoc (`policy_decision.change_reason` `from policy`) | Updated policy draft + Board approval record (`policy.board.approved`); version published (`policy.revision.published`) | Annual; ad-hoc within 10 BD of material change (enforced by `policy.review.due_at`) |
-| Limit change proposed (`policy.limit_change.requested`) | Proposed limit value (`policy.proposed_limit`), CFO rationale (`policy_decision.change_reason` `from policy`) | Board-approved limit update (`policy.limit.updated`) | Before effective date of change |
+| CFO proposes a change to a policy limit (`policy.limit_change.requested`) | Change rationale (`policy_decision.change_reason` `from policy`), proposed limit (`policy.proposed_limit`) | New limit version recorded in the registry (`policy.limit.updated`) | Before effective date of change |
+| Annual review due, or ad-hoc review opened after a material change (`policy.review.due_at`) | Change rationale (`policy_decision.change_reason` `from policy`), current policy revision (`policy_evidence.revision` `from policy`), limit registry (`policy.limit_registry`) | Board approval recorded (`policy.board.approved`); revised policy published (`policy.revision.published`) | Annual; ad-hoc within 10 BD of material change (enforced by `policy.review.due_at`) |
 
-**ALERTS/METRICS:** `alert.policy_review_aging` fires when review is overdue by more than 5 BD. Target: zero overdue reviews at any point in the examination cycle.
-
----
+**ALERTS/METRICS:** `alert.policy_review_aging` fires 30 days before the review deadline and escalates to the CCO if the deadline passes. The target is zero limits in effect without a recorded registry version, and 100% of flagged material changes reviewed within 10 BD.
 
 ## LQ-02 — Maturity Mismatch Limits {#lq-02-maturity-mismatch-limits}
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires measurement of cash-flow gaps across time horizons as a core component of the liquidity risk management program. Cumulative mismatch limits operationalize the board-approved risk tolerance.
+**WHY (Reg cite):** [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) requires the CFP to identify projected cash-flow shortfalls and the strategies to address them. Cumulative gap limits by time bucket are the measure Pynthia uses to detect these shortfalls.
 
-**SYSTEM BEHAVIOR:** The system computes cumulative cash-flow gaps in six time buckets — overnight (O/N), 2–7 days, 8–30 days, 31–90 days, 91–365 days, and >1 year — daily by 16:00 using GL balances and behavioral assumptions from the approved catalogue. Each bucket is compared against its board-approved limit; a breach triggers an immediate alert. When a large unscheduled flow is detected intraday (threshold defined in the limit registry), the gap schedule is recomputed immediately. Intraday recomputes are logged separately from the EOD run. Mismatch model is write-restricted to Treasury Operations; limit parameters are write-restricted to CFO.
+**SYSTEM BEHAVIOR:** Each business day, cumulative cash-flow gaps are computed in six buckets: O/N, 2–7d, 8–30d, 31–90d, 91–365d and >1y. Each bucket is compared with its registered limit (LQ-01). Inputs are GL balances and the catalogued behavioral assumptions (LQ-16). A large unscheduled inflow or outflow, including a BaaS partner sweep, triggers an immediate intraday recomputation. Every breach must carry a same-day disposition with either a corrective action or a documented acceptance. A breach that persists into a second business day is escalated to ALCO. Computation logic is maintained by Treasury Operations, and breach dispositions are recorded by the CFO.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD GL posted (`liquidity.eod.posted`) | GL balances (`policy_resource.balances` `from gl`), behavioral assumptions (`policy_evidence.assumptions` `from liquidity`), bucket limits (`policy_obligation.limit` `from mismatch`) | Cumulative gap schedule by bucket (`mismatch.gap_computed`); breach alert if any bucket exceeds limit (`alert.mismatch_breach`) | Daily by 16:00 (enforced by `mismatch.compute.due_at`) |
-| Large unscheduled flow detected (`liquidity.large_flow.detected`) | Flow amount and direction (`policy_event.amount` `from funding`, `policy_finding.shortfall` `from funding`), current gap schedule (`mismatch.current_gaps`) | Intraday gap recompute (`mismatch.intraday_recomputed`); breach alert if applicable (`alert.mismatch_breach`) | Immediate |
-| Mismatch limit breach dispositioned (`mismatch.breach.dispositioned`) | Breach magnitude (`policy_finding.excursion` `from mismatch`), breached bucket (`mismatch.breached_bucket`), remediation plan | Breach disposition record (`mismatch.breach.dispositioned`) | Same day as breach |
+| End-of-day liquidity data posted (`liquidity.eod.posted`) | GL balances (`policy_resource.balances` `from gl`), behavioral assumptions (`policy_evidence.assumptions` `from liquidity`), bucket limits (`policy_obligation.limit` `from mismatch`) | Cumulative gaps for all six buckets (`mismatch.gap_computed`); breach alert for any bucket over its limit (`alert.mismatch_breach`) | Daily by 16:00 (enforced by `mismatch.compute.due_at`) |
+| Large unscheduled flow detected (`liquidity.large_flow.detected`) | Flow amount (`policy_event.amount` `from funding`), shortfall estimate (`policy_finding.shortfall` `from funding`), current gaps (`mismatch.current_gaps`) | Intraday recomputation (`mismatch.intraday_recomputed`); breach alert if any bucket breaches (`alert.mismatch_breach`) | Immediate |
+| Breach disposition recorded (`mismatch.breach.dispositioned`) | Breach magnitude (`policy_finding.excursion` `from mismatch`), breached bucket (`mismatch.breached_bucket`) | Disposition with corrective action or acceptance logged (`mismatch.breach.dispositioned`) | Same day as breach |
 
-**ALERTS/METRICS:** `alert.mismatch_breach` fires on any bucket limit exceedance; target zero unresolved breaches at EOD. Intraday recompute latency monitored; target <15 minutes from flow detection to updated gap schedule.
-
----
+**ALERTS/METRICS:** Targets are 100% of daily computations complete by 16:00 and zero `alert.mismatch_breach` events without a same-day disposition. Time from a large-flow detection to intraday recomputation is tracked, with a target of under 30 minutes.
 
 ## LQ-03 — Liquid Assets Ratio Bands {#lq-03-liquid-assets-ratio-bands}
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires maintenance of a cushion of liquid assets and monitoring of the liquidity ratio. The four-band structure (Normal ≥10%; Watch <10%; Low <8%; Critical <6%) operationalizes the board-approved risk appetite and directly triggers CFP activation levels.
+**WHY (Reg cite):** [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) requires the CFP to identify available liquidity sources. LAR measures the on-balance-sheet cushion, after haircuts, that can be drawn first.
 
-**SYSTEM BEHAVIOR:** LAR is computed daily by 16:00 as unencumbered liquid assets divided by total assets, using the GL snapshot and the approved haircut table. The system classifies the result into one of four bands and compares it to the prior day's band; a band change triggers a real-time alert. The Critical band (<6%) also triggers the NCUA notification workflow (see [LQ-11](#lq-11-regulatory-notification)). LAR value and band are the primary inputs to CFP activation (see [LQ-10](#lq-10-cfp-activation--escalation-ladder)). LAR compute is write-restricted to Treasury Operations; band thresholds are write-restricted to CFO with Board approval.
+**SYSTEM BEHAVIOR:** LAR is liquid assets after catalogued haircuts divided by total assets. It is computed each business day by 16:00 and classified into a policy-set band:
 
-**EVENTS:**
+| Band | LAR |
+|---|---|
+| Normal | ≥10% |
+| Watch | <10% |
+| Low | <8% |
+| Critical | <6% |
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| EOD GL posted (`liquidity.eod.posted`) | Unencumbered liquid assets (`liquidity.liquid_assets`), total assets (`policy_resource.asset_total` `from liquidity`), haircut table (`liquidity.haircut_table`) | LAR value and current band (`lar.computed`); band-change alert if band differs from prior day (`lar.band_alert.issued`); critical breach event if LAR <6% (`lar.critical.breached`) | Daily by 16:00 (enforced by `lar.compute.due_at`) |
-| LAR band changes (`lar.band.changed`) | New band (`lar.current_band`), prior band (`lar.prior_band`), LAR value (`policy_resource.indicator` `from lar`) | Band-change notification to CFO and ALCO (`alert.lar_band_change`); CFP level evaluation initiated | Immediate (real-time) |
-
-**ALERTS/METRICS:** `alert.lar_band_change` fires on any band transition; `lar.critical.breached` fires when LAR <6% and is the primary trigger for NCUA notification. Target: LAR in Normal band (≥10%) as steady-state; Watch or below requires documented management response within 1 BD.
-
----
-
-## LQ-04 — Survival Horizon & Coverage Days {#lq-04-survival-horizon--coverage-days}
-
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires assessment of the credit union's ability to meet obligations under stress. Survival horizon modeling quantifies how many days the credit union can operate without new external funding under defined stress scenarios, providing the most direct measure of liquidity adequacy.
-
-**SYSTEM BEHAVIOR:** Survival days are modeled quarterly under two scenarios: idiosyncratic stress (institution-specific deposit outflow and funding withdrawal) and combined stress (idiosyncratic plus systemic market disruption). The model uses behavioral assumptions from the approved catalogue and facility haircuts from the collateral schedule. When an EWI spike is flagged, an ad-hoc rerun is completed within 2 business days. Survival below 15 days (combined scenario) triggers NCUA notification (see [LQ-11](#lq-11-regulatory-notification)). Model is write-restricted to Treasury Operations; independent review is required annually (see [LQ-08](#lq-08-data-quality--model-governance)).
+Any move between bands raises a real-time alert to the CFO, CEO and CCO. A move into Watch, Low or Critical feeds CFP activation in LQ-10. A reading below 6% records a Critical breach and also meets an NCUA notice criterion (LQ-11). Haircut tables are maintained by Treasury Operations, and band thresholds can change only through LQ-01.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Quarter opens (`stress.quarter_open`) | Behavioral assumptions (`policy_evidence.assumptions` `from stress`), facility haircuts (`liquidity.haircut_table`), scenario set (`policy_evidence.scenario_set` `from stress`) | Survival days under idiosyncratic and combined stress (`survival.computed`); below-threshold flag if <15d combined (`survival.below_threshold`) | Quarterly (enforced by `survival.quarterly_due_at`) |
-| Major EWI spike flagged (`ewi.spike.flagged`) | Current EWI values (`policy_resource.indicator` `from ewi`), updated assumptions if changed (`stress.assumption_value`) | Ad-hoc survival recompute (`survival.adhoc_computed`); updated below-threshold flag if applicable | +2 BD (enforced by `stress.rerun_due_at`) |
+| LAR moves from one band to another (`lar.band.changed`) | Current band (`lar.current_band`), prior band (`lar.prior_band`), LAR value (`policy_resource.indicator` `from lar`) | Real-time band-change alert (`alert.lar_band_change`) | Immediate (real-time) |
+| End-of-day liquidity data posted (`liquidity.eod.posted`) | Haircut table (`liquidity.haircut_table`), liquid assets (`liquidity.liquid_assets`), total assets (`policy_resource.asset_total` `from liquidity`) | LAR computed (`lar.computed`); band alert (`lar.band_alert.issued`); Critical breach recorded when below 6% (`lar.critical.breached`) | Daily by 16:00 (enforced by `lar.compute.due_at`) |
 
-**ALERTS/METRICS:** `alert.survival_low` fires when survival days fall below the board-approved minimum (15 days combined). Target: survival horizon ≥30 days idiosyncratic and ≥15 days combined in steady state.
+**ALERTS/METRICS:** Targets are 100% of LAR computations complete by 16:00 and `alert.lar_band_change` delivered within 5 minutes of a band move. Days spent in each band are tracked, and any `lar.critical.breached` must match an NCUA notice in LQ-11.
 
----
+## LQ-04 — Survival Horizon and Coverage Days {#lq-04-survival-horizon-and-coverage-days}
+
+**WHY (Reg cite):** [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) requires the CFP to assess the credit union's ability to meet emergency cash-flow requirements. Survival days express that ability as a single number.
+
+**SYSTEM BEHAVIOR:** Each quarter, survival days are modeled under idiosyncratic and combined stress. The model uses the same scenario set and assumptions as LQ-05, with catalogued haircuts. An EWI spike triggers an ad-hoc recomputation within 2 BD. Pending Board confirmation, the policy-set targets are at least 30 survival days under idiosyncratic stress and at least 20 days under combined stress. A result below target is recorded as a below-threshold flag and reported through LQ-07. A combined result below 15 days also meets an NCUA notice criterion (LQ-11). Scenario parameters are owned by the CFO, and survival results are read-only for all other roles.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Early-warning indicator spikes (`ewi.spike.flagged`) | Indicator value (`policy_resource.indicator` `from ewi`), assumption values (`stress.assumption_value`) | Ad-hoc survival recomputation (`survival.adhoc_computed`) | +2 BD (enforced by `stress.rerun_due_at`) |
+| New quarter opens for stress modeling (`stress.quarter_open`) | Haircut table (`liquidity.haircut_table`), stress assumptions (`policy_evidence.assumptions` `from stress`), scenario set (`policy_evidence.scenario_set` `from stress`) | Survival days computed (`survival.computed`); below-threshold flag where a target is missed (`survival.below_threshold`) | Quarterly (enforced by `survival.quarterly_due_at`) |
+
+**ALERTS/METRICS:** `alert.survival_low` fires whenever idiosyncratic or combined survival falls below target. The target is zero quarters without a completed survival run and 100% of EWI spikes followed by a recomputation within 2 BD.
 
 ## LQ-05 — Stress Testing {#lq-05-stress-testing}
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires stress testing as a core element of the liquidity risk management program. Credible, regularly refreshed scenarios — including institution-specific and systemic events — are the evidentiary basis for CFP design and limit calibration.
+**WHY (Reg cite):** [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) requires the CFP to address stress events and strategies for liquidity shortfalls. Scenario testing is how Pynthia evidences that the plan works.
 
-**SYSTEM BEHAVIOR:** Four scenario types are maintained: idiosyncratic (institution-specific deposit outflow, funding withdrawal, asset-quality deterioration), systemic (market-wide funding disruption), combined (both simultaneously), and intraday peak (settlement and clearing stress). A BaaS shock scenario is maintained separately to capture partner-flow concentration risk. All scenarios are run quarterly; a major EWI event triggers a rerun within 5 business days. Scenario assumptions are versioned and approved by the CFO; independent model review is conducted annually (see [LQ-08](#lq-08-data-quality--model-governance)). Stress pack is write-restricted to Treasury Operations; scenario parameters require CFO approval.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Quarter opens (`stress.quarter_open`) | Approved scenario set (`policy_evidence.scenario_set` `from stress`), behavioral assumptions (`policy_evidence.assumptions` `from stress`), BaaS shock parameters (`stress.baas_shock_params`), intraday profile (`stress.intraday_profile`) | Stress pack with survival horizon, funding gaps, and action plan deltas (`stress.pack.issued`) | Quarterly (enforced by `stress.quarterly_due_at`) |
-| Major EWI event flagged (`ewi.major_event.flagged`) | Updated EWI values (`policy_resource.indicator` `from ewi`), change rationale (`policy_decision.change_reason` `from stress`) | Ad-hoc stress rerun (`stress.adhoc_rerun.issued`) | +5 BD (enforced by `stress.rerun_due_at`) |
-| Assumption changed (`stress.assumption.changed`) | Prior assumption value (`stress.assumption_value`), new value, approver (`policy_party.approver_id` `from stress/approver_id` — provisional) | Versioned assumption record (`stress.assumption_versioned`) | Before next scheduled run |
-
-**ALERTS/METRICS:** Stress pack issuance timeliness monitored; target 100% on-time quarterly delivery. Ad-hoc rerun latency target: completed within 5 BD of EWI trigger. Any scenario showing survival <15 days (combined) escalates immediately to CFO.
-
----
-
-## LQ-06 — Funding Concentration & Counterparty Limits {#lq-06-funding-concentration--counterparty-limits}
-
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires identification and management of funding concentrations as a key liquidity risk. Concentration limits prevent over-reliance on any single depositor, provider, or facility type.
-
-**SYSTEM BEHAVIOR:** The system tracks top-10 depositor balances and single-provider/facility reliance daily, comparing each against board-approved limits. A limit breach triggers an alert and opens a waiver workflow; the waiver must be resolved (approved or denied with remediation plan) within 2 business days. Monthly ALCO review covers wholesale and listing-service deposit exposure trends. Concentration data is sourced from the depositor file and GL; write-restricted to Treasury Operations. Waiver decisions require CFO approval.
+**SYSTEM BEHAVIOR:** Three scenarios are run each quarter: idiosyncratic, systemic and combined. Each includes intraday peak profiles and BaaS shocks, such as a partner exit, a partner-driven outflow, or loss of partner settlement access. Results are issued as a stress pack. A major early-warning event triggers a full re-run within 5 BD. A changed assumption must be approved and versioned before the next scheduled run. The approver of an assumption change may not be the person who built the model (see LQ-08). Scenario design and execution are owned by the CFO, and assumption approval is restricted to a reviewer independent of the builder.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD depositor file posted (`liquidity.depositor_file.posted`) | Top-10 depositor balances (`concentration.top10`), single-provider exposure (`concentration.computed`), limits (`policy_resource.resource_id` `from concentration`) | Daily concentration report; breach alert if limit exceeded (`liquidity.concentration.breached`) | Daily by 16:00 (enforced by `concentration.compute.due_at`) |
-| Concentration limit breached (`liquidity.concentration.breached`) | Excess amount (`policy_finding.variance` `from concentration`), reviewer (`policy_party.actor_id` `from concentration`), waiver request (`policy_decision.request` `from concentration`) | Waiver decision record (`concentration.waiver.decided`) | +2 BD (enforced by `concentration.waiver_due_at`) |
-| Monthly ALCO review (`alco.ratio_review.logged`) | Wholesale exposure history (`policy_evidence.history` `from wholesale`), listing-service tenor ladder (`wholesale.tenor_ladder`), pricing authority (`policy_party.authority_id` `from wholesale`) | ALCO review log (`alco.ratio_review.logged`) | Monthly |
+| Major early-warning event flagged (`ewi.major_event.flagged`) | Indicator value (`policy_resource.indicator` `from ewi`), change rationale (`policy_decision.change_reason` `from stress`) | Ad-hoc stress re-run issued (`stress.adhoc_rerun.issued`) | +5 BD (enforced by `stress.rerun_due_at`) |
+| Stress assumption changed (`stress.assumption.changed`) | Independent approver (`policy_party.approver_id` `from stress/approver_id`), new assumption value (`stress.assumption_value`) | New assumption version recorded (`stress.assumption_versioned`) | Before next scheduled run |
+| New quarter opens for stress testing (`stress.quarter_open`) | BaaS shock parameters (`stress.baas_shock_params`), stress assumptions (`policy_evidence.assumptions` `from stress`), intraday profile (`stress.intraday_profile`), scenario set (`policy_evidence.scenario_set` `from stress`) | Quarterly stress pack issued (`stress.pack.issued`) | Quarterly (enforced by `stress.quarterly_due_at`) |
 
-**ALERTS/METRICS:** `alert.concentration_breach` fires on any limit exceedance; target zero unresolved breaches beyond 2 BD. Monthly ALCO review completion rate target: 100%.
+**ALERTS/METRICS:** Targets are zero stress runs on unversioned assumptions and 100% of major EWI events followed by a re-run within 5 BD. The age of each scenario assumption since its last approval is tracked.
 
----
+## LQ-06 — Funding Concentration and Counterparty Limits {#lq-06-funding-concentration-and-counterparty-limits}
+
+**WHY (Reg cite):** [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) requires the CFP to consider the sources of liquidity and the credit union's dependence on them. Concentration in a few depositors, a BaaS partner, or one facility is the main idiosyncratic run risk.
+
+**SYSTEM BEHAVIOR:** Each business day by 16:00, the following are computed against registered limits:
+- top-10 depositor concentration;
+- reliance on any single BaaS partner;
+- reliance on any single provider or facility.
+
+A breach opens a waiver request. The request must be approved or declined within 2 BD by a reviewer independent of the business owner of the exposure. A declined waiver requires a reduction plan. A waiver request that is open but not yet decided does not authorize continued growth of the exposure. ALCO reviews concentration and wholesale reliance monthly. Waiver decisions are restricted to the CFO, with CCO concurrence for partner-level exposures.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Monthly ALCO ratio review logged (`alco.ratio_review.logged`) | Wholesale exposure history (`policy_evidence.history` `from wholesale`), pricing authority (`policy_party.authority_id` `from wholesale`), tenor ladder (`wholesale.tenor_ladder`) | ALCO review logged (`alco.ratio_review.logged`) | Monthly |
+| Concentration limit breached (`liquidity.concentration.breached`) | Excess amount (`policy_finding.variance` `from concentration`), independent reviewer (`policy_party.actor_id` `from concentration`), waiver request (`policy_decision.request` `from concentration`) | Waiver decision recorded (`concentration.waiver.decided`) | +2 BD (enforced by `concentration.waiver_due_at`) |
+| Depositor file posted (`liquidity.depositor_file.posted`) | Computation state (`concentration.computed`), position (`policy_resource.resource_id` `from concentration`), top-10 depositors (`concentration.top10`) | Breach recorded for any limit exceeded (`liquidity.concentration.breached`) | Daily by 16:00 (enforced by `concentration.compute.due_at`) |
+
+**ALERTS/METRICS:** `alert.concentration_breach` fires on every limit exceedance. The target is zero waivers undecided past 2 BD. The top-10 share and the largest single-partner share are trended daily.
 
 ## LQ-07 — Reporting Cadence {#lq-07-reporting-cadence}
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires regular reporting to management and the board on the liquidity risk profile. Automated, time-bound report generation ensures decision-makers have current information and creates an audit trail of the program's operation.
+**WHY (Reg cite):** [12 CFR §741.12(a)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(a)) requires a board-approved liquidity framework. Regular, signed reporting is how management and the Board show they are overseeing it.
 
-**SYSTEM BEHAVIOR:** Three report types are auto-generated on fixed schedules: (1) Daily ops pack at 17:00 containing LAR, band, cumulative gaps, top-depositor concentrations, and facility headroom; (2) Weekly ALCO digest by Friday 12:00 containing trend deltas and EWI summary; (3) Quarterly Board deck within 5 business days of quarter end containing stress results, survival horizon, and limit compliance status. Each report requires a sign-off from the designated owner before distribution. Reports are write-restricted to Treasury Operations; sign-off is restricted to CFO (daily/weekly) and CFO + Board Chair (quarterly).
+**SYSTEM BEHAVIOR:** Three reports are generated automatically:
+
+| Report | Deadline | Contents | Sign-off |
+|---|---|---|---|
+| Daily ops pack | 17:00 | LAR and band, cumulative gaps, top-10 concentration, collateral headroom | Treasury Operations lead |
+| Weekly ALCO digest | Friday 12:00 | Weekly deltas and the EWI summary delivered to the CEO | CFO |
+| Quarterly Board deck | Quarter end +5 BD | Limit registry status, stress pack, combined survival days | CFO and CCO |
+
+The Board deck also reports policy-review status; an open `alert.policy_review_aging` is shown as an exception. A report that is late or unsigned is itself an exception in the next pack. Report templates are controlled by the CFO, and distribution is read-only for ALCO and the Board.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD compute complete (`liquidity.eod.posted`) | LAR (`policy_resource.indicator` `from lar`, `lar.current_band`), gap schedule (`mismatch.current_gaps`), concentration data (`concentration.top10`), facility headroom (`policy_resource.available_margin` `from collateral`) | Daily ops pack (`report.daily_pack.published`) | 17:00 daily (enforced by `report.daily_due_at`) |
-| Friday close (`report.weekly_digest.published` timer) | Weekly trend deltas (`report.weekly_deltas`), EWI summary (`policy_evidence.summary` `from ewi`) | Weekly ALCO digest (`report.weekly_digest.published`) | Friday 12:00 (enforced by `report.weekly_due_at`) |
-| Quarter end + 5 BD (`report.board_due_at` reached) | Stress pack (`policy_evidence.review_packet` `from stress`), survival days (`survival.days_combined`), limit compliance summary (`policy.limit_registry`) | Quarterly Board deck (`report.board_deck.published`) | +5 BD of quarter end (enforced by `report.board_due_at`) |
+| End-of-day liquidity data posted (`liquidity.eod.posted`) | Collateral headroom (`policy_resource.available_margin` `from collateral`), top-10 depositors (`concentration.top10`), current band (`lar.current_band`), LAR value (`policy_resource.indicator` `from lar`), current gaps (`mismatch.current_gaps`) | Daily ops pack published (`report.daily_pack.published`) | 17:00 daily (enforced by `report.daily_due_at`) |
+| Quarter-end Board deck due (`report.board_due_at`) | Limit registry (`policy.limit_registry`), stress pack (`policy_evidence.review_packet` `from stress`), combined survival days (`survival.days_combined`) | Board deck published (`report.board_deck.published`) | +5 BD of quarter end (enforced by `report.board_due_at`) |
+| Weekly digest cutoff (`report.weekly_digest.published`) | EWI summary for the CEO (`policy_evidence.summary` `from ewi`), weekly deltas (`report.weekly_deltas`) | Weekly ALCO digest published (`report.weekly_digest.published`) | Friday 12:00 (enforced by `report.weekly_due_at`) |
 
-**ALERTS/METRICS:** `alert.policy_review_aging` covers report latency; dedicated metric tracks on-time delivery rate for each report type. Target: 100% on-time; any missed report escalates to CCO within 1 BD.
+**ALERTS/METRICS:** The target is 100% on-time, signed delivery for the daily, weekly and quarterly reports. The percentage of daily packs published after 17:00 is tracked, and a second consecutive miss escalates to the CFO.
 
----
+## LQ-08 — Data Quality and Model Governance {#lq-08-data-quality-and-model-governance}
 
-## LQ-08 — Data Quality & Model Governance {#lq-08-data-quality--model-governance}
+**WHY (Reg cite):** Every measure required under [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) is only as reliable as its data and models. Pynthia therefore requires data lineage, GL tie-out and independent model review as an internal standard.
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires that liquidity measurement systems be accurate and reliable. Data lineage, assumption catalogues, and independent model review are the controls that ensure the numbers driving limit decisions and CFP activation are trustworthy.
-
-**SYSTEM BEHAVIOR:** All liquidity metrics tie out to the GL daily; variances above a materiality threshold (defined in the limit registry) open a DQ investigation. The assumption catalogue is versioned and synced to GL mapping daily; any change requires CFO approval. Independent model review is conducted annually by a reviewer who is segregated from model builders; the reviewer roster is maintained in the model record. Model builders and reviewers must not be the same individuals — this segregation is enforced by access control (model builder roster is write-restricted to Treasury Operations; reviewer assignment is write-restricted to CCO). DQ investigation results are reported to ALCO.
+**SYSTEM BEHAVIOR:** Liquidity system balances are tied out to the GL trial balance every day. A variance opens a same-day investigation, resolved on a timeline set by its severity. Data lineage and the assumption catalogue are kept in the metrics library (LQ-16). An approved assumption change must be synced to the catalogue and versioned before the next metric run. The liquidity models receive an independent review at least annually. The reviewer must not appear on the model builder roster. A completed model run or a passing tie-out alone does not count as independent validation. Builders may not approve their own assumption changes, and review sign-off is restricted to the independent reviewer.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD GL posted (`gl.eod.closed`) | GL trial balance (`gl.trial_balance`), liquidity metric outputs (`policy_resource.balances` `from liquidity`), materiality threshold | GL tie-out result; DQ variance alert if threshold exceeded (`dq.variance.detected`) | Daily (enforced by `dq.tieout_due_at`) |
-| DQ variance detected (`dq.variance.detected`) | Variance amount (`policy_finding.variance` `from dq`), investigation notes (`policy_evidence.test_findings` `from dq`) | DQ investigation opened and resolved (`dq.tieout.completed`) | Same day for investigation open; resolution per severity |
-| Annual model review due (`model.review.due_at` reached) | Model documentation, builder roster (`model.builder_roster`), prior review findings | Independent model review completed (`model.review.completed`) | Annual (enforced by `model.review.due_at`) |
-| Assumption catalogue change proposed | New assumption value (`stress.assumption_value`), change rationale (`policy_decision.change_reason` `from stress`), CFO approval | Versioned assumption record (`stress.assumption_versioned`); catalogue sync (`catalogue.sync.completed`) | Before next metric run (enforced by `catalogue.sync_due_at`) |
+| Model or behavioral assumption change approved | Assumption value (`stress.assumption_value`), change rationale (`policy_decision.change_reason` `from stress`) | Catalogue synced (`catalogue.sync.completed`); assumption version recorded (`stress.assumption_versioned`) | Before next metric run (enforced by `catalogue.sync_due_at`) |
+| GL-to-system variance detected (`dq.variance.detected`) | Investigation record (`policy_evidence.test_findings` `from dq`), variance amount (`policy_finding.variance` `from dq`) | Tie-out completed with resolution (`dq.tieout.completed`) | Same day for investigation open; resolution per severity |
+| General ledger closes for the day (`gl.eod.closed`) | Trial balance (`gl.trial_balance`), liquidity system balances (`policy_resource.balances` `from liquidity`) | Variance recorded where balances do not agree (`dq.variance.detected`) | Daily (enforced by `dq.tieout_due_at`) |
+| Annual independent model review due (`model.review.due_at`) | Model builder roster (`model.builder_roster`) | Independent review completed (`model.review.completed`) | Annual (enforced by `model.review.due_at`) |
 
-**ALERTS/METRICS:** `alert.dq_variance` fires on any GL tie-out failure above materiality threshold; target zero unresolved variances at EOD. `alert.catalogue_sync.failed` fires if daily sync fails. Annual model review completion rate target: 100% on schedule.
+**ALERTS/METRICS:** `alert.dq_variance` fires on any tie-out difference above the registered tolerance. `alert.catalogue_sync.failed` fires when an approved assumption is not synced before the next run. The target is zero model reviews completed by anyone on the builder roster.
 
----
+## LQ-09 — Collateral, Encumbrance and Federal Facility Readiness {#lq-09-collateral-encumbrance-and-federal-facility-readiness}
 
-## LQ-09 — Contingent Federal Liquidity Access {#lq-09-contingent-federal-liquidity-access}
+**WHY (Reg cite):** At $250 million or more in assets, [12 CFR §741.12(c)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(c)) requires documented access to at least one federal contingent liquidity source. The two sources are the Central Liquidity Facility ([12 U.S.C. §§1795–1795k](https://www.law.cornell.edu/uscode/text/12/chapter-14/subchapter-III)) and Federal Reserve Discount Window advances ([12 U.S.C. §347b](https://www.law.cornell.edu/uscode/text/12/347b)). Access to either depends on current, eligible collateral.
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires credit unions with assets ≥$250MM to document access to a federal contingent liquidity source. The Central Liquidity Facility ([12 U.S.C. §§1795–1795k](https://www.law.cornell.edu/uscode/text/12/chapter-14)) and Federal Reserve Discount Window ([12 U.S.C. §347b](https://www.law.cornell.edu/uscode/text/12/347b)) are the two qualifying federal sources.
+**SYSTEM BEHAVIOR:**
+- **Collateral tracking.** Eligible and unencumbered balances, haircuts and pledge schedules are tracked by counterparty and updated daily. A large collateral movement triggers an immediate headroom recheck.
+- **Dual control.** Every pledge, release or substitution requires two authorizers.
+- **Federal readiness.** CLF membership (direct or through an agent) and Discount Window operational readiness are maintained. The collateral schedules and contact lists filed with each facility are kept current.
+- **Annual test.** At least one federal facility is tested each year, funded or no-funds. The test must use the actual script, contacts and collateral schedule.
+- **Disputed collateral.** Collateral under dispute or with uncertain eligibility is removed from headroom until cleared.
+- **Investment Policy interface.** AFS marketability, haircut schedules and pledging restrictions are governed jointly with the Investment Policy.
 
-**SYSTEM BEHAVIOR:** Pynthia maintains CLF membership or agent-member access and Discount Window operational readiness (borrower-in-custody or pledged collateral arrangement). Collateral schedules for both facilities are kept current and updated daily alongside the collateral inventory. An annual test — either a funded draw or a no-funds operational test — is conducted for at least one federal facility; the test result and any corrective actions are documented. Facility contacts and legal documents are maintained in the facility record. Collateral pledges and releases require dual authorization. Facility readiness is write-restricted to CFO; collateral schedule updates require dual control.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| EOD collateral inventory updated (`collateral.file.posted`) | Eligible unencumbered balances (`policy_resource.source_balance` `from collateral`), haircuts by counterparty (`collateral.eligibility_rules`), pledge schedule (`policy_evidence.coverage_schedule` `from collateral`) | Updated collateral headroom (`collateral.headroom_computed`); low-headroom alert if applicable (`alert.headroom_low`) | Daily (enforced by `collateral.compute.due_at`) |
-| Large collateral move detected (`collateral.large_move.detected`) | Move detail (`collateral.move_detail`), updated balances | Headroom recheck (`collateral.headroom_rechecked`) | Immediate |
-| Annual facility test due (`facility.test.due_at` reached) | Test script (`policy_evidence.script` `from facility`), facility contacts (`policy_party.contacts` `from facility`), collateral schedule (`policy_evidence.coverage_schedule` `from facility`) | Facility test completion record (`facility.test.completed`); corrective plan if partial failure | Annual (enforced by `facility.annual.test.due`) |
-
-**ALERTS/METRICS:** `alert.headroom_low` fires when unencumbered collateral headroom falls below the board-approved minimum. `alert.facility_readiness_aging` fires if annual test is overdue. Target: annual test completed on schedule with no unresolved corrective items.
-
----
-
-## LQ-10 — CFP Activation & Escalation Ladder {#lq-10-cfp-activation--escalation-ladder}
-
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires a written CFP that is executable, not aspirational. Defined activation levels, crisis roles, and time-bound escalation requirements ensure the credit union can act before a stress event becomes a crisis.
-
-**SYSTEM BEHAVIOR:** Three CFP levels are defined, tied directly to LAR bands and survival horizon: **Level 1 Watch** (LAR <10% or sustained EWI red); **Level 2 Low** (LAR <8% or survival <30d idiosyncratic / <20d combined); **Level 3 Critical** (LAR <6% or outflow ≥40%/10d or imminent payment failure). Level changes are system-detected and require CFO confirmation. On Level 2 or 3 activation, the crisis team must convene within 60 minutes; first-line funding actions must begin within 2 hours. Crisis roles: CEO manages external communications; CFO runs liquidity operations; ALCO provides advisory support; Board authorizes extraordinary measures. External draws require dual authorization. CEO unavailability triggers succession matrix. Level deactivation requires CFO sign-off with documented rationale.
+Pledge and release actions are restricted to Treasury Operations under dual control, and facility contact records are maintained by the CFO.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| LAR band or survival threshold crossed (`lar.band.changed` or `survival.below_threshold`) | LAR value (`policy_resource.indicator` `from lar`), survival days (`survival.days_combined`), CFP threshold table (`cfp.level`) | CFP level change record (`cfp.level.changed`); crisis team convene task opened (`crisis.convene_due_at`) | Immediate detection; team convened within 60 min (enforced by `crisis.convene_due_at`) |
-| CFP Level 2 or 3 activated (`cfp.level.changed` to Low or Critical) | Playbook spec (`playbook.spec`), crisis roster (`policy_evidence.roster` `from crisis`), succession matrix (`crisis.succession_matrix`) | CFP transition started (`cfp.transition.started`); first-line funding tasks opened | Within 2 hours (enforced by `cfp.transition.due_at`) |
-| External draw authorized (`funding.external_draw.requested`) | Draw amount (`policy_event.amount` `from funding`), dual-authorization record (`crisis.decision_detail`), source (`funding.next_source`) | External draw executed (`funding.draw.executed`) | Within 2 hours of Level 2 activation (enforced by `funding.first_line_due_at`) |
-| CFP deactivated (`cfp.deactivated`) | Deactivation rationale, CFO sign-off | CFP deactivation record (`cfp.deactivated`) | Upon return to Normal band with documented rationale |
+| Daily collateral file posted (`collateral.file.posted`) | Eligibility rules (`collateral.eligibility_rules`), pledge schedule (`policy_evidence.coverage_schedule` `from collateral`), unencumbered balance (`policy_resource.source_balance` `from collateral`) | Headroom computed (`collateral.headroom_computed`); low-headroom alert where headroom is below floor (`alert.headroom_low`) | Daily (enforced by `collateral.compute.due_at`) |
+| Large collateral movement detected (`collateral.large_move.detected`) | Movement detail (`collateral.move_detail`) | Headroom rechecked (`collateral.headroom_rechecked`) | Immediate |
+| Annual federal facility test due (`facility.test.due_at`) | Facility collateral schedule (`policy_evidence.coverage_schedule` `from facility`), facility contacts (`policy_party.contacts` `from facility`), test script (`policy_evidence.script` `from facility`) | Facility test completed and recorded (`facility.test.completed`) | Annual (enforced by `facility.annual.test.due`) |
 
-**ALERTS/METRICS:** Escalation time from trigger to crisis team convened is monitored; target ≤60 minutes. First-line action initiation target: ≤2 hours from Level 2/3 activation. Any deviation from draw order requires documented rationale (`funding.draw_order_deviated`).
+**ALERTS/METRICS:** `alert.facility_readiness_aging` fires 60 days before the annual test deadline and whenever facility contacts or collateral schedules are more than 90 days old. `alert.headroom_low` targets zero unacknowledged events. The encumbrance percentage is trended daily.
 
----
+## LQ-10 — CFP Activation, Escalation and Draw Order {#lq-10-cfp-activation-escalation-and-draw-order}
 
-## LQ-11 — Regulatory Notification {#lq-11-regulatory-notification}
+**WHY (Reg cite):** [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) requires a CFP that clearly sets out strategies for liquidity shortfalls in emergencies. [§741.12(c)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(c)) requires federal sources to be part of those strategies: the CLF ([12 U.S.C. §1795](https://www.law.cornell.edu/uscode/text/12/1795)) and the Discount Window ([12 U.S.C. §347b](https://www.law.cornell.edu/uscode/text/12/347b)).
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires timely communication with NCUA when material liquidity stress occurs. Prompt notification preserves the regulator's ability to provide supervisory support and is a condition of the credit union's operating relationship with NCUA.
+**SYSTEM BEHAVIOR:**
 
-**SYSTEM BEHAVIOR:** NCUA notification is required within 24 hours when any of the following conditions occur: CFP Level 2 or 3 activates; a federal facility (CLF or Discount Window) is used or attempted; survival falls below 15 days (combined scenario); or LAR falls below 6%. The CFO drafts the notification memo; the CEO sends it to the examiner-in-charge and regional office; the Board Chair is copied. After-hours triggers must be notified by 10:00 the next calendar day, with the after-hours exception documented. NCUA contact list is maintained in the regulator record and verified annually. Notification is write-restricted to CEO (sender) and CFO (drafter).
+*Activation levels.* The CFP has three levels tied to the LAR bands in LQ-03:
 
-**EVENTS:**
+| Level | Name | LAR band |
+|---|---|---|
+| 1 | Watch | Watch |
+| 2 | Low | Low |
+| 3 | Critical | Critical |
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Notification trigger condition met (`ncua.notification_required` = true) | Trigger condition (`policy_finding.trigger` `from ncua`), metrics snapshot (`ncua.metrics_snapshot`), event memo (`ncua.memo`), NCUA contacts (`policy_party.contacts` `from regulator`) | NCUA notification sent (`ncua.notification.sent`); acknowledgement logged when received (`ncua.ack.logged`) | 24 hours (enforced by `ncua.notification_due_at`); after-hours by 10:00 next calendar day |
-| NCUA acknowledgement received (`ncua.ack.received`) | Acknowledgement detail (`ncua.ack_detail`) | Acknowledgement record (`ncua.ack.logged`) | Upon receipt |
+A survival result flagged as `survival.below_threshold` (LQ-04) is escalated to the CEO for a level decision.
 
-**ALERTS/METRICS:** `alert.ncua_notification_aging` fires if notification has not been sent within 20 hours of trigger (4-hour buffer before deadline). Target: 100% on-time notification; zero missed notifications in any examination period.
+*Early-warning monitoring.* The following are monitored daily and summarized weekly for the CEO through LQ-07:
+- volatile-liability growth;
+- depositor and partner concentration;
+- negative press;
+- asset-quality deterioration;
+- rising funding costs;
+- margin calls;
+- early CD redemptions;
+- correspondent line cuts.
 
----
+*Crisis team.* At Level 2 or 3, the crisis team convenes within 60 minutes. Roles are fixed:
 
-## LQ-12 — External Communications & Stakeholder Matrix {#lq-12-external-communications--stakeholder-matrix}
+| Role | Responsibility |
+|---|---|
+| CEO | Chair and sole external spokesperson (LQ-12) |
+| CFO | Liquidity operations |
+| ALCO | Advisory |
+| Board | Extraordinary measures |
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires a CFP that addresses communications during a liquidity event. Controlled, scripted communications mitigate run risk by preventing information asymmetry and panic among depositors and partners.
+An absent role holder is replaced under the succession matrix. Playbook transition actions start within 2 hours.
 
-**SYSTEM BEHAVIOR:** The CEO is the sole external spokesperson during a liquidity event; no other employee may speak to media, major depositors, or BaaS partners about the credit union's liquidity condition without CEO authorization. Scripted updates for major depositors and BaaS partners are pre-approved and maintained in the comms record; scripts are reviewed and updated at each CFP level change. Level 2 or 3 activation requires same-day communications to major depositors and partners. Media inquiries are responded to using the approved holding statement only. Comms scripts are write-restricted to Compliance with CEO approval; stakeholder matrix is maintained by CFO.
+*Draw order.* Internal sources come first:
+1. Cash, Fed and corporate credit union balances.
+2. Unencumbered AFS, sold or pledged.
+3. Saleable or participation-ready loans.
 
-**EVENTS:**
+External sources follow:
+4. FHLB, if eligible.
+5. Discount Window.
+6. CLF.
+7. Listing-service CDs within LQ-17 limits.
 
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| CFP Level 2 or 3 activated (`cfp.level.changed` to Low or Critical) | Approved scripts (`policy_evidence.script` `from comms`), stakeholder matrix (`comms.stakeholder_matrix`), CEO approval (`policy_decision.approval` `from comms`) | Depositor/partner notices sent (`comms.notices.sent`); communications log (`comms.notices.sent`) | Same day (enforced by `comms.same_day_due_at`) |
-| Media inquiry received (`comms.media_inquiry.received`) | Approved holding statement (`policy_event.statement` `from comms`) | Media response logged (`comms.media_response.logged`) | Immediate; holding statement only |
-| Script change requested (`comms.script_change.requested`) | Revised script, CEO approval | Updated script record (`comms.script.approved`) | Before next use |
+First-line actions execute within 2 hours of Level 2 activation. Any departure from the draw order must be recorded as `funding.draw_order_deviated` with the CEO's rationale.
 
-**ALERTS/METRICS:** Same-day communication completion rate monitored at Level 2/3 activation; target 100%. Any unauthorized external communication is an immediate escalation to CCO and CEO.
+*Deactivation.* The CFP deactivates only after LAR returns to the Normal band and a documented rationale is recorded.
 
----
-
-## LQ-13 — Regulator Liaison Protocols {#lq-13-regulator-liaison-protocols}
-
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires the credit union to maintain an effective relationship with its regulator, including timely responses to supervisory requests. Maintaining current examiner contacts and responding promptly to requests demonstrates program operability.
-
-**SYSTEM BEHAVIOR:** The examiner-in-charge and regional office contacts are maintained in the regulator record and verified annually. Event memos for all material liquidity events are filed in the regulator record. Responses to regulator requests are due within 1 business day unless the regulator specifies a different deadline. Regulator contact list is write-restricted to CCO; response packages are prepared by CFO and reviewed by CCO before submission.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Regulator request received (`regulator.request.received`) | Request detail (`regulator.request_detail`), response package | Response sent (`regulator.response.sent`) | 1 BD unless otherwise directed (enforced by `regulator.response.due_at`) |
-| Annual contact verification due (`regulator.contact.verification.due`) | Current contact list (`policy_party.contacts` `from regulator`) | Verified contact record (`regulator.contacts.verified`) | Annual (enforced by `regulator.verification.due_at`) |
-| Material liquidity event occurs | Event description, metrics at time of event | Event memo filed (`regulator.memo.filed`) | Same day as event |
-
-**ALERTS/METRICS:** `alert.regulator_request_aging` fires if a regulator request has not been responded to within 20 hours (4-hour buffer). Target: 100% on-time responses; zero overdue items at any examination.
-
----
-
-## LQ-14 — Liquidity Drills & After-Action Reviews {#lq-14-liquidity-drills--after-action-reviews}
-
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires that the CFP be tested to ensure it is operationally sound. Annual drills and after-action reviews demonstrate that roles, systems, and playbooks work as designed and that gaps are remediated.
-
-**SYSTEM BEHAVIOR:** An annual tabletop exercise tests the full CFP activation sequence, including crisis team convening, draw order execution, communications, and NCUA notification. The annual facility test (CLF or Discount Window) is coordinated with [LQ-09](#lq-09-contingent-federal-liquidity-access). After-action reviews (AARs) are published within 10 business days of each drill or test; each AAR identifies remediation items with owners and target dates. Remediation items are tracked to closure. Drill design and AAR publication are write-restricted to CCO; remediation ownership is assigned by CFO.
+*Authorization.* Level 2 and 3 activation requires CEO authorization. Every external draw requires dual authorization by the CFO and a second, different authorized officer; an open activation record or pending review alone does not authorize a draw.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Annual drill scheduled (`drill.aar_due_at` set) | Drill objectives (`drill.objectives`), participant roster (`policy_evidence.roster` `from drill`), scenario | Drill completed (`drill.completed`); element failures logged (`drill.element.failed`) | Annual |
-| Drill or facility test completed (`drill.completed` or `facility.test.completed`) | Drill results, failure details (`drill.failure_detail`), corrective plan | After-action review published (`drill.aar.published`) with remediation owners and dates | +10 BD (enforced by `drill.aar_due_at`) |
-| Remediation item identified (`drill.corrective_plan.opened`) | Remediation item (`policy_obligation.required_action` `from drill`), owner (`policy_party.owner` `from drill`), target date (`policy_obligation.deadline_at` `from drill`) | Remediation closure record (`drill.remediation.closed`) | Per AAR target date (enforced by `drill.remediation.due_at`) |
+| CFP returned to normal operations (`cfp.deactivated`) | LAR back in the Normal band and a documented deactivation rationale | CFP deactivation recorded (`cfp.deactivated`) | Upon return to Normal band with documented rationale |
+| CFP level changes (`cfp.level.changed`) | Crisis roster (`policy_evidence.roster` `from crisis`), succession matrix (`crisis.succession_matrix`), level playbook (`playbook.spec`) | Playbook transition started (`cfp.transition.started`) | Within 2 hours (enforced by `cfp.transition.due_at`) |
+| External draw requested under the draw order (`funding.external_draw.requested`) | Crisis decision record (`crisis.decision_detail`), draw amount (`policy_event.amount` `from funding`), next source in draw order (`funding.next_source`) | Dual-authorized draw executed (`funding.draw.executed`) | Within 2 hours of Level 2 activation (enforced by `funding.first_line_due_at`) |
+| LAR band changes, detected for CFP purposes (`lar.band.changed`) | Current CFP level (`cfp.level`), LAR value (`policy_resource.indicator` `from lar`), combined survival days (`survival.days_combined`) | CFP level changed (`cfp.level.changed`); crisis-team convening clock started (`crisis.convene_due_at`) | Immediate detection; team convened within 60 min (enforced by `crisis.convene_due_at`) |
 
-**ALERTS/METRICS:** AAR publication timeliness monitored; target 100% within 10 BD. Remediation item closure rate monitored; target 100% by AAR target dates. Any critical failure in a drill escalates to Board within 5 BD.
+**ALERTS/METRICS:** The following are tracked against their targets:
 
----
+| Measure | Target |
+|---|---|
+| Time from band change to crisis-team convening | Under 60 minutes |
+| Time from Level 2 to first executed action | Under 2 hours |
+| External draws executed without dual authorization | Zero |
+| Each `funding.draw_order_deviated` event | Reviewed by ALCO at its next meeting |
 
-## LQ-15 — Documentation & Retention {#lq-15-documentation--retention}
+## LQ-11 — NCUA Notification {#lq-11-ncua-notification}
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires that the credit union maintain evidence of its liquidity program's operation. A 10-year retention period covers the full examination cycle and any potential enforcement action horizon.
+**WHY (Reg cite):** Timely supervisory notice supports the federal-source access planning in [12 CFR §741.12(c)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(c)). It also supports readiness to use the CLF ([12 U.S.C. §1795](https://www.law.cornell.edu/uscode/text/12/1795)). The 24-hour standard is an internal Pynthia requirement.
 
-**SYSTEM BEHAVIOR:** All policy versions, limit registries, daily ops packs, weekly digests, quarterly Board decks, stress packs, NCUA notifications, facility test reports, drill records, and AARs are retained for 10 years from creation date. Each artifact is indexed within 2 business days of creation. Access to retained records is role-based. Record indexing is write-restricted to Compliance. Hold/destruction lifecycle mechanics after clock-setting are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics) embedded in this policy.
+**SYSTEM BEHAVIOR:** NCUA must be notified within 24 hours when any of the following occurs:
+- CFP Level 2 or 3 activates;
+- a federal facility (CLF or Discount Window) is used or attempted;
+- combined survival falls below 15 days;
+- LAR falls below 6%.
+
+A trigger after business hours must be notified by 10:00 the next calendar day. The CFO drafts the event memo and metrics snapshot. The CEO sends the notice to the registered examiner and regional contacts, with the Board Chair copied. NCUA's acknowledgment is logged on receipt. Sending is restricted to the CEO, and drafting to the CFO.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| Artifact finalized (any liquidity program document) | Artifact blob (`record.blob`), metadata (`record.metadata`), retention class (10 years) | Record created and indexed (`record.indexed`); retention clock set (`record.retention_clock_set`) | +2 BD (enforced by `record.index_due_at`) |
+| NCUA acknowledgment received (`ncua.ack.received`) | Acknowledgment detail (`ncua.ack_detail`) | Acknowledgment logged (`ncua.ack.logged`) | Upon receipt |
+| A notice criterion is met (`ncua.notification_required`) | Event memo (`ncua.memo`), metrics snapshot (`ncua.metrics_snapshot`), triggering condition (`policy_finding.trigger` `from ncua`), regulator contacts (`policy_party.contacts` `from regulator`) | Notification sent (`ncua.notification.sent`); acknowledgment logged when returned (`ncua.ack.logged`) | 24 hours ; after-hours by 10:00 next calendar day (enforced by `ncua.notification_due_at`) |
 
-**ALERTS/METRICS:** Indexing latency monitored; target 100% indexed within 2 BD. Retention gap alerts fire if any artifact class has records without a retention clock set. Hold, destruction, and permanent-record alerts are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics).
+**ALERTS/METRICS:** `alert.ncua_notification_aging` fires at 12 hours after a trigger if the notice has not been sent, and escalates at 20 hours. The target is 100% of triggers notified within the deadline and each `lar.critical.breached` matched to a sent notice.
 
----
+## LQ-12 — External Communications and Stakeholders {#lq-12-external-communications-and-stakeholders}
+
+**WHY (Reg cite):** The CFP required by [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) must be executable under stress. Controlled, consistent communication limits the reputational run risk that would undermine every funding strategy.
+
+**SYSTEM BEHAVIOR:**
+- **Spokesperson.** The CEO is the sole external spokesperson.
+- **Level 2/3 notices.** At activation, scripted updates go the same day to major depositors and BaaS partners named in the stakeholder matrix. Each requires CEO approval before sending.
+- **Media.** Inbound media inquiries receive the approved holding statement only.
+- **Script changes.** Any script change must be approved before its next use.
+
+Script editing is restricted to the communications lead, and release to the CEO.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| CFP moves to Level 2 or 3 (`cfp.level.changed`) | CEO approval (`policy_decision.approval` `from comms`), approved script (`policy_evidence.script` `from comms`), stakeholder matrix (`comms.stakeholder_matrix`) | Scripted notices sent to major depositors and partners (`comms.notices.sent`) | Same day (enforced by `comms.same_day_due_at`) |
+| Media inquiry received (`comms.media_inquiry.received`) | Approved holding statement (`policy_event.statement` `from comms`) | Response logged (`comms.media_response.logged`) | Immediate; holding statement only |
+| Script change requested (`comms.script_change.requested`) | Proposed script text and the reason for the change | Revised script approved (`comms.script.approved`) | Before next use |
+
+**ALERTS/METRICS:** The target is 100% of Level 2/3 activations with notices sent the same day. Other targets are zero media responses outside the holding statement and zero notices sent on an unapproved script.
+
+## LQ-13 — Regulator Liaison {#lq-13-regulator-liaison}
+
+**WHY (Reg cite):** Supervisory examination of insured credit unions ([12 U.S.C. §1784](https://www.law.cornell.edu/uscode/text/12/1784)) and the documentation expectations of [12 CFR §741.12(c)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(c)) depend on accurate regulator contacts and prompt responses. Pynthia applies these voluntarily.
+
+**SYSTEM BEHAVIOR:** Examiner and regional contacts are maintained and verified annually. A same-day event memo is filed for every liquidity event reported to a regulator. Regulator requests are answered within 1 BD unless the regulator sets a different date. The CCO coordinates liaison and the CFO supplies liquidity data. Contact records are editable only by the CCO.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Liquidity event reported to a regulator | Event facts, timeline and metrics as reported | Event memo filed (`regulator.memo.filed`) | Same day as event |
+| Annual contact verification due (`regulator.contact.verification.due`) | Regulator contacts (`policy_party.contacts` `from regulator`) | Contacts verified (`regulator.contacts.verified`) | Annual (enforced by `regulator.verification.due_at`) |
+| Regulator request received (`regulator.request.received`) | Request detail (`regulator.request_detail`) | Response sent (`regulator.response.sent`) | 1 BD unless otherwise directed (enforced by `regulator.response.due_at`) |
+
+**ALERTS/METRICS:** `alert.regulator_request_aging` fires at 4 business hours on any request still open and escalates to the CCO at the deadline. The target is zero lapsed annual contact verifications.
+
+## LQ-14 — Liquidity Drills and After-Action Reviews {#lq-14-liquidity-drills-and-after-action-reviews}
+
+**WHY (Reg cite):** [12 CFR §741.12(c)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(c)) expects federal-source access to be demonstrated, and [§741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) requires a CFP that works in an emergency. Drills and AARs are the proof.
+
+**SYSTEM BEHAVIOR:** Each year, Pynthia runs at least one tabletop CFP exercise, alongside the federal facility test in LQ-09. A `facility.test.completed` record counts as a drill input and gets its own AAR. Each AAR is published within 10 BD of completion and lists every failed element with a named remediation owner and target date. Remediation items stay open until closure evidence is recorded; a published AAR alone does not close them. AARs are published by the CFO and reviewed by the CCO, and remediation closure is attested by the item owner.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Annual drill window (`drill.aar_due_at`) | Drill objectives (`drill.objectives`), participant roster (`policy_evidence.roster` `from drill`) | Drill completed (`drill.completed`); failed elements recorded (`drill.element.failed`) | Annual |
+| Drill or test completed (`drill.completed`) | Failure detail (`drill.failure_detail`) | AAR published with owners and dates (`drill.aar.published`) | +10 BD (enforced by `drill.aar_due_at`) |
+| Corrective plan opened from the AAR (`drill.corrective_plan.opened`) | Target date (`policy_obligation.deadline_at` `from drill`), remediation item (`policy_obligation.required_action` `from drill`), remediation owner (`policy_party.owner` `from drill`) | Remediation closed with evidence (`drill.remediation.closed`) | Per AAR target date (enforced by `drill.remediation.due_at`) |
+
+**ALERTS/METRICS:** The targets are 100% of AARs published within 10 BD and zero remediation items past their target date without CCO-approved extension. The percentage of drill elements passing is trended year over year.
+
+## LQ-15 — Documentation and Retention {#lq-15-documentation-and-retention}
+
+**WHY (Reg cite):** NCUA's records preservation program ([12 CFR Part 749](https://www.ecfr.gov/current/title-12/part-749)) expects vital records to be retained and retrievable. Demonstrating a working CFP under [12 CFR §741.12](https://www.ecfr.gov/current/title-12/section-741.12) depends on that evidence. The 10-year period is an internal standard.
+
+**SYSTEM BEHAVIOR:** The following liquidity program artifacts are retained for 10 years:
+- policies and limit registry versions;
+- daily, weekly and quarterly packs;
+- stress packs;
+- NCUA notifications and acknowledgments;
+- facility tests;
+- drills and AARs.
+
+Each finalized artifact is indexed within 2 BD, with the blob and metadata stored and the retention clock set at indexing. Legal-hold, destruction and permanent-record mechanics are governed exclusively by [SC-02](#sc-02-record-retention-lifecycle-mechanics). Indexing is performed by Treasury Operations, and retention classes are assigned by the CCO.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Liquidity program artifact finalized | Artifact content (`record.blob`), artifact metadata (`record.metadata`) | Record indexed (`record.indexed`); 10-year retention clock set (`record.retention_clock_set`) | +2 BD (enforced by `record.index_due_at`) |
+
+**ALERTS/METRICS:** An indexing-latency alert fires when any finalized artifact is unindexed at 2 BD, with a target of 100% on time. A retention-gap alert fires when an expected periodic artifact has no indexed record, such as a missing daily pack or an annual facility test; the target is zero gaps.
 
 ## SC-02 — Record-Retention Lifecycle Mechanics {#sc-02-record-retention-lifecycle-mechanics}
 
@@ -334,84 +415,100 @@ Keep the original deadlines, alerts and independent approval. Review status alon
 <!-- policy-api:end -->
 
 
+
 **ALERTS/METRICS:** Alert immediately if any record with `record.legal_hold_flag` = true is queued for disposal (target: zero). Alert when eligible records remain undestroyed more than 60 days past `record.retention.expires_at`. Alert immediately on any attempted disposal of a permanent record (target: zero successful permanent-record destructions). Monitor vendor certificate attachment rate; target 100% of destruction events have `disposal.certificate` attached within 5 BD.
 
----
+## LQ-16 — Definitions and Ratios Catalogue {#lq-16-definitions-and-ratios-catalogue}
 
-## LQ-16 — Definitions & Ratios Catalogue {#lq-16-definitions--ratios-catalogue}
+**WHY (Reg cite):** The board-approved framework in [12 CFR §741.12(a)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(a)) and the CFP in [§741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) are only enforceable if every ratio has one definition, one formula, and traceable source data.
 
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires that liquidity measurement systems be well-defined and consistently applied. A central, versioned catalogue of metric definitions, formulas, and GL mappings is the foundation for all ratio computations and prevents definitional drift across reporting periods.
+**SYSTEM BEHAVIOR:** A central library holds the standard definition, formula and lineage for each metric:
+- LAR;
+- cumulative mismatch;
+- survival horizon;
+- concentration measures;
+- collateral headroom;
+- wholesale exposure.
 
-**SYSTEM BEHAVIOR:** The catalogue maintains standardized definitions and formulas for all metrics used in this policy: LAR, cumulative mismatch gaps by bucket, survival horizon (idiosyncratic and combined), and funding concentration ratios. Each metric entry includes its formula, GL account mapping, behavioral assumption references, and the date of last sync. The catalogue is synced to GL mapping daily; any sync failure triggers an alert. Changes to metric definitions require CFO approval and are versioned. Metrics flagged as provisional (not yet fully validated) are marked in the catalogue and excluded from limit-breach determinations until validated. Catalogue is write-restricted to Treasury Operations with CFO approval for definition changes.
-
-**EVENTS:**
-
-| When | What's needed | Produced (and logged) | Within |
-|---|---|---|---|
-| Daily GL sync due (`catalogue.sync_due_at` reached) | GL chart-of-accounts map (`policy_evidence.provenance` `from catalogue`), current metric definitions (`policy_evidence.definition` `from catalogue`), formula set (`catalogue.formula`) | Catalogue sync completed (`catalogue.sync.completed`); sync failure alert if applicable (`alert.catalogue_sync.failed`) | Daily (enforced by `catalogue.sync_due_at`) |
-| Metric definition change requested (`catalogue.change.requested`) | Proposed definition, change rationale, CFO approval (`policy_party.approver_id` `from catalogue`) | Updated catalogue definition (`catalogue.definition.updated`); version recorded | Before next metric run |
-| Provisional metric flagged (`catalogue.metrics_flagged_provisional`) | Metric identifier, provisional rationale | Provisional flag set; metric excluded from limit-breach logic until validated | Immediate |
-
-**ALERTS/METRICS:** `alert.catalogue_sync.failed` fires on any daily sync failure; target zero sync failures. Provisional metric count monitored; target zero provisional metrics in production limit-breach logic.
-
----
-
-## LQ-17 — Wholesale / Listing-Service Deposits Guardrails {#lq-17-wholesale--listing-service-deposits-guardrails}
-
-**WHY (Reg cite):** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12) requires management of funding concentrations and diversification of funding sources. Listing-service deposits are a contingent funding tool that must be governed to prevent over-reliance and pricing discipline failures.
-
-**SYSTEM BEHAVIOR:** Only ALCO-approved listing services may be used. Each listing-service deposit program must have a board-approved tenor ladder (maximum concentration per maturity bucket) and a designated pricing authority. Exposure is computed and updated daily; the monthly ALCO review assesses total wholesale and listing-service exposure against limits. Pricing decisions must be made by the designated pricing authority; deviations trigger an alert. Listing-service exposure is write-restricted to Treasury Operations; pricing authority designation is write-restricted to CFO.
+The library is synced to the GL mapping every day. Any definition change needs an approver other than the requester and takes effect only from the next metric run. If the daily sync fails, affected metrics are published as provisional until a clean sync completes; provisional metrics cannot reset a breach or move a CFP level downward. Catalogue changes are approved by the CFO, and library write access is restricted to Treasury Operations.
 
 **EVENTS:**
 
 | When | What's needed | Produced (and logged) | Within |
 |---|---|---|---|
-| EOD wholesale exposure computed (`wholesale.exposure.posted`) | Listing-service balances by service and tenor (`wholesale.tenor_ladder`), pricing authority (`policy_party.authority_id` `from wholesale`), daily limit | Daily exposure record (`wholesale.exposure_computed`); pricing violation alert if rate exceeds authority (`alert.wholesale_pricing_violation`) | Daily (enforced by `wholesale.compute.due_at`) |
-| Monthly ALCO review (`alco.ratio_review.logged`) | Exposure history (`policy_evidence.history` `from wholesale`), maturity calendar (`wholesale.maturity_calendar`), limit compliance | ALCO review log with wholesale assessment (`alco.ratio_review.logged`) | Monthly (enforced by `wholesale.monthly.review.due`) |
-| New listing service proposed (`wholesale.listing.requested`) | Service due-diligence file, ALCO approval, tenor ladder parameters | Listing service decisioned (`wholesale.listing_decisioned`) | Before first use |
+| Definition or formula change requested (`catalogue.change.requested`) | Independent approver (`policy_party.approver_id` `from catalogue`) | Catalogue definition updated (`catalogue.definition.updated`) | Before next metric run |
+| Metrics flagged provisional after a failed sync (`catalogue.metrics_flagged_provisional`) | List of affected metrics and the failed sync reference | Affected metrics shown as provisional in the daily pack until a clean sync | Immediate |
+| Daily catalogue sync due (`catalogue.sync_due_at`) | Metric definition (`policy_evidence.definition` `from catalogue`), formula (`catalogue.formula`), data lineage (`policy_evidence.provenance` `from catalogue`) | Sync completed (`catalogue.sync.completed`) or sync-failure alert (`alert.catalogue_sync.failed`) | Daily (enforced by `catalogue.sync_due_at`) |
 
-**ALERTS/METRICS:** `alert.wholesale_pricing_violation` fires on any rate exceeding pricing authority; target zero violations. Monthly ALCO review completion rate target: 100%.
+**ALERTS/METRICS:** `alert.catalogue_sync.failed` targets zero consecutive-day failures. Other targets are zero definition changes applied mid-run and 100% of published metrics traceable to a catalogue version.
 
----
+## LQ-17 — Wholesale and Listing-Service Deposit Guardrails {#lq-17-wholesale-and-listing-service-deposit-guardrails}
+
+**WHY (Reg cite):** [12 CFR §741.12(b)](https://www.ecfr.gov/current/title-12/section-741.12#p-741.12(b)) requires the CFP to address the reliability of liquidity sources. Pynthia also adopts the nonmember-share limits in [12 CFR §701.32](https://www.ecfr.gov/current/title-12/section-701.32) as an internal benchmark only; that section governs federal credit unions and does not bind Pynthia as a state charter.
+
+**SYSTEM BEHAVIOR:** Listing-service and other wholesale deposits may be raised only through approved listing services. Each service must be decisioned before first use. The rules are:
+- **Tenor.** Placements follow the registered tenor ladder to avoid maturity clustering.
+- **Pricing.** Rates must fall within the designated pricing authority's limits; an off-authority rate raises a pricing-violation alert.
+- **Exposure.** Exposure is updated daily.
+- **ALCO review.** ALCO reviews exposure history and the maturity calendar monthly.
+
+Listing-service CDs are the last external source in the LQ-10 draw order. Listing-service approval is restricted to the CFO, and rate-setting to the designated pricing authority.
+
+**EVENTS:**
+
+| When | What's needed | Produced (and logged) | Within |
+|---|---|---|---|
+| Monthly ALCO ratio review logged (`alco.ratio_review.logged`) | Wholesale exposure history (`policy_evidence.history` `from wholesale`), maturity calendar (`wholesale.maturity_calendar`) | ALCO review logged (`alco.ratio_review.logged`) | Monthly (enforced by `wholesale.monthly.review.due`) |
+| Daily wholesale exposure posted (`wholesale.exposure.posted`) | Pricing authority (`policy_party.authority_id` `from wholesale`), tenor ladder (`wholesale.tenor_ladder`) | Exposure computed (`wholesale.exposure_computed`); pricing-violation alert for any off-authority rate (`alert.wholesale_pricing_violation`) | Daily (enforced by `wholesale.compute.due_at`) |
+| New listing service requested (`wholesale.listing.requested`) | Service name, fee structure and due-diligence summary | Listing-service decision recorded (`wholesale.listing_decisioned`) | Before first use |
+
+**ALERTS/METRICS:** Targets for `alert.wholesale_pricing_violation` are zero events unresolved at day end, and zero deposits placed through an undecisioned service. The share of wholesale maturities within any 30-day window is trended against the tenor ladder.
 
 ## Governance & Sign-Off {#governance}
 
-**Owner:** Patrick Wilson, Chief Compliance Officer
+- **Policy owner:** Patrick Wilson, Chief Compliance Officer. Governance of all controls in this policy is centralized with the CCO.
+- **Program owner:** Chief Financial Officer, who runs daily liquidity operations, the CFP, stress testing and reporting.
+- **Required participants:**
 
-**Approvers:**
-- Patrick Wilson, Chief Compliance Officer
+  | Participant | Responsibilities |
+  |---|---|
+  | CEO | Crisis chair, sole spokesperson, NCUA notice sender |
+  | ALCO | Monthly review and advisory role |
+  | Treasury Operations | Computation, collateral, indexing |
+  | Board of Directors | Policy and limit approval, extraordinary measures |
 
-**Review Cadence:** Annual; ad-hoc within 10 business days of any material change (new product, new BaaS partner, significant balance-sheet shift, regulatory amendment, or AAR finding requiring policy update).
+- **Approvals:** Patrick Wilson, Chief Compliance Officer. Board approval of the policy and limit registry is required under LQ-01.
+- **Review cadence:** At least annually, and ad hoc within 10 BD of a material change or a significant AAR finding ([LQ-01](#lq-01-policy-scope-risk-appetite-and-limit-registry)).
+- **Cross-references (out of scope, governed elsewhere):**
 
-**Cross-References:**
-- Investment Policy — governs AFS marketability, haircut schedules, and pledging restrictions (jointly with [LQ-09](#lq-09-contingent-federal-liquidity-access))
-- Capitalization Policy and Basel-II Standardized Approach Framework Policy — capital adequacy and reserve frameworks
-- Cash Policy — physical cash and vault operations
-- Enterprise Risk Management Policy — enterprise-wide risk appetite governance
-- Business Continuity Plan — operational resilience
-
-**Governing Authority:** [12 CFR §741.12](https://www.ecfr.gov/current/title-12/part-741/section-741.12); [12 U.S.C. §§1795–1795k](https://www.law.cornell.edu/uscode/text/12/chapter-14) (CLF); [12 U.S.C. §347b](https://www.law.cornell.edu/uscode/text/12/347b) (Discount Window).
-
----
+  | Topic | Governing document |
+  |---|---|
+  | Investment credit, valuation and concentration | Investment Policy; jointly with LQ-09 for AFS marketability, haircuts and pledging |
+  | Capital adequacy | Capitalization Policy; Basel-II Standardized Approach Framework Policy |
+  | Physical cash and vault operations | Cash Policy |
+  | Enterprise risk appetite | Enterprise Risk Management Policy |
+  | Operational resilience | Business Continuity Plan |
+  | Schedule A retention periods | Record Retention Policy (via [SC-02](#sc-02-record-retention-lifecycle-mechanics)) |
 
 ## Assumptions & Gaps {#assumptions}
 
-- **Engineering vocabulary is provisional for liquidity-domain fields.** The following codes used in control overlays are registered in `core-vocabulary.json` and confirmed: `lar.*`, `mismatch.*`, `stress.*`, `survival.*`, `cfp.*`, `ewi.*`, `collateral.*`, `concentration.*`, `wholesale.*`, `funding.*`, `liquidity.*`, `ncua.*`, `regulator.*`, `comms.*`, `drill.*`, `record.*`, `catalogue.*`, `report.*`, `policy.*`, `crisis.*`, `facility.*`, `dq.*`, `model.*`, `alco.*`, `gl.*`. The field `stress.approver_id` is listed as a provisional code in DESIGN_NOTES and is used as-is. No new objects or actions were coined.
-
-- **LAR band thresholds (Normal ≥10%; Watch <10%; Low <8%; Critical <6%) are policy-set values** operationalizing §741.12 and require Board confirmation at the next annual review or upon adoption of this policy.
-
-- **Survival horizon targets (≥30 days idiosyncratic; ≥15 days combined) are policy-set values** and require Board confirmation. The 15-day combined threshold is also the NCUA notification trigger; if the Board sets a different target, the notification trigger remains at 15 days.
-
-- **FHLB eligibility is assumed but not confirmed.** The funding playbook in [LQ-10](#lq-10-cfp-activation--escalation-ladder) includes FHLB advances as an external source if eligible. Confirm district membership, collateral programs, and stock requirements with the relevant FHLB district before relying on this source in the CFP draw order.
-
-- **Pynthia Credit Union's asset size relative to the $250MM threshold for mandatory federal contingent liquidity documentation** should be confirmed. If assets are below $250MM, [LQ-09](#lq-09-contingent-federal-liquidity-access) remains best practice but the CLF/DW documentation requirement under §741.12 is not mandatory. If at or above $250MM, the annual facility test is required.
-
-- **BaaS partner flow behavioral assumptions** for stress scenarios ([LQ-05](#lq-05-stress-testing)) are not yet defined. Treasury Operations must develop and document BaaS-specific outflow assumptions (e.g., partner deposit concentration, intraday settlement peaks) before the first quarterly stress run under this policy.
-
-- **Intraday large-flow threshold** (the dollar amount that triggers a mismatch recompute under [LQ-02](#lq-02-maturity-mismatch-limits)) is a policy-set value that must be defined in the limit registry and approved by the Board.
-
-- **Materiality threshold for DQ variance** ([LQ-08](#lq-08-data-quality--model-governance)) is a policy-set value that must be defined in the limit registry.
-
-- **Pricing authority designation for listing-service deposits** ([LQ-17](#lq-17-wholesale--listing-service-deposits-guardrails)) must be formally documented in the limit registry with the specific rate-deviation tolerance before the first listing-service deposit is accepted under this policy.
-
-- **The `stress.approver_id` field** is used in [LQ-05](#lq-05-stress-testing) and is listed as a provisional code in DESIGN_NOTES. Engineering should confirm registration before the next vocabulary release.
+- **Engineering vocabulary is provisional.** The following code used in this policy is not yet registered in `core-vocabulary.json` and must be confirmed by engineering before the next review: `stress.approver_id`. Every other code used in this policy is registered.
+- **Regulatory applicability.** Pynthia is a proposed California state-chartered credit union with private share insurance through American Share Insurance. 12 CFR Part 741 binds federally insured credit unions, so it is adopted here voluntarily. California DFPI liquidity and reporting requirements, and ASI insurer requirements, are not yet mapped to controls. Which asset-size tier of §741.12 Pynthia treats as applicable also needs confirmation.
+- **Federal facility eligibility.** CLF membership (direct or through an agent) and Discount Window eligibility must be confirmed for a privately insured state charter, with the NCUA CLF and the Federal Reserve Bank of San Francisco. FHLB membership eligibility, listed in the draw order "if eligible", is also unconfirmed.
+- **NCUA notification recipient.** NCUA is not expected to be Pynthia's primary supervisor. Two points need confirmation: whether the 24-hour notice in LQ-11 goes to NCUA, to DFPI, to ASI, or to all of them; and which contacts apply. The 24-hour standard is internal, not regulatory.
+- **Numeric limits not yet set.** The LAR bands come from PATRICK_NOTES. The following are placeholders in the limit registry and require Board approval: mismatch bucket limits, top-10 and single-provider concentration limits, large-flow and large-collateral-move thresholds, headroom floor, data-quality tolerance, and wholesale caps. The same applies to the survival targets of 30 days idiosyncratic and 20 days combined.
+- **Survival-based CFP escalation.** PATRICK_NOTES tie CFP levels to the LAR bands only. LQ-10 escalates survival shortfalls to the CEO for a level decision, but no event row automates a level change driven by survival.
+- **Early-warning indicators have no dedicated control.** PATRICK_NOTES item (o) calls for a daily EWI sweep and a weekly CEO summary. It is covered through LQ-04, LQ-05, LQ-07 and LQ-10, but no event row records the daily sweep itself or per-indicator threshold breaches for liquidity. A future revision should add an EWI control with its own rows.
+- **Uncoded rows.** Some published rows have no trigger code, input codes or output code, so evidence for them is not captured in a structured way:
+  - the LQ-08 assumption-change trigger;
+  - the LQ-10 deactivation inputs;
+  - the LQ-12 script-change inputs;
+  - the LQ-13 event-memo trigger and inputs;
+  - the LQ-15 artifact-finalized trigger;
+  - the LQ-16 provisional-metrics output;
+  - the LQ-17 listing-request inputs.
+- **Approval chain.** OWNER & APPROVERS lists only the CCO. §741.12 expects board approval, and PATRICK_NOTES name the CFO, CEO, ALCO and Board as approvers. The formal approval list should be expanded before adoption.
+- **Dual authorization and waiver authority.** The identity of the second authorizer for external draws (LQ-10) is assumed: any officer other than the CFO on the authorized-signer list. The CCO concurrence requirement for partner-level concentration waivers (LQ-06) is also an assumption. Both need confirmation.
+- **Report sign-offs.** The sign-off assignments in LQ-07 are assumed: Treasury Operations lead for the daily pack, CFO for the weekly digest, CFO and CCO for the Board deck.
+- **Duplicate ALCO review row.** The monthly ALCO review appears in both LQ-06 and LQ-17 with different inputs, as published. Engineering should confirm whether one review event serves both controls.
+- **Retention period.** The 10-year retention period exceeds typical Part 749 guidelines for many liquidity artifacts. It is adopted as an internal standard and should be reconciled with Schedule A of the Record Retention Policy.
