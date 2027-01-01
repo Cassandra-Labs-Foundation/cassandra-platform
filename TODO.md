@@ -935,10 +935,10 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       (the redraft drops the SAR committee and renames a role the traced claims cite). Needs
       Lorenzo's call on requirement versus gate rule for both gates, and on the prose the
       redraft dropped. Decided 2027-01-02: the compiler learns "held" (done, uncommitted);
-      every wire is screened (built on the branch `claude/screen-all-wires-f6fa71`, not pushed,
-      not deployed, not verified live: see the entry of that name in `core/discussion-log.md`;
-      deploy the function first, then the migration, then run the walk
-      `walks/screen-every-wire/check.test.ts`); a matched wire payee stays rejected, so the
+      every wire is screened (built, reviewed READY by Codex on `e092fcf8`, Lorenzo said
+      "Land it"; landing in progress: see the last entries of 2027-01-02 in
+      `core/discussion-log.md` for the push, the function deploy, the migration and the walk
+      `walks/screen-every-wire/check.test.ts` on the live core); a matched wire payee stays rejected, so the
       policy's "is held" sentence must change: wording for section (e) of the bsa prompt is
       proposed in `core/discussion-log.md`, same date, for a person to paste, followed by a
       new bsa draft.
