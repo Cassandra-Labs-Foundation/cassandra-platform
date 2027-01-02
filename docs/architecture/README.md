@@ -20,7 +20,7 @@ The payment gate is implemented in `core/supabase/functions/api/transfers.ts` an
 
 ## How it stays current
 
-The [rebuild](../../scripts/rebuild_artifacts.sh) checks every policy against the [policy API](../../core/policy-api.md) before extracting controls. The [December 28 source review](discussion-log.md#2026-12-28--policy-generation) followed the shared fields in [BSA-06](../../compliance/policies/bsa/bsa.md#bsa-06-transaction-monitoring--case-management) back to the original alert and case records. The explorer’s manual trace still links to the revision it describes.
+The [rebuild](../../scripts/rebuild_artifacts.sh) checks every policy against the [policy API](../../core/policy-api.md) before extracting controls. The [December 28 source review](discussion-log.md#2026-12-28--policy-generation) followed the shared fields in [BSA-06](../../compliance/policies/bsa/bsa.md#bsa-06-transaction-monitoring-case-management) back to the original alert and case records. The explorer’s manual trace still links to the revision it describes.
 
 Each layer regenerates differently, because one is derived and the other is read.
 
