@@ -204,7 +204,7 @@ Program regulations such as [31 CFR Part 594](https://www.ecfr.gov/current/title
   * An outgoing wire to a matched payee is rejected.
   * Property of a blocked person is blocked into a segregated, interest-bearing account.
   * Matching includes entities owned 50% or more, in aggregate, by blocked persons (OFAC's 50 Percent Rule).
-* **Incoming credits:** a credit from a matched sender is held (`inbound_wire.held`). It is not credited (`inbound_wire.credited`) until a sanctions analyst clears it.
+* **Incoming credits:** a credit from a matched sender is not credited (`inbound_wire.credited`) until a sanctions analyst clears it.
 * **False positives:** cleared with documented rationale. Any OFAC hotline consultation is recorded.
 * **Blocked funds:** released only under an OFAC license.
 * **Access:** only sanctions analysts may clear a potential match. Only the BSA Officer may release blocked property against a license.
@@ -722,7 +722,7 @@ Keep the original deadlines, alerts and independent approval. Review status alon
   * BSA-21 record creation.
 * **BSA-11 renewal output.** The 314(b) renewal row produces no coded output.
 * **BSA-17 lapse row.** It is fully uncoded and was interpreted as "lapsed MSB registration, lapsed state license or other checklist failure on an existing relationship." Confirm this reading.
-* **Incoming credits from matched senders.** Holding these pending analyst clearance is a stated requirement. It is described in BSA-05 SYSTEM BEHAVIOR but has no EVENTS row in the locked inventory. Add a row in the next revision.
+* **Incoming credits from matched senders.** Not crediting these until a sanctions analyst clears them is a stated requirement. It is described in BSA-05 SYSTEM BEHAVIOR but has no EVENTS row in the locked inventory. Add a row in the next revision.
 * **Other missing rows.** The locked inventory has no rows for:
   * OFAC license management;
   * notifying FinCEN and NCUA after declining a SAR disclosure request;
