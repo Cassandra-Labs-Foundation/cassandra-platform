@@ -8161,23 +8161,23 @@
         "title": "Customer Identification Program (CIP)",
         "testable_events": [
           {
-            "trigger": "verification.completed",
-            "outputs": [
-              "verification.denied"
-            ],
-            "within": "Immediately on provider response",
-            "subject": "verification",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "account.closed",
             "outputs": [
               "record.retention_clock_set"
             ],
             "within": "At account closure; enforced by",
             "subject": "account",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "verification.completed",
+            "outputs": [
+              "verification.denied"
+            ],
+            "within": "Immediately on provider response",
+            "subject": "verification",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -8195,24 +8195,13 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BSA-04 (bsa) \u2014 Customer Due Diligence & Enhanced Due Diligence",
+      "source": "controls.json BSA-04 (bsa) \u2014 CDD, EDD & Beneficial Ownership",
       "floor": true,
       "payload": {
         "control_id": "BSA-04",
         "policy": "bsa",
-        "title": "Customer Due Diligence & Enhanced Due Diligence",
+        "title": "CDD, EDD & Beneficial Ownership",
         "testable_events": [
-          {
-            "trigger": "verification.completed",
-            "outputs": [
-              "cdd.profile.created"
-            ],
-            "within": "At account opening",
-            "subject": "verification",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
           {
             "trigger": "application.submitted",
             "outputs": [
@@ -8225,19 +8214,6 @@
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/bsa_program.ts"
-            }
-          },
-          {
-            "trigger": "risk.trigger_edd",
-            "outputs": [
-              "edd.pep.opened",
-              "edd.completed",
-              "edd.category.approved"
-            ],
-            "within": "EDD opened same business day; completed within 5 BD; enforced by",
-            "subject": "risk",
-            "inducer": {
-              "via": "emitted_trigger"
             }
           },
           {
@@ -8263,6 +8239,30 @@
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/records_admin.ts"
             }
+          },
+          {
+            "trigger": "risk.trigger_edd",
+            "outputs": [
+              "edd.category.approved",
+              "edd.completed",
+              "edd.pep.opened"
+            ],
+            "within": "EDD opened same business day; completed within 5 BD; enforced by",
+            "subject": "risk",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "verification.completed",
+            "outputs": [
+              "cdd.profile.created"
+            ],
+            "within": "At account opening",
+            "subject": "verification",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
           }
         ]
       }
@@ -8285,6 +8285,18 @@
         "title": "OFAC Screening & Holds",
         "testable_events": [
           {
+            "trigger": "ofac.annual.report.due",
+            "outputs": [
+              "ofac.annual_report.filed"
+            ],
+            "within": "September 30 annually; enforced by",
+            "subject": "ofac",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/bsa_program.ts"
+            }
+          },
+          {
             "trigger": "verification.created",
             "outputs": [
               "ofac.cleared",
@@ -8299,26 +8311,14 @@
           {
             "trigger": "wire_transfer.submitted",
             "outputs": [
-              "ofac.hold.placed",
               "ofac.blocked",
+              "ofac.hold.placed",
               "ofac.rejected"
             ],
             "within": "Pre-execution",
             "subject": "wire_transfer",
             "inducer": {
               "via": "emitted_trigger"
-            }
-          },
-          {
-            "trigger": "ofac.annual.report.due",
-            "outputs": [
-              "ofac.annual_report.filed"
-            ],
-            "within": "September 30 annually; enforced by",
-            "subject": "ofac",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/bsa_program.ts"
             }
           }
         ]
@@ -8355,8 +8355,8 @@
           {
             "trigger": "case.investigation_complete",
             "outputs": [
-              "sar.filed",
-              "sar.decision_no_file"
+              "sar.decision_no_file",
+              "sar.filed"
             ],
             "within": "30 days from initial detection (suspect known); 60 days (no suspect); enforced by",
             "subject": "case",
@@ -8431,25 +8431,13 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BSA-08 (bsa) \u2014 Currency Transaction Reporting (CTR)",
+      "source": "controls.json BSA-08 (bsa) \u2014 CTR Filing & Exemptions",
       "floor": true,
       "payload": {
         "control_id": "BSA-08",
         "policy": "bsa",
-        "title": "Currency Transaction Reporting (CTR)",
+        "title": "CTR Filing & Exemptions",
         "testable_events": [
-          {
-            "trigger": "ctr.threshold.reached",
-            "outputs": [
-              "ctr.filed",
-              "ctr.filing.timer"
-            ],
-            "within": "15 calendar days after transaction date; enforced by",
-            "subject": "ctr",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
           {
             "trigger": "ctr.exemption.review.due",
             "outputs": [
@@ -8460,6 +8448,18 @@
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/bsa_program.ts"
+            }
+          },
+          {
+            "trigger": "ctr.threshold.reached",
+            "outputs": [
+              "ctr.filed",
+              "ctr.filing.timer"
+            ],
+            "within": "15 calendar days after transaction date; enforced by",
+            "subject": "ctr",
+            "inducer": {
+              "via": "emitted_trigger"
             }
           }
         ]
@@ -8483,17 +8483,6 @@
         "title": "Monetary Instruments Log",
         "testable_events": [
           {
-            "trigger": "monetary_instrument.purchased",
-            "outputs": [
-              "mi.log_entry.created"
-            ],
-            "within": "At point of sale",
-            "subject": "monetary_instrument",
-            "inducer": {
-              "via": "emitted_trigger"
-            }
-          },
-          {
             "trigger": "mi.consolidation.timer",
             "outputs": [
               "mi.central_log.updated"
@@ -8503,6 +8492,17 @@
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/bsa_program.ts"
+            }
+          },
+          {
+            "trigger": "monetary_instrument.purchased",
+            "outputs": [
+              "mi.log_entry.created"
+            ],
+            "within": "At point of sale",
+            "subject": "monetary_instrument",
+            "inducer": {
+              "via": "emitted_trigger"
             }
           }
         ]
@@ -8518,12 +8518,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BSA-10 (bsa) \u2014 Travel Rule (Wires \u2265$3,000)",
+      "source": "controls.json BSA-10 (bsa) \u2014 Travel Rule & Funds-Transfer Records",
       "floor": false,
       "payload": {
         "control_id": "BSA-10",
         "policy": "bsa",
-        "title": "Travel Rule (Wires \u2265$3,000)",
+        "title": "Travel Rule & Funds-Transfer Records",
         "testable_events": [
           {
             "trigger": "wire_transfer.submitted",
@@ -8550,12 +8550,12 @@
       "tier": "light_api",
       "status": "worklist",
       "reason": "unemittable_output",
-      "source": "controls.json BSA-11 (bsa) \u2014 Information Sharing (314(a)/314(b))",
+      "source": "controls.json BSA-11 (bsa) \u2014 Information Sharing (314(a)/(b))",
       "floor": false,
       "payload": {
         "control_id": "BSA-11",
         "policy": "bsa",
-        "title": "Information Sharing (314(a)/314(b))",
+        "title": "Information Sharing (314(a)/(b))",
         "testable_events": []
       }
     },
@@ -8609,18 +8609,6 @@
         "title": "FBAR",
         "testable_events": [
           {
-            "trigger": "fbar.inventory.updated",
-            "outputs": [
-              "fbar.account.added"
-            ],
-            "within": "At account identification",
-            "subject": "fbar",
-            "inducer": {
-              "via": "routed_outputs",
-              "source": "core/supabase/functions/api/bsa_program.ts"
-            }
-          },
-          {
             "trigger": "fbar.filing.timer",
             "outputs": [
               "fbar.filed",
@@ -8630,6 +8618,18 @@
             "subject": "fbar",
             "inducer": {
               "via": "emitted_trigger"
+            }
+          },
+          {
+            "trigger": "fbar.inventory.updated",
+            "outputs": [
+              "fbar.account.added"
+            ],
+            "within": "At account identification",
+            "subject": "fbar",
+            "inducer": {
+              "via": "routed_outputs",
+              "source": "core/supabase/functions/api/bsa_program.ts"
             }
           }
         ]
@@ -8725,8 +8725,8 @@
           {
             "trigger": "application.submitted",
             "outputs": [
-              "edd.completed",
-              "edd.category.approved"
+              "edd.category.approved",
+              "edd.completed"
             ],
             "within": "Before account activation",
             "subject": "application",
@@ -8768,12 +8768,12 @@
         "title": "PEP Screening & EDD",
         "testable_events": [
           {
-            "trigger": "verification.created",
+            "trigger": "pep.designated",
             "outputs": [
-              "pep.hit"
+              "edd.pep.completed"
             ],
-            "within": "Pre-account activation",
-            "subject": "verification",
+            "within": "Before account activation for high-risk PEPs",
+            "subject": "pep",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -8781,8 +8781,8 @@
           {
             "trigger": "pep.hit",
             "outputs": [
-              "edd.pep.opened",
-              "edd.approver_id"
+              "edd.approver_id",
+              "edd.pep.opened"
             ],
             "within": "EDD opened same business day; completed before activation for high-risk PEPs",
             "subject": "pep",
@@ -8791,12 +8791,12 @@
             }
           },
           {
-            "trigger": "pep.designated",
+            "trigger": "verification.created",
             "outputs": [
-              "edd.pep.completed"
+              "pep.hit"
             ],
-            "within": "Before account activation for high-risk PEPs",
-            "subject": "pep",
+            "within": "Pre-account activation",
+            "subject": "verification",
             "inducer": {
               "via": "emitted_trigger"
             }
@@ -8822,6 +8822,18 @@
         "title": "FinCEN Special Measures & GTOs",
         "testable_events": [
           {
+            "trigger": "regulatory.change_required",
+            "outputs": [
+              "record.created",
+              "regulatory.change_implemented"
+            ],
+            "within": "By GTO-specified deadline",
+            "subject": "regulatory",
+            "inducer": {
+              "via": "emitted_trigger"
+            }
+          },
+          {
             "trigger": "regulatory.correspondence.received",
             "outputs": [
               "regulatory.change.identified"
@@ -8831,18 +8843,6 @@
             "inducer": {
               "via": "routed_outputs",
               "source": "core/supabase/functions/api/bsa_program.ts"
-            }
-          },
-          {
-            "trigger": "regulatory.change_required",
-            "outputs": [
-              "regulatory.change_implemented",
-              "record.created"
-            ],
-            "within": "By GTO-specified deadline",
-            "subject": "regulatory",
-            "inducer": {
-              "via": "emitted_trigger"
             }
           }
         ]
@@ -8858,12 +8858,12 @@
       "tier": "light_api",
       "status": "out_of_scope",
       "reason": "scoped_out (control-scope.json)",
-      "source": "controls.json BSA-20 (bsa) \u2014 Prepaid Access & Third-Party Vendors",
+      "source": "controls.json BSA-20 (bsa) \u2014 Prepaid Access & Third Parties",
       "floor": false,
       "payload": {
         "control_id": "BSA-20",
         "policy": "bsa",
-        "title": "Prepaid Access & Third-Party Vendors",
+        "title": "Prepaid Access & Third Parties",
         "testable_events": []
       }
     },
@@ -8877,12 +8877,12 @@
       "tier": "light_api",
       "status": "ready",
       "reason": null,
-      "source": "controls.json BSA-21 (bsa) \u2014 Record Retention",
+      "source": "controls.json BSA-21 (bsa) \u2014 BSA Record Retention",
       "floor": false,
       "payload": {
         "control_id": "BSA-21",
         "policy": "bsa",
-        "title": "Record Retention",
+        "title": "BSA Record Retention",
         "testable_events": [
           {
             "trigger": "account.closed",

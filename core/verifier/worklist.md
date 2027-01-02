@@ -60,7 +60,7 @@ loop exposes more of the API). Do not edit by hand.
 - `control:BSA-02` — controls.json BSA-02 (bsa) — Enterprise BSA/AML Risk Assessment
 - `control:BSA-15` — controls.json BSA-15 (bsa) — Training
 - `control:BSA-16` — controls.json BSA-16 (bsa) — Independent Testing
-- `control:BSA-20` — controls.json BSA-20 (bsa) — Prepaid Access & Third-Party Vendors
+- `control:BSA-20` — controls.json BSA-20 (bsa) — Prepaid Access & Third Parties
 - `control:CA-02` — controls.json CA-02 (cash) — Scope and Applicability
 - `control:CA-11` — controls.json CA-11 (cash) — Training and Competency
 - `control:CDA-10` — controls.json CDA-10 (charitable-donation-accounts) — Third-Party Risk Management
@@ -149,7 +149,7 @@ loop exposes more of the API). Do not edit by hand.
 - `control:TR-11` — controls.json TR-11 (third-party-risk) — Vendor Incident Notification, Internal Triage & SAR Referral
 
 ## control — unemittable_output  (1)
-- `control:BSA-11` — controls.json BSA-11 (bsa) — Information Sharing (314(a)/314(b))
+- `control:BSA-11` — controls.json BSA-11 (bsa) — Information Sharing (314(a)/(b))
 
 ## property — blocked  (1)
 - `property:DET-CONSUMER-STALENESS` — properties.yaml DET-CONSUMER-STALENESS

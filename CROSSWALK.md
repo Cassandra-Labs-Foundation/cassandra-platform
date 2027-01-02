@@ -350,11 +350,11 @@ not the reachable one, when estimating what is buildable.
 | `BA-06` | basel-ii-standardized-approach-framework | Buffer Ratios | `capital.buffer.breached`, `capital.buffer_status.recorded`, `capital.credit_growth_threshold_crossed`, `capital.distribution_restriction.applied` | yes | — |
 | `BSA-06` | bsa | Transaction Monitoring & Case Management | `bsa_alert.created`, `case.investigation_complete` | yes | — |
 | `BSA-07` | bsa | SAR Filing & Confidentiality | `case.investigation_complete`, `sar.continuing_timer`, `sar.disclosure_request.received` | **no** | `retention.purge.executed` |
-| `BSA-10` | bsa | Travel Rule (Wires ≥$3,000) | `wire_transfer.submitted` | **no** | `retention.purge.executed` |
-| `BSA-11` | bsa | Information Sharing (314(a)/314(b)) | `regulator.request.received` | **no** | `filing.fincen_314a` |
+| `BSA-10` | bsa | Travel Rule & Funds-Transfer Records | `wire_transfer.submitted` | **no** | `retention.purge.executed` |
+| `BSA-11` | bsa | Information Sharing (314(a)/(b)) | `regulator.request.received` | **no** | `filing.fincen_314a` |
 | `BSA-12` | bsa | CMIR (Cross-Border Currency) | `cmir.reportable.identified` | **no** | `retention.purge.executed` |
 | `BSA-18` | bsa | PEP Screening & EDD | `pep.designated`, `pep.hit`, `pep.refresh.completed`, `verification.created` | yes | — |
-| `BSA-21` | bsa | Record Retention | `account.closed` | yes | — |
+| `BSA-21` | bsa | BSA Record Retention | `account.closed` | yes | — |
 | `BC-06` | business-continuity-plan | Incident Declaration and First-Hour Actions | `incident.contained`, `incident.declared`, `incident.first_hour.completed`, `sitrep.issued` | **no** | `sitrep.v1_timer` |
 | `BC-13` | business-continuity-plan | Post-Incident Review and Corrective Action | `cap.approved`, `cap.retest.verified`, `incident.closed`, `pir.drafted` | yes | — |
 | `SC-01` | business-continuity-plan | NCUA Reportable Cyber-Incident & Member Notification | `incident.member_impact.confirmed`, `incident.reportability_determination` | yes | — |

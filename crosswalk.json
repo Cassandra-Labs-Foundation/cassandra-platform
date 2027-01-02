@@ -2,7 +2,7 @@
   "meta": {
     "generator": "scripts/build_crosswalk.py",
     "controls_source": "controls.json",
-    "controls_generated_at": "2027-01-01T12:24:27+00:00",
+    "controls_generated_at": "2027-01-02T00:18:41+00:00",
     "mappings_source": "crosswalk-mappings.json",
     "emitted_source": "crosswalk-emitted-events.json",
     "under_claim_policy": "'discharges' asserts no further work is needed and is enforced to carry zero gaps. Claims are proposals until reviewed_by is set."
@@ -1211,7 +1211,7 @@
     {
       "control_id": "BSA-04",
       "policy": "bsa",
-      "title": "Customer Due Diligence & Enhanced Due Diligence",
+      "title": "CDD, EDD & Beneficial Ownership",
       "reachability": "partially_reachable",
       "triggers_total": 5,
       "triggers_firable": [
@@ -1318,7 +1318,7 @@
     {
       "control_id": "BSA-08",
       "policy": "bsa",
-      "title": "Currency Transaction Reporting (CTR)",
+      "title": "CTR Filing & Exemptions",
       "reachability": "partially_reachable",
       "triggers_total": 2,
       "triggers_firable": [
@@ -1366,7 +1366,7 @@
     {
       "control_id": "BSA-10",
       "policy": "bsa",
-      "title": "Travel Rule (Wires \u2265$3,000)",
+      "title": "Travel Rule & Funds-Transfer Records",
       "reachability": "reachable",
       "triggers_total": 1,
       "triggers_firable": [
@@ -1387,7 +1387,7 @@
     {
       "control_id": "BSA-11",
       "policy": "bsa",
-      "title": "Information Sharing (314(a)/314(b))",
+      "title": "Information Sharing (314(a)/(b))",
       "reachability": "reachable",
       "triggers_total": 1,
       "triggers_firable": [
@@ -1597,7 +1597,7 @@
     {
       "control_id": "BSA-20",
       "policy": "bsa",
-      "title": "Prepaid Access & Third-Party Vendors",
+      "title": "Prepaid Access & Third Parties",
       "reachability": "unreachable",
       "triggers_total": 3,
       "triggers_firable": [],
@@ -1621,7 +1621,7 @@
     {
       "control_id": "BSA-21",
       "policy": "bsa",
-      "title": "Record Retention",
+      "title": "BSA Record Retention",
       "reachability": "reachable",
       "triggers_total": 1,
       "triggers_firable": [

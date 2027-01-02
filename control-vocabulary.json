@@ -1,7 +1,7 @@
 {
   "meta": {
     "generator": "scripts/build_control_vocabulary.py",
-    "generated_at": "2027-01-01T12:24:33+00:00",
+    "generated_at": "2027-01-02T00:18:51+00:00",
     "source": "controls.json",
     "api_model": {
       "spec_title": "Cassandra Banking Core API",
@@ -10,15 +10,15 @@
       "fields": 3071,
       "entities": 309
     },
-    "controls_generated_at": "2027-01-01T12:24:27+00:00"
+    "controls_generated_at": "2027-01-02T00:18:41+00:00"
   },
   "stats": {
-    "entities": 265,
-    "unique_codes": 2864,
-    "registered_events": 1218,
+    "entities": 266,
+    "unique_codes": 2865,
+    "registered_events": 1219,
     "registered_fields": 1618,
     "unregistered_codes": 28,
-    "statuses": 8
+    "statuses": 1
   },
   "entities": {
     "aan": {
@@ -26894,6 +26894,30 @@
         }
       ]
     },
+    "inbound_wire": {
+      "entity": "inbound_wire",
+      "code_count": 1,
+      "registered_events": 1,
+      "registered_fields": 0,
+      "unregistered": 0,
+      "codes": [
+        {
+          "code": "inbound_wire.credited",
+          "status": "event",
+          "spec": {
+            "entity": "inbound_wire",
+            "description": "canonical event_type: `credited`"
+          },
+          "ref_count": 1,
+          "controls": [
+            "BSA-05"
+          ],
+          "policies": [
+            "bsa"
+          ]
+        }
+      ]
+    },
     "incident": {
       "entity": "incident",
       "code_count": 49,
@@ -53016,76 +53040,6 @@
       ],
       "policies": [
         "member"
-      ]
-    },
-    {
-      "value": "bsa_alert",
-      "ref_count": 1,
-      "controls": [
-        "BSA-06"
-      ],
-      "policies": [
-        "bsa"
-      ]
-    },
-    {
-      "value": "cmir_data",
-      "ref_count": 1,
-      "controls": [
-        "BSA-12"
-      ],
-      "policies": [
-        "bsa"
-      ]
-    },
-    {
-      "value": "edd_file",
-      "ref_count": 1,
-      "controls": [
-        "BSA-17"
-      ],
-      "policies": [
-        "bsa"
-      ]
-    },
-    {
-      "value": "mi_central_log",
-      "ref_count": 1,
-      "controls": [
-        "BSA-09"
-      ],
-      "policies": [
-        "bsa"
-      ]
-    },
-    {
-      "value": "policy_doc",
-      "ref_count": 1,
-      "controls": [
-        "BSA-01"
-      ],
-      "policies": [
-        "bsa"
-      ]
-    },
-    {
-      "value": "risk_catalog_entry",
-      "ref_count": 1,
-      "controls": [
-        "BSA-02"
-      ],
-      "policies": [
-        "bsa"
-      ]
-    },
-    {
-      "value": "wire_transfer",
-      "ref_count": 1,
-      "controls": [
-        "BSA-10"
-      ],
-      "policies": [
-        "bsa"
       ]
     }
   ]

@@ -82,7 +82,7 @@
       "title": "An investigator opens the alert",
       "sub": "Internal actor + Investigations role",
       "tech": "postAlertTriage · bsa_investigator",
-      "intent": "BSA-06 assigns opening and closing cases to the Investigations role.",
+      "intent": "BSA-06 restricts alert and case records to BSA Operations investigators and the BSA Officer. It does not say which role opens or closes a case.",
       "behavior": "A valid personal session of any kind receives 403 before dispatch to triage. The handler returns 404 to partner API tokens and 403 to internal actors without the Investigations role. An already-triaged alert replays the original result.",
       "boundary": "The diagram shows authorization at this endpoint. It does not establish the integrity of every credential or identity source.",
       "file": "core/supabase/functions/api/bsa.ts",
@@ -97,7 +97,7 @@
       "title": "Does this alert need investigation?",
       "sub": "Investigator chooses an outcome",
       "tech": "outcome = resolved | escalated",
-      "intent": "Alerts should be triaged within two business days. Alerts unresolved at triage should escalate to a case.",
+      "intent": "Alerts should be triaged within two business days. An alert escalated at triage opens an investigation case.",
       "behavior": "The API accepts an investigator’s resolved or escalated outcome. Resolving requires a nonempty explanation; escalation opens an investigation.",
       "boundary": "This endpoint records a human judgment. It does not determine whether the explanation is substantively adequate or automatically escalate when time expires.",
       "file": "core/supabase/functions/api/bsa.ts",
@@ -127,7 +127,7 @@
       "title": "Open an investigation",
       "sub": "Decision due 30 or 60 days from detection",
       "tech": "case.insert · sar_decision_due_at",
-      "intent": "Unresolved alerts should become cases. Reach a SAR or no-SAR decision within 30 days of initial detection, or 60 if no suspect is identified.",
+      "intent": "An escalated alert opens an investigation case. Reach a SAR or no-file decision within 30 days of initial detection, or 60 if no suspect is identified.",
       "behavior": "Creates a case linked to the alert and carries alert details as evidence. Uses 60 days when the request says no suspect; otherwise 30. The clock starts at alert creation.",
       "boundary": "The no-suspect flag comes from the caller. Event emission failures are logged; the case insert and alert update are separate writes.",
       "file": "core/supabase/functions/api/bsa.ts",
@@ -142,7 +142,7 @@
       "title": "BSA Officer authorization",
       "sub": "Required role; compare the case opener’s token",
       "tech": "bsa_officer · opened_by ≠ tokenId",
-      "intent": "BSA-06 gives the BSA Officer write access to SAR decisions. The implementation also checks separation from the case opener.",
+      "intent": "The policy does not name who makes a SAR decision. BSA-07 restricts writing and reading SAR records to the BSA Officer and designated investigators. The implementation allows only the BSA Officer role and also checks separation from the case opener.",
       "behavior": "Requires the BSA Officer role. If opened_by is populated and matches the deciding token, refuses the decision even if the token has both roles. A missing opener is not refused by this comparison.",
       "boundary": "The handler compares token IDs. Confirm how credentials map to people before treating this as proof that two different people acted.",
       "file": "core/supabase/functions/api/bsa.ts",
@@ -157,7 +157,7 @@
       "title": "File a SAR or do not file?",
       "sub": "A written rationale is required either way",
       "tech": "decision = file | no_file",
-      "intent": "The policy calls for a documented SAR/no-SAR decision and committee review, with filings reported to the Board.",
+      "intent": "The policy calls for a documented decision either way: BSA-07 records each decision to file and BSA-06 records each no-file decision with its reason. It names no committee. The Board receives SAR counts and non-identifying summaries in the monthly pack.",
       "behavior": "Accepts the officer’s decision and rationale, closes the case, and records the deciding actor and any supplied concurrence list.",
       "boundary": "Committee concurrence is recorded, but quorum and composition are not enforced in this handler. Board reporting is not established by this traced path.",
       "file": "core/supabase/functions/api/bsa.ts",
@@ -187,7 +187,7 @@
       "title": "Record “do not file”",
       "sub": "Close case and preserve rationale",
       "tech": "sar.decision_no_file",
-      "intent": "Do-not-file decisions must be documented and retained.",
+      "intent": "No-file decisions must be documented with the reason. BSA-21’s retention table lists SARs and their supporting documents and has no line for a no-file decision.",
       "behavior": "Stores the rationale on the case and attempts to emit investigation-complete and no-file decision events.",
       "boundary": "This branch does not call the SAR-specific retention helper. That alone does not establish whether other retention rules cover the case.",
       "file": "core/supabase/functions/api/bsa.ts",
@@ -424,16 +424,16 @@
     ]
   },
   "snapshot": {
-    "revision": "6121cee6da87269b4c07632a39e69efe4aa2a769",
+    "revision": "81f3ceef8192cc068b7a96853403e91aee0688be",
     "reviewedAt": "2027-01-02",
-    "method": "Manual source trace on 2026-12-25 of 910f52b merged with 313b38c. Both sides were traced before the merge and the merged handlers were reread. Payment sessions reach five wire operations and no BSA route. The funds check can count placements. Source account lookups confine a partner to its own accounts, and a partner token cannot send a business's money by ACH or to others by book transfer once the bank has approved its people. The release change on top of that merge was then reread: every wire is claimed for release or closing in the database before the ledger call. The cash view merge was reread too: an active administrator or viewer session gains only the three cash view operations, a payment session gains none of them, and neither reaches triage. The bank's undo of an interrupted release and its retry of an unfinished limit exception were reread last: neither pays anyone. An approval or prepare sent again passes the same gate, unless the ledger already holds the money for that wire. The gate had passed before that hold was asked for, so the repeat only finishes the record and keeps the saved control results. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. On 2027-01-02 the payee screening change (86b020f, and the wording fix 6121cee) was reread in wires.ts, wire_callback.ts, eps.ts, sdn.ts and the generated gate rules: every outbound wire’s payee name is compared with Treasury’s lists when the wire is prepared, before the gate, and the limit exception approval, second approval and confirmation each refuse a wire with no clear comparison on record. The movement gate, its limits, the large movement alert, BSA triage and officer decisions were not touched by it. Test references describe assertions only.",
+    "method": "Manual source trace on 2026-12-25 of 910f52b merged with 313b38c. Both sides were traced before the merge and the merged handlers were reread. Payment sessions reach five wire operations and no BSA route. The funds check can count placements. Source account lookups confine a partner to its own accounts, and a partner token cannot send a business's money by ACH or to others by book transfer once the bank has approved its people. The release change on top of that merge was then reread: every wire is claimed for release or closing in the database before the ledger call. The cash view merge was reread too: an active administrator or viewer session gains only the three cash view operations, a payment session gains none of them, and neither reaches triage. The bank's undo of an interrupted release and its retry of an unfinished limit exception were reread last: neither pays anyone. An approval or prepare sent again passes the same gate, unless the ledger already holds the money for that wire. The gate had passed before that hold was asked for, so the repeat only finishes the record and keeps the saved control results. Movement limits, the large movement alert, BSA triage and officer decisions are unchanged. On 2027-01-02 the payee screening change (86b020f, and the wording fix 6121cee) was reread in wires.ts, wire_callback.ts, eps.ts, sdn.ts and the generated gate rules: every outbound wire’s payee name is compared with Treasury’s lists when the wire is prepared, before the gate, and the limit exception approval, second approval and confirmation each refuse a wire with no clear comparison on record. The movement gate, its limits, the large movement alert, BSA triage and officer decisions were not touched by it. On 2027-01-02 the redrafted bsa policy (pull request 36) was reread against every claim that rests on it. Seven were reworded to say what the policy now says: it restricts alert and case records to BSA Operations investigators and the BSA Officer without saying who opens or closes a case, it says an escalated alert opens a case, it names no SAR committee and no decision-maker, it limits Board reporting to SAR counts and non-identifying summaries, and its retention table has no line for a no-file decision. No code changed, so no behavior, boundary, file or line changed. Two sentences about incoming credits from matched senders, in BSA-05 and the governance notes, were then corrected by hand (81f3cee) and reread: no traced claim rests on either. Test references describe assertions only.",
     "sources": {
       "core/supabase/functions/api/transfers.ts": "3ab53816d0ae3e5107c7c8abdc0b45c7f010ab8a87da299c5b972b6dd377580c",
       "core/verifier/flows/transfers.test.ts": "e5ddf8b27db528e084eddfd54b0490840eb1757cb7a8b21316d7002e50b1337b",
       "core/verifier/flows/onboard_transfer_large_txn.test.ts": "d082613a09fa522aaba59758280a735b2adccceb18f73576914ca3a12a59b8d1",
       "core/supabase/functions/api/bsa.ts": "6e704f736065c2b5077090d2edb6e68797b63624bc1860c59578cdae0ce1fb77",
       "core/verifier/flows/bsa.test.ts": "90e8cb63c1e6311cfdf793b7c7eabdfc8607dd7ae626f0a4fbbc8f62c6b1d4f8",
-      "compliance/policies/bsa/bsa.md": "7b13dbe1ab65cd18bfa619957b81f018cd4911c51221a7fa3ada8c57629338f5",
+      "compliance/policies/bsa/bsa.md": "c2fe58a8d7202b30255967fb450fe379a2425cd45e7424fec43a0aea2aff16c2",
       "core/supabase/functions/api/index.ts": "5f2978eb30f19ee2ff023a2039511e2a997cd7dd58d0a43a97f60f4699f5c688",
       "core/supabase/functions/api/auth.ts": "d77ca7bb0d002cb0f2d0bfeee61f93a4eff102b4967d16265b0bf4c5b4332550",
       "core/supabase/functions/api/ach.ts": "4d6253476318ac9f1dcdcf5d458965ff0027fa1ca5dc450854d64b7491e59666",
@@ -456,5 +456,5 @@
       "core/supabase/functions/api/wire_funding.ts": "ef8fd202072d67874ece6f73c6df3d7a6753acbc807f9f0332d83e78f70b5d96"
     }
   },
-  "gap": "The policy calls for committee review of each SAR decision. The traced code requires one BSA Officer and records the committee’s concurrence without enforcing quorum or composition."
+  "gap": "The policy does not say who makes a SAR decision, and it names no committee. The traced code requires one BSA Officer, who must not be the case opener, and records any supplied concurrence list without enforcing quorum or composition."
 }
