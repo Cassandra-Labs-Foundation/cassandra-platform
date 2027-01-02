@@ -52919,7 +52919,7 @@
   "drill/controls_live_run.ts": {
    "fn": "drill",
    "file": "core/supabase/functions/drill/controls_live_run.ts",
-   "lines": 204,
+   "lines": 213,
    "about": "ONE TEST PER CONTROL — THE LIVE TIER. deno run --allow-all supabase/functions/drill/controls_live_run.ts deno run --allow-all supabase/functions/drill/controls_live_run.ts --policy cash deno run --allow-all supabase/functions/drill/controls_live_run.ts --check Same catalogue, same firers, same grader as the hermetic tier — but the database is the REAL project. This is the tier the hermetic fake cannot stand in for: real schema, real constraints, real triggers, real PostgREST column behavior. A control green hermetically and red here is a fake-vs-real defect by definition (the grader is shared,",
    "exports": [],
    "test": false,
@@ -53087,16 +53087,16 @@
   "drill/live_db.ts": {
    "fn": "drill",
    "file": "core/supabase/functions/drill/live_db.ts",
-   "lines": 190,
+   "lines": 317,
    "about": "LIVE drill database — the real thing, recorded. The hermetic drill (fake_db.ts) mimics supabase-js; the writers were written FOR supabase-js. So the live tier is not a port — it is the same firers and the same grading handed a real client, with one addition: a recording wrapper that mirrors every SUCCESSFUL write into the same `rows[\"schema.table\"]` structure the graders already read. Why record instead of querying back: the graders ask \"what did THIS run write\" — the live database accumulates every prior run, so reading it back would grade history, not the run. The recorder scopes observation",
    "exports": [
     [
      "materializeSeeds",
-     39
+     45
     ],
     [
      "makeLiveDb",
-     131
+     155
     ]
    ],
    "test": false,

@@ -28,6 +28,12 @@ export interface LiveDb {
   rows: Record<string, Any[]>;
   /** unrecorded client — used to materialize seeds without counting them as run-writes twice */
   raw: SupabaseClient;
+  /**
+   * Send any event rows still held back (see the batching note on
+   * makeLiveDb) and return the refusals since the last call. The runner calls
+   * this once a control has fired, before it grades.
+   */
+  flush: () => Promise<string[]>;
 }
 
 /**
@@ -127,23 +133,112 @@ function normalizeRows(payload: Any): Any[] {
 /**
  * A SupabaseClient whose writes are mirrored into `rows` on success. Reads
  * pass straight through to the live database.
+ *
+ * EVENT BATCHING. Handlers emit their events one awaited insert at a time —
+ * recording one capital position is 23 back-to-back single-row requests — and
+ * a trace of the tier measured three requests in four as exactly that. The
+ * whole run is request count times latency, so a bare `insert`/`upsert` of
+ * one row into an `event` table is answered at once and held; the held rows
+ * go out together, in order, immediately before the next request of any
+ * other kind (every request passes through the `fetch` below), and when the
+ * runner calls `flush()`. Nothing can therefore read the database ahead of an
+ * event it should already contain.
+ *
+ * What stays the same: the rows written, their order, and the conflict
+ * handling — a batch the database refuses is re-sent row by row, so each row
+ * gets the answer it would have got alone. What differs: the handler has
+ * already been told the insert succeeded, so a refused event no longer stops
+ * that handler mid-way. It is taken back out of `rows` and returned from
+ * `flush()`, and the runner marks the control blocked.
+ * DRILL_NO_EVENT_BATCH=1 turns batching off.
  */
 export function makeLiveDb(url: string, serviceKey: string): LiveDb {
   const rows: Record<string, Any[]> = {};
+  // A dead socket must FAIL, not hang. Two full runs stalled forever
+  // (0% CPU, zero open sockets) on a fetch that never resolved; with a
+  // deadline the call errors, the runner's try/catch records the control
+  // as blocked, and the run keeps moving.
+  const deadlineFetch = (input: Any, init?: Any) =>
+    fetch(input, {
+      ...init,
+      signal: init?.signal
+        ? AbortSignal.any([init.signal, AbortSignal.timeout(30_000)])
+        : AbortSignal.timeout(30_000),
+    });
+  const env = (globalThis as Any).Deno?.env;
+  const batching = !env?.get("DRILL_NO_EVENT_BATCH");
+  const debug = env?.get("DRILL_DEBUG");
+
+  interface Held {
+    schema: string;
+    method: "insert" | "upsert";
+    row: Any;
+    opts: Any;
+    /** rows that may share a request: same schema, call, options and columns */
+    sig: string;
+  }
+  let held: Held[] = [];
+  let sending: Promise<void> | null = null;
+  const refusals: string[] = [];
+
+  // The sender has no flush hook of its own, so sending cannot wait on itself.
+  const sender = createClient(url, serviceKey, {
+    auth: { persistSession: false },
+    global: { fetch: deadlineFetch },
+  });
+
+  const unrecord = (h: Held) => {
+    const list = rows[`${h.schema}.event`];
+    const i = list ? list.lastIndexOf(h.row) : -1;
+    if (i >= 0) list.splice(i, 1);
+  };
+  const refuse = (h: Held, message: string) => {
+    unrecord(h);
+    refusals.push(`${h.schema}.event ${h.row?.code ?? h.row?.id ?? ""}: ${String(message).slice(0, 140)}`);
+    if (debug) console.error(`  [refused] ${h.schema}.event: ${String(message).slice(0, 140)}`);
+  };
+  const write = async (h: Held, payload: Any): Promise<string | null> => {
+    try {
+      const t: Any = sender.schema(h.schema).from("event");
+      const { error } = await (h.opts === undefined ? t[h.method](payload) : t[h.method](payload, h.opts));
+      return error ? String(error.message) : null;
+    } catch (e) {
+      return String(e);
+    }
+  };
+  const send = async (batch: Held[]) => {
+    for (let i = 0; i < batch.length;) {
+      let j = i + 1;
+      while (j < batch.length && batch[j].sig === batch[i].sig) j++;
+      const group = batch.slice(i, j);
+      i = j;
+      if (group.length > 1 && (await write(group[0], group.map((h) => h.row))) === null) continue;
+      // one row, or a batch the database refused: each row alone, so each
+      // gets the answer it would have got unbatched
+      for (const h of group) {
+        const message = await write(h, h.row);
+        if (message !== null) refuse(h, message);
+      }
+    }
+  };
+  const drain = async () => {
+    while (sending) await sending;
+    if (held.length === 0) return;
+    const batch = held;
+    held = [];
+    sending = send(batch).finally(() => {
+      sending = null;
+    });
+    await sending;
+  };
+
   const real = createClient(url, serviceKey, {
     auth: { persistSession: false },
     global: {
-      // A dead socket must FAIL, not hang. Two full runs stalled forever
-      // (0% CPU, zero open sockets) on a fetch that never resolved; with a
-      // deadline the call errors, the runner's try/catch records the control
-      // as blocked, and the run keeps moving.
-      fetch: (input: Any, init?: Any) =>
-        fetch(input, {
-          ...init,
-          signal: init?.signal
-            ? AbortSignal.any([init.signal, AbortSignal.timeout(30_000)])
-            : AbortSignal.timeout(30_000),
-        }),
+      fetch: async (input: Any, init?: Any) => {
+        await drain();
+        return deadlineFetch(input, init);
+      },
     },
   });
 
@@ -157,19 +252,46 @@ export function makeLiveDb(url: string, serviceKey: string): LiveDb {
           // DRILL_DEBUG=1 surfaces writes the live schema refused — the
           // writers ignore PostgREST errors, so without this a refusal is
           // only visible as a missing produced event, never as a cause.
-          const debug = (globalThis as Any).Deno?.env.get("DRILL_DEBUG");
           const wrap = (payload: Any, out: Any) =>
             recordingChain(out, () => {
               (rows[key] ??= []).push(...normalizeRows(payload));
             }, debug
               ? (e: Any) => console.error(`  [refused] ${key}: ${String(e.message).slice(0, 140)}`)
               : undefined);
+          // A held event answers like a finished insert. Anything chained on
+          // it (`.select()`, `.single()`) wants the stored row back, so that
+          // call is sent for real instead.
+          const hold = (method: "insert" | "upsert", payload: Any, rest: Any[], v: Any, t: Any) =>
+            new Proxy({}, {
+              get(_o, prop) {
+                if (prop === "then") {
+                  return (onFulfilled: Any, onRejected: Any) => {
+                    (rows[key] ??= []).push(payload);
+                    held.push({
+                      schema: schemaName, method, row: payload, opts: rest[0],
+                      sig: JSON.stringify([schemaName, method, rest[0] ?? null, Object.keys(payload).sort()]),
+                    });
+                    const res = { data: null, error: null, count: null, status: 201, statusText: "Created" };
+                    return Promise.resolve(res).then(onFulfilled, onRejected);
+                  };
+                }
+                const chain: Any = wrap(payload, v.call(t, payload, ...rest));
+                const m = chain[prop];
+                return typeof m === "function" ? m.bind(chain) : m;
+              },
+            });
           return new Proxy(b, {
             get(t, prop, receiver) {
               const v = Reflect.get(t, prop, receiver);
               if (typeof v !== "function") return v;
               if (prop === "insert" || prop === "upsert" || prop === "update") {
-                return (payload: Any, ...rest: Any[]) => wrap(payload, v.call(t, payload, ...rest));
+                return (payload: Any, ...rest: Any[]) => {
+                  const single = payload && typeof payload === "object" && !Array.isArray(payload);
+                  if (batching && table === "event" && prop !== "update" && single && rest.length <= 1) {
+                    return hold(prop, payload, rest, v, t);
+                  }
+                  return wrap(payload, v.call(t, payload, ...rest));
+                };
               }
               return v.bind(t);
             },
@@ -185,5 +307,10 @@ export function makeLiveDb(url: string, serviceKey: string): LiveDb {
     },
   };
 
-  return { client: client as SupabaseClient, rows, raw: real };
+  const flush = async (): Promise<string[]> => {
+    await drain();
+    return refusals.splice(0);
+  };
+
+  return { client: client as SupabaseClient, rows, raw: real, flush };
 }

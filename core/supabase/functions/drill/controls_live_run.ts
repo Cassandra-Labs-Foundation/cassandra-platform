@@ -124,7 +124,16 @@ async function main() {
       }
     }
 
+    // events are held and sent in batches (live_db.ts); send the last of them
+    // before grading, and treat one the database refused as a blocked control
+    const refused = await dbx.flush();
+    if (refused.length && !blocked) blocked = `event refused by the live schema: ${refused[0]}`;
+
     results.push(gradeControl(c, dbx.rows, blocked, firePath, knownTables, scope));
+    if (debug) {
+      const r = results[results.length - 1];
+      console.error(`  [result] ${r.uid}: ${r.status}${r.blocked_on ? ` (${r.blocked_on})` : ""}`);
+    }
     done++;
     if (done % 25 === 0) console.error(`  ...${done}/${controls.length}`);
   }

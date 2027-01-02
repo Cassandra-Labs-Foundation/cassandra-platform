@@ -33,10 +33,16 @@ permissions:
 jobs:
   live-check:
     runs-on: ubuntu-latest
-    # The dispatch-proof run took 43 minutes — ~10k sequential round-trips
-    # from the runner to the database, all latency. 90 gives 2x headroom;
-    # without a cap a genuine hang burns the 6-hour default.
-    timeout-minutes: 90
+    # The run is sequential round-trips from the runner to the database
+    # (ca-central-1), so its length follows where GitHub places the runner:
+    # about 55 minutes from eastus or canadaeast, about 130 from the westus
+    # regions. The first cap of 90 was sized from one nearby run, and 9 of the
+    # 14 runs from 2026-10-04 to 2027-01-02 were cancelled by it. On
+    # 2027-01-02 the runner began sending events in batches (live_db.ts),
+    # which cut requests by about two thirds on the two policies measured.
+    # 120 covers a far runner with that saving; without a cap a genuine hang
+    # burns the 6-hour default.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
