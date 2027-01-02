@@ -920,7 +920,36 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       refuses a draft whose control stops citing a code its published text cites, unless a person
       lists it in `policy-retired-codes.json`; the drafting inputs list those codes per control.
       It compares codes, not meaning.
-- [ ] 19 of the 25 enabled policies redrafted 2026-12-31 with the new wording applied to
+- [x] All 25 enabled policies are redrafted against the policy API. bsa, the last one, was merged
+      2027-01-02 as pull request 36 (main at `7c640629`) on Lorenzo's "Merge anyway", after he was
+      shown that it keeps every row and changes the prose in 140 places. Pull request 30 is closed
+      as superseded. The item below is the history of how the 25 got there. What is still open
+      from the bsa merge (last entry of 2027-01-02 in `core/discussion-log.md`):
+- [ ] **For Lorenzo and his BSA Officer:** is refusing, and not holding for an analyst, a matched
+      incoming credit the right treatment when the destination account is frozen, closed or
+      otherwise not eligible, or when the sanctions lists cannot be fetched? Lorenzo chose "keep
+      refusing" on 2027-01-02 (after first typing "Hold for analyst"), so the gate is unchanged and
+      the policy now says such a credit "is not credited until a sanctions analyst clears it".
+- [ ] The merged bsa text drops, weakens or reassigns 64 things the published policy had (the SAR
+      committee, second approval for high-value or international wires, the BSA-17 prohibited
+      list, annual renewal of the exempt-person designation, "Do Not Re-Open", screening of ACH,
+      monetary instruments and loan disbursements, and more). Listed with both versions quoted
+      in `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2027-01-02-bsa-pr36/prose-comparison.md`.
+      Anything that should come back has to go into the bsa prompt, which a person edits.
+- [ ] Seven claims in the architecture explorer's traced BSA-06 path were reworded to match the
+      new bsa text (`docs/architecture/discussion-log.md`, 2027-01-02). They need a second reader.
+- [ ] The bsa requirements compile no longer ties the gate's $10,000 reporting line to the
+      policy's figure: the latest compile lists that sentence as a cash obligation the gates
+      cannot express. Same cause as "The compile is not repeatable" above.
+- [ ] `walks/bsa-timers/walk.md` quotes three sentences of the old BSA-06; one ("the BSA Officer
+      has write access to SAR decisions") is gone from the policy. Two comments in
+      `core/supabase/functions/api/bsa.ts` cite the old text too (the Investigations role, the
+      SAR committee). Not edited.
+- [ ] bsa's front matter dates are TBD, and BSA-05's incoming-credit obligation has no events row
+      (the policy's own note says to add one in the next revision).
+- [ ] Pull requests 28 (an older architecture re-trace) and 29 (liquidity, November, superseded)
+      are still open.
+- [x] 19 of the 25 enabled policies redrafted 2026-12-31 with the new wording applied to
       `meta-prompt.md`; on main since 2027-01-01 (`03b5a127`, hosted runs green). On Lorenzo's
       instruction the 16 rows the redrafts added were removed and dates set to TBD by hand, and
       two lines now tell the next draft to add no rows and write no dates (untried on a model
@@ -954,7 +983,7 @@ and `.../2026-12-28-review-12a7c05/report.md`. No item below has an owner yet.
       `core/policy-regeneration-proposal.md`, `core/discussion-log.md` 2027-01-01.
 - [ ] The save gate does not check the "Engineering vocabulary is provisional" bullet. Three
       redrafts on 2027-01-01 (compliance, internal-controls, liquidity) left unregistered codes out
-      of it and were fixed by hand; bsa's draft does the same. Proposed: refuse a draft that cites
+      of it and were fixed by hand; bsa's draft did the same and was fixed by hand too (`ca822d76`). Proposed: refuse a draft that cites
       an unregistered code the bullet does not list. Not built.
 - [ ] Vercel reports "Account is blocked" on every commit since at least 2026-12-31, so the staff
       console is not redeployed. Not caused by the policy work; needs Lorenzo.
