@@ -67,7 +67,7 @@
       {
        "control": "bsa:BSA-05",
        "how": "requirement",
-       "requirement": "ofac_hold_refuses_movement"
+       "requirement": "sanctions_hold_wire_does_not_proceed"
       }
      ]
     },
@@ -164,12 +164,12 @@
    ],
    "requirements": [
     {
-     "id": "ofac_hold_refuses_movement",
+     "id": "sanctions_hold_wire_does_not_proceed",
      "control": "bsa:BSA-05",
-     "statement": "A movement from an account whose owner has an open sanctions hold must be refused.",
-     "source": "On a potential match, the system places an automatic hold (`ofac.hold.placed`) and routes to a Sanctions Analyst for adjudication within 1 business day.",
-     "given": "ofac_hold",
-     "then": "refused",
+     "statement": "An outgoing wire does not proceed while the source account's owner has an open sanctions hold.",
+     "source": "A potential match places a hold and the wire does not proceed.",
+     "given": "ofac_hold and reviewable",
+     "then": "not accepted",
      "verdict": "satisfied",
      "rests_on": [
       "sanctions_hold"
@@ -179,51 +179,93 @@
    "notModelled": [
     {
      "control": "bsa:BSA-05",
-     "statement": "Counterparties and payment parties are screened against sanctions lists before a payment executes, and a hold is placed on a potential match.",
-     "source": "All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements).",
-     "needs": "The gate only knows about a sanctions hold on the source account's owner and has no fact for a sanctions match on this movement's counterparty or beneficiary; the screening itself is done by another system."
+     "statement": "The originator of every outgoing wire is screened before the wire can be approved.",
+     "source": "**Outgoing wires:** every payee and originator is screened before the wire can be approved.",
+     "needs": "No gate has a fact for whether the wire's originator was screened; `screened` covers the payee only."
     },
     {
      "control": "bsa:BSA-05",
-     "statement": "Funds confirmed as blocked are moved to a segregated interest-bearing account, are never set off, and are escheated only under an OFAC license.",
-     "source": "If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license.",
-     "needs": "The gate has no fact for a confirmed block, a set-off, a segregated blocked-funds account, an escheat, or an OFAC license, and Sanctions Analysts move these funds."
+     "statement": "A potential sanctions match places a hold.",
+     "source": "A potential match places a hold and the wire does not proceed.",
+     "needs": "The screening process places the hold when it finds a match; the gates only see whether a hold is already open."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Property of a blocked person is moved into a segregated, interest-bearing account.",
+     "source": "Property of a blocked person is blocked into a segregated, interest-bearing account.",
+     "needs": "No gate has a fact for a blocked person or a segregated blocked-property account, and the blocking is done outside the gates."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "A wire is treated as matched when its party is owned 50% or more, in aggregate, by blocked persons.",
+     "source": "Matching includes entities owned 50% or more, in aggregate, by blocked persons (OFAC's 50 Percent Rule).",
+     "needs": "The gates' `matched` fact is an exact name or alias match; no gate has a fact for ownership by blocked persons."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only a sanctions analyst may clear a potential match so that the wire or credit can go ahead.",
+     "source": "**Access:** only sanctions analysts may clear a potential match.",
+     "needs": "A person clears the match, and no gate has a fact for a sanctions analyst's clearance."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Blocked funds are released only under an OFAC license.",
+     "source": "**Blocked funds:** released only under an OFAC license.",
+     "needs": "No gate has a fact for blocked funds or for an OFAC license."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only the BSA Officer may release blocked property against a license.",
+     "source": "Only the BSA Officer may release blocked property against a license.",
+     "needs": "A person makes the release, and no gate has a fact for who is releasing blocked property."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "No credit is posted while a sanctions hold is open.",
+     "source": "Target: zero wires released or credits posted while a hold is open.",
+     "needs": "The inbound funding gate has no separate fact for an open sanctions hold; it is folded into `eligible` with unrelated conditions."
     },
     {
      "control": "bsa:BSA-06",
-     "statement": "Rules-based and model-based monitoring raises alerts on suspicious transactions.",
-     "source": "Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`).",
-     "needs": "The policy does not say which conditions raise an alert, and a separate monitoring system produces the alerts."
+     "statement": "Monitoring rules and models compare each member's activity to the CDD profile and raise alerts.",
+     "source": "**Alerts:** rules and models compare activity to the CDD profile.",
+     "needs": "The monitoring rules and models do this, the gates have no fact for the member's CDD profile, and the text gives no condition for when a single movement must alert."
     },
     {
      "control": "bsa:BSA-08",
-     "statement": "Cash transactions by one person in a business day that add up to more than $10,000 generate a CTR.",
-     "source": "When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`).",
-     "needs": "The gate has no fact for whether a movement is currency, and its rails (book, wire, ACH, card) do not carry cash; CTR filing is done by another system."
-    },
-    {
-     "control": "bsa:BSA-08",
-     "statement": "Several cash transactions under $10,000 by the same person on the same day are monitored for structuring.",
-     "source": "Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).",
-     "needs": "The gate has no fact for whether a movement is cash, no per-person aggregate across accounts, and no count of transactions."
+     "statement": "Cash in or cash out totalling more than $10,000 for one person in one business day starts a CTR filing.",
+     "source": "A total over $10,000 starts filing.",
+     "needs": "No gate has a fact for whether a movement is cash or for per-person, per-business-day cash totals, and starting a filing is not a gate outcome."
     },
     {
      "control": "bsa:BSA-09",
-     "statement": "A cash purchase of a monetary instrument is refused if the purchaser cannot be identified.",
-     "source": "If the purchaser cannot be identified, the transaction is refused.",
-     "needs": "The gate has no fact for whether a movement is a monetary-instrument purchase or whether the purchaser was identified, and a teller handles these purchases at the point of sale."
+     "statement": "The sale of a monetary instrument for currency is refused if the purchaser's identity cannot be verified.",
+     "source": "**Refusal:** the sale is refused if identity cannot be verified.",
+     "needs": "No gate covers monetary-instrument sales or has a fact for whether the purchaser's identity was verified."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "An outgoing wire of $3,000 or more is not released until all Travel Rule originator and beneficiary fields are populated and validated.",
-     "source": "The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated).",
-     "needs": "The gate has no fact for whether a movement is a wire, no fact for whether the Travel Rule fields are complete, and no limit for the $3,000 threshold."
+     "statement": "An outgoing transfer of $3,000 or more must carry the required originator and beneficiary identifiers before release.",
+     "source": "**Before release:** for outgoing transfers of $3,000 or more, `wire_transfer.originator` and `wire_transfer.beneficiary` must carry the required identifiers:",
+     "needs": "No gate has a fact for whether the originator and beneficiary identifiers are present, and no gate limit holds the $3,000 threshold."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "A high-value or international wire needs a second approval before release.",
-     "source": "Wire release requires second approval for high-value or international wires per the Electronic Payment Systems Policy.",
-     "needs": "The gate has no fact for the wire rail, for an international destination, or for a recorded second approval, and the policy does not define high-value."
+     "statement": "A wire is not released until its Travel Rule fields pass validation.",
+     "source": "Release is blocked, and `wire_transfer.status` does not advance, until validation passes.",
+     "needs": "No gate has a fact for whether Travel Rule validation passed."
+    },
+    {
+     "control": "bsa:BSA-12",
+     "statement": "The credit union's own currency shipments and receipts are checked against the CMIR threshold and exemptions.",
+     "source": "Shipments and receipts made on the credit union's own behalf are checked against the threshold and exemptions.",
+     "needs": "No gate covers physical currency shipments, and Compliance does the check outside the gates."
+    },
+    {
+     "control": "bsa:BSA-20",
+     "statement": "Prepaid programs carry system limits on loads, aggregate value, cash access and geography.",
+     "source": "**Prepaid programs:** carry system program limits on loads, aggregate value, cash access and geography.",
+     "needs": "No gate covers prepaid loads or has facts or limits for a prepaid program, and the text states no amounts."
     }
    ],
    "properties": [
@@ -368,58 +410,119 @@
      "records": [
       "PAY-4"
      ],
-     "serves": []
+     "serves": [
+      {
+       "control": "bsa:BSA-05",
+       "how": "requirement",
+       "requirement": "matched_sender_credit_not_credited"
+      }
+     ]
     }
    ],
-   "requirements": [],
+   "requirements": [
+    {
+     "id": "matched_sender_credit_not_credited",
+     "control": "bsa:BSA-05",
+     "statement": "An incoming credit from a sender who matches the sanctions list is not credited.",
+     "source": "**Incoming credits:** a credit from a matched sender is not credited (`inbound_wire.credited`) until a sanctions analyst clears it.",
+     "given": "matched",
+     "then": "not accepted",
+     "verdict": "satisfied",
+     "rests_on": [
+      "hold"
+     ]
+    }
+   ],
    "notModelled": [
     {
      "control": "bsa:BSA-05",
-     "statement": "Counterparties and payment parties are screened against sanctions lists before a payment executes, and a hold is placed on a potential match.",
-     "source": "All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements).",
-     "needs": "The gate only knows about a sanctions hold on the source account's owner and has no fact for a sanctions match on this movement's counterparty or beneficiary; the screening itself is done by another system."
+     "statement": "The originator of every outgoing wire is screened before the wire can be approved.",
+     "source": "**Outgoing wires:** every payee and originator is screened before the wire can be approved.",
+     "needs": "No gate has a fact for whether the wire's originator was screened; `screened` covers the payee only."
     },
     {
      "control": "bsa:BSA-05",
-     "statement": "Funds confirmed as blocked are moved to a segregated interest-bearing account, are never set off, and are escheated only under an OFAC license.",
-     "source": "If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license.",
-     "needs": "The gate has no fact for a confirmed block, a set-off, a segregated blocked-funds account, an escheat, or an OFAC license, and Sanctions Analysts move these funds."
+     "statement": "A potential sanctions match places a hold.",
+     "source": "A potential match places a hold and the wire does not proceed.",
+     "needs": "The screening process places the hold when it finds a match; the gates only see whether a hold is already open."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Property of a blocked person is moved into a segregated, interest-bearing account.",
+     "source": "Property of a blocked person is blocked into a segregated, interest-bearing account.",
+     "needs": "No gate has a fact for a blocked person or a segregated blocked-property account, and the blocking is done outside the gates."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "A wire is treated as matched when its party is owned 50% or more, in aggregate, by blocked persons.",
+     "source": "Matching includes entities owned 50% or more, in aggregate, by blocked persons (OFAC's 50 Percent Rule).",
+     "needs": "The gates' `matched` fact is an exact name or alias match; no gate has a fact for ownership by blocked persons."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only a sanctions analyst may clear a potential match so that the wire or credit can go ahead.",
+     "source": "**Access:** only sanctions analysts may clear a potential match.",
+     "needs": "A person clears the match, and no gate has a fact for a sanctions analyst's clearance."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Blocked funds are released only under an OFAC license.",
+     "source": "**Blocked funds:** released only under an OFAC license.",
+     "needs": "No gate has a fact for blocked funds or for an OFAC license."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only the BSA Officer may release blocked property against a license.",
+     "source": "Only the BSA Officer may release blocked property against a license.",
+     "needs": "A person makes the release, and no gate has a fact for who is releasing blocked property."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "No credit is posted while a sanctions hold is open.",
+     "source": "Target: zero wires released or credits posted while a hold is open.",
+     "needs": "The inbound funding gate has no separate fact for an open sanctions hold; it is folded into `eligible` with unrelated conditions."
     },
     {
      "control": "bsa:BSA-06",
-     "statement": "Rules-based and model-based monitoring raises alerts on suspicious transactions.",
-     "source": "Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`).",
-     "needs": "The policy does not say which conditions raise an alert, and a separate monitoring system produces the alerts."
+     "statement": "Monitoring rules and models compare each member's activity to the CDD profile and raise alerts.",
+     "source": "**Alerts:** rules and models compare activity to the CDD profile.",
+     "needs": "The monitoring rules and models do this, the gates have no fact for the member's CDD profile, and the text gives no condition for when a single movement must alert."
     },
     {
      "control": "bsa:BSA-08",
-     "statement": "Cash transactions by one person in a business day that add up to more than $10,000 generate a CTR.",
-     "source": "When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`).",
-     "needs": "The gate has no fact for whether a movement is currency, and its rails (book, wire, ACH, card) do not carry cash; CTR filing is done by another system."
-    },
-    {
-     "control": "bsa:BSA-08",
-     "statement": "Several cash transactions under $10,000 by the same person on the same day are monitored for structuring.",
-     "source": "Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).",
-     "needs": "The gate has no fact for whether a movement is cash, no per-person aggregate across accounts, and no count of transactions."
+     "statement": "Cash in or cash out totalling more than $10,000 for one person in one business day starts a CTR filing.",
+     "source": "A total over $10,000 starts filing.",
+     "needs": "No gate has a fact for whether a movement is cash or for per-person, per-business-day cash totals, and starting a filing is not a gate outcome."
     },
     {
      "control": "bsa:BSA-09",
-     "statement": "A cash purchase of a monetary instrument is refused if the purchaser cannot be identified.",
-     "source": "If the purchaser cannot be identified, the transaction is refused.",
-     "needs": "The gate has no fact for whether a movement is a monetary-instrument purchase or whether the purchaser was identified, and a teller handles these purchases at the point of sale."
+     "statement": "The sale of a monetary instrument for currency is refused if the purchaser's identity cannot be verified.",
+     "source": "**Refusal:** the sale is refused if identity cannot be verified.",
+     "needs": "No gate covers monetary-instrument sales or has a fact for whether the purchaser's identity was verified."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "An outgoing wire of $3,000 or more is not released until all Travel Rule originator and beneficiary fields are populated and validated.",
-     "source": "The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated).",
-     "needs": "The gate has no fact for whether a movement is a wire, no fact for whether the Travel Rule fields are complete, and no limit for the $3,000 threshold."
+     "statement": "An outgoing transfer of $3,000 or more must carry the required originator and beneficiary identifiers before release.",
+     "source": "**Before release:** for outgoing transfers of $3,000 or more, `wire_transfer.originator` and `wire_transfer.beneficiary` must carry the required identifiers:",
+     "needs": "No gate has a fact for whether the originator and beneficiary identifiers are present, and no gate limit holds the $3,000 threshold."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "A high-value or international wire needs a second approval before release.",
-     "source": "Wire release requires second approval for high-value or international wires per the Electronic Payment Systems Policy.",
-     "needs": "The gate has no fact for the wire rail, for an international destination, or for a recorded second approval, and the policy does not define high-value."
+     "statement": "A wire is not released until its Travel Rule fields pass validation.",
+     "source": "Release is blocked, and `wire_transfer.status` does not advance, until validation passes.",
+     "needs": "No gate has a fact for whether Travel Rule validation passed."
+    },
+    {
+     "control": "bsa:BSA-12",
+     "statement": "The credit union's own currency shipments and receipts are checked against the CMIR threshold and exemptions.",
+     "source": "Shipments and receipts made on the credit union's own behalf are checked against the threshold and exemptions.",
+     "needs": "No gate covers physical currency shipments, and Compliance does the check outside the gates."
+    },
+    {
+     "control": "bsa:BSA-20",
+     "statement": "Prepaid programs carry system limits on loads, aggregate value, cash access and geography.",
+     "source": "**Prepaid programs:** carry system program limits on loads, aggregate value, cash access and geography.",
+     "needs": "No gate covers prepaid loads or has facts or limits for a prepaid program, and the text states no amounts."
     }
    ],
    "properties": [
@@ -504,51 +607,93 @@
    "notModelled": [
     {
      "control": "bsa:BSA-05",
-     "statement": "Counterparties and payment parties are screened against sanctions lists before a payment executes, and a hold is placed on a potential match.",
-     "source": "All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements).",
-     "needs": "The gate only knows about a sanctions hold on the source account's owner and has no fact for a sanctions match on this movement's counterparty or beneficiary; the screening itself is done by another system."
+     "statement": "The originator of every outgoing wire is screened before the wire can be approved.",
+     "source": "**Outgoing wires:** every payee and originator is screened before the wire can be approved.",
+     "needs": "No gate has a fact for whether the wire's originator was screened; `screened` covers the payee only."
     },
     {
      "control": "bsa:BSA-05",
-     "statement": "Funds confirmed as blocked are moved to a segregated interest-bearing account, are never set off, and are escheated only under an OFAC license.",
-     "source": "If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license.",
-     "needs": "The gate has no fact for a confirmed block, a set-off, a segregated blocked-funds account, an escheat, or an OFAC license, and Sanctions Analysts move these funds."
+     "statement": "A potential sanctions match places a hold.",
+     "source": "A potential match places a hold and the wire does not proceed.",
+     "needs": "The screening process places the hold when it finds a match; the gates only see whether a hold is already open."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Property of a blocked person is moved into a segregated, interest-bearing account.",
+     "source": "Property of a blocked person is blocked into a segregated, interest-bearing account.",
+     "needs": "No gate has a fact for a blocked person or a segregated blocked-property account, and the blocking is done outside the gates."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "A wire is treated as matched when its party is owned 50% or more, in aggregate, by blocked persons.",
+     "source": "Matching includes entities owned 50% or more, in aggregate, by blocked persons (OFAC's 50 Percent Rule).",
+     "needs": "The gates' `matched` fact is an exact name or alias match; no gate has a fact for ownership by blocked persons."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only a sanctions analyst may clear a potential match so that the wire or credit can go ahead.",
+     "source": "**Access:** only sanctions analysts may clear a potential match.",
+     "needs": "A person clears the match, and no gate has a fact for a sanctions analyst's clearance."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Blocked funds are released only under an OFAC license.",
+     "source": "**Blocked funds:** released only under an OFAC license.",
+     "needs": "No gate has a fact for blocked funds or for an OFAC license."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only the BSA Officer may release blocked property against a license.",
+     "source": "Only the BSA Officer may release blocked property against a license.",
+     "needs": "A person makes the release, and no gate has a fact for who is releasing blocked property."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "No credit is posted while a sanctions hold is open.",
+     "source": "Target: zero wires released or credits posted while a hold is open.",
+     "needs": "The inbound funding gate has no separate fact for an open sanctions hold; it is folded into `eligible` with unrelated conditions."
     },
     {
      "control": "bsa:BSA-06",
-     "statement": "Rules-based and model-based monitoring raises alerts on suspicious transactions.",
-     "source": "Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`).",
-     "needs": "The policy does not say which conditions raise an alert, and a separate monitoring system produces the alerts."
+     "statement": "Monitoring rules and models compare each member's activity to the CDD profile and raise alerts.",
+     "source": "**Alerts:** rules and models compare activity to the CDD profile.",
+     "needs": "The monitoring rules and models do this, the gates have no fact for the member's CDD profile, and the text gives no condition for when a single movement must alert."
     },
     {
      "control": "bsa:BSA-08",
-     "statement": "Cash transactions by one person in a business day that add up to more than $10,000 generate a CTR.",
-     "source": "When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`).",
-     "needs": "The gate has no fact for whether a movement is currency, and its rails (book, wire, ACH, card) do not carry cash; CTR filing is done by another system."
-    },
-    {
-     "control": "bsa:BSA-08",
-     "statement": "Several cash transactions under $10,000 by the same person on the same day are monitored for structuring.",
-     "source": "Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).",
-     "needs": "The gate has no fact for whether a movement is cash, no per-person aggregate across accounts, and no count of transactions."
+     "statement": "Cash in or cash out totalling more than $10,000 for one person in one business day starts a CTR filing.",
+     "source": "A total over $10,000 starts filing.",
+     "needs": "No gate has a fact for whether a movement is cash or for per-person, per-business-day cash totals, and starting a filing is not a gate outcome."
     },
     {
      "control": "bsa:BSA-09",
-     "statement": "A cash purchase of a monetary instrument is refused if the purchaser cannot be identified.",
-     "source": "If the purchaser cannot be identified, the transaction is refused.",
-     "needs": "The gate has no fact for whether a movement is a monetary-instrument purchase or whether the purchaser was identified, and a teller handles these purchases at the point of sale."
+     "statement": "The sale of a monetary instrument for currency is refused if the purchaser's identity cannot be verified.",
+     "source": "**Refusal:** the sale is refused if identity cannot be verified.",
+     "needs": "No gate covers monetary-instrument sales or has a fact for whether the purchaser's identity was verified."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "An outgoing wire of $3,000 or more is not released until all Travel Rule originator and beneficiary fields are populated and validated.",
-     "source": "The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated).",
-     "needs": "The gate has no fact for whether a movement is a wire, no fact for whether the Travel Rule fields are complete, and no limit for the $3,000 threshold."
+     "statement": "An outgoing transfer of $3,000 or more must carry the required originator and beneficiary identifiers before release.",
+     "source": "**Before release:** for outgoing transfers of $3,000 or more, `wire_transfer.originator` and `wire_transfer.beneficiary` must carry the required identifiers:",
+     "needs": "No gate has a fact for whether the originator and beneficiary identifiers are present, and no gate limit holds the $3,000 threshold."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "A high-value or international wire needs a second approval before release.",
-     "source": "Wire release requires second approval for high-value or international wires per the Electronic Payment Systems Policy.",
-     "needs": "The gate has no fact for the wire rail, for an international destination, or for a recorded second approval, and the policy does not define high-value."
+     "statement": "A wire is not released until its Travel Rule fields pass validation.",
+     "source": "Release is blocked, and `wire_transfer.status` does not advance, until validation passes.",
+     "needs": "No gate has a fact for whether Travel Rule validation passed."
+    },
+    {
+     "control": "bsa:BSA-12",
+     "statement": "The credit union's own currency shipments and receipts are checked against the CMIR threshold and exemptions.",
+     "source": "Shipments and receipts made on the credit union's own behalf are checked against the threshold and exemptions.",
+     "needs": "No gate covers physical currency shipments, and Compliance does the check outside the gates."
+    },
+    {
+     "control": "bsa:BSA-20",
+     "statement": "Prepaid programs carry system limits on loads, aggregate value, cash access and geography.",
+     "source": "**Prepaid programs:** carry system program limits on loads, aggregate value, cash access and geography.",
+     "needs": "No gate covers prepaid loads or has facts or limits for a prepaid program, and the text states no amounts."
     }
    ],
    "properties": [
@@ -637,51 +782,93 @@
    "notModelled": [
     {
      "control": "bsa:BSA-05",
-     "statement": "Counterparties and payment parties are screened against sanctions lists before a payment executes, and a hold is placed on a potential match.",
-     "source": "All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements).",
-     "needs": "The gate only knows about a sanctions hold on the source account's owner and has no fact for a sanctions match on this movement's counterparty or beneficiary; the screening itself is done by another system."
+     "statement": "The originator of every outgoing wire is screened before the wire can be approved.",
+     "source": "**Outgoing wires:** every payee and originator is screened before the wire can be approved.",
+     "needs": "No gate has a fact for whether the wire's originator was screened; `screened` covers the payee only."
     },
     {
      "control": "bsa:BSA-05",
-     "statement": "Funds confirmed as blocked are moved to a segregated interest-bearing account, are never set off, and are escheated only under an OFAC license.",
-     "source": "If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license.",
-     "needs": "The gate has no fact for a confirmed block, a set-off, a segregated blocked-funds account, an escheat, or an OFAC license, and Sanctions Analysts move these funds."
+     "statement": "A potential sanctions match places a hold.",
+     "source": "A potential match places a hold and the wire does not proceed.",
+     "needs": "The screening process places the hold when it finds a match; the gates only see whether a hold is already open."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Property of a blocked person is moved into a segregated, interest-bearing account.",
+     "source": "Property of a blocked person is blocked into a segregated, interest-bearing account.",
+     "needs": "No gate has a fact for a blocked person or a segregated blocked-property account, and the blocking is done outside the gates."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "A wire is treated as matched when its party is owned 50% or more, in aggregate, by blocked persons.",
+     "source": "Matching includes entities owned 50% or more, in aggregate, by blocked persons (OFAC's 50 Percent Rule).",
+     "needs": "The gates' `matched` fact is an exact name or alias match; no gate has a fact for ownership by blocked persons."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only a sanctions analyst may clear a potential match so that the wire or credit can go ahead.",
+     "source": "**Access:** only sanctions analysts may clear a potential match.",
+     "needs": "A person clears the match, and no gate has a fact for a sanctions analyst's clearance."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Blocked funds are released only under an OFAC license.",
+     "source": "**Blocked funds:** released only under an OFAC license.",
+     "needs": "No gate has a fact for blocked funds or for an OFAC license."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only the BSA Officer may release blocked property against a license.",
+     "source": "Only the BSA Officer may release blocked property against a license.",
+     "needs": "A person makes the release, and no gate has a fact for who is releasing blocked property."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "No credit is posted while a sanctions hold is open.",
+     "source": "Target: zero wires released or credits posted while a hold is open.",
+     "needs": "The inbound funding gate has no separate fact for an open sanctions hold; it is folded into `eligible` with unrelated conditions."
     },
     {
      "control": "bsa:BSA-06",
-     "statement": "Rules-based and model-based monitoring raises alerts on suspicious transactions.",
-     "source": "Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`).",
-     "needs": "The policy does not say which conditions raise an alert, and a separate monitoring system produces the alerts."
+     "statement": "Monitoring rules and models compare each member's activity to the CDD profile and raise alerts.",
+     "source": "**Alerts:** rules and models compare activity to the CDD profile.",
+     "needs": "The monitoring rules and models do this, the gates have no fact for the member's CDD profile, and the text gives no condition for when a single movement must alert."
     },
     {
      "control": "bsa:BSA-08",
-     "statement": "Cash transactions by one person in a business day that add up to more than $10,000 generate a CTR.",
-     "source": "When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`).",
-     "needs": "The gate has no fact for whether a movement is currency, and its rails (book, wire, ACH, card) do not carry cash; CTR filing is done by another system."
-    },
-    {
-     "control": "bsa:BSA-08",
-     "statement": "Several cash transactions under $10,000 by the same person on the same day are monitored for structuring.",
-     "source": "Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).",
-     "needs": "The gate has no fact for whether a movement is cash, no per-person aggregate across accounts, and no count of transactions."
+     "statement": "Cash in or cash out totalling more than $10,000 for one person in one business day starts a CTR filing.",
+     "source": "A total over $10,000 starts filing.",
+     "needs": "No gate has a fact for whether a movement is cash or for per-person, per-business-day cash totals, and starting a filing is not a gate outcome."
     },
     {
      "control": "bsa:BSA-09",
-     "statement": "A cash purchase of a monetary instrument is refused if the purchaser cannot be identified.",
-     "source": "If the purchaser cannot be identified, the transaction is refused.",
-     "needs": "The gate has no fact for whether a movement is a monetary-instrument purchase or whether the purchaser was identified, and a teller handles these purchases at the point of sale."
+     "statement": "The sale of a monetary instrument for currency is refused if the purchaser's identity cannot be verified.",
+     "source": "**Refusal:** the sale is refused if identity cannot be verified.",
+     "needs": "No gate covers monetary-instrument sales or has a fact for whether the purchaser's identity was verified."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "An outgoing wire of $3,000 or more is not released until all Travel Rule originator and beneficiary fields are populated and validated.",
-     "source": "The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated).",
-     "needs": "The gate has no fact for whether a movement is a wire, no fact for whether the Travel Rule fields are complete, and no limit for the $3,000 threshold."
+     "statement": "An outgoing transfer of $3,000 or more must carry the required originator and beneficiary identifiers before release.",
+     "source": "**Before release:** for outgoing transfers of $3,000 or more, `wire_transfer.originator` and `wire_transfer.beneficiary` must carry the required identifiers:",
+     "needs": "No gate has a fact for whether the originator and beneficiary identifiers are present, and no gate limit holds the $3,000 threshold."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "A high-value or international wire needs a second approval before release.",
-     "source": "Wire release requires second approval for high-value or international wires per the Electronic Payment Systems Policy.",
-     "needs": "The gate has no fact for the wire rail, for an international destination, or for a recorded second approval, and the policy does not define high-value."
+     "statement": "A wire is not released until its Travel Rule fields pass validation.",
+     "source": "Release is blocked, and `wire_transfer.status` does not advance, until validation passes.",
+     "needs": "No gate has a fact for whether Travel Rule validation passed."
+    },
+    {
+     "control": "bsa:BSA-12",
+     "statement": "The credit union's own currency shipments and receipts are checked against the CMIR threshold and exemptions.",
+     "source": "Shipments and receipts made on the credit union's own behalf are checked against the threshold and exemptions.",
+     "needs": "No gate covers physical currency shipments, and Compliance does the check outside the gates."
+    },
+    {
+     "control": "bsa:BSA-20",
+     "statement": "Prepaid programs carry system limits on loads, aggregate value, cash access and geography.",
+     "source": "**Prepaid programs:** carry system program limits on loads, aggregate value, cash access and geography.",
+     "needs": "No gate covers prepaid loads or has facts or limits for a prepaid program, and the text states no amounts."
     }
    ],
    "properties": [
@@ -747,58 +934,153 @@
      "records": [
       "CG-OFAC-01"
      ],
-     "serves": []
+     "serves": [
+      {
+       "control": "bsa:BSA-05",
+       "how": "requirement",
+       "requirement": "payee_screened_before_wire_approval"
+      },
+      {
+       "control": "bsa:BSA-05",
+       "how": "requirement",
+       "requirement": "potential_match_wire_does_not_go_through"
+      },
+      {
+       "control": "bsa:BSA-05",
+       "how": "requirement",
+       "requirement": "matched_payee_wire_rejected"
+      }
+     ]
     }
    ],
-   "requirements": [],
+   "requirements": [
+    {
+     "id": "payee_screened_before_wire_approval",
+     "control": "bsa:BSA-05",
+     "statement": "No outgoing wire is approved or released unless its payee has been screened against the sanctions list.",
+     "source": "**Outgoing wires:** every payee and originator is screened before the wire can be approved.",
+     "given": "releasing and accepted",
+     "then": "screened",
+     "verdict": "satisfied",
+     "rests_on": [
+      "screening_required"
+     ]
+    },
+    {
+     "id": "potential_match_wire_does_not_go_through",
+     "control": "bsa:BSA-05",
+     "statement": "A wire whose payee is a potential sanctions match does not go through.",
+     "source": "A potential match never goes through by default.",
+     "given": "matched",
+     "then": "not accepted",
+     "verdict": "satisfied",
+     "rests_on": [
+      "screening_required"
+     ]
+    },
+    {
+     "id": "matched_payee_wire_rejected",
+     "control": "bsa:BSA-05",
+     "statement": "An outgoing wire to a payee who matches the sanctions list is rejected.",
+     "source": "An outgoing wire to a matched payee is rejected.",
+     "given": "matched",
+     "then": "refused",
+     "verdict": "satisfied",
+     "rests_on": [
+      "screening_required"
+     ]
+    }
+   ],
    "notModelled": [
     {
      "control": "bsa:BSA-05",
-     "statement": "Counterparties and payment parties are screened against sanctions lists before a payment executes, and a hold is placed on a potential match.",
-     "source": "All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements).",
-     "needs": "The gate only knows about a sanctions hold on the source account's owner and has no fact for a sanctions match on this movement's counterparty or beneficiary; the screening itself is done by another system."
+     "statement": "The originator of every outgoing wire is screened before the wire can be approved.",
+     "source": "**Outgoing wires:** every payee and originator is screened before the wire can be approved.",
+     "needs": "No gate has a fact for whether the wire's originator was screened; `screened` covers the payee only."
     },
     {
      "control": "bsa:BSA-05",
-     "statement": "Funds confirmed as blocked are moved to a segregated interest-bearing account, are never set off, and are escheated only under an OFAC license.",
-     "source": "If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license.",
-     "needs": "The gate has no fact for a confirmed block, a set-off, a segregated blocked-funds account, an escheat, or an OFAC license, and Sanctions Analysts move these funds."
+     "statement": "A potential sanctions match places a hold.",
+     "source": "A potential match places a hold and the wire does not proceed.",
+     "needs": "The screening process places the hold when it finds a match; the gates only see whether a hold is already open."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Property of a blocked person is moved into a segregated, interest-bearing account.",
+     "source": "Property of a blocked person is blocked into a segregated, interest-bearing account.",
+     "needs": "No gate has a fact for a blocked person or a segregated blocked-property account, and the blocking is done outside the gates."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "A wire is treated as matched when its party is owned 50% or more, in aggregate, by blocked persons.",
+     "source": "Matching includes entities owned 50% or more, in aggregate, by blocked persons (OFAC's 50 Percent Rule).",
+     "needs": "The gates' `matched` fact is an exact name or alias match; no gate has a fact for ownership by blocked persons."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only a sanctions analyst may clear a potential match so that the wire or credit can go ahead.",
+     "source": "**Access:** only sanctions analysts may clear a potential match.",
+     "needs": "A person clears the match, and no gate has a fact for a sanctions analyst's clearance."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Blocked funds are released only under an OFAC license.",
+     "source": "**Blocked funds:** released only under an OFAC license.",
+     "needs": "No gate has a fact for blocked funds or for an OFAC license."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "Only the BSA Officer may release blocked property against a license.",
+     "source": "Only the BSA Officer may release blocked property against a license.",
+     "needs": "A person makes the release, and no gate has a fact for who is releasing blocked property."
+    },
+    {
+     "control": "bsa:BSA-05",
+     "statement": "No credit is posted while a sanctions hold is open.",
+     "source": "Target: zero wires released or credits posted while a hold is open.",
+     "needs": "The inbound funding gate has no separate fact for an open sanctions hold; it is folded into `eligible` with unrelated conditions."
     },
     {
      "control": "bsa:BSA-06",
-     "statement": "Rules-based and model-based monitoring raises alerts on suspicious transactions.",
-     "source": "Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`).",
-     "needs": "The policy does not say which conditions raise an alert, and a separate monitoring system produces the alerts."
+     "statement": "Monitoring rules and models compare each member's activity to the CDD profile and raise alerts.",
+     "source": "**Alerts:** rules and models compare activity to the CDD profile.",
+     "needs": "The monitoring rules and models do this, the gates have no fact for the member's CDD profile, and the text gives no condition for when a single movement must alert."
     },
     {
      "control": "bsa:BSA-08",
-     "statement": "Cash transactions by one person in a business day that add up to more than $10,000 generate a CTR.",
-     "source": "When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`).",
-     "needs": "The gate has no fact for whether a movement is currency, and its rails (book, wire, ACH, card) do not carry cash; CTR filing is done by another system."
-    },
-    {
-     "control": "bsa:BSA-08",
-     "statement": "Several cash transactions under $10,000 by the same person on the same day are monitored for structuring.",
-     "source": "Monitor for structuring patterns (multiple sub-$10,000 transactions by the same person on the same day).",
-     "needs": "The gate has no fact for whether a movement is cash, no per-person aggregate across accounts, and no count of transactions."
+     "statement": "Cash in or cash out totalling more than $10,000 for one person in one business day starts a CTR filing.",
+     "source": "A total over $10,000 starts filing.",
+     "needs": "No gate has a fact for whether a movement is cash or for per-person, per-business-day cash totals, and starting a filing is not a gate outcome."
     },
     {
      "control": "bsa:BSA-09",
-     "statement": "A cash purchase of a monetary instrument is refused if the purchaser cannot be identified.",
-     "source": "If the purchaser cannot be identified, the transaction is refused.",
-     "needs": "The gate has no fact for whether a movement is a monetary-instrument purchase or whether the purchaser was identified, and a teller handles these purchases at the point of sale."
+     "statement": "The sale of a monetary instrument for currency is refused if the purchaser's identity cannot be verified.",
+     "source": "**Refusal:** the sale is refused if identity cannot be verified.",
+     "needs": "No gate covers monetary-instrument sales or has a fact for whether the purchaser's identity was verified."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "An outgoing wire of $3,000 or more is not released until all Travel Rule originator and beneficiary fields are populated and validated.",
-     "source": "The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated).",
-     "needs": "The gate has no fact for whether a movement is a wire, no fact for whether the Travel Rule fields are complete, and no limit for the $3,000 threshold."
+     "statement": "An outgoing transfer of $3,000 or more must carry the required originator and beneficiary identifiers before release.",
+     "source": "**Before release:** for outgoing transfers of $3,000 or more, `wire_transfer.originator` and `wire_transfer.beneficiary` must carry the required identifiers:",
+     "needs": "No gate has a fact for whether the originator and beneficiary identifiers are present, and no gate limit holds the $3,000 threshold."
     },
     {
      "control": "bsa:BSA-10",
-     "statement": "A high-value or international wire needs a second approval before release.",
-     "source": "Wire release requires second approval for high-value or international wires per the Electronic Payment Systems Policy.",
-     "needs": "The gate has no fact for the wire rail, for an international destination, or for a recorded second approval, and the policy does not define high-value."
+     "statement": "A wire is not released until its Travel Rule fields pass validation.",
+     "source": "Release is blocked, and `wire_transfer.status` does not advance, until validation passes.",
+     "needs": "No gate has a fact for whether Travel Rule validation passed."
+    },
+    {
+     "control": "bsa:BSA-12",
+     "statement": "The credit union's own currency shipments and receipts are checked against the CMIR threshold and exemptions.",
+     "source": "Shipments and receipts made on the credit union's own behalf are checked against the threshold and exemptions.",
+     "needs": "No gate covers physical currency shipments, and Compliance does the check outside the gates."
+    },
+    {
+     "control": "bsa:BSA-20",
+     "statement": "Prepaid programs carry system limits on loads, aggregate value, cash access and geography.",
+     "source": "**Prepaid programs:** carry system program limits on loads, aggregate value, cash access and geography.",
+     "needs": "No gate covers prepaid loads or has facts or limits for a prepaid program, and the text states no amounts."
     }
    ],
    "properties": [
@@ -3329,7 +3611,9 @@
     "inbound_wire.held",
     "inbound_wire.returned"
    ],
-   "controls": [],
+   "controls": [
+    "bsa:BSA-05"
+   ],
    "gate": [
     {
      "id": "CG-OFAC-01",
@@ -3356,8 +3640,8 @@
      "behaviour": "Withhold funds pending investigation: matched or prior + amount > expected",
      "claims": [
       [
-       null,
-       "no stated requirement"
+       "bsa:BSA-05",
+       "requirement proven"
       ]
      ]
     }
@@ -5755,8 +6039,8 @@
      "behaviour": "Refuse any wire without a clear name comparison: not screened or matched",
      "claims": [
       [
-       null,
-       "no stated requirement"
+       "bsa:BSA-05",
+       "requirement proven"
       ]
      ]
     }
@@ -17310,12 +17594,13 @@
    "id": "BSA-01",
    "title": "Governance & Delegation",
    "policy": "bsa",
-   "policyLine": 58,
+   "policyLine": 63,
    "citations": [
-    "12 CFR § 748.2",
-    "31 CFR § 1020.210"
+    "12 CFR §748.2",
+    "§748.2(c)",
+    "31 CFR §1020.210"
    ],
-   "behavior": "The Board approves the BSA policy at least annually and designates the BSA Officer by resolution. A RACI registry (`governance.raci_registry`) defines roles and segregation of duties across Compliance, BSA Operations, Vendor Management, Payments Operations, HR, and Internal Audit. The BSA Officer submits a monthly Board report covering CTR/SAR counts, exemption status, cash-activity changes, regulatory updates, law-enforcement requests, OFAC hits, wire activity, training status, and monetary-instrument log reviews. Interim policy review is required within 30 days of a material change (regulatory amendment, new product line, or significant risk-profile shift). The `policy_doc` object stores t",
+   "behavior": "* The Board administers the program on the governance calendar (`governance.board_cycle`). * In each cycle the Board: * designates the BSA Officer, recorded in `policy_doc.bsa_officer_id`; * approves the current policy edition (`policy_doc.version`); * confirms roles and segregation of duties in the RACI registry (`policy_doc.raci_registry`). * A material change reopens approval on the interim clock. Material changes include a new product, partner, channel or geography, or a regulatory change. * The BSA Officer delivers a monthly Board pack with BSA, OFAC, SAR-count and training metrics. * SAR information in the pack is limited to counts and non-identifying summaries. * If a director is a SA",
    "scope": "out",
    "scopeWhy": "organisational process: governance, policy, reporting",
    "hermetic": "red",
@@ -17354,35 +17639,35 @@
    "traced": false,
    "steps": [
     {
-     "when": "Annual board cycle opens",
+     "when": "Board governance cycle opens",
      "code": "governance.board_cycle.opened",
      "needs": [
-      "Current policy draft, RACI registry, BSA Officer designation"
+      "Designated BSA Officer, RACI registry, draft policy edition"
      ],
      "makes": [
-      "Board-approved policy version + minutes; BSA Officer designation recorded"
+      "BSA Officer designation and Board-approved policy"
      ],
      "within": "Annual"
     },
     {
-     "when": "Material change identified",
+     "when": "Material change to products, partners, channels, geography or regulation flagged",
      "code": "policy.material_change.flagged",
      "needs": [
-      "Change description, change rationale"
+      "Change description, rationale"
      ],
      "makes": [
-      "Interim board ratification"
+      "Interim Board approval of revised policy"
      ],
      "within": "30 days of material change"
     },
     {
-     "when": "Monthly Board report due",
+     "when": "Monthly Board pack falls due",
      "code": "reporting.board_pack_due",
      "needs": [
-      "CTR count, SAR count, OFAC metrics, training metrics"
+      "BSA metrics, OFAC metrics, SAR count, training metrics"
      ],
      "makes": [
-      "Board pack submitted"
+      "Board BSA pack delivered"
      ],
      "within": "Monthly"
     }
@@ -17393,12 +17678,13 @@
    "id": "BSA-02",
    "title": "Enterprise BSA/AML Risk Assessment",
    "policy": "bsa",
-   "policyLine": 76,
+   "policyLine": 92,
    "citations": [
-    "12 CFR § 748.2",
-    "31 CFR § 1020.210"
+    "12 CFR §748.2",
+    "31 CFR §1020.210",
+    "FFIEC BSA/AML Examination Manual"
    ],
-   "behavior": "The BSA Officer maintains a product/partner/channel/geography risk catalog (`risk_catalog_entry`) that scores inherent risk and residual risk after controls. The catalog drives EDD triggers and monitoring intensity. The assessment is reviewed every 12–18 months or upon a material change (new product, new geography, significant customer-base shift, or regulatory change). Results are reported to the Board. The `risk` object tracks `risk.assessment.due_at`, `risk.inherent_score`, `risk.residual_rating`, and `risk.geography_factors`. The `risk_catalog_entry` object captures `risk_catalog_entry.inherent_score`, `risk_catalog_entry.geography_factors`, and `risk_catalog_entry.partner_dependency`. W",
+   "behavior": "* The risk catalog has one entry per product, partner, channel and geography. * Each catalog entry carries an inherent score (`risk_catalog_entry.inherent_score`) built from geography factors (`risk_catalog_entry.geography_factors`) and partner dependency. * Entries roll into the enterprise register: * inherent score: `risk.inherent_score`; * residual rating after controls: `risk.residual_rating`. * Residual ratings set the EDD triggers that [BSA-04](#bsa-04-cdd-edd-beneficial-ownership) consumes. * OFAC sanctions risk is assessed in the same cycle. * Results go to the Board at its next meeting. * Catalog entries are write-restricted to Compliance. Residual ratings are final only when the BS",
    "scope": "out",
    "scopeWhy": "organisational process: policy, risk",
    "hermetic": "red",
@@ -17433,37 +17719,37 @@
    "traced": false,
    "steps": [
     {
-     "when": "Assessment cycle due",
-     "code": "risk.assessment.due_at",
+     "when": "Risk assessment completed and ready for Board presentation",
+     "code": null,
      "needs": [
-      "Product/service catalog, customer-base data, geography factors, partner dependencies"
+      "Assessment results, residual ratings and recommended EDD-trigger changes"
      ],
      "makes": [
-      "Completed risk assessment; catalog entry created/updated"
+      "Board risk-assessment report"
      ],
-     "within": "Every 12–18 months"
+     "within": "At next scheduled Board meeting after assessment completion"
     },
     {
-     "when": "Material change detected",
+     "when": "Material change flagged",
      "code": "policy.material_change.flagged",
      "needs": [
-      "Description of change, affected products/channels"
+      "Change description"
      ],
      "makes": [
-      "Reassessment triggered"
+      "Targeted reassessment of affected catalog entries"
      ],
      "within": "Within 30 days of material change"
     },
     {
-     "when": "Assessment results delivered to Board",
-     "code": null,
+     "when": "Scheduled reassessment falls due",
+     "code": "risk.assessment.due_at",
      "needs": [
-      "Completed assessment artifact"
+      "Member risk-tier distribution, geography factors, partner dependency"
      ],
      "makes": [
-      "Board report delivered"
+      "Scored assessment and catalog entries"
      ],
-     "within": "At next scheduled Board meeting after assessment completion"
+     "within": "Every 12–18 months"
     }
    ],
    "gate": []
@@ -17472,12 +17758,13 @@
    "id": "BSA-03",
    "title": "Customer Identification Program (CIP)",
    "policy": "bsa",
-   "policyLine": 94,
+   "policyLine": 120,
    "citations": [
-    "31 CFR § 1020.220",
-    "12 CFR § 748.2"
+    "12 CFR §748.2(b)",
+    "31 CFR §1020.220",
+    "§1020.220(a)(3)"
    ],
-   "behavior": "Before account activation, the system collects required identity data for individuals (legal name via `entity.name`, date of birth via `entity.date_of_birth`, address via `entity.address`, TIN via `entity.tin`) and for entities (legal name, address, EIN/TIN). Verification is performed by documentary methods (unexpired government-issued photo ID) or non-documentary methods (credit bureau, public databases). The `verification` object tracks the result (`verification.status`, `verification.provider_result`, `verification.trust_level`). Account activation is blocked until `verification.status = approved`. If initial verification fails and additional CDD does not resolve identity, the BSA Officer",
+   "behavior": "* **Data collected:** legal name, date of birth, address and TIN for every applicant, signer and beneficial owner. * **Checks:** documentary or non-documentary verification through the identity provider, with OFAC screening run alongside. * **Notice:** the CIP notice is shown before the account is opened. * **Activation:** a record may exist once `account.created` fires, but the account stays inactive until all three of these are in place: * an authenticated provider response; * a match of that response to the applicant's data; * an OFAC clear. * `verification.status` alone never activates an account. A provider match with verification still pending does not authorize activation. * **Failure",
    "scope": "in",
    "scopeWhy": "technical: account, application, verification",
    "hermetic": "green",
@@ -17558,62 +17845,62 @@
    "traced": false,
    "steps": [
     {
-     "when": "Onboarding application submitted",
-     "code": "application.submitted",
-     "needs": [
-      "Legal name, DOB, address, TIN, ID document type and number"
-     ],
-     "makes": [
-      "Verification created; OFAC screened (or)"
-     ],
-     "within": "Before account activation"
-    },
-    {
-     "when": "Verification provider returns result",
-     "code": "verification.completed",
-     "needs": [
-      "Provider result, match status, trust level"
-     ],
-     "makes": [
-      "Verification approved or denied; account activation blocked if denied"
-     ],
-     "within": "Immediately on provider response"
-    },
-    {
-     "when": "Verification fails and manual review required",
+     "when": "Identity cannot be verified or a substantive discrepancy is found",
      "code": null,
      "needs": [
-      "Discrepancy details, additional documents"
+      "Verification attempt history and discrepancy detail"
      ],
      "makes": [
-      "Manual review case opened; dual-control override recorded if applicable"
+      "CIP discrepancy case"
      ],
      "within": "Within reasonable time; account not activated until resolved"
     },
     {
-     "when": "Account closed",
+     "when": "Member account closed",
      "code": "account.closed",
      "needs": [
-      "Member ID, closure date"
+      "Member identity"
      ],
      "makes": [
-      "Retention timer set for CIP records; retention anchor = closure date + 5 years"
+      "CIP retention clock started"
      ],
      "within": "At account closure"
+    },
+    {
+     "when": "Application submitted",
+     "code": "application.submitted",
+     "needs": [
+      "Address, date of birth, legal name, TIN, provider result, verification method"
+     ],
+     "makes": [
+      "Verification started; OFAC clear or hold"
+     ],
+     "within": "Before account activation"
+    },
+    {
+     "when": "Provider response received",
+     "code": "verification.completed",
+     "needs": [
+      "Match status, provider result, trust level"
+     ],
+     "makes": [
+      "Verification outcome recorded"
+     ],
+     "within": "Immediately on provider response"
     }
    ],
    "gate": []
   },
   "bsa:BSA-04": {
    "id": "BSA-04",
-   "title": "Customer Due Diligence & Enhanced Due Diligence",
+   "title": "CDD, EDD & Beneficial Ownership",
    "policy": "bsa",
-   "policyLine": 122,
+   "policyLine": 160,
    "citations": [
-    "31 CFR § 1010.230",
-    "31 CFR § 1020.210"
+    "31 CFR §1020.210",
+    "31 CFR §1010.230"
    ],
-   "behavior": "At account opening, a CDD profile is created capturing expected activity (`cdd.expected_activity`), source of funds (`cdd.source_of_funds`), industry code (`cdd.industry_code`), and risk tier (`cdd.risk_tier`). For legal-entity customers, beneficial ownership is collected via a certification form: all natural persons owning ≥25% (ownership prong) and one control person (control prong) are identified and verified using CIP-equivalent procedures (`cdd.control_person`). Exemptions from BO collection apply to regulated entities listed in 31 CFR § 1010.230 (e.g., federally regulated financial institutions, listed companies, government entities); exemption rationale is documented. High-risk playbo",
+   "behavior": "* **At opening:** capture expected activity, source of funds and industry code, then assign `cdd.risk_tier`. * **Legal entities:** the entity certifies its beneficial owners. Each owner is verified under [BSA-03](#bsa-03-customer-identification-program) and screened against OFAC before the business account activates. * **Refresh:** profiles refresh on the tier cadence and on event-driven changes, such as an ownership change or unexplained activity. * **EDD:** residual-risk triggers from [BSA-02](#bsa-02-enterprise-risk-assessment) open EDD. EDD captures: * source of wealth; * the category checklist; * a site visit where the checklist requires one (`edd.site_visit_report`); * approval by a de",
    "scope": "in",
    "scopeWhy": "mixed, technical majority (4v1): application,cdd",
    "hermetic": "green",
@@ -17711,59 +17998,59 @@
    "traced": false,
    "steps": [
     {
-     "when": "CIP verification approved for individual",
-     "code": "verification.completed",
-     "needs": [
-      "Expected activity, source of funds, industry code"
-     ],
-     "makes": [
-      "CDD profile created with initial risk tier"
-     ],
-     "within": "At account opening"
-    },
-    {
-     "when": "Business account application submitted",
+     "when": "Business application submitted",
      "code": "application.submitted",
      "needs": [
-      "BO certification form, BO list, ownership percentages, CIP data for each BO"
+      "Control person"
      ],
      "makes": [
-      "BO certified; BO OFAC screened (or)"
+      "BO certification; BO OFAC clear or hold"
      ],
      "within": "Before business account activation"
     },
     {
-     "when": "High-risk trigger fires",
-     "code": "risk.trigger_edd",
-     "needs": [
-      "Trigger type (industry, geography, PEP, adverse media, behavior, volume), source of wealth, additional documents"
-     ],
-     "makes": [
-      "EDD opened (or); senior approval recorded"
-     ],
-     "within": "EDD opened same business day; completed within 5 BD"
-    },
-    {
-     "when": "Periodic refresh due",
+     "when": "Tier-based CDD refresh falls due",
      "code": "cdd.refresh.due",
      "needs": [
-      "Updated expected activity, source of funds, BO re-check, adverse media rescan"
+      "Current CDD profile, risk tier and activity since last review"
      ],
      "makes": [
-      "CDD profile refreshed; EDD refresh completed if applicable"
+      "Refreshed profile and EDD refresh"
      ],
      "within": "Per risk tier (high: annually; medium: 24 months; low: 36 months)"
     },
     {
-     "when": "Ownership change detected",
+     "when": "Member or entity data changes, including ownership",
      "code": "entity.updated",
      "needs": [
-      "New BO data, updated ownership percentages"
+      "Changed entity data and prior CDD profile"
      ],
      "makes": [
-      "BO re-certification triggered"
+      "Refreshed profile"
      ],
      "within": "Within 30 days of change"
+    },
+    {
+     "when": "Residual-risk trigger fires",
+     "code": "risk.trigger_edd",
+     "needs": [
+      "Category checklist, source of wealth"
+     ],
+     "makes": [
+      "EDD approval and completion; PEP EDD opened where applicable"
+     ],
+     "within": "EDD opened same business day; completed within 5 BD"
+    },
+    {
+     "when": "Identity verification completed",
+     "code": "verification.completed",
+     "needs": [
+      "Expected activity, industry code, source of funds"
+     ],
+     "makes": [
+      "CDD profile created"
+     ],
+     "within": "At account opening"
     }
    ],
    "gate": []
@@ -17772,12 +18059,15 @@
    "id": "BSA-05",
    "title": "OFAC Screening & Holds",
    "policy": "bsa",
-   "policyLine": 142,
+   "policyLine": 191,
    "citations": [
     "31 CFR Part 501",
+    "§501.603",
+    "§501.604",
+    "§501.601",
     "31 CFR Part 594"
    ],
-   "behavior": "All members, beneficial owners, counterparties, and payment parties are screened against OFAC SDN and other applicable sanctions lists at onboarding and pre-execution of payments (wires, ACH, monetary instruments, loan disbursements). The 50% rule is applied: entities 50% or more owned by a blocked person are treated as blocked regardless of list appearance. On a potential match, the system places an automatic hold (`ofac.hold.placed`) and routes to a Sanctions Analyst for adjudication within 1 business day. If confirmed, funds are placed in a segregated interest-bearing account; no set-offs are permitted; escheat to state is permitted only with OFAC license. Rejected transactions are report",
+   "behavior": "* **Who is screened:** members, signers and beneficial owners, at onboarding and against the current list version. The full base is rescreened on each list update. * **Outgoing wires:** every payee and originator is screened before the wire can be approved. A potential match never goes through by default. * A potential match places a hold and the wire does not proceed. * An outgoing wire to a matched payee is rejected. * Property of a blocked person is blocked into a segregated, interest-bearing account. * Matching includes entities owned 50% or more, in aggregate, by blocked persons (OFAC's 50 Percent Rule). * **Incoming credits:** a credit from a matched sender is not credited (`inbound_wi",
    "scope": "in",
    "scopeWhy": "technical: ofac, verification, wire_transfer",
    "hermetic": "green",
@@ -17844,71 +18134,82 @@
    ],
    "modules": [
     "bsa_program",
+    "inbound",
     "member_protection",
     "wires"
    ],
    "traced": false,
    "steps": [
     {
-     "when": "New member/BO/counterparty submitted",
-     "code": "verification.created",
-     "needs": [
-      "Subject identifiers, list version"
-     ],
-     "makes": [
-      "OFAC screened; cleared or hold placed"
-     ],
-     "within": "Pre-account activation"
-    },
-    {
-     "when": "Wire/ACH/payment prepared",
-     "code": "wire_transfer.submitted",
-     "needs": [
-      "Originator and beneficiary identifiers, amount"
-     ],
-     "makes": [
-      "OFAC screened; cleared or hold placed; blocked or rejected if confirmed"
-     ],
-     "within": "Pre-execution"
-    },
-    {
-     "when": "OFAC hit confirmed as true match",
+     "when": "Potential match confirmed as a true match after analyst review",
      "code": null,
      "needs": [
-      "Hit details, OFAC hotline record, approver decision"
+      "OFAC hotline record"
      ],
      "makes": [
-      "Block or reject executed; OFAC report filed"
+      "Property blocked or transaction rejected; OFAC report filed"
      ],
      "within": "Report to OFAC within 10 business days"
     },
     {
-     "when": "Annual blocked-property report due",
-     "code": "ofac.annual.report.due",
+     "when": "OFAC publishes a sanctions-list update",
+     "code": null,
      "needs": [
-      "All blocked assets as of June 30"
+      "Updated list and the full member, signer and beneficial-owner base"
      ],
      "makes": [
-      "Annual OFAC report filed"
+      "Base rescreen completed"
+     ],
+     "within": "Within 1 business day of list update"
+    },
+    {
+     "when": "Annual blocked-property report falls due",
+     "code": "ofac.annual.report.due",
+     "needs": [
+      "Blocked property held as of June 30"
+     ],
+     "makes": [
+      "Annual report filed"
      ],
      "within": "September 30 annually"
     },
     {
-     "when": "OFAC list updated by Treasury",
-     "code": null,
+     "when": "Verification record created for applicant, signer or owner",
+     "code": "verification.created",
      "needs": [
-      "New list version"
+      "Address, date of birth, name, TIN, list version"
      ],
      "makes": [
-      "Re-screen triggered for existing members"
+      "Screening clear or hold"
      ],
-     "within": "Within 1 business day of list update"
+     "within": "Pre-account activation"
+    },
+    {
+     "when": "Outgoing wire submitted",
+     "code": "wire_transfer.submitted",
+     "needs": [
+      "Beneficiary name, beneficiary routing, originator name, originator routing, amount"
+     ],
+     "makes": [
+      "Hold, block or rejection on potential/true match"
+     ],
+     "within": "Pre-execution"
     }
    ],
    "gate": [
     [
      "CG-OFAC-01",
      "transfers",
+     "requirement proven"
+    ],
+    [
+     "PAY-4",
+     "inbound",
+     "requirement proven"
+    ],
+    [
+     "CG-OFAC-01",
+     "wire_callback",
      "requirement proven"
     ]
    ]
@@ -17917,12 +18218,12 @@
    "id": "BSA-06",
    "title": "Transaction Monitoring & Case Management",
    "policy": "bsa",
-   "policyLine": 162,
+   "policyLine": 228,
    "citations": [
-    "31 CFR § 1020.210",
-    "31 CFR § 1020.320"
+    "31 CFR §1020.210",
+    "31 CFR §1020.320"
    ],
-   "behavior": "Rules-based and model-based monitoring generates `bsa_alert` records (`bsa_alert.alert_type`, `bsa_alert.details`, `bsa_alert.status`). Each alert is triaged within 2 business days of creation (`bsa_alert.triage.timer`). Alerts that cannot be resolved at triage are escalated to a case (`case.opened`). Cases are managed through investigation to a SAR/no-SAR decision within 30 days of initial detection (or 60 days if no suspect). The `case` object tracks `case.type`, `case.summary`, `case.evidence[]`, `case.sar.decision.timer`, and `case.status`. A SAR committee (BSA Officer, Compliance, and legal counsel as needed) makes the filing decision. Do-not-file decisions are documented and retained. ",
+   "behavior": "* **Alerts:** rules and models compare activity to the CDD profile. Each alert carries its typology and supporting detail (`bsa_alert.details`) and moves through `bsa_alert.status`. * **Triage:** must be completed within the triage window. * **Cases:** an escalated alert opens an investigation case (`case.type`), tracked through `case.status`. The SAR decision clock runs from initial detection. * **Decisions:** no-file decisions are documented with the reason. * **Vendor alerts:** critical alerts from [BSA-20](#bsa-20-prepaid-access-third-parties) enter the same queue. * **Access:** alert and case records are restricted to BSA Operations investigators and the BSA Officer.",
    "scope": "in",
    "scopeWhy": "technical: bsa_alert, case",
    "hermetic": "green",
@@ -17981,35 +18282,35 @@
    "traced": true,
    "steps": [
     {
-     "when": "Monitoring system generates alert",
-     "code": "bsa_alert.created",
-     "needs": [
-      "Alert type, entity hash, event ID, lookback flag"
-     ],
-     "makes": [
-      "Alert record created; triage timer started"
-     ],
-     "within": "Alert created immediately; triage within 2 BD"
-    },
-    {
-     "when": "Alert escalated to case",
+     "when": "Triaged alert escalated for investigation",
      "code": null,
      "needs": [
-      "Alert details, member transaction history, CDD profile"
+      "Member CDD profile"
      ],
      "makes": [
-      "Case opened; SAR decision timer started"
+      "Investigation case and SAR decision clock"
      ],
      "within": "Same business day as escalation decision"
     },
     {
-     "when": "Case investigation complete",
-     "code": "case.investigation_complete",
+     "when": "Rule or model generates an alert",
+     "code": "bsa_alert.created",
      "needs": [
-      "Case summary, evidence, SAR decision"
+      "Alert type, subject hash, source event, lookback flag"
      ],
      "makes": [
-      "SAR filed or do-not-file recorded; Board notified at next meeting"
+      "Triage clock started"
+     ],
+     "within": "Alert created immediately; triage within 2 BD"
+    },
+    {
+     "when": "Investigation completed",
+     "code": "case.investigation_complete",
+     "needs": [
+      "Case evidence, case narrative"
+     ],
+     "makes": [
+      "SAR filed or no-file decision"
      ],
      "within": "30 days from initial detection (suspect known); 60 days (no suspect)"
     }
@@ -18026,11 +18327,16 @@
    "id": "BSA-07",
    "title": "SAR Filing & Confidentiality",
    "policy": "bsa",
-   "policyLine": 180,
+   "policyLine": 253,
    "citations": [
-    "31 CFR § 1020.320"
+    "31 CFR §1020.320",
+    "§1020.320(b)(3)",
+    "§1020.320(d)",
+    "§1020.320(e)",
+    "31 U.S.C. §5318(g)(2)",
+    "12 CFR §748.1"
    ],
-   "behavior": "SARs are filed electronically via FinCEN's BSA E-Filing System. The SAR narrative (`sar.narrative`) includes only information directly relevant to the suspicious activity; the receipt of law-enforcement inquiries (grand jury subpoenas, NSLs, 314(a) requests) is not referenced in the narrative. Continuing SARs are filed at least every 90 days for ongoing activity; the 90-day review window is tracked by `sar.continuing_timer` and the filing must occur within 30 days of the review. SAR records and all supporting documentation are retained 5 years from the filing date (`sar.filing.timer`). SAR visibility is restricted: only the BSA Officer, designated Compliance staff, and legal counsel may acce",
+   "behavior": "* **Decision record:** each filing decision is documented (`sar.decision_file`). SARs are e-filed through the BSA E-Filing System. * **Continuing activity:** reviewed at 90 days, with the continuing SAR filed within 30 days of that review. * **Urgent cases:** ongoing violations that need immediate attention also get an immediate call to law enforcement, in addition to the timely filing. * **Who may see a SAR:** the BSA Officer, assigned investigators, and the Board through counts-only summaries in the monthly pack ([BSA-01](#bsa-01-governance-delegation)). A SAR is never disclosed to any person involved in the activity. * **Subpoenas and other requests:** the credit union declines to produce",
    "scope": "in",
    "scopeWhy": "technical: case, sar",
    "hermetic": "green",
@@ -18094,21 +18400,32 @@
    "traced": false,
    "steps": [
     {
-     "when": "SAR decision made to file",
-     "code": "case.investigation_complete",
+     "when": "SAR retention period elapses",
+     "code": null,
      "needs": [
-      "SAR narrative, prior filing ID if continuing, supporting evidence"
+      "SAR retention timer"
      ],
      "makes": [
-      "SAR filed; filing timer set"
+      "SAR and supporting file purged"
+     ],
+     "within": "5 years from filing date"
+    },
+    {
+     "when": "Investigation completed with decision to file",
+     "code": "case.investigation_complete",
+     "needs": [
+      "Case evidence, SAR narrative, prior filing reference"
+     ],
+     "makes": [
+      "SAR filed; filing clock recorded"
      ],
      "within": "30 days from initial detection (suspect known); 60 days (no suspect)"
     },
     {
-     "when": "90-day continuing review due",
+     "when": "90-day continuing-activity review falls due",
      "code": "sar.continuing_timer",
      "needs": [
-      "Review of ongoing activity, updated narrative"
+      "Activity since prior filing and the prior SAR"
      ],
      "makes": [
       "Continuing SAR filed"
@@ -18116,41 +18433,31 @@
      "within": "Within 30 days of 90-day review"
     },
     {
-     "when": "Subpoena or disclosure request received for SAR",
+     "when": "Subpoena or other request for a SAR received",
      "code": "sar.disclosure_request.received",
      "needs": [
-      "Request details, requester identity"
+      "Request document and requester identity"
      ],
      "makes": [
-      "Disclosure declined; FinCEN and NCUA notified"
+      "Disclosure declined"
      ],
      "within": "Immediately upon receipt"
-    },
-    {
-     "when": "SAR retention period expires",
-     "code": null,
-     "needs": [
-      "Filing date + 5 years"
-     ],
-     "makes": [
-      "Retention purge executed"
-     ],
-     "within": "5 years from filing date"
     }
    ],
    "gate": []
   },
   "bsa:BSA-08": {
    "id": "BSA-08",
-   "title": "Currency Transaction Reporting (CTR)",
+   "title": "CTR Filing & Exemptions",
    "policy": "bsa",
-   "policyLine": 199,
+   "policyLine": 284,
    "citations": [
-    "31 CFR § 1010.311",
-    "31 CFR § 1010.306",
-    "31 CFR § 1020.315"
+    "31 CFR §1010.311",
+    "§1010.313",
+    "§1010.306(a)(1)",
+    "31 CFR §1020.315"
    ],
-   "behavior": "The system auto-aggregates cash-in and cash-out transactions per person per business day (`ctr.cash_in_total`, `ctr.cash_out_total`). When the aggregate exceeds $10,000, a CTR is generated and e-filed with FinCEN within 15 calendar days (`ctr.filing.timer`). Phase I exemptions (banks, government entities, listed companies and their subsidiaries) do not require a DOEP filing. Phase II exemptions (eligible non-listed businesses and payroll customers) require a DOEP (FinCEN Form 110) filed within 30 days of the first exempt transaction and annual renewal. Ineligible business types (as defined in 31 CFR § 1020.315) are excluded from Phase II. Annual exemption reviews confirm continued eligibilit",
+   "behavior": "* **Aggregation:** the core sums cash-in and cash-out separately, per person, per business day, across all branches and channels. A total over $10,000 starts filing. * **Exemption checks:** the exempt-person list is checked before filing. * **Designation:** * Phase I listed entities and their subsidiaries, and Phase II non-listed businesses and payroll customers, are designated on a DOEP (FinCEN Form 110). * Banks and government entities are exempt without a DOEP. * Businesses engaged in ineligible activities are excluded. * **Annual review:** eligibility is reviewed annually. * **SAR duties continue:** exemption never suspends SAR monitoring. * **Access:** exemption designation and revocati",
    "scope": "in",
    "scopeWhy": "technical: ctr",
    "hermetic": "green",
@@ -18204,37 +18511,37 @@
    "traced": false,
    "steps": [
     {
-     "when": "Daily cash aggregate exceeds $10,000",
-     "code": "ctr.threshold.reached",
-     "needs": [
-      "Aggregated cash-in, cash-out, person identity, transaction details"
-     ],
-     "makes": [
-      "CTR e-filed with FinCEN; filing timer set"
-     ],
-     "within": "15 calendar days after transaction date"
-    },
-    {
-     "when": "First exempt transaction for Phase II customer",
+     "when": "Member approved for Phase I or Phase II exemption",
      "code": null,
      "needs": [
-      "Customer eligibility documentation, exemption basis"
+      "Exemption basis"
      ],
      "makes": [
-      "DOEP filed; exemption designated"
+      "DOEP filed and exemption designated"
      ],
      "within": "Within 30 days of first exempt transaction"
     },
     {
-     "when": "Annual exemption review due",
+     "when": "Annual exemption review falls due",
      "code": "ctr.exemption.review.due",
      "needs": [
-      "Eligibility documentation (annual reports, stock quotes, business records), account cash-flow review"
+      "Exempt member's eligibility evidence and cash-activity history"
      ],
      "makes": [
-      "Exemption reviewed; revocation initiated if ineligible"
+      "Exemption reviewed"
      ],
      "within": "Annually"
+    },
+    {
+     "when": "Aggregated cash crosses the threshold",
+     "code": "ctr.threshold.reached",
+     "needs": [
+      "Cash-in total, cash-out total, name, TIN"
+     ],
+     "makes": [
+      "CTR filed; filing clock recorded"
+     ],
+     "within": "15 calendar days after transaction date"
     }
    ],
    "gate": [
@@ -18249,11 +18556,11 @@
    "id": "BSA-09",
    "title": "Monetary Instruments Log",
    "policy": "bsa",
-   "policyLine": 217,
+   "policyLine": 312,
    "citations": [
-    "31 CFR § 1010.415"
+    "31 CFR §1010.415"
    ],
-   "behavior": "At the point of sale, the teller captures purchaser identity (verified against account records or acceptable photo ID), instrument type (`mi.instrument_type`), serial number(s), and purchase amount (`mi.amount`) in the `mi_central_log`. Simultaneous purchases of the same or different instrument types totaling $3,000 or more are treated as one purchase. Indirect currency purchases (where currency is deposited first then used to purchase an instrument) are subject to the same recordkeeping. If the purchaser cannot be identified, the transaction is refused. Branch-level logs are consolidated to the central MI log by the 15th of the following month (`mi.consolidation.timer`). The BSA Officer rev",
+   "behavior": "* **At sale:** the system requires a verified purchaser identity, then captures: * purchaser name and identity number; * instrument type (`mi.instrument_type`); * serial number; * amount (`mi.amount`); * date and branch. * **Aggregation:** same-day purchases known to the credit union are aggregated. * **Refusal:** the sale is refused if identity cannot be verified. * **Consolidation:** branch entries consolidate into the central log monthly. * **Over $10,000:** currency purchases above $10,000 fall under [BSA-08](#bsa-08-ctr-filing-exemptions). * **Access:** log entries are append-only. Corrections require BSA Operations.",
    "scope": "in",
    "scopeWhy": "technical: mi, monetary_instrument",
    "hermetic": "green",
@@ -18296,50 +18603,52 @@
    "traced": false,
    "steps": [
     {
-     "when": "Monetary instrument purchased for cash $3,000–$10,000",
-     "code": "monetary_instrument.purchased",
+     "when": "Log-entry retention period elapses",
+     "code": null,
      "needs": [
-      "Purchaser name, purchaser ID number, instrument type, serial number(s), amount, date of purchase"
+      "Log entries past their retention date"
      ],
      "makes": [
-      "MI log entry created"
+      "Entries purged"
      ],
-     "within": "At point of sale"
+     "within": "5 years from date of record"
     },
     {
-     "when": "Month-end consolidation due",
+     "when": "Monthly consolidation falls due",
      "code": "mi.consolidation.timer",
      "needs": [
-      "All branch-level MI log entries for the month"
+      "Branch log entries for the prior month"
      ],
      "makes": [
-      "Central MI log updated"
+      "Central log updated"
      ],
      "within": "By 15th of following month"
     },
     {
-     "when": "Retention period expires",
-     "code": null,
+     "when": "Instrument purchased with currency in range",
+     "code": "monetary_instrument.purchased",
      "needs": [
-      "Log entry date + 5 years"
+      "Purchaser name, amount, instrument type, purchaser ID number"
      ],
      "makes": [
-      "Retention purge executed"
+      "Log entry created"
      ],
-     "within": "5 years from date of record"
+     "within": "At point of sale"
     }
    ],
    "gate": []
   },
   "bsa:BSA-10": {
    "id": "BSA-10",
-   "title": "Travel Rule (Wires ≥$3,000)",
+   "title": "Travel Rule & Funds-Transfer Records",
    "policy": "bsa",
-   "policyLine": 235,
+   "policyLine": 342,
    "citations": [
-    "31 CFR § 1010.410(e) and (f)"
+    "31 CFR §1020.410(a)",
+    "§1010.410(e)",
+    "§1010.410(f)"
    ],
-   "behavior": "For outgoing wires ≥$3,000, the system requires and validates originator name and address (`originator.name`), originator account number or reference (`originator.reference`), originator routing number (`originator.routing_number`), amount (`wire_transfer.amount`), date, beneficiary's financial institution identity (`beneficiary.bank_name`, `beneficiary.routing_number`), and as many beneficiary identifiers as provided (`beneficiary.name`, `beneficiary.account_number`). The wire is blocked from release until all required fields are populated (`wire_transfer.status = pending_approval` until validated). For incoming wires ≥$3,000, the original or reproduction of the payment order is retained (`",
+   "behavior": "* **Before release:** for outgoing transfers of $3,000 or more, `wire_transfer.originator` and `wire_transfer.beneficiary` must carry the required identifiers: * names and addresses; * account numbers; * the receiving financial institution. * Release is blocked, and `wire_transfer.status` does not advance, until validation passes. * **Incoming orders:** retained on receipt. * **Intermediary role:** when acting as intermediary, the credit union passes through all information it received. * **Retrieval:** records can be retrieved by originator or beneficiary name or account. * **Exclusions:** EFTA-governed transfers, ACH, ATM and POS transfers are excluded. * **Access:** only Payments Operatio",
    "scope": "in",
    "scopeWhy": "technical: wire_transfer",
    "hermetic": "green",
@@ -18379,51 +18688,51 @@
    "traced": false,
    "steps": [
     {
-     "when": "Wire transfer prepared",
-     "code": "wire_transfer.submitted",
-     "needs": [
-      "Originator name/address/account, beneficiary identifiers, amount"
-     ],
-     "makes": [
-      "Wire validated and released; record retained"
-     ],
-     "within": "Pre-release; wire blocked until all required fields validated"
-    },
-    {
-     "when": "Incoming wire received",
+     "when": "Funds-transfer record retention elapses",
      "code": null,
      "needs": [
-      "Original payment order or reproduction"
+      "Transfer records past their retention date"
      ],
      "makes": [
-      "Record retained"
+      "Records purged"
+     ],
+     "within": "5 years from date of record"
+    },
+    {
+     "when": "Incoming payment order of $3,000 or more received",
+     "code": null,
+     "needs": [
+      "Received payment order as transmitted"
+     ],
+     "makes": [
+      "Payment order retained"
      ],
      "within": "At receipt"
     },
     {
-     "when": "Retention period expires",
-     "code": null,
+     "when": "Outgoing wire submitted",
+     "code": "wire_transfer.submitted",
      "needs": [
-      "Wire record date + 5 years"
+      "Beneficiary account, beneficiary bank, beneficiary name, beneficiary routing, originator name, originator reference, originator routing, amount"
      ],
      "makes": [
-      "Retention purge executed"
+      "Validated wire and retained record"
      ],
-     "within": "5 years from date of record"
+     "within": "Pre-release; wire blocked until all required fields validated"
     }
    ],
    "gate": []
   },
   "bsa:BSA-11": {
    "id": "BSA-11",
-   "title": "Information Sharing (314(a)/314(b))",
+   "title": "Information Sharing (314(a)/(b))",
    "policy": "bsa",
-   "policyLine": 253,
+   "policyLine": 372,
    "citations": [
-    "31 CFR § 1010.520",
-    "31 CFR § 1010.540"
+    "31 CFR §1010.520",
+    "31 CFR §1010.540"
    ],
-   "behavior": "The BSA Officer and designated staff receive 314(a) requests via FinCEN's Secure Information Sharing System (SISS). Upon receipt, the system searches deposit records, funds-transfer records (originators and recipients for the preceding 12 months for account-linked transactions; 6 months for non-account-linked), monetary-instrument sales records (remitters), loan records, and safe-deposit records. Only a match/no-match response is provided to FinCEN; no additional details are shared. A negative response is not required. All requests and search results are documented and retained until after the most current NCUA BSA examination. If a match is found, the SAR committee reviews whether a SAR sho",
+   "behavior": "* **Who receives requests:** the BSA Officer and Board-designated staff, through FinCEN's SISS. * **Search scope,** unless the request specifies otherwise: * current accounts; * accounts maintained in the prior 12 months; * transactions in the prior 6 months. * **Reporting:** only matches are reported. Search completion is tracked in `filing.status`. * **Matches:** a match opens a review case. The request is never the sole basis for a SAR or an account decision, and its existence is not disclosed. * **314(b):** certification is renewed annually, and a counterpart's registration is confirmed before any sharing. * **Access:** 314 records are restricted to designated 314 contacts.",
    "scope": "in",
    "scopeWhy": "technical: regulator",
    "hermetic": "green",
@@ -18457,37 +18766,37 @@
    "traced": false,
    "steps": [
     {
-     "when": "314(a) request received via SISS",
-     "code": "regulator.request.received",
-     "needs": [
-      "Named subjects, lookback windows (12 months account-linked; 6 months non-account-linked)"
-     ],
-     "makes": [
-      "Search completed; match/no-match response filed; supporting documents retained"
-     ],
-     "within": "14 calendar days of request"
-    },
-    {
-     "when": "314(b) certification renewal due",
+     "when": "314(b) certification renewal falls due",
      "code": null,
      "needs": [
-      "Current FinCEN registration status, counterpart registration"
+      "Counterpart registration status"
      ],
      "makes": [
-      "314(b) certification renewed; registration confirmed"
+      "314(b) certification renewed with FinCEN and counterpart registrations confirmed"
      ],
      "within": "Annually"
     },
     {
-     "when": "Match found on 314(a) search",
+     "when": "314(a) search returns a match",
      "code": null,
      "needs": [
-      "Match details, member account/transaction records"
+      "Matched subject and related account history"
      ],
      "makes": [
-      "SAR committee review triggered (if warranted)"
+      "Review case"
      ],
      "within": "Concurrent with 314(a) response"
+    },
+    {
+     "when": "FinCEN 314(a) request received",
+     "code": "regulator.request.received",
+     "needs": [
+      "Request scope"
+     ],
+     "makes": [
+      "Search record and match response"
+     ],
+     "within": "14 calendar days of request"
     }
    ],
    "gate": []
@@ -18496,11 +18805,13 @@
    "id": "BSA-12",
    "title": "CMIR (Cross-Border Currency)",
    "policy": "bsa",
-   "policyLine": 271,
+   "policyLine": 399,
    "citations": [
-    "31 CFR § 1010.340"
+    "31 CFR §1010.340",
+    "§1010.340(c)",
+    "§1010.306(b)"
    ],
-   "behavior": "The BSA Officer identifies reportable cross-border currency shipments or receipts involving credit union personnel or on behalf of the credit union. When a reportable event is identified, FinCEN Form 105 is e-filed within 15 days after receipt of the currency or monetary instruments (or by the mailing/shipping date if not accompanying a person). The `cmir` object tracks `cmir.filing.timer`. The `cmir_data` object captures `cmir_data.amount`, `cmir_data.counterparty`, `cmir_data.direction`, and `cmir_data.shipment_manifest`. Filing confirmations are stored and retained 5 years.",
+   "behavior": "* Shipments and receipts made on the credit union's own behalf are checked against the threshold and exemptions. * Reportable items are filed on FinCEN Form 105, and the filing confirmation is stored. * **Access:** CMIR filings are restricted to BSA Operations.",
    "scope": "in",
    "scopeWhy": "technical: cmir",
    "hermetic": "green",
@@ -18540,26 +18851,26 @@
    "traced": false,
    "steps": [
     {
-     "when": "Reportable cross-border currency shipment/receipt identified",
-     "code": "cmir.reportable.identified",
-     "needs": [
-      "Amount, direction, counterparty, shipment manifest"
-     ],
-     "makes": [
-      "CMIR filed; filing timer set"
-     ],
-     "within": "15 days after receipt (or by mailing/shipping date if not accompanying a person)"
-    },
-    {
-     "when": "Retention period expires",
+     "when": "CMIR record retention elapses",
      "code": null,
      "needs": [
-      "Filing date + 5 years"
+      "Filed CMIRs past their retention date"
      ],
      "makes": [
-      "Retention purge executed"
+      "Records purged"
      ],
      "within": "5 years from filing date"
+    },
+    {
+     "when": "Reportable shipment or receipt identified",
+     "code": "cmir.reportable.identified",
+     "needs": [
+      "Amount, counterparty, direction, shipment manifest"
+     ],
+     "makes": [
+      "Form 105 filed; filing clock recorded"
+     ],
+     "within": "15 days after receipt (or by mailing/shipping date if not accompanying a person)"
     }
    ],
    "gate": []
@@ -18568,11 +18879,12 @@
    "id": "BSA-13",
    "title": "FBAR",
    "policy": "bsa",
-   "policyLine": 288,
+   "policyLine": 419,
    "citations": [
-    "31 CFR § 1010.350"
+    "31 CFR §1010.350",
+    "§1010.306(c)"
    ],
-   "behavior": "The BSA Officer maintains an inventory of foreign financial accounts (`fbar_data.account_record`) for which the credit union has a filing obligation. The annual filing calendar is maintained with the April 15 deadline and automatic October 15 extension. FBARs are e-filed via the BSA E-Filing System. The `fbar` object tracks `fbar.filing.timer`. If no reportable accounts exist, a nil determination is documented (`fbar.nil.determined`). Filing confirmations are retained.",
+   "behavior": "* Compliance keeps an inventory of foreign accounts in which the credit union has a financial interest or signature authority. * **Filing:** if the aggregate exceeded $10,000 at any time in the year, FinCEN Form 114 is e-filed through the BSA E-Filing System. * **No reportable accounts:** a nil determination is recorded instead. * **Access:** inventory edits are restricted to Compliance.",
    "scope": "in",
    "scopeWhy": "technical: fbar",
    "hermetic": "green",
@@ -18617,26 +18929,26 @@
    "traced": false,
    "steps": [
     {
+     "when": "Annual FBAR deadline approaches",
+     "code": "fbar.filing.timer",
+     "needs": [
+      "Foreign-account records"
+     ],
+     "makes": [
+      "FBAR filed or nil determination"
+     ],
+     "within": "April 15 (auto-extension to October 15)"
+    },
+    {
      "when": "Foreign account inventory updated",
      "code": "fbar.inventory.updated",
      "needs": [
-      "Account records, authority type, aggregate balance"
+      "Account record, authority type"
      ],
      "makes": [
-      "FBAR account added to inventory"
+      "Account added to inventory"
      ],
      "within": "At account identification"
-    },
-    {
-     "when": "Annual FBAR filing due",
-     "code": "fbar.filing.timer",
-     "needs": [
-      "Complete foreign account inventory"
-     ],
-     "makes": [
-      "FBAR e-filed or nil determination recorded"
-     ],
-     "within": "April 15 (auto-extension to October 15)"
     }
    ],
    "gate": []
@@ -18645,12 +18957,13 @@
    "id": "BSA-14",
    "title": "Escalation Pathway",
    "policy": "bsa",
-   "policyLine": 305,
+   "policyLine": 440,
    "citations": [
-    "12 CFR § 748.2",
-    "31 CFR § 1020.320"
+    "12 CFR §748.2",
+    "31 CFR §1020.320(b)(3)",
+    "12 CFR §748.1"
    ],
-   "behavior": "Any employee may initiate a one-click breach/emergent-issue escalation to the BSA Officer and General Counsel via the `escalation` object. The escalation captures `escalation.severity`, `escalation.facts`, `escalation.reporter_id`, and `escalation.regulatory_assessment`. The BSA Officer acknowledges internally within 1 business day (`escalation.ack_timer`) and publishes an action plan within 5 business days (`escalation.plan.timer`). For violations requiring immediate attention (ongoing reportable violations), law enforcement is notified by telephone and NCUA is notified as applicable, in addition to filing a timely SAR. Regulator notifications are documented. The `escalation` object is writ",
+   "behavior": "* **Raising:** any employee raises a breach or emerging issue from a single in-app escalation intake. The intake captures facts, severity and the reporter's regulatory assessment. * **Routing:** immediate, to the BSA Officer and General Counsel. * **Response:** acknowledgment and a published action plan follow on the clocks below. The plan includes any regulator notifications. * **Separation from SAR work:** escalation does not replace the SAR workflow in [BSA-06](#bsa-06-transaction-monitoring-case-management). Cyber incidents route under the Information Security Policy. * **Access:** only the BSA Officer and General Counsel may close an escalation.",
    "scope": "in",
    "scopeWhy": "technical: escalation",
    "hermetic": "green",
@@ -18701,24 +19014,13 @@
    "traced": false,
    "steps": [
     {
-     "when": "Breach or emergent issue identified",
-     "code": "escalation.created",
-     "needs": [
-      "Severity, facts, reporter ID, regulatory assessment"
-     ],
-     "makes": [
-      "Escalation created and routed to BSA Officer and General Counsel"
-     ],
-     "within": "Immediately"
-    },
-    {
-     "when": "BSA Officer acknowledges escalation",
+     "when": "Escalation acknowledged by BSA Officer or General Counsel",
      "code": "escalation.acknowledged",
      "needs": [
-      "Acknowledgment details"
+      "Routed escalation record and assigned owner"
      ],
      "makes": [
-      "Internal acknowledgment recorded"
+      "Acknowledgment logged"
      ],
      "within": "1 business day of escalation creation"
     },
@@ -18726,12 +19028,23 @@
      "when": "Action plan published",
      "code": "escalation.action_plan.published",
      "needs": [
-      "Remediation steps, responsible parties, regulator notification status"
+      "Acknowledged escalation, remediation steps and any regulator-notification decision"
      ],
      "makes": [
-      "Action plan published"
+      "Action plan logged"
      ],
      "within": "5 business days of acknowledgment"
+    },
+    {
+     "when": "Employee raises an escalation",
+     "code": "escalation.created",
+     "needs": [
+      "Facts, regulatory assessment, reporter, severity"
+     ],
+     "makes": [
+      "Escalation routed"
+     ],
+     "within": "Immediately"
     }
    ],
    "gate": []
@@ -18740,12 +19053,11 @@
    "id": "BSA-15",
    "title": "Training",
    "policy": "bsa",
-   "policyLine": 323,
+   "policyLine": 463,
    "citations": [
-    "12 CFR § 748.2",
-    "31 CFR § 1020.210"
+    "12 CFR §748.2(c)"
    ],
-   "behavior": "Role-based BSA curricula are maintained in `training.role_curriculum` and `training.board_curriculum`. New employees complete initial BSA training within 30 days of hire (`training.newhire_due_at`). All employees complete annual refresher training by the policy anniversary (`training.annual_due_at`). Board and committee members receive annual training tracked separately (`training.board_curriculum`). The BSA Officer and designated BSA staff attend at least one external training session per year relevant to regulatory changes or the BSA risk profile. Training records (`training.completion_status`, `training.assignee_id`, `training.curriculum_id`, `training.hire_date`) are maintained and repor",
+   "behavior": "* **Assignment:** each person (`training.assignee_id`) receives the curriculum mapped to their role (`training.curriculum_id`). Progress is tracked in `training.completion_status` against `training.completion.due_at`. * **New hires:** complete within 30 days of hire. * **Annual refresh:** all staff complete by the policy anniversary. * **Board and committee:** training is tracked separately, on its own curriculum and sessions. * **BSA Officer:** completes external training annually. * **Access:** curricula are maintained by Compliance. HR supplies hire data.",
    "scope": "out",
    "scopeWhy": "organisational process: employee, training",
    "hermetic": "red",
@@ -18809,45 +19121,45 @@
      "when": "Employee hired",
      "code": "employee.hired",
      "needs": [
-      "Hire date, role, assigned curriculum"
+      "Role, hire date, role curriculum"
      ],
      "makes": [
-      "Training assignment created; new-hire timer started"
+      "Training assignment and new-hire clock"
      ],
      "within": "Assignment within 1 business day of hire"
-    },
-    {
-     "when": "New-hire training due",
-     "code": "training.newhire_due_at",
-     "needs": [
-      "Completed training modules, assessment score"
-     ],
-     "makes": [
-      "Training completion recorded"
-     ],
-     "within": "30 days of hire date"
     },
     {
      "when": "Annual training cycle opens",
      "code": "training.annual_cycle.opened",
      "needs": [
-      "Role-based curriculum, Board curriculum"
+      "Board curriculum, role curriculum"
      ],
      "makes": [
-      "Annual training assigned; annual timer started"
+      "Annual assignments and clock"
      ],
      "within": "At policy anniversary"
     },
     {
-     "when": "Annual training due",
+     "when": "Annual training falls due",
      "code": "training.annual_due_at",
      "needs": [
-      "Completed modules, assessment score"
+      "Open assignments and Board calendar"
      ],
      "makes": [
-      "Training completion recorded; Board session scheduled"
+      "Board session scheduled; completions recorded"
      ],
      "within": "By policy anniversary"
+    },
+    {
+     "when": "New-hire training falls due",
+     "code": "training.newhire_due_at",
+     "needs": [
+      "Assessment score"
+     ],
+     "makes": [
+      "Completion recorded"
+     ],
+     "within": "30 days of hire date"
     }
    ],
    "gate": []
@@ -18856,12 +19168,11 @@
    "id": "BSA-16",
    "title": "Independent Testing",
    "policy": "bsa",
-   "policyLine": 342,
+   "policyLine": 489,
    "citations": [
-    "12 CFR § 748.2",
-    "31 CFR § 1020.210"
+    "12 CFR §748.2(c)"
    ],
-   "behavior": "An independent, qualified auditor (internal audit function or qualified external auditor) conducts a risk-based BSA program evaluation every 12–18 months. The audit scope is mapped to all BSA controls in this policy. Auditors report directly to the Board or Audit Committee. Findings are tracked to closure in a remediation register (`deficiency.severity`, `deficiency.owner_id`, `deficiency.plan.timer`). The BSA Officer provides all examination and audit reports to the Compliance Committee, including responses and corrective actions. The `audit` object tracks `audit.cycle_timer`, `audit.engagement_scope`, `audit.report_id`, `audit.remediation.due`, and `audit.findings_routed_to_board`. Interna",
+   "behavior": "* **Who tests:** a qualified party independent of the BSA function, every 12–18 months. * **Scope:** mapped to controls [BSA-01](#bsa-01-governance-delegation) through [BSA-21](#bsa-21-bsa-record-retention) and [SC-02](#sc-02-record-retention-lifecycle-mechanics). It includes: * transaction testing; * SAR quality; * efficacy and tuning of vendor screening. * **Reporting:** the report (`audit.report_id`) goes to the Board or Supervisory Committee. * **Findings:** each finding becomes a deficiency with a severity (`deficiency.severity`), an owner (`deficiency.owner_id`) and a remediation plan clock (`deficiency.plan.timer`). It is tracked to closure. * **Access:** testers have read-only access",
    "scope": "out",
    "scopeWhy": "organisational process: audit",
    "hermetic": "red",
@@ -18918,37 +19229,37 @@
    "traced": false,
    "steps": [
     {
-     "when": "Independent testing cycle due",
+     "when": "Testing cycle falls due",
      "code": "audit.cycle_timer",
      "needs": [
-      "Engagement scope, prior findings, FFIEC examination manual guidelines"
+      "Engagement scope, program records"
      ],
      "makes": [
-      "Audit engagement started; fieldwork completed"
+      "Engagement started; fieldwork completed"
      ],
      "within": "Every 12–18 months"
     },
     {
-     "when": "Audit report issued",
-     "code": "audit.report.issued",
-     "needs": [
-      "Findings, ratings, management responses"
-     ],
-     "makes": [
-      "Report issued to Board/Audit Committee; findings routed to Board"
-     ],
-     "within": "Within agreed engagement timeline"
-    },
-    {
-     "when": "Finding remediation due",
+     "when": "Finding remediation falls due",
      "code": "audit.remediation.due",
      "needs": [
-      "Corrective action plan, evidence of remediation"
+      "Remediation evidence for the finding"
      ],
      "makes": [
-      "Finding closed or reopened if insufficient"
+      "Finding closed"
      ],
      "within": "Per finding-specific deadline"
+    },
+    {
+     "when": "Test report issued",
+     "code": "audit.report.issued",
+     "needs": [
+      "Final report and management responses"
+     ],
+     "makes": [
+      "Report issued; findings routed to Board"
+     ],
+     "within": "Within agreed engagement timeline"
     }
    ],
    "gate": [
@@ -18963,12 +19274,14 @@
    "id": "BSA-17",
    "title": "High-Risk Categories (MSB, Correspondent, Private Banking)",
    "policy": "bsa",
-   "policyLine": 360,
+   "policyLine": 516,
    "citations": [
-    "31 CFR § 1020.210",
-    "12 CFR § 748.2"
+    "31 CFR §1020.210",
+    "31 CFR §1022.380",
+    "31 CFR §1010.610",
+    "§1010.620"
    ],
-   "behavior": "High-risk category playbooks (EDD checklists) are maintained for MSBs, non-bank financial institutions, cash-intensive businesses, professional service providers, NGOs/charities, nonresident aliens, foreign individuals, and brokered deposits. For MSBs, the system verifies FinCEN registration (`edd.msb_registration_number`) and applicable state licenses before account opening and at each annual EDD refresh. Site visits are documented (`edd.site_visit_report`) for applicable categories. EDD is refreshed at least annually for all high-risk category accounts. The `edd_file` object tracks `edd_file.category_checklist`, `edd_file.msb_registration_number`, `edd_file.site_visit_report`, `edd_file.so",
+   "behavior": "* **Before activation,** each high-risk-category applicant receives category EDD: * category checklist (`edd_file.category_checklist`); * MSB registration number (`edd_file.msb_registration_number`), verified against FinCEN's MSB registrant search and state licenses; * site visit (`edd_file.site_visit_report`); * source of wealth (`edd_file.source_of_wealth`); * senior approver (`edd_file.approver_id`). * **Refresh:** category EDD refreshes at least annually. * **Lapses:** a lapsed registration or license is reviewed promptly. * **Access:** category EDD approval is restricted to senior Compliance approvers.",
    "scope": "in",
    "scopeWhy": "technical: application, edd",
    "hermetic": "green",
@@ -19011,37 +19324,37 @@
    "traced": false,
    "steps": [
     {
-     "when": "High-risk category account application submitted",
-     "code": "application.submitted",
+     "when": "Lapsed MSB registration, lapsed state license or other checklist failure detected on an existing relationship",
+     "code": null,
      "needs": [
-      "Category checklist, MSB registration number if applicable, state license verification, site visit report, source of wealth, senior approval"
+      "Registration and license status and the current EDD file"
      ],
      "makes": [
-      "EDD completed; category approved"
+      "Category EDD review and relationship decision documented"
+     ],
+     "within": "Within 5 business days of detection"
+    },
+    {
+     "when": "High-risk-category application submitted",
+     "code": "application.submitted",
+     "needs": [
+      "Approver, category checklist, MSB registration, site visit report, source of wealth"
+     ],
+     "makes": [
+      "Category EDD approved and completed"
      ],
      "within": "Before account activation"
     },
     {
-     "when": "Annual EDD refresh due",
+     "when": "Annual category EDD refresh falls due",
      "code": "edd.refresh.due",
      "needs": [
-      "Updated category checklist, re-verified MSB registration/licenses, updated site visit if applicable"
+      "Current EDD file and activity since last refresh"
      ],
      "makes": [
-      "EDD refresh completed"
+      "EDD refreshed"
      ],
      "within": "Annually"
-    },
-    {
-     "when": "MSB registration or license lapse detected",
-     "code": null,
-     "needs": [
-      "Registration/license status check"
-     ],
-     "makes": [
-      "EDD refresh triggered; account restriction considered"
-     ],
-     "within": "Within 5 business days of detection"
     }
    ],
    "gate": []
@@ -19050,11 +19363,13 @@
    "id": "BSA-18",
    "title": "PEP Screening & EDD",
    "policy": "bsa",
-   "policyLine": 378,
+   "policyLine": 544,
    "citations": [
-    "31 CFR § 1020.210"
+    "31 CFR §1020.210",
+    "31 CFR §1010.620",
+    "FFIEC BSA/AML Examination Manual"
    ],
-   "behavior": "All applicants, beneficial owners, and authorized signers are screened against PEP datasets at onboarding and at each periodic refresh. PEP hits are routed to EDD (`edd.pep.opened`) with elevated approval requirements (senior management sign-off, `edd.approver_id`). For high-risk PEPs, EDD must be completed before account activation. The EDD file captures PEP status (`pep.status`, `pep.subject_role`), source of wealth (`edd.source_of_wealth`), source of funds (`cdd.source_of_funds`), countries of residence and corruption-risk assessment, purpose and expected volume of account activity, and enhanced monitoring cadence. The `pep` object tracks `pep.status`, `pep.subject_role`, and `pep.refresh",
+   "behavior": "* **Screening:** applicants, beneficial owners and signers are screened against PEP datasets at onboarding and at each refresh. The result is held in `verification.pep`. * **Hits:** route to EDD. EDD documents: * source of funds (`cdd.source_of_funds`) and source of wealth; * elevated approval; * adjusted monitoring thresholds. * **High-risk PEPs:** EDD must be completed before activation. * **Access:** PEP designation and clearance are restricted to senior Compliance approvers.",
    "scope": "in",
    "scopeWhy": "technical: pep, verification",
    "hermetic": "green",
@@ -19126,48 +19441,48 @@
    "traced": false,
    "steps": [
     {
-     "when": "Applicant/BO/signer submitted for screening",
-     "code": "verification.created",
-     "needs": [
-      "Subject identifiers, PEP dataset version"
-     ],
-     "makes": [
-      "PEP screened; hit detected or cleared"
-     ],
-     "within": "Pre-account activation"
-    },
-    {
-     "when": "PEP hit detected",
-     "code": "pep.hit",
-     "needs": [
-      "PEP status, subject role, source of wealth, countries of residence, corruption-risk assessment"
-     ],
-     "makes": [
-      "EDD opened; senior approval required"
-     ],
-     "within": "EDD opened same business day; completed before activation for high-risk PEPs"
-    },
-    {
-     "when": "PEP designated and EDD approved",
+     "when": "Subject designated a PEP",
      "code": "pep.designated",
      "needs": [
-      "Completed EDD file, monitoring cadence set"
+      "PEP EDD file and approval"
      ],
      "makes": [
-      "EDD completed; enhanced monitoring activated"
+      "PEP EDD completed"
      ],
      "within": "Before account activation for high-risk PEPs"
     },
     {
-     "when": "Periodic PEP refresh due",
-     "code": "pep.refresh.completed",
+     "when": "PEP dataset returns a hit",
+     "code": "pep.hit",
      "needs": [
-      "Updated PEP dataset screen, refreshed source-of-wealth and activity review"
+      "Source of wealth, PEP status, subject role"
      ],
      "makes": [
-      "PEP refresh completed; EDD refresh if status changed"
+      "PEP EDD opened with elevated approver"
+     ],
+     "within": "EDD opened same business day; completed before activation for high-risk PEPs"
+    },
+    {
+     "when": "PEP refresh completed",
+     "code": "pep.refresh.completed",
+     "needs": [
+      "Refreshed PEP status and EDD file"
+     ],
+     "makes": [
+      "Refresh logged"
      ],
      "within": "Per risk tier; at minimum annually for confirmed PEPs"
+    },
+    {
+     "when": "Verification record created",
+     "code": "verification.created",
+     "needs": [
+      "Address, date of birth, name"
+     ],
+     "makes": [
+      "PEP screening hit where matched"
+     ],
+     "within": "Pre-account activation"
     }
    ],
    "gate": []
@@ -19176,13 +19491,14 @@
    "id": "BSA-19",
    "title": "FinCEN Special Measures & GTOs",
    "policy": "bsa",
-   "policyLine": 397,
+   "policyLine": 571,
    "citations": [
-    "31 USC § 5318A",
-    "31 USC § 5326",
-    "31 CFR § 1010.430"
+    "31 U.S.C. §5318A",
+    "31 CFR Part 1010, Subpart F",
+    "31 U.S.C. §5326",
+    "31 CFR §1010.370"
    ],
-   "behavior": "The BSA Officer is the designated intake owner for all FinCEN special measures and GTOs. Upon receipt, the BSA Officer assesses applicability and circulates to affected business lines within 1 business day (`regulatory.correspondence.received`). Required recordkeeping or reporting is implemented by the GTO-specified deadline. GTO compliance records are retained 5 years. The `regulatory` object tracks `regulatory.change.identified`, `regulatory.change_analysis`, `regulatory.change_required`, `regulatory.change_implemented`, and `regulatory.analysis.due_at`. The `record` object tracks retention for GTO compliance records (`record.retention.expires_at`). The BSA Officer maintains a documented p",
+   "behavior": "* **Ownership:** the BSA Officer owns intake of special-measure rules and orders and of GTOs that apply to the credit union or its sector. * **Analysis:** each item is analyzed and circulated to affected business lines within 1 business day. * **Implementation:** required recordkeeping or reporting is implemented by the order's deadline. * **Retention:** compliance records are retained under [BSA-21](#bsa-21-bsa-record-retention). * **Access:** intake analysis is restricted to Compliance.",
    "scope": "in",
    "scopeWhy": "technical: regulatory",
    "hermetic": "green",
@@ -19231,51 +19547,51 @@
    "traced": false,
    "steps": [
     {
-     "when": "FinCEN special measure or GTO received",
-     "code": "regulatory.correspondence.received",
+     "when": "GTO or special-measure compliance record reaches retention end",
+     "code": null,
      "needs": [
-      "Order text, applicability assessment, affected business lines"
+      "Compliance records past their retention date"
      ],
      "makes": [
-      "Change identified; circulated to affected business lines"
+      "Records purged"
      ],
-     "within": "Within 1 business day of receipt"
+     "within": "5 years from record creation"
     },
     {
-     "when": "GTO implementation required",
+     "when": "Analysis concludes implementation is required",
      "code": "regulatory.change_required",
      "needs": [
-      "Required recordkeeping/reporting specifications, GTO deadline"
+      "Order requirements and affected processes"
      ],
      "makes": [
-      "Change implemented; compliance records created"
+      "Compliance record created; implementation logged"
      ],
      "within": "By GTO-specified deadline"
     },
     {
-     "when": "GTO compliance record retention expires",
-     "code": null,
+     "when": "FinCEN special measure or GTO received",
+     "code": "regulatory.correspondence.received",
      "needs": [
-      "Record creation date + 5 years"
+      "Impact analysis"
      ],
      "makes": [
-      "Retention purge executed"
+      "Change identified and circulated"
      ],
-     "within": "5 years from record creation"
+     "within": "Within 1 business day of receipt"
     }
    ],
    "gate": []
   },
   "bsa:BSA-20": {
    "id": "BSA-20",
-   "title": "Prepaid Access & Third-Party Vendors",
+   "title": "Prepaid Access & Third Parties",
    "policy": "bsa",
-   "policyLine": 415,
+   "policyLine": 594,
    "citations": [
-    "12 CFR § 748.2",
-    "31 CFR § 1020.210"
+    "12 CFR §748.2",
+    "31 CFR §1020.210"
    ],
-   "behavior": "All vendors performing BSA-relevant functions (AML/CFT screening, CIP/KYC, sanctions screening, prepaid access program management) are subject to a vendor due-diligence package (`vendor.dd_package`) before engagement and annual review (`vendor.annual.review.due`). Contracts must include clauses for data access, audit rights, sanctions compliance, and incident notification compatible with regulatory timelines (`vendor.contract_clauses`). System program limits for prepaid access products are set and monitored. Real-time critical vendor alerts are integrated into transaction monitoring (`vendor.monitoring.alert`). The `vendor` object tracks `vendor.bsa_role_flag`, `vendor.bsa_function_scope`, `",
+   "behavior": "* **Flagging:** vendors performing BSA functions (screening, monitoring, prepaid program management) are flagged (`vendor.bsa_role_flag`). * **Before go-live,** flagged vendors must have: * a due-diligence package; * a documented responsibility split; * contract clauses for data access, audit rights and sanctions compliance. * **Prepaid programs:** carry system program limits on loads, aggregate value, cash access and geography. * **Vendor alerts:** critical vendor monitoring alerts (`vendor.monitoring.alert`) flow in real time into [BSA-06](#bsa-06-transaction-monitoring-case-management). * **Annual review:** screening and monitoring efficacy is reviewed annually. * **Scope split:** general",
    "scope": "out",
    "scopeWhy": "organisational process: vendor",
    "hermetic": "red",
@@ -19322,53 +19638,54 @@
    "traced": false,
    "steps": [
     {
-     "when": "New BSA-function vendor proposed",
-     "code": "vendor.proposed",
-     "needs": [
-      "Due-diligence package, contract clauses, BSA function scope, responsibility split"
-     ],
-     "makes": [
-      "Vendor due diligence completed; BSA role flagged; contract submitted"
-     ],
-     "within": "Before vendor go-live"
-    },
-    {
-     "when": "Annual vendor review due",
+     "when": "Annual vendor review falls due",
      "code": "vendor.annual.review.due",
      "needs": [
-      "Updated due-diligence package, performance metrics, contract clause review, efficacy results"
+      "Efficacy results"
      ],
      "makes": [
-      "Annual vendor review completed; board report delivered if material issues"
+      "Vendor review completed"
      ],
      "within": "Annually"
     },
     {
-     "when": "Critical vendor alert received",
+     "when": "Vendor raises a critical alert",
      "code": "vendor.critical.alert",
      "needs": [
       "Alert details, impact scope"
      ],
      "makes": [
-      "Alert routed to transaction monitoring; incident opened if warranted"
+      "Vendor incident logged"
      ],
      "within": "Real-time; triage within 1 business day"
+    },
+    {
+     "when": "BSA-function vendor proposed",
+     "code": "vendor.proposed",
+     "needs": [
+      "BSA function scope, responsibility split, contract clauses, due-diligence package"
+     ],
+     "makes": [
+      "BSA role flagged; contract submitted; diligence completed"
+     ],
+     "within": "Before vendor go-live"
     }
    ],
    "gate": []
   },
   "bsa:BSA-21": {
    "id": "BSA-21",
-   "title": "Record Retention",
+   "title": "BSA Record Retention",
    "policy": "bsa",
-   "policyLine": 433,
+   "policyLine": 623,
    "citations": [
-    "31 CFR § 1010.430",
-    "31 CFR § 1020.220",
-    "31 CFR § 1010.230",
-    "31 CFR § 1020.320"
+    "31 CFR §1010.430(d)",
+    "§1020.220(a)(3)",
+    "§1010.230",
+    "§1020.320(d)",
+    "31 CFR §501.601"
    ],
-   "behavior": "The `record` object manages retention for all BSA record types using `record.retention_anchor`, `record.retention_class`, and `record.retention.expires_at`. Retention schedules by record type: CIP identity records — 5 years after account closure; CIP verification records — 5 years after made; BO records — 5 years after account closure; CTR records — 5 years from report date; SAR records and supporting documents — 5 years from filing date; MI log records — 5 years; wire transfer records — 5 years; CMIR records — 5 years; OFAC blocked/rejected records — 10 years after unblocking/transaction date. Records are stored in immutable, searchable storage indexed to member ID and retrievable by origin",
+   "behavior": "* Every BSA record carries a retention class (`record.retention_class`) and an anchor date. The clock is set at creation or at account closure, and the expiry is held in `record.retention.expires_at`. * Records are stored in immutable, write-once storage, indexed to member and subject, and kept retrievable for examination. * Legal holds, disposal and permanent-record protection are governed by [SC-02](#sc-02-record-retention-lifecycle-mechanics). * **Access:** retention classes are write-restricted to Compliance. | Record class | Retention | Clock anchor | |---|---|---| | CIP identifying information | 5 years | Account closure | | CIP verification records | 5 years | Record made | | Benefici",
    "scope": "in",
    "scopeWhy": "technical: account",
    "hermetic": "green",
@@ -19404,26 +19721,26 @@
    "traced": false,
    "steps": [
     {
-     "when": "Account closed",
-     "code": "account.closed",
-     "needs": [
-      "Member ID, closure date, CIP and BO record references"
-     ],
-     "makes": [
-      "Retention timer set for CIP identity records (5 years post-closure) and BO records (5 years post-closure)"
-     ],
-     "within": "At account closure"
-    },
-    {
-     "when": "BSA record created (CTR filed, SAR filed, MI log entry, wire record, CMIR filed)",
+     "when": "BSA record created",
      "code": null,
      "needs": [
-      "Record type, creation/filing date"
+      "Record class and anchor date for the new record"
      ],
      "makes": [
-      "Retention timer set per schedule; retention anchor recorded"
+      "Anchor recorded; retention clock set"
      ],
      "within": "At record creation"
+    },
+    {
+     "when": "Member account closed",
+     "code": "account.closed",
+     "needs": [
+      "Member identity"
+     ],
+     "makes": [
+      "Closure-anchored clocks set"
+     ],
+     "within": "At account closure"
     }
    ],
    "gate": []
@@ -19432,7 +19749,7 @@
    "id": "SC-02",
    "title": "Record-Retention Lifecycle Mechanics",
    "policy": "bsa",
-   "policyLine": 450,
+   "policyLine": 665,
    "citations": [
     "12 CFR Part 364, Appendix B",
     "RR-03 — Document Destruction",
