@@ -1782,3 +1782,26 @@ Built in the worktree branch `claude/screen-all-wires-f6fa71`, on top of `536baa
 - Added to the end of section (e) of `compliance/policies/bsa/prompt.md`: "Every outgoing wire's payee is screened before the wire can be approved. A potential sanctions match never goes through by default: an outgoing wire to a matched payee is rejected, and an incoming credit from a matched sender is not credited until a sanctions analyst clears it."
 - Pushing that file to main starts the regeneration workflow for bsa by itself (one model call for the draft and one for the requirements, both in CI), which opens a new pull request against main. Pull request 30 is superseded by it and is left open until the new one is judged.
 - With the edited prompt and before any new draft, the policy checks on main still pass (documents unchanged, requirements valid, no vocabulary drift, gate proof).
+
+## 2027-01-02: the new bsa draft (pull request 36) keeps every row and changes the prose in 140 places; not merged (Claude Code)
+
+- The prompt push `ed16ea70` started the workflow; it opened pull request 36 (`regen/bsa-53218202731`, head `06bbf20b`). Hosted runs on `ed16ea70` itself are green. Pull request 30 is superseded and still open.
+- **What is preserved.** The catalogue rebuilt from the draft has the same 1,232 rows as main, none lost or added, with the same bindings; 57 positions differ in order only. No cited code is lost. Two are gained, both registered, both in BSA-05 and both from the new prompt sentence: `inbound_wire.held`, `inbound_wire.credited`.
+- **Checks on main plus the draft, with rebuilt artifacts:** 25 pass. Four fail:
+  - Gate proof: 4 of 5 compiled requirements are met (the three wire ones now hold, because every wire is screened). Not met: `matched_sender_credit_held`, "a credit from a matched sender is held". The inbound gate refuses, before it looks at the match, when the destination account is not eligible or the lists could not be fetched. Lorenzo's sentence said "not credited until a sanctions analyst clears it", which the rules do meet; the draft made it "held".
+  - Vocabulary drift: `pep.status` and `pep.subject_role` again missing from the provisional-vocabulary bullet. Fixed on a local branch of the same name as the pull request's, commit `ca822d76` (bullet, status note, requirements stamped again without a model call and identical). Not pushed. Patch: `fix-vocab-bullet.patch`.
+  - Generation walk: fails on the cited-code pin because of the two gained codes, and would fail the two order pins next.
+  - Architecture review: the policy text changed.
+- **The prose, compared with the published policy by an independent agent, control by control: 140 differences** (110 leaving out 30 minor ones). 81 are a requirement, approval, review, committee, role or owner present in one version only, and 64 of those are things the published policy has that the draft drops, weakens or gives to another role; 28 changed numbers; 26 changed scope; 2 dates; 3 outcome words. The human prompt is silent on 128 of them, asks for 8, and contradicts 4. Every control from BSA-01 to BSA-21 has at least one. The largest:
+  - BSA-05: pre-execution screening covered wires, ACH, monetary instruments and loan disbursements, and counterparties; the draft names outgoing wires and incoming credits only. The prompt says "members, counterparties, and payments".
+  - BSA-06, BSA-07, BSA-11: the SAR committee is gone and no decision-maker is named; the BSA Officer's write access to SAR decisions is gone.
+  - BSA-07: the "Do Not Re-Open" notation and the review of whether to restrict or close the relationship are gone.
+  - BSA-10: second approval for high-value or international wires is gone.
+  - BSA-17: the prohibited list (unlawful internet gambling, marijuana-related businesses, virtual currency exchangers) is gone.
+  - BSA-08: annual renewal of the exempt-person designation is gone, though the prompt asks for it.
+  - BSA-03: dual control on overrides, officer approval for non-US persons and the 45-day pending period for missing signer tax ids are gone.
+  - Front matter: the effective and next-review dates become "TBD".
+  - BSA-06: the early warning before the SAR deadline moves from 28 days to day 25.
+- **Not merged and not installed.** Lorenzo's standing rule is that a redraft must not change what the policy requires without him seeing every change. The rows are safe; the prose is not.
+- Why this keeps happening: the model drafts the prose from the prompt and the rows, and never sees the published policy. Anything the prompt does not state is the model's choice on each run.
+- Evidence: `~/Lorenzo/qa-evidence/Cassandra/cassandra-platform/2027-01-02-bsa-pr36/` (`prose-comparison.md` with both versions quoted for every difference, `each-requirement-proved.txt`, `cited-codes-main-vs-draft.txt`, `checks/`).
