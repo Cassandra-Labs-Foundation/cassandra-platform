@@ -23,7 +23,11 @@ MEMBER = POLICIES / "member/member.md"
 # after five policies were redrafted: the same 1,232 rows compared as an unordered
 # collection, 174 of them in a new position. One deadline text lost one space before
 # a semicolon in LQ-11 ("24 hours ; after-hours..." became "24 hours; after-hours...").
-BASELINE = "4054955a061e6258b5ab4e33303f2ea6b9cecf5e661cf1c310cfd2d5a88dba34"
+# Re-pinned on 2027-01-02 (was 4054955a061e...) by an agent other than the builder,
+# after the BSA policy was redrafted: the same 1,232 rows compared as an unordered
+# collection, 57 of them in a new position, all inside BSA-02 to BSA-21. No trigger,
+# status, input, outcome, deadline text, timer, control or file changed.
+BASELINE = "95fccd508a7e1f08b48c83555b1ecb9788622f6b9255ec29017398c0f22f51a2"
 # Sorted unique api_references. First pinned from the pre-migration catalogue at
 # 9e428bb (2,933 codes, 9d995f51...). Re-pinned on 2026-12-31 to 2,863 codes after
 # 70 codes cited only outside event rows were accepted as gone pending review.
@@ -31,7 +35,11 @@ BASELINE = "4054955a061e6258b5ab4e33303f2ea6b9cecf5e661cf1c310cfd2d5a88dba34"
 # Re-pinned on 2027-01-01 (was 2c88ae7b09c9...) to 2,864 codes by an agent other
 # than the builder, after five policies were redrafted. No code was lost. One was
 # gained, the registered event task.overdue, cited by CA-05, RS-01 and RS-10.
-DEMAND = "20a6d04f7a592a4b69a7b19e706a9b164820bd06c35787a6ca82667580a34e70"
+# Re-pinned on 2027-01-02 (was 20a6d04f7a59...) to 2,865 codes by an agent other
+# than the builder, after the BSA policy was redrafted. No code was lost. One was
+# gained, the registered event inbound_wire.credited, cited by BSA-05 in its
+# system behaviour text and in no event row.
+DEMAND = "46bb9d07e44f32d14783bfab4aacde4c58584e88816c898bdb42638ec46f2ef3"
 # Sorted unregistered codes from the same catalogue. Not re-pinned on 2026-12-31.
 GAPS = "f0773255000352fbbe0ea4e3355f453a1180048f95a6836ea4ecffd71fd783b6"
 # Independent of the checked-in generated files. These pin the 2026-12-28
@@ -43,7 +51,10 @@ WRITE_CONTRACT = "8f96338c5a7169cefae1564bc98778a35970d8e17da8d7be549148dfac43ae
 # Re-pinned on 2027-01-01 (was 42a1db4b4c82...) by an agent other than the builder,
 # after five policies were redrafted: the same 1,232 bindings, each still on the
 # same row, in the new row order. No binding was added, removed or changed.
-REVIEW_BINDINGS = "3e8d921ebb78db8295de631a5a9fbf9171155543667115c92bac9b502b455a35"
+# Re-pinned on 2027-01-02 (was 3e8d921ebb78...) by an agent other than the builder,
+# after the BSA policy was redrafted: the same 1,232 bindings, each still on the
+# same row, in the new row order. No binding was added, removed or changed.
+REVIEW_BINDINGS = "0180a37919435aa2fc28fc55a58d06c52e5474e7793cda0fdb1341078136c620"
 WRITES = set("""
     amortize assess assess_charge cash_count checkpoint close_period cohort_close consent
     coverage index_population issue_entry limits liquidity_close lock_estate maturity
